@@ -86,6 +86,13 @@
   .row{display:flex;gap:8px;margin:0 16px}.row .f{margin:0;width:auto;flex:1}
   .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:99}
   .loading{text-align:center;padding:60px 0;color:var(--hint)}
+  .lec{padding:2px 0}.lec+.lec{margin-top:10px;padding-top:10px;border-top:1px dashed var(--hint)}
+  .lec b{display:block;font-size:14.5px;font-weight:600}.lec small{display:block;color:var(--hint);font-size:12.5px;margin-top:2px}
+  .lec.mine{border-inline-start:3px solid var(--btn);padding-inline-start:8px}.lec.other{opacity:.5}.lec.off b{text-decoration:line-through}
+  .th{background:#2a7ae222;color:#2a7ae2}.pr{background:#22b07d22;color:#17824b}
+  .lec-act{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.lec-act button{border:none;background:var(--bg2);color:var(--text);border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}
+  .chipsg{display:flex;gap:6px;padding:0 16px;flex-wrap:wrap;margin-top:4px}.chipsg button{border:none;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px;background:var(--bg);color:var(--text);cursor:pointer}
+  .chipsg button.on{background:var(--btn);color:var(--btn-text)}
   .code{direction:ltr;text-align:left;font-family:monospace;font-size:12px;word-break:break-all;background:var(--bg);margin:0 16px;padding:12px;border-radius:12px;user-select:all}
 </style>
 </head>
@@ -110,7 +117,8 @@ function loadSDK(){
                   if (tg) { try { tg.ready(); tg.expand(); } catch(e){} } });
 }
 
-const S = { subjects: [], posts: [], announcements: [], exams: [], schedule: [], settings: {},
+const S = { subjects: [], posts: [], announcements: [], exams: [], schedule: [], settings: {}, tt: [], ttc: [], hol: [],
+            grp: (() => { try { return localStorage.getItem("grp"); } catch(e){ return null; } })(),
             admin: null, tab: "home", semester: 1, query: "", subject: null, section: "doctor" };
 const app = document.getElementById("app");
 const ICON = { pdf: "📄", image: "🖼️", video: "🎬", link: "🔗", audio: "🎧", doc: "📝", ppt: "📊" };
@@ -144,15 +152,18 @@ async function api(action, payload){
   return j;
 }
 async function load(){
-  const [subjects, posts, announcements, exams, settings, schedule] = await Promise.all([
+  const [subjects, posts, announcements, exams, settings, schedule, tt, ttc, hol] = await Promise.all([
     rest("subjects", "select=*&order=sort.asc,created_at.asc"),
     rest("posts", "select=*&order=created_at.desc&limit=1000"),
     rest("announcements", "select=*&order=pinned.desc,created_at.desc&limit=100"),
     rest("exams", "select=*&order=exam_at.asc"),
     rest("settings", "select=*"),
-    rest("schedule", "select=*&order=day.asc,start_time.asc")
+    rest("schedule", "select=*&order=day.asc,start_time.asc"),
+    rest("timetable", "select=*&order=day.asc,period.asc"),
+    rest("timetable_changes", "select=*&date=gte." + isoDate(-1)),
+    rest("holidays", "select=*&order=start_date.asc&end_date=gte." + isoDate(0))
   ]);
-  Object.assign(S, { subjects, posts, announcements, exams, schedule });
+  Object.assign(S, { subjects, posts, announcements, exams, schedule, tt, ttc, hol });
   S.settings = Object.fromEntries(settings.map(x => [x.key, x.value]));
 }
 
@@ -204,6 +215,12 @@ function bind(){
   }));
   app.querySelectorAll("[data-edit-exam]").forEach(b => b.addEventListener("click", () => examForm(S.exams.find(x => x.id === b.dataset.editExam))));
   app.querySelectorAll("[data-subj]").forEach(b => b.addEventListener("click", () => { S.subject = b.dataset.subj; S.section = "doctor"; render(); scrollTo(0,0); }));
+  app.querySelectorAll("[data-lchg]").forEach(b => b.onclick = () => { const [id, date] = b.dataset.lchg.split("|"); changeForm(S.tt.find(x => x.id === id), date); });
+  app.querySelectorAll("[data-ledit]").forEach(b => b.onclick = () => lectureForm(S.tt.find(x => x.id === b.dataset.ledit)));
+  app.querySelectorAll("[data-lundo]").forEach(b => b.onclick = async () => {
+    if (!confirm("إلغاء هذا التغيير؟")) return;
+    try { await api("lecture_change_undo", { id: b.dataset.lundo }); S.ttc = S.ttc.filter(c => c.id !== b.dataset.lundo); render(); } catch(e){ toast(e.message); }
+  });
 }
 
 // ===== Schedule & reminders helpers =====
@@ -222,7 +239,7 @@ function todayHTML(){
 function remindCard(){
   if (!inTG || S.subscribed !== false) return "";
   return `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div style="font-size:26px">🔔</div>
-    <div class="t"><b>تذكيرات الامتحانات والواجبات</b><small>يرسل لك البوت تذكيراً قبل كل موعد بيوم</small></div>
+    <div class="t"><b>فعّل التذكيرات</b><small>ملخص محاضراتك كل صباح، وقبل كل محاضرة، والامتحانات والواجبات</small></div>
     <button class="btn" id="remind" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
 }
 function enableReminders(){
@@ -246,7 +263,7 @@ function pageHome(){
     const pinned = S.announcements.filter(a => a.pinned).slice(0, 2);
     body = `
       ${pinned.length ? `<h2>📌 مثبّت</h2><div class="card">${pinned.map(annHTML).join("")}</div>` : ""}
-      ${todayHTML()}
+      ${nowNextHTML()}
       ${next ? `<h2>⏳ أقرب موعد</h2><div class="card">${examHTML(next)}</div>` : ""}
       ${remindCard()}
       <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
@@ -266,6 +283,8 @@ function pageHome(){
   app.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { S.semester = +b.dataset.sem; render(); });
   const ch = document.getElementById("ch"); if (ch) ch.onclick = () => openUrl(S.settings.channel);
   const rb = document.getElementById("remind"); if (rb) rb.onclick = enableReminders;
+  const pg = document.getElementById("pickg"); if (pg) pg.onclick = welcomeSheet;
+  ["seeTue", "seeAll"].forEach(id => { const x = document.getElementById(id); if (x) x.onclick = ev => { ev.preventDefault(); S.tab = "schedule"; const d = new Date().getDay(); S.sday = (d === 5 || d === 6) ? 0 : d; render(); scrollTo(0, 0); }; });
 }
 
 function pageSubject(){
@@ -306,36 +325,182 @@ function pageExams(){
 
 function pageSchedule(){
   const today = new Date().getDay();
-  if (S.sday == null) S.sday = today === 5 ? 6 : today;
-  const list = S.schedule.filter(c => c.day === S.sday);
-  app.innerHTML = `<header><h1>🗓️ الجدول الأسبوعي</h1><p>${esc(S.settings.subtitle || "")}</p></header>
-    <div class="seg" style="overflow-x:auto">${DAYS.map(([d, n]) => `<button data-day="${d}" class="${S.sday === d ? "on" : ""}" style="min-width:56px;font-size:13px;padding:8px 4px">${n}${d === today ? " •" : ""}</button>`).join("")}</div>
-    <h2>${dayName(S.sday)}</h2>
-    ${list.length ? `<div class="card">${list.map(slotHTML).join("")}</div>` : `<div class="empty">لا توجد محاضرات في هذا اليوم ☕</div>`}
-    ${S.admin === "owner" ? `<button class="btn" id="addSlot">＋ إضافة محاضرة للجدول</button>` : ""}`;
+  if (S.sday == null) S.sday = (today === 5 || today === 6) ? 0 : today;
+  if (S.showOthers == null) S.showOthers = true;
+  app.innerHTML = `<header><h1>🗓️ الجدول الأسبوعي</h1><p>${S.grp ? `كروبك: <b>${S.grp}</b> • سكشن ${secOf(S.grp)}` : "اختر كروبك لتمييز محاضراتك"}</p></header>
+    <div class="chipsg">${"ABCDEF".split("").map(g => `<button data-grp="${g}" class="${S.grp === g ? "on" : ""}">${g}</button>`).join("")}</div>
+    <div class="seg" style="overflow-x:auto">${TT_DAYS.map(([d, n]) => `<button data-day="${d}" class="${S.sday === d ? "on" : ""}" style="min-width:56px;font-size:13px;padding:8px 4px">${n}${d === today ? " •" : ""}</button>`).join("")}</div>
+    <h2><span>${dayName(S.sday)} <small style="font-weight:400">${dateForDay(S.sday)}</small></span>
+      ${S.grp && !onlineDays().includes(S.sday) ? `<label style="margin:0;font-weight:400;font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oth" ${S.showOthers ? "checked" : ""}> الكروبات الأخرى</label>` : ""}</h2>
+    ${dayHTML(S.sday, S.grp, S.showOthers)}
+    ${S.admin ? `<button class="btn sec" id="addLec">＋ إضافة محاضرة</button>` : ""}`;
+  app.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => setGroup(b.dataset.grp));
   app.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { S.sday = +b.dataset.day; render(); });
-  const a = document.getElementById("addSlot"); if (a) a.onclick = () => slotForm();
+  const o = document.getElementById("oth"); if (o) o.onchange = () => { S.showOthers = o.checked; render(); };
+  const a = document.getElementById("addLec"); if (a) a.onclick = () => lectureForm({ day: S.sday });
+  app.querySelectorAll("[data-zoom]").forEach(i => i.onclick = () => openUrl(i.getAttribute("src")));
 }
 
-function slotForm(){
-  if (!S.subjects.length) return toast("أضف المواد أولاً");
-  sheet("🗓️ محاضرة في الجدول", `
-    <label>اليوم</label><select class="f" id="sd">${DAYS.map(([d, n]) => `<option value="${d}" ${d === S.sday ? "selected" : ""}>${n}</option>`).join("")}</select>
-    <label>المادة</label><select class="f" id="ss">${subjOptions()}</select>
-    <div class="row" style="margin-top:12px"><div style="flex:1"><label style="margin:0 0 4px">من</label><input class="f" id="st1" type="time" style="width:100%;margin:0" value="08:30"></div>
-      <div style="flex:1"><label style="margin:0 0 4px">إلى</label><input class="f" id="st2" type="time" style="width:100%;margin:0" value="10:30"></div></div>
-    <label>النوع</label><select class="f" id="sk"><option>نظري</option><option>عملي</option></select>
-    <label>القاعة (اختياري)</label><input class="f" id="sr">
-    <button class="btn" id="sgo2">حفظ</button>`, (el, close) => {
-    el.querySelector("#sgo2").onclick = async () => {
-      const row = { day: +el.querySelector("#sd").value, subject_id: el.querySelector("#ss").value, start_time: el.querySelector("#st1").value,
-                    end_time: el.querySelector("#st2").value || null, kind: el.querySelector("#sk").value, room: el.querySelector("#sr").value.trim() || null };
-      if (!row.start_time) return toast("حدد وقت البداية");
-      try { const { data } = await api("save", { table: "schedule", row });
-            S.schedule = [...S.schedule, data].sort((a, b) => a.day - b.day || a.start_time.localeCompare(b.start_time));
-            S.sday = row.day; close(); toast("تمت الإضافة ✅"); render(); } catch(e){ toast(e.message); }
+// ===== Timetable (groups) =====
+const TT_DAYS = [[0,"الأحد"],[1,"الاثنين"],[2,"الثلاثاء"],[3,"الأربعاء"],[4,"الخميس"]];
+const secOf = g => ({ A: 1, B: 1, C: 2, D: 2, E: 3, F: 3 })[g];
+const pad2 = n => String(n).padStart(2, "0");
+const isoDate = (off = 0) => { const d = new Date(Date.now() + off * 864e5); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const dateForDay = day => isoDate((day - new Date().getDay() + 7) % 7);
+const holidayOn = date => S.hol.find(h => h.start_date <= date && h.end_date >= date);
+const changeOf = (id, date) => S.ttc.find(c => c.lecture_id === id && c.date === date);
+const onlineDays = () => String(S.settings.online_days || "2").split(",").map(Number);
+const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
+const fmt12 = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return `${((h + 11) % 12) + 1}:${pad2(m)}`; };
+const PERIODS = () => {
+  const m = {}; S.tt.forEach(l => { m[l.period] = m[l.period] || { period: l.period, start: l.start_time, end: l.end_time }; });
+  const a = Object.values(m).sort((x, y) => x.period - y.period);
+  return a.length ? a : [{ period: 0, start: "08:30", end: "10:30" }, { period: 1, start: "10:30", end: "12:30" }, { period: 2, start: "12:30", end: "14:30" }];
+};
+function lectureCard(l, date, mine){
+  const ch = changeOf(l.id, date);
+  const badge = !ch ? "" : ch.type === "cancelled" ? `<span class="tag" style="background:#e5484d22;color:#e5484d">❌ ملغاة</span>`
+    : ch.type === "postponed" ? `<span class="tag" style="background:#f2994a22;color:#c26a12">⏸ مؤجلة</span>` : `<span class="tag" style="background:#2a7ae222;color:var(--link)">🔁 قاعة جديدة</span>`;
+  const room = ch && ch.type === "moved" && ch.new_room ? `<s>${esc(l.room || "")}</s> ← <b>${esc(ch.new_room)}</b>` : esc(l.room || "");
+  return `<div class="lec ${mine ? "mine" : "other"}${ch && ch.type !== "moved" ? " off" : ""}">
+    <b>${esc(l.course)}<span class="tag ${l.kind === "practical" ? "pr" : "th"}">${l.kind === "practical" ? "عملي" : "نظري"}</span>${badge}</b>
+    <small>${esc(l.label || "")} • ${room}</small><small>${esc(l.teacher || "")}</small>
+    ${ch && ch.note ? `<small style="color:#c26a12">📝 ${esc(ch.note)}</small>` : ""}
+    ${S.admin ? `<div class="lec-act"><button data-lchg="${l.id}|${date}">⚠️ إلغاء/تأجيل</button><button data-ledit="${l.id}">✏️ تعديل</button>${S.admin === "owner" ? `<button data-del="timetable:${l.id}">🗑</button>` : ""}${ch && S.admin === "owner" ? `<button data-lundo="${ch.id}">↩️ إلغاء التغيير</button>` : ""}</div>` : ""}
+  </div>`;
+}
+function dayHTML(day, grp, others){
+  const date = dateForDay(day);
+  const hol = holidayOn(date);
+  if (hol) return `<div class="card pad" style="text-align:center;font-size:16px">🎉 عطلة${hol.title ? " — " + esc(hol.title) : ""}</div>`;
+  if (onlineDays().includes(day)) return `<div class="card pad" style="margin-bottom:8px">💻 <b>يوم إلكتروني</b> — الجدول كما هو (اضغط للتكبير) 👇</div>
+    <div style="margin:0 16px"><img data-zoom src="${esc(S.settings.online_image || "")}" style="width:100%;border-radius:12px;display:block;cursor:zoom-in"></div>`;
+  return `<div class="card">${PERIODS().map(p => {
+    const all = S.tt.filter(l => l.day === day && l.period === p.period);
+    const mine = grp ? all.filter(l => (l.groups || []).includes(grp)) : [];
+    const rest = grp ? all.filter(l => !(l.groups || []).includes(grp)) : all;
+    const body = (grp ? (mine.length ? mine.map(l => lectureCard(l, date, true)).join("") : `<div class="lec mine"><b style="color:var(--hint);font-weight:500">فراغ ☕</b></div>`) : "")
+      + ((others || !grp) ? rest.map(l => lectureCard(l, date, !grp)).join("") : "");
+    return `<div class="exam" style="align-items:flex-start"><div class="count"><b style="font-size:14px">${fmt12(p.start)}</b><small>${fmt12(p.end)}</small></div><div class="t">${body || `<span style="color:var(--hint)">—</span>`}</div></div>`;
+  }).join("")}</div>`;
+}
+function nowNextHTML(){
+  if (!S.grp) return `<div class="card pad" style="margin-top:12px;display:flex;gap:10px;align-items:center"><div style="font-size:24px">🗓️</div>
+    <div class="t"><b>اختر كروبك</b><small>حتى تظهر محاضراتك هنا وتصلك تذكيراتها</small></div><button class="btn" id="pickg" style="width:auto;margin:0;padding:9px 14px">اختيار</button></div>`;
+  const now = new Date(), day = now.getDay(), date = isoDate(0), mins = now.getHours() * 60 + now.getMinutes();
+  const head = `<h2><span>📚 اليوم — كروب ${S.grp}</span><a href="#" id="seeAll" style="color:var(--link);font-weight:400">الجدول كامل</a></h2>`;
+  const hol = holidayOn(date);
+  if (hol) return head + `<div class="card pad">🎉 عطلة${hol.title ? " — " + esc(hol.title) : ""}</div>`;
+  if (onlineDays().includes(day)) return head + `<div class="card pad">💻 اليوم دوام إلكتروني — <a href="#" id="seeTue" style="color:var(--link)">شوف الجدول</a></div>`;
+  const mine = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp)).sort((a, b) => a.period - b.period);
+  if (!mine.length) return head + `<div class="card pad" style="color:var(--hint)">لا توجد محاضرات اليوم ☕</div>`;
+  const cur = mine.find(l => toMin(l.start_time) <= mins && mins < toMin(l.end_time));
+  const next = mine.find(l => toMin(l.start_time) > mins);
+  let top = "";
+  if (cur) top += `<div class="pad" style="border-bottom:1px solid var(--bg2)"><small style="color:#e5484d;font-weight:700">🔴 الآن</small>${lectureCard(cur, date, true)}</div>`;
+  if (next) { const d = toMin(next.start_time) - mins; top += `<div class="pad"><small style="color:var(--hint);font-weight:700">⏭️ القادمة — بعد ${d >= 60 ? Math.floor(d / 60) + " س " : ""}${d % 60} د</small>${lectureCard(next, date, true)}</div>`; }
+  if (!top) top = `<div class="pad" style="color:var(--hint)">انتهت محاضرات اليوم ✅</div>`;
+  return head + `<div class="card">${top}</div>`;
+}
+async function setGroup(g){
+  S.grp = g; try { localStorage.setItem("grp", g); } catch(e){}
+  haptic(); render(); toast(`تم اختيار كروب ${g} ✅`);
+  if (inTG) { try { await api("set_group", { grp: g }); } catch(e){} }
+}
+function welcomeSheet(){
+  sheet("👋 أهلاً بك!", `<p style="margin:0 16px 12px;color:var(--hint)">اختر كروبك حتى نعرض لك محاضراتك ونذكّرك بها</p>
+    <div class="chipsg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-wg="${g}" style="font-size:20px;padding:12px 18px">${g}</button>`).join("")}</div>
+    <p style="margin:12px 16px 0;color:var(--hint);font-size:12.5px;text-align:center">سكشن 1 = A+B • سكشن 2 = C+D • سكشن 3 = E+F<br>تقدر تغيّره لاحقاً من تبويب الجدول</p>
+    ${inTG && S.subscribed === false ? `<label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;color:var(--text)"><input type="checkbox" id="wrem" checked> 🔔 فعّل التذكيرات (المحاضرات والامتحانات)</label>` : ""}`, (el, close) => {
+    el.querySelectorAll("[data-wg]").forEach(b => b.onclick = async () => {
+      const rem = el.querySelector("#wrem"); const want = rem && rem.checked;
+      close(); await setGroup(b.dataset.wg); if (want) enableReminders();
+    });
+  });
+}
+function lectureForm(l = {}){
+  const P = PERIODS();
+  sheet(l.id ? "✏️ تعديل محاضرة" : "＋ محاضرة جديدة", `
+    <label>المادة</label><input class="f" id="lc" value="${esc(l.course || "")}" dir="auto">
+    <div class="row" style="margin-top:12px"><select class="f" id="ld">${TT_DAYS.map(([d, n]) => `<option value="${d}" ${d === (l.day ?? S.sday) ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <select class="f" id="lp">${P.map(p => `<option value="${p.period}" ${p.period === l.period ? "selected" : ""}>${fmt12(p.start)} – ${fmt12(p.end)}</option>`).join("")}</select></div>
+    <label>النوع</label><select class="f" id="lk"><option value="theory">نظري</option><option value="practical" ${l.kind === "practical" ? "selected" : ""}>عملي</option></select>
+    <label>الكروبات</label><div class="chipsg" id="lg">${"ABCDEF".split("").map(g => `<label style="margin:0;display:flex;gap:4px;align-items:center;background:var(--bg);padding:8px 10px;border-radius:10px;color:var(--text)"><input type="checkbox" value="${g}" ${(l.groups || []).includes(g) ? "checked" : ""}> ${g}</label>`).join("")}</div>
+    <label>الوصف (مثل Section 1 أو Group A+E)</label><input class="f" id="ll" value="${esc(l.label || "")}" dir="auto">
+    <label>القاعة</label><input class="f" id="lr" value="${esc(l.room || "")}" dir="auto">
+    <label>الأستاذ</label><input class="f" id="lt" value="${esc(l.teacher || "")}" dir="auto">
+    <button class="btn" id="lgo">${S.admin === "owner" ? "حفظ" : "إرسال للموافقة"}</button>`, (el, close) => {
+    el.querySelector("#lgo").onclick = async () => {
+      const groups = [...el.querySelectorAll("#lg input:checked")].map(x => x.value);
+      const pr = P.find(p => p.period === +el.querySelector("#lp").value);
+      const row = { day: +el.querySelector("#ld").value, period: pr.period, start_time: pr.start, end_time: pr.end, course: el.querySelector("#lc").value.trim(),
+        kind: el.querySelector("#lk").value, groups, label: el.querySelector("#ll").value.trim() || null, room: el.querySelector("#lr").value.trim() || null, teacher: el.querySelector("#lt").value.trim() || null };
+      if (!row.course || !groups.length) return toast("اكتب المادة واختر كروباً واحداً على الأقل");
+      if (l.id) row.id = l.id;
+      try { const { data } = await api("save", { table: "timetable", row });
+        if (data.status === "pending") toast("أُرسل للمالك للموافقة ⏳");
+        else { S.tt = l.id ? S.tt.map(x => x.id === l.id ? data : x) : [...S.tt, data]; toast("تم الحفظ ✅"); }
+        close(); render(); } catch(e){ toast(e.message); }
     };
   });
+}
+function changeForm(l, date){
+  sheet("⚠️ تغيير على محاضرة", `<div class="card pad" style="margin:0 16px"><b>${esc(l.course)}</b><small style="display:block;color:var(--hint)">${esc(l.label || "")} • ${dayName(l.day)} • ${fmt12(l.start_time)}</small></div>
+    <label>التاريخ</label><input class="f" id="cd" type="date" value="${date}">
+    <label>نوع التغيير</label><select class="f" id="ct"><option value="cancelled">❌ ملغاة</option><option value="postponed">⏸ مؤجلة</option><option value="moved">🔁 تغيير القاعة</option></select>
+    <div id="cnr" style="display:none"><label>القاعة الجديدة</label><input class="f" id="cr" dir="auto"></div>
+    <label>ملاحظة (اختياري)</label><input class="f" id="cn" placeholder="مثال: التعويض يوم الخميس">
+    <p style="margin:10px 16px 0;color:var(--hint);font-size:12.5px">يصل إشعار فوراً لطلاب الكروبات: ${(l.groups || []).join("، ")}</p>
+    <button class="btn" id="cgo">تأكيد وإرسال</button>`, (el, close) => {
+    el.querySelector("#ct").onchange = e => { el.querySelector("#cnr").style.display = e.target.value === "moved" ? "block" : "none"; };
+    el.querySelector("#cgo").onclick = async () => {
+      const p = { lecture_id: l.id, date: el.querySelector("#cd").value, type: el.querySelector("#ct").value, new_room: el.querySelector("#cr").value.trim() || null, note: el.querySelector("#cn").value.trim() || null };
+      if (p.type === "moved" && !p.new_room) return toast("اكتب القاعة الجديدة");
+      const btn = el.querySelector("#cgo"); btn.disabled = true;
+      try { const r = await api("lecture_change", p); S.ttc.push(r.data); close(); toast(`تم ✅ أُبلغ ${r.notified} طالب`); render(); } catch(e){ btn.disabled = false; toast(e.message); }
+    };
+  });
+}
+function holidaysSheet(){
+  sheet("🎉 العطل", `<div class="card">${S.hol.length ? S.hol.map(h => `<div class="item" style="cursor:default"><div class="badge">🎉</div><div class="t"><b>${esc(h.title || "عطلة")}</b><small>${h.start_date}${h.end_date !== h.start_date ? " ← " + h.end_date : ""}</small></div><button class="del" data-hd="${h.id}">🗑</button></div>`).join("") : `<div class="empty">لا توجد عطل قادمة</div>`}</div>
+    <label>العنوان</label><input class="f" id="ht" placeholder="مثال: عطلة رسمية">
+    <div class="row" style="margin-top:12px"><div style="flex:1"><label style="margin:0 0 4px">من</label><input class="f" id="h1" type="date" style="width:100%;margin:0" value="${isoDate(0)}"></div>
+      <div style="flex:1"><label style="margin:0 0 4px">إلى</label><input class="f" id="h2" type="date" style="width:100%;margin:0" value="${isoDate(0)}"></div></div>
+    <p style="margin:10px 16px 0;color:var(--hint);font-size:12.5px">يصل إشعار لكل الطلاب المفعّلين للتذكيرات، وتتوقف تذكيرات المحاضرات في هذه الأيام.</p>
+    <button class="btn" id="hgo">إضافة العطلة</button>`, (el, close) => {
+    el.querySelector("#hgo").onclick = async () => {
+      const row = { title: el.querySelector("#ht").value.trim() || null, start_date: el.querySelector("#h1").value, end_date: el.querySelector("#h2").value };
+      if (!row.start_date || !row.end_date || row.end_date < row.start_date) return toast("تحقق من التاريخين");
+      try { const { data } = await api("save", { table: "holidays", row }); S.hol.push(data); close(); toast("تمت الإضافة وأُبلغ الطلاب ✅"); render(); } catch(e){ toast(e.message); }
+    };
+    el.querySelectorAll("[data-hd]").forEach(b => b.onclick = async () => {
+      if (!confirm("حذف العطلة؟")) return;
+      try { await api("delete", { table: "holidays", id: b.dataset.hd }); S.hol = S.hol.filter(h => h.id !== b.dataset.hd); close(); render(); holidaysSheet(); } catch(e){ toast(e.message); }
+    });
+  });
+}
+async function statsSheet(){
+  let r; try { r = await api("group_stats"); } catch(e){ return toast(e.message); }
+  sheet("👥 الطلاب حسب الكروب", `<div class="card">${"ABCDEF".split("").map(g => { const x = r.groups[g] || { total: 0, reminders: 0 };
+    return `<div class="item" style="cursor:default"><div class="badge" style="font-weight:700">${g}</div><div class="t"><b>${x.total} طالب</b><small>🔔 ${x.reminders} مفعّل التذكيرات</small></div></div>`; }).join("")}</div>
+    <p style="margin:10px 16px 0;color:var(--hint);font-size:13px">المجموع: ${r.total} طالب اختار كروبه${r.no_group ? ` • ${r.no_group} مفعّل التذكيرات بدون كروب` : ""}</p>`);
+}
+function onlineImageSheet(){
+  sheet("💻 صورة يوم الإلكتروني", `<div style="margin:0 16px"><img src="${esc(S.settings.online_image || "")}" style="width:100%;border-radius:12px"></div>
+    <label>صورة جديدة</label><input class="f" id="oi" type="file" accept="image/*"><button class="btn" id="ogo">رفع واستبدال</button>`, (el, close) => {
+    el.querySelector("#ogo").onclick = async () => {
+      const f = el.querySelector("#oi").files[0]; if (!f) return toast("اختر صورة");
+      try { const u = await api("upload_url", { filename: f.name }); const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", f);
+        const r = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/files/${u.path}?token=${u.token}`, { method: "PUT", body: fd, headers: { apikey: SUPABASE_KEY } });
+        if (!r.ok) throw new Error("فشل الرفع");
+        await api("settings_save", { online_image: u.publicUrl }); S.settings.online_image = u.publicUrl; close(); toast("تم التحديث ✅"); render(); } catch(e){ toast(e.message); }
+    };
+  });
+}
+async function clearTT(){
+  if (!confirm("مسح الجدول كاملاً؟ (للكورس الجديد)")) return;
+  if (!confirm("متأكد؟ ستُحذف كل محاضرات الجدول ولا يمكن التراجع.")) return;
+  try { await api("clear_timetable"); S.tt = []; toast("تم مسح الجدول"); render(); } catch(e){ toast(e.message); }
 }
 
 function pageAnn(){
@@ -355,6 +520,8 @@ function pageAdmin(){
   if (owner) items.unshift(["⏳", "بانتظار الموافقة", S.pendingCount ? `${S.pendingCount} عنصر جديد` : "لا يوجد شيء", pendingSheet]);
   if (owner) items.push(["📚", "إدارة المواد", `${S.subjects.length} مادة`, subjectsSheet], ["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet]);
   items.push(["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet]);
+  if (owner) items.push(["🎉", "العطل", "إضافة عطلة ليوم أو فترة", holidaysSheet], ["📊", "الطلاب حسب الكروب", "العدد والمفعّلين للتذكيرات", statsSheet],
+    ["💻", "صورة يوم الإلكتروني", "جدول الثلاثاء", onlineImageSheet], ["🧹", "مسح الجدول كاملاً", "عند بداية كورس جديد", clearTT]);
   if (owner) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
   app.innerHTML = `<header><h1>⚙️ لوحة التحكم</h1><p>${owner ? "أنت المالك" : "أنت مشرف"}</p></header>
     <div class="card menu">${items.map((x, i) => `<div class="item" data-i="${i}"><div class="badge">${x[0]}</div><div class="t"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</div><div style="color:var(--hint)">‹</div></div>`).join("")}</div>`;
@@ -542,7 +709,7 @@ function settingsSheet(){
 
 // ===== Approval queue (owner) =====
 async function refreshPending(){
-  try { const r = await api("pending"); S.pending = r; S.pendingCount = r.posts.length + r.announcements.length + r.exams.length; if (S.tab === "admin") render(); renderNav(); } catch(e){}
+  try { const r = await api("pending"); S.pending = r; S.pendingCount = r.posts.length + r.announcements.length + r.exams.length + (r.timetable || []).length; if (S.tab === "admin") render(); renderNav(); } catch(e){}
 }
 async function pendingSheet(){
   await refreshPending();
@@ -555,6 +722,7 @@ async function pendingSheet(){
     ...P.posts.map(p => row("posts", p.id, ICON[p.type] || "📄", p.title,
       [subjOf(p.subject_id)?.name, p.section === "doctor" ? "محاضرات الدكتور" : "ملخصات الطلاب", p.created_by ? "@" + p.created_by : ""].filter(Boolean).map(esc).join(" • "), p.note, p.url)),
     ...P.announcements.map(a => row("announcements", a.id, "📢", a.title, "إعلان" + (a.created_by ? " • @" + esc(a.created_by) : ""), a.body, null)),
+    ...(P.timetable || []).map(l => row("timetable", l.id, "🗓️", l.course, (l.replaces ? "تعديل محاضرة • " : "محاضرة جديدة • ") + esc(dayName(l.day)) + " " + fmt12(l.start_time) + " • كروب " + esc((l.groups || []).join("+")) + (l.created_by ? " • @" + esc(l.created_by) : ""), [l.label, l.room, l.teacher].filter(Boolean).join(" • "), null)),
     ...P.exams.map(e => row("exams", e.id, "📅", e.title, "امتحان • " + (subjOf(e.subject_id) ? esc(subjOf(e.subject_id).name) + " • " : "") + fmtDT(e.exam_at), e.note, null)),
   ];
   sheet("⏳ بانتظار الموافقة", list.length ? `<div class="card">${list.join("")}</div>` : `<div class="empty">لا يوجد شيء بانتظار الموافقة ✅</div>`, (el, close) => {
@@ -588,7 +756,9 @@ function render(){
   await sdk;
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
   render();
-  if (inTG) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
+  if (inTG) { try { const w = await api("whoami"); S.subscribed = w.subscribed;
+      if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
+  if (!S.grp) welcomeSheet();
 })();
 </script>
 </body>
