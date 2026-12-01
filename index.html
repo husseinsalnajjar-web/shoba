@@ -326,7 +326,7 @@ function pageExams(){
 function pageSchedule(){
   const today = new Date().getDay();
   if (S.sday == null) S.sday = (today === 5 || today === 6) ? 0 : today;
-  if (S.showOthers == null) S.showOthers = true;
+  if (S.showOthers == null) S.showOthers = false;
   app.innerHTML = `<header><h1>🗓️ الجدول الأسبوعي</h1><p>${S.grp ? `كروبك: <b>${S.grp}</b> • سكشن ${secOf(S.grp)}` : "اختر كروبك لتمييز محاضراتك"}</p></header>
     <div class="chipsg">${"ABCDEF".split("").map(g => `<button data-grp="${g}" class="${S.grp === g ? "on" : ""}">${g}</button>`).join("")}</div>
     <div class="seg" style="overflow-x:auto">${TT_DAYS.map(([d, n]) => `<button data-day="${d}" class="${S.sday === d ? "on" : ""}" style="min-width:56px;font-size:13px;padding:8px 4px">${n}${d === today ? " •" : ""}</button>`).join("")}</div>
