@@ -172,7 +172,7 @@ function postHTML(p, showSubj){
     <div class="badge">${ICON[p.type] || "📄"}</div>
     <div class="t"><b>${esc(p.title)}${isNew(p.created_at) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}</b>
       <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}</div>
-    ${S.admin ? `<button class="del" data-del="posts:${p.id}">🗑</button>` : '<div style="color:var(--hint)">‹</div>'}
+    ${S.admin === "owner" ? `<button class="del" data-del="posts:${p.id}">🗑</button>` : '<div style="color:var(--hint)">‹</div>'}
   </div>`;
 }
 function examHTML(e){
@@ -183,11 +183,11 @@ function examHTML(e){
     <div class="count ${!passed && days <= 3 ? "soon" : ""}">${passed ? "<b>✓</b><small>انتهى</small>" : days <= 0 ? "<b>اليوم</b>" : `<b>${days}</b><small>${days === 1 ? "يوم" : "أيام"}</small>`}</div>
     <div class="t"><b>${esc(e.title)}</b><small>${s ? esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
       ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}</div>
-    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">✏️</button><button class="del" data-del="exams:${e.id}">🗑</button>` : ""}
+    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">✏️</button>` : ""}${S.admin === "owner" ? `<button class="del" data-del="exams:${e.id}">🗑</button>` : ""}
   </div>`;
 }
 function annHTML(a){
-  return `<div class="ann">${S.admin ? `<button class="del" style="float:left" data-del="announcements:${a.id}">🗑</button>` : ""}
+  return `<div class="ann">${S.admin === "owner" ? `<button class="del" style="float:left" data-del="announcements:${a.id}">🗑</button>` : ""}
     <b>${a.pinned ? "📌 " : ""}${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ""}
     <small>${fmtDate(a.created_at)}${a.created_by ? " • @" + esc(a.created_by) : ""}</small></div>`;
 }
@@ -279,13 +279,13 @@ function pageAnn(){
 function pageAdmin(){
   const owner = S.admin === "owner";
   const items = [
-    ["📤", "إضافة ملف / ملخص", "رفع PDF أو صورة أو رابط", () => postForm({})],
-    ["📚", "إدارة المواد", `${S.subjects.length} مادة`, subjectsSheet],
+    ["📤", "إضافة ملف / ملخص", owner ? "رفع PDF أو صورة أو رابط" : "يُرسل للمالك للموافقة", () => postForm({})],
     ["📢", "إعلان جديد", "", () => annForm()],
     ["📅", "إضافة امتحان", "", () => examForm()],
-    ["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet],
-    ["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet],
   ];
+  if (owner) items.unshift(["⏳", "بانتظار الموافقة", S.pendingCount ? `${S.pendingCount} عنصر جديد` : "لا يوجد شيء", pendingSheet]);
+  if (owner) items.push(["📚", "إدارة المواد", `${S.subjects.length} مادة`, subjectsSheet], ["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet]);
+  items.push(["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet]);
   if (owner) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
   app.innerHTML = `<header><h1>⚙️ لوحة التحكم</h1><p>${owner ? "أنت المالك" : "أنت مشرف"}</p></header>
     <div class="card menu">${items.map((x, i) => `<div class="item" data-i="${i}"><div class="badge">${x[0]}</div><div class="t"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</div><div style="color:var(--hint)">‹</div></div>`).join("")}</div>`;
@@ -339,7 +339,7 @@ function postForm(d){
         const row = { subject_id: el.querySelector("#ps").value, section: el.querySelector("#psec").value, title,
                       note: el.querySelector("#pn").value.trim() || null, url, type };
         const { data } = await api("save", { table: "posts", row });
-        S.posts.unshift(data); close(); toast("تم النشر ✅"); render();
+        if (data.status !== "pending") S.posts.unshift(data); close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم النشر ✅"); render();
       } catch(e){ toast(e.message); btn.disabled = false; btn.textContent = "نشر"; }
     };
   });
@@ -394,7 +394,7 @@ function annForm(){
     el.querySelector("#ago").onclick = async () => {
       const title = el.querySelector("#at").value.trim(); if (!title) return toast("اكتب العنوان");
       try { const { data } = await api("save", { table: "announcements", row: { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked } });
-            S.announcements.unshift(data); S.announcements.sort((a, b) => b.pinned - a.pinned); close(); toast("تم النشر ✅"); render(); } catch(e){ toast(e.message); }
+            if (data.status !== "pending") { S.announcements.unshift(data); S.announcements.sort((a, b) => b.pinned - a.pinned); } close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم النشر ✅"); render(); } catch(e){ toast(e.message); }
     };
   });
 }
@@ -415,8 +415,9 @@ function examForm(e = {}){
                     location: el.querySelector("#el").value.trim() || null, note: el.querySelector("#en").value.trim() || null };
       if (e.id) row.id = e.id;
       try { const { data } = await api("save", { table: "exams", row });
-            S.exams = (e.id ? S.exams.map(x => x.id === e.id ? data : x) : [...S.exams, data]).sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at));
-            close(); toast("تم الحفظ ✅"); render(); } catch(err){ toast(err.message); }
+            if (data.status === "pending") S.exams = S.exams.filter(x => x.id !== e.id);
+            else S.exams = (e.id ? S.exams.map(x => x.id === e.id ? data : x) : [...S.exams, data]).sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at));
+            close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم الحفظ ✅"); render(); } catch(err){ toast(err.message); }
     };
   });
 }
@@ -469,10 +470,37 @@ function settingsSheet(){
   });
 }
 
+// ===== Approval queue (owner) =====
+async function refreshPending(){
+  try { const r = await api("pending"); S.pending = r; S.pendingCount = r.posts.length + r.announcements.length + r.exams.length; if (S.tab === "admin") render(); renderNav(); } catch(e){}
+}
+async function pendingSheet(){
+  await refreshPending();
+  const P = S.pending || { posts: [], announcements: [], exams: [] };
+  const row = (table, id, icon, title, meta, body, url) => `<div class="item" style="cursor:default"><div class="badge">${icon}</div>
+    <div class="t"><b>${esc(title)}</b><small>${meta}</small>${body ? `<span class="note">${esc(body)}</span>` : ""}
+      ${url ? `<span class="note"><a href="#" style="color:var(--link)" data-open="${esc(url)}">فتح الملف للمراجعة ↗</a></span>` : ""}</div>
+    <button class="edit" data-ok="${table}:${id}">✅</button><button class="del" data-no="${table}:${id}">❌</button></div>`;
+  const list = [
+    ...P.posts.map(p => row("posts", p.id, ICON[p.type] || "📄", p.title,
+      [subjOf(p.subject_id)?.name, p.section === "doctor" ? "محاضرات الدكتور" : "ملخصات الطلاب", p.created_by ? "@" + p.created_by : ""].filter(Boolean).map(esc).join(" • "), p.note, p.url)),
+    ...P.announcements.map(a => row("announcements", a.id, "📢", a.title, "إعلان" + (a.created_by ? " • @" + esc(a.created_by) : ""), a.body, null)),
+    ...P.exams.map(e => row("exams", e.id, "📅", e.title, "امتحان • " + (subjOf(e.subject_id) ? esc(subjOf(e.subject_id).name) + " • " : "") + fmtDT(e.exam_at), e.note, null)),
+  ];
+  sheet("⏳ بانتظار الموافقة", list.length ? `<div class="card">${list.join("")}</div>` : `<div class="empty">لا يوجد شيء بانتظار الموافقة ✅</div>`, (el, close) => {
+    el.querySelectorAll("[data-open]").forEach(a => a.onclick = ev => { ev.preventDefault(); openUrl(a.dataset.open); });
+    const act = async (action, v) => { const [table, id] = v.split(":");
+      try { await api(action, { table, id }); toast(action === "approve" ? "تمت الموافقة ونُشر ✅" : "تم الرفض والحذف"); close(); await load(); render(); pendingSheet(); }
+      catch(e){ toast(e.message); } };
+    el.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => act("approve", b.dataset.ok));
+    el.querySelectorAll("[data-no]").forEach(b => b.onclick = () => { if (confirm("رفض وحذف هذا العنصر؟")) act("reject", b.dataset.no); });
+  });
+}
+
 // ===== Nav & routing =====
 function renderNav(){
   const tabs = [["home","🏠","الرئيسية"],["exams","📅","الامتحانات"],["ann","📢","الإعلانات"]];
-  if (S.admin) tabs.push(["admin","⚙️","التحكم"]);
+  if (S.admin) tabs.push(["admin", "⚙️", "التحكم" + (S.pendingCount ? ` (${S.pendingCount})` : "")]);
   document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}"><span>${t[1]}</span>${t[2]}</button>`).join("");
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; render(); scrollTo(0,0); });
 }
@@ -490,7 +518,7 @@ function render(){
   await sdk;
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
   render();
-  if (inTG) { try { const w = await api("whoami"); if (w.admin) { S.admin = w.role; render(); } } catch(e){} }
+  if (inTG) { try { const w = await api("whoami"); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
 })();
 </script>
 </body>
