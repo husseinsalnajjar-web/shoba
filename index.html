@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ملخصات الشعبة</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
   // ===== الإعدادات =====
   const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
@@ -95,9 +94,21 @@
 <nav id="nav"></nav>
 
 <script>
-const tg = window.Telegram && window.Telegram.WebApp;
-const inTG = !!(tg && tg.initData);
-if (tg) { tg.ready(); tg.expand(); }
+let tg = null, inTG = false;
+function loadSDK(){
+  const urls = ["https://telegram.org/js/telegram-web-app.js", "https://cdn.jsdelivr.net/npm/@twa-dev/sdk@8.0.2/src/telegram-web-apps.js"];
+  return new Promise(res => {
+    let done = false, cur = -1;
+    const has = () => !!(window.Telegram && window.Telegram.WebApp);
+    const finish = () => { if (!done) { done = true; res(); } };
+    const next = i => { if (done || i !== cur + 1) return; cur = i; if (has() || i >= urls.length) return finish();
+      const s = document.createElement("script"); s.src = urls[i];
+      s.onload = () => has() ? finish() : next(i + 1); s.onerror = () => next(i + 1);
+      document.head.appendChild(s); setTimeout(() => { if (!has()) next(i + 1); }, 3500); };
+    next(0); setTimeout(finish, 9000);
+  }).then(() => { tg = (window.Telegram && window.Telegram.WebApp) || null; inTG = !!(tg && tg.initData);
+                  if (tg) { try { tg.ready(); tg.expand(); } catch(e){} } });
+}
 
 const S = { subjects: [], posts: [], announcements: [], exams: [], settings: {},
             admin: null, tab: "home", semester: 1, query: "", subject: null, section: "doctor" };
@@ -471,10 +482,13 @@ function render(){
   bind(); renderNav();
   if (inTG && tg.BackButton) S.subject ? tg.BackButton.show() : tg.BackButton.hide();
 }
-if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
 
 (async () => {
+  const sdk = loadSDK();
   try { await load(); } catch(e){ app.innerHTML = `<div class="empty">تعذّر التحميل، حاول مجدداً<br><small>${esc(e.message)}</small></div>`; return; }
+  render();
+  await sdk;
+  if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
   render();
   if (inTG) { try { const w = await api("whoami"); if (w.admin) { S.admin = w.role; render(); } } catch(e){} }
 })();
