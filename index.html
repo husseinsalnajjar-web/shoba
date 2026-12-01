@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ملخصات الشعبة</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+  // ===== الإعدادات =====
+  const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0a3Vpd2trbHJ6Z29weXljYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjUzOTcsImV4cCI6MjExMTcwMTM5N30.qKOyHjLlC4E47sDd3fVeVl5dhUKCQC4pzC8cbREqpkI";
+</script>
+<style>
+  :root{
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f7);
+    --text: var(--tg-theme-text-color, #111);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --link: var(--tg-theme-link-color, #2a7ae2);
+    --btn: var(--tg-theme-button-color, #2a7ae2);
+    --btn-text: var(--tg-theme-button-text-color, #fff);
+    --danger: #e5484d;
+    --r: 14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;
+       background:var(--bg2);color:var(--text);font-size:15px;line-height:1.5;padding-bottom:76px}
+  button,input,select,textarea{font-family:inherit;font-size:15px}
+  header{padding:18px 16px 10px}
+  header h1{margin:0;font-size:21px}
+  header p{margin:2px 0 0;color:var(--hint);font-size:13px}
+  h2{font-size:13px;color:var(--hint);font-weight:600;margin:18px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+  .card{background:var(--bg);border-radius:var(--r);margin:0 16px;overflow:hidden}
+  .pad{padding:14px}
+  .search{margin:0 16px 4px;position:relative}
+  .search input{width:100%;border:none;border-radius:12px;padding:11px 40px 11px 14px;background:var(--bg);color:var(--text);outline:none}
+  .search span{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--hint)}
+  .seg{display:flex;background:var(--bg);border-radius:12px;margin:10px 16px 0;padding:3px}
+  .seg button{flex:1;border:none;background:none;color:var(--text);padding:8px;border-radius:10px;cursor:pointer}
+  .seg button.on{background:var(--btn);color:var(--btn-text);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 16px}
+  .subj{background:var(--bg);border-radius:var(--r);padding:14px;border:none;text-align:right;color:var(--text);cursor:pointer}
+  .subj:active{transform:scale(.97)}
+  .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:8px}
+  .subj b{display:block}
+  .subj small{color:var(--hint);font-size:12px}
+  .item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--bg2);cursor:pointer}
+  .item:last-child{border-bottom:none}
+  .item:active{background:var(--bg2)}
+  .badge{width:40px;height:40px;flex-shrink:0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--bg2)}
+  .t{flex:1;min-width:0}
+  .t b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+  .t small{color:var(--hint);font-size:12px}
+  .t .note{display:block;color:var(--hint);font-size:12.5px;white-space:pre-wrap}
+  .new{background:var(--btn);color:var(--btn-text);font-size:10px;padding:1px 6px;border-radius:6px;margin-inline-start:6px}
+  .tag{font-size:10px;padding:1px 6px;border-radius:6px;background:var(--bg2);color:var(--hint);margin-inline-start:6px}
+  .del{border:none;background:none;color:var(--danger);font-size:17px;cursor:pointer;padding:6px}
+  .edit{border:none;background:none;color:var(--link);font-size:16px;cursor:pointer;padding:6px}
+  .hero{margin:14px 16px 0;border-radius:var(--r);padding:18px;color:#fff}
+  .hero .e{font-size:34px}.hero h3{margin:4px 0 0;font-size:20px}.hero p{margin:2px 0 0;opacity:.9;font-size:13px}
+  .empty{text-align:center;color:var(--hint);padding:26px 16px}
+  .ann{padding:14px;border-bottom:1px solid var(--bg2)}
+  .ann:last-child{border-bottom:none}
+  .ann b{display:block}.ann p{margin:4px 0 0;white-space:pre-wrap}.ann small{color:var(--hint);font-size:12px}
+  .exam{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--bg2)}
+  .exam:last-child{border-bottom:none}
+  .count{min-width:56px;text-align:center;border-radius:12px;padding:6px 4px;background:var(--bg2)}
+  .count b{display:block;font-size:20px;line-height:1.1}.count small{font-size:10.5px;color:var(--hint)}
+  .count.soon{background:#e5484d22;color:var(--danger)}
+  .pass{opacity:.5}
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);display:flex;border-top:1px solid var(--bg2);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;border:none;background:none;color:var(--hint);font-size:11px;cursor:pointer;padding:4px 0}
+  nav button span{display:block;font-size:21px}
+  nav button.on{color:var(--btn)}
+  .btn{display:block;width:calc(100% - 32px);margin:10px 16px;border:none;border-radius:12px;padding:13px;background:var(--btn);color:var(--btn-text);font-weight:600;cursor:pointer}
+  .btn.sec{background:var(--bg);color:var(--link)}
+  .btn:disabled{opacity:.6}
+  .menu .item .badge{font-size:20px}
+  /* sheet */
+  .sheet-bg{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:50}
+  .sheet{background:var(--bg2);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:6px 0 24px}
+  .sheet h3{margin:12px 16px;font-size:18px;display:flex;justify-content:space-between}
+  .sheet h3 button{border:none;background:none;font-size:20px;color:var(--hint);cursor:pointer}
+  label{display:block;margin:12px 16px 4px;font-size:13px;color:var(--hint)}
+  .f{display:block;width:calc(100% - 32px);margin:0 16px;border:none;border-radius:12px;padding:12px;background:var(--bg);color:var(--text);outline:none}
+  textarea.f{min-height:90px;resize:vertical}
+  .row{display:flex;gap:8px;margin:0 16px}.row .f{margin:0;width:auto;flex:1}
+  .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:99}
+  .loading{text-align:center;padding:60px 0;color:var(--hint)}
+  .code{direction:ltr;text-align:left;font-family:monospace;font-size:12px;word-break:break-all;background:var(--bg);margin:0 16px;padding:12px;border-radius:12px;user-select:all}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">جارِ التحميل…</div></div>
+<nav id="nav"></nav>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTG = !!(tg && tg.initData);
+if (tg) { tg.ready(); tg.expand(); }
+
+const S = { subjects: [], posts: [], announcements: [], exams: [], settings: {},
+            admin: null, tab: "home", semester: 1, query: "", subject: null, section: "doctor" };
+const app = document.getElementById("app");
+const ICON = { pdf: "📄", image: "🖼️", video: "🎬", link: "🔗", audio: "🎧", doc: "📝", ppt: "📊" };
+const EMOJIS = ["📘","📐","🧮","💻","🤖","🧠","📊","⚛️","🧪","📖","🔤","🌐","🗂️","🔢","🧬","📈"];
+const COLORS = ["#4f8cff","#9b6bff","#22b07d","#f2994a","#eb5757","#00a3bf","#d6409f","#6e56cf"];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString("ar-IQ", {day:"numeric", month:"long"}); };
+const fmtDT = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleString("ar-IQ", {weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit"}); };
+const isNew = d => (Date.now() - new Date(d)) / 864e5 <= 4;
+const subjOf = id => S.subjects.find(s => s.id === id);
+
+function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+function haptic(){ try { tg.HapticFeedback.impactOccurred("light"); } catch(e){} }
+
+// ===== API =====
+async function rest(table, q){
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${q}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+async function api(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: tg ? tg.initData : "" })
+  });
+  const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+  if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+  return j;
+}
+async function load(){
+  const [subjects, posts, announcements, exams, settings] = await Promise.all([
+    rest("subjects", "select=*&order=sort.asc,created_at.asc"),
+    rest("posts", "select=*&order=created_at.desc&limit=1000"),
+    rest("announcements", "select=*&order=pinned.desc,created_at.desc&limit=100"),
+    rest("exams", "select=*&order=exam_at.asc"),
+    rest("settings", "select=*")
+  ]);
+  Object.assign(S, { subjects, posts, announcements, exams });
+  S.settings = Object.fromEntries(settings.map(x => [x.key, x.value]));
+}
+
+function openUrl(url){
+  haptic();
+  if (!url) return;
+  if (inTG && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url);
+  else if (inTG) tg.openLink(url);
+  else window.open(url, "_blank");
+}
+
+// ===== Rendering helpers =====
+function postHTML(p, showSubj){
+  const s = subjOf(p.subject_id);
+  const meta = [showSubj && s ? esc(s.name) : "", p.section === "doctor" ? "الدكتور" : "الطلاب", fmtDate(p.created_at),
+                p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
+  return `<div class="item" data-url="${esc(p.url)}">
+    <div class="badge">${ICON[p.type] || "📄"}</div>
+    <div class="t"><b>${esc(p.title)}${isNew(p.created_at) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}</b>
+      <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}</div>
+    ${S.admin ? `<button class="del" data-del="posts:${p.id}">🗑</button>` : '<div style="color:var(--hint)">‹</div>'}
+  </div>`;
+}
+function examHTML(e){
+  const s = subjOf(e.subject_id);
+  const days = Math.ceil((new Date(e.exam_at) - Date.now()) / 864e5);
+  const passed = new Date(e.exam_at) < Date.now();
+  return `<div class="exam ${passed ? "pass" : ""}">
+    <div class="count ${!passed && days <= 3 ? "soon" : ""}">${passed ? "<b>✓</b><small>انتهى</small>" : days <= 0 ? "<b>اليوم</b>" : `<b>${days}</b><small>${days === 1 ? "يوم" : "أيام"}</small>`}</div>
+    <div class="t"><b>${esc(e.title)}</b><small>${s ? esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
+      ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}</div>
+    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">✏️</button><button class="del" data-del="exams:${e.id}">🗑</button>` : ""}
+  </div>`;
+}
+function annHTML(a){
+  return `<div class="ann">${S.admin ? `<button class="del" style="float:left" data-del="announcements:${a.id}">🗑</button>` : ""}
+    <b>${a.pinned ? "📌 " : ""}${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ""}
+    <small>${fmtDate(a.created_at)}${a.created_by ? " • @" + esc(a.created_by) : ""}</small></div>`;
+}
+function bind(){
+  app.querySelectorAll("[data-url]").forEach(el => el.addEventListener("click", e => {
+    if (e.target.closest("[data-del]")) return; openUrl(el.dataset.url); }));
+  app.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async e => {
+    e.stopPropagation();
+    const [table, id] = b.dataset.del.split(":");
+    if (!confirm("حذف هذا العنصر؟")) return;
+    try { await api("delete", { table, id }); S[table] = S[table].filter(x => x.id !== id); toast("تم الحذف"); render(); }
+    catch(err){ toast(err.message); }
+  }));
+  app.querySelectorAll("[data-edit-exam]").forEach(b => b.addEventListener("click", () => examForm(S.exams.find(x => x.id === b.dataset.editExam))));
+  app.querySelectorAll("[data-subj]").forEach(b => b.addEventListener("click", () => { S.subject = b.dataset.subj; S.section = "doctor"; render(); scrollTo(0,0); }));
+}
+
+// ===== Pages =====
+function pageHome(){
+  const q = S.query.trim().toLowerCase();
+  let body;
+  if (q) {
+    const res = S.posts.filter(p => (p.title + " " + (p.note || "") + " " + (subjOf(p.subject_id)?.name || "")).toLowerCase().includes(q));
+    body = `<h2>نتائج البحث (${res.length})</h2>` + (res.length ? `<div class="card">${res.map(p => postHTML(p, true)).join("")}</div>` : `<div class="empty">لا توجد نتائج 🔍</div>`);
+  } else {
+    const subs = S.subjects.filter(s => s.semester === S.semester);
+    const next = S.exams.find(e => new Date(e.exam_at) > Date.now());
+    const pinned = S.announcements.filter(a => a.pinned).slice(0, 2);
+    body = `
+      ${pinned.length ? `<h2>📌 مثبّت</h2><div class="card">${pinned.map(annHTML).join("")}</div>` : ""}
+      ${next ? `<h2>⏳ أقرب امتحان</h2><div class="card">${examHTML(next)}</div>` : ""}
+      <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
+      <h2>المواد</h2>
+      ${subs.length ? `<div class="grid">${subs.map(s => {
+        const n = S.posts.filter(p => p.subject_id === s.id).length;
+        return `<button class="subj" data-subj="${s.id}"><div class="ic" style="background:${esc(s.color)}22">${esc(s.icon)}</div><b>${esc(s.name)}</b><small>${n} ملف</small></button>`; }).join("")}</div>`
+        : `<div class="empty">لا توجد مواد في هذا الكورس بعد${S.admin ? "<br>أضفها من لوحة التحكم ⚙️" : ""}</div>`}
+      <h2>أحدث الملفات</h2>
+      ${S.posts.length ? `<div class="card">${S.posts.slice(0, 8).map(p => postHTML(p, true)).join("")}</div>` : `<div class="empty">لا توجد ملفات بعد</div>`}
+      ${S.settings.channel ? `<button class="btn sec" id="ch">📢 الذهاب إلى القناة</button>` : ""}`;
+  }
+  app.innerHTML = `<header><h1>${esc(S.settings.title || "ملخصات الشعبة")}</h1><p>${esc(S.settings.subtitle || "")}</p></header>
+    <div class="search"><span>🔍</span><input id="q" type="search" placeholder="ابحث عن ملف أو مادة…" value="${esc(S.query)}"></div>${body}`;
+  const input = document.getElementById("q");
+  input.addEventListener("input", () => { S.query = input.value; render(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  app.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { S.semester = +b.dataset.sem; render(); });
+  const ch = document.getElementById("ch"); if (ch) ch.onclick = () => openUrl(S.settings.channel);
+}
+
+function pageSubject(){
+  const s = subjOf(S.subject); if (!s) { S.subject = null; return render(); }
+  const list = S.posts.filter(p => p.subject_id === s.id && p.section === S.section);
+  const nd = S.posts.filter(p => p.subject_id === s.id && p.section === "doctor").length;
+  const ns = S.posts.filter(p => p.subject_id === s.id && p.section === "student").length;
+  const exams = S.exams.filter(e => e.subject_id === s.id && new Date(e.exam_at) > Date.now());
+  app.innerHTML = `
+    ${inTG ? "" : `<button class="btn sec" id="back" style="width:auto;margin:12px 16px 0;padding:6px 12px">→ رجوع</button>`}
+    <div class="hero" style="background:linear-gradient(135deg, ${esc(s.color)}, ${esc(s.color)}bb)">
+      <div class="e">${esc(s.icon)}</div><h3>${esc(s.name)}</h3>
+      <p>${s.teacher ? esc(s.teacher) + " • " : ""}${s.semester === 1 ? "الكورس الأول" : "الكورس الثاني"}</p></div>
+    ${exams.length ? `<h2>⏳ امتحانات قادمة</h2><div class="card">${exams.map(examHTML).join("")}</div>` : ""}
+    <div class="seg"><button data-sec="doctor" class="${S.section === "doctor" ? "on" : ""}">👨‍🏫 محاضرات الدكتور (${nd})</button>
+      <button data-sec="student" class="${S.section === "student" ? "on" : ""}">✍️ ملخصات الطلاب (${ns})</button></div>
+    <h2>${S.section === "doctor" ? "محاضرات الدكتور" : "ملخصات الطلاب"}</h2>
+    ${list.length ? `<div class="card">${list.map(p => postHTML(p, false)).join("")}</div>` : `<div class="empty">لا يوجد شيء هنا بعد 📭</div>`}
+    ${S.admin ? `<button class="btn" id="addHere">＋ إضافة ملف هنا</button>` : ""}`;
+  app.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { S.section = b.dataset.sec; render(); });
+  const bk = document.getElementById("back"); if (bk) bk.onclick = () => { S.subject = null; render(); };
+  const ah = document.getElementById("addHere"); if (ah) ah.onclick = () => postForm({ subject_id: s.id, section: S.section });
+}
+
+function pageExams(){
+  const up = S.exams.filter(e => new Date(e.exam_at) > Date.now());
+  const past = S.exams.filter(e => new Date(e.exam_at) <= Date.now()).reverse();
+  app.innerHTML = `<header><h1>📅 جدول الامتحانات</h1></header>
+    ${S.admin ? `<button class="btn" id="addExam">＋ إضافة امتحان</button>` : ""}
+    <h2>القادمة</h2>${up.length ? `<div class="card">${up.map(examHTML).join("")}</div>` : `<div class="empty">لا توجد امتحانات قادمة 🎉</div>`}
+    ${past.length ? `<h2>السابقة</h2><div class="card">${past.slice(0, 20).map(examHTML).join("")}</div>` : ""}`;
+  const b = document.getElementById("addExam"); if (b) b.onclick = () => examForm();
+}
+
+function pageAnn(){
+  app.innerHTML = `<header><h1>📢 إعلانات الشعبة</h1></header>
+    ${S.admin ? `<button class="btn" id="addAnn">＋ إعلان جديد</button>` : ""}
+    ${S.announcements.length ? `<div class="card">${S.announcements.map(annHTML).join("")}</div>` : `<div class="empty">لا توجد إعلانات</div>`}`;
+  const b = document.getElementById("addAnn"); if (b) b.onclick = () => annForm();
+}
+
+function pageAdmin(){
+  const owner = S.admin === "owner";
+  const items = [
+    ["📤", "إضافة ملف / ملخص", "رفع PDF أو صورة أو رابط", () => postForm({})],
+    ["📚", "إدارة المواد", `${S.subjects.length} مادة`, subjectsSheet],
+    ["📢", "إعلان جديد", "", () => annForm()],
+    ["📅", "إضافة امتحان", "", () => examForm()],
+    ["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet],
+    ["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet],
+  ];
+  if (owner) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
+  app.innerHTML = `<header><h1>⚙️ لوحة التحكم</h1><p>${owner ? "أنت المالك" : "أنت مشرف"}</p></header>
+    <div class="card menu">${items.map((x, i) => `<div class="item" data-i="${i}"><div class="badge">${x[0]}</div><div class="t"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</div><div style="color:var(--hint)">‹</div></div>`).join("")}</div>`;
+  app.querySelectorAll("[data-i]").forEach(el => el.onclick = () => items[+el.dataset.i][3]());
+}
+
+// ===== Sheets / forms =====
+function sheet(title, html, onMount){
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet"><h3>${title}<button data-x>✕</button></h3>${html}</div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.addEventListener("click", e => { if (e.target === bg || e.target.closest("[data-x]")) close(); });
+  onMount && onMount(bg.querySelector(".sheet"), close);
+  return close;
+}
+const subjOptions = sel => S.subjects.map(s => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${esc(s.icon)} ${esc(s.name)} (ك${s.semester})</option>`).join("");
+function guessType(name, mime){
+  const n = (name || "").toLowerCase();
+  if (/\.pdf$/.test(n)) return "pdf"; if (/^image\//.test(mime || "") || /\.(png|jpe?g|webp|gif)$/.test(n)) return "image";
+  if (/^video\//.test(mime || "")) return "video"; if (/^audio\//.test(mime || "")) return "audio";
+  if (/\.(pptx?|key)$/.test(n)) return "ppt"; if (/\.(docx?)$/.test(n)) return "doc"; return "link";
+}
+
+function postForm(d){
+  if (!S.subjects.length) { toast("أضف مادة أولاً"); return subjectsSheet(); }
+  sheet("📤 إضافة ملف", `
+    <label>المادة</label><select class="f" id="ps">${subjOptions(d.subject_id || S.subject)}</select>
+    <label>القسم</label><select class="f" id="psec"><option value="doctor" ${d.section === "doctor" ? "selected" : ""}>👨‍🏫 محاضرات الدكتور</option><option value="student" ${d.section === "student" ? "selected" : ""}>✍️ ملخصات الطلاب</option></select>
+    <label>العنوان</label><input class="f" id="pt" placeholder="مثال: المحاضرة الثالثة — الخوارزميات">
+    <label>وصف (اختياري)</label><textarea class="f" id="pn"></textarea>
+    <label>الملف (PDF، صورة، Word…)</label><input class="f" id="pf" type="file">
+    <label>أو رابط (منشور تيليكرام / Drive)</label><input class="f" id="pu" type="url" dir="ltr" placeholder="https://t.me/IT_AI_AB/123">
+    <button class="btn" id="pgo">نشر</button>`, (el, close) => {
+    el.querySelector("#pgo").onclick = async () => {
+      const btn = el.querySelector("#pgo"), file = el.querySelector("#pf").files[0];
+      const title = el.querySelector("#pt").value.trim(); let url = el.querySelector("#pu").value.trim();
+      if (!title) return toast("اكتب العنوان");
+      if (!file && !url) return toast("اختر ملفاً أو ضع رابطاً");
+      btn.disabled = true; btn.textContent = "جارِ الرفع…";
+      try {
+        let type = guessType(url);
+        if (file) {
+          if (file.size > 50 * 1024 * 1024) throw new Error("الحد الأقصى 50MB");
+          const u = await api("upload_url", { filename: file.name });
+          const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", file);
+          const r = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/files/${u.path}?token=${u.token}`, { method: "PUT", body: fd, headers: { apikey: SUPABASE_KEY } });
+          if (!r.ok) throw new Error("فشل رفع الملف");
+          url = u.publicUrl; type = guessType(file.name, file.type);
+        } else if (/t\.me\//.test(url)) type = "pdf";
+        const row = { subject_id: el.querySelector("#ps").value, section: el.querySelector("#psec").value, title,
+                      note: el.querySelector("#pn").value.trim() || null, url, type };
+        const { data } = await api("save", { table: "posts", row });
+        S.posts.unshift(data); close(); toast("تم النشر ✅"); render();
+      } catch(e){ toast(e.message); btn.disabled = false; btn.textContent = "نشر"; }
+    };
+  });
+}
+
+function subjectsSheet(){
+  sheet("📚 المواد", `
+    <div class="card">${S.subjects.length ? S.subjects.map(s => `<div class="item" style="cursor:default"><div class="badge" style="background:${esc(s.color)}22">${esc(s.icon)}</div>
+      <div class="t"><b>${esc(s.name)}</b><small>${s.semester === 1 ? "الكورس الأول" : "الكورس الثاني"}${s.teacher ? " • " + esc(s.teacher) : ""}</small></div>
+      <button class="edit" data-e="${s.id}">✏️</button><button class="del" data-d="${s.id}">🗑</button></div>`).join("") : `<div class="empty">لا توجد مواد</div>`}</div>
+    <button class="btn" id="sadd">＋ إضافة مادة</button>`, (el, close) => {
+    el.querySelector("#sadd").onclick = () => { close(); subjectForm(); };
+    el.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { close(); subjectForm(subjOf(b.dataset.e)); });
+    el.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => {
+      if (!confirm("حذف المادة وكل ملفاتها؟")) return;
+      try { await api("delete", { table: "subjects", id: b.dataset.d }); S.subjects = S.subjects.filter(x => x.id !== b.dataset.d);
+            S.posts = S.posts.filter(p => p.subject_id !== b.dataset.d); close(); subjectsSheet(); render(); } catch(e){ toast(e.message); }
+    });
+  });
+}
+function subjectForm(s = {}){
+  let icon = s.icon || EMOJIS[0], color = s.color || COLORS[S.subjects.length % COLORS.length];
+  sheet(s.id ? "تعديل المادة" : "مادة جديدة", `
+    <label>اسم المادة</label><input class="f" id="sn" value="${esc(s.name || "")}" placeholder="مثال: أساسيات البرمجة">
+    <label>الكورس</label><select class="f" id="ssem"><option value="1">الكورس الأول</option><option value="2" ${s.semester === 2 ? "selected" : ""}>الكورس الثاني</option></select>
+    <label>اسم الدكتور (اختياري)</label><input class="f" id="st" value="${esc(s.teacher || "")}">
+    <label>الأيقونة</label><div class="row" style="flex-wrap:wrap" id="sem">${EMOJIS.map(e => `<button class="f" style="flex:0 0 auto;width:44px;padding:8px;cursor:pointer" data-em="${e}">${e}</button>`).join("")}</div>
+    <label>اللون</label><div class="row" id="scol">${COLORS.map(c => `<button data-c="${c}" style="width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:${c};cursor:pointer"></button>`).join("")}</div>
+    <button class="btn" id="sgo">حفظ</button>`, (el, close) => {
+    const mark = () => { el.querySelectorAll("[data-em]").forEach(b => b.style.outline = b.dataset.em === icon ? "2px solid var(--btn)" : "none");
+                         el.querySelectorAll("[data-c]").forEach(b => b.style.borderColor = b.dataset.c === color ? "var(--text)" : "transparent"); };
+    mark();
+    el.querySelectorAll("[data-em]").forEach(b => b.onclick = () => { icon = b.dataset.em; mark(); });
+    el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { color = b.dataset.c; mark(); });
+    el.querySelector("#sgo").onclick = async () => {
+      const name = el.querySelector("#sn").value.trim(); if (!name) return toast("اكتب اسم المادة");
+      const row = { name, icon, color, semester: +el.querySelector("#ssem").value, teacher: el.querySelector("#st").value.trim() || null, sort: s.sort ?? S.subjects.length };
+      if (s.id) row.id = s.id;
+      try { const { data } = await api("save", { table: "subjects", row });
+            S.subjects = s.id ? S.subjects.map(x => x.id === s.id ? data : x) : [...S.subjects, data];
+            close(); toast("تم الحفظ ✅"); render(); subjectsSheet(); } catch(e){ toast(e.message); }
+    };
+  });
+}
+
+function annForm(){
+  sheet("📢 إعلان جديد", `
+    <label>العنوان</label><input class="f" id="at">
+    <label>التفاصيل</label><textarea class="f" id="ab"></textarea>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ap"> 📌 تثبيت في الرئيسية</label>
+    <button class="btn" id="ago">نشر</button>`, (el, close) => {
+    el.querySelector("#ago").onclick = async () => {
+      const title = el.querySelector("#at").value.trim(); if (!title) return toast("اكتب العنوان");
+      try { const { data } = await api("save", { table: "announcements", row: { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked } });
+            S.announcements.unshift(data); S.announcements.sort((a, b) => b.pinned - a.pinned); close(); toast("تم النشر ✅"); render(); } catch(e){ toast(e.message); }
+    };
+  });
+}
+
+function examForm(e = {}){
+  const local = e.exam_at ? new Date(new Date(e.exam_at) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
+  sheet(e.id ? "تعديل الامتحان" : "📅 امتحان جديد", `
+    <label>المادة</label><select class="f" id="es"><option value="">— عام —</option>${subjOptions(e.subject_id)}</select>
+    <label>العنوان</label><input class="f" id="et" value="${esc(e.title || "")}" placeholder="مثال: امتحان الشهر الأول">
+    <label>التاريخ والوقت</label><input class="f" id="ed" type="datetime-local" value="${local}">
+    <label>المكان (اختياري)</label><input class="f" id="el" value="${esc(e.location || "")}">
+    <label>ملاحظات (اختياري)</label><textarea class="f" id="en">${esc(e.note || "")}</textarea>
+    <button class="btn" id="ego">حفظ</button>`, (el, close) => {
+    el.querySelector("#ego").onclick = async () => {
+      const title = el.querySelector("#et").value.trim(), d = el.querySelector("#ed").value;
+      if (!title || !d) return toast("اكتب العنوان والتاريخ");
+      const row = { subject_id: el.querySelector("#es").value || null, title, exam_at: new Date(d).toISOString(),
+                    location: el.querySelector("#el").value.trim() || null, note: el.querySelector("#en").value.trim() || null };
+      if (e.id) row.id = e.id;
+      try { const { data } = await api("save", { table: "exams", row });
+            S.exams = (e.id ? S.exams.map(x => x.id === e.id ? data : x) : [...S.exams, data]).sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at));
+            close(); toast("تم الحفظ ✅"); render(); } catch(err){ toast(err.message); }
+    };
+  });
+}
+
+async function classroomSheet(){
+  let courses = [];
+  try { courses = (await api("courses")).data || []; } catch(e){ return toast(e.message); }
+  let secret = "";
+  if (S.admin === "owner") { try { secret = (await api("sync_secret")).secret; } catch(e){} }
+  sheet("🔄 Google Classroom", `
+    ${courses.length ? `<p style="margin:0 16px 8px;color:var(--hint);font-size:13px">اختر المادة المقابلة لكل صف. ملفات الدكتور تُضاف تلقائياً كل 15 دقيقة.</p>
+      <div class="card pad">${courses.map(c => `<label style="margin:8px 0 4px;color:var(--text)">${esc(c.name)}</label>
+        <select class="f" style="width:100%;margin:0;background:var(--bg2)" data-c="${esc(c.id)}"><option value="">— لا تعرض —</option>${subjOptions(c.subject_id)}</select>`).join("")}</div>`
+      : `<div class="empty">لم يتم ربط الكلاس روم بعد.<br>بعد تشغيل السكربت ستظهر الصفوف هنا.</div>`}
+    ${secret ? `<label>مفتاح المزامنة (للسكربت فقط — لا تشاركه)</label><div class="code">${esc(secret)}</div>` : ""}`, el => {
+    el.querySelectorAll("[data-c]").forEach(s => s.onchange = async () => {
+      try { await api("course_map", { id: s.dataset.c, subject_id: s.value || null }); toast("تم الربط ✅"); await load(); render(); } catch(e){ toast(e.message); }
+    });
+  });
+}
+
+async function adminsSheet(){
+  let list = [];
+  try { list = (await api("admins")).data || []; } catch(e){ return toast(e.message); }
+  const owner = S.admin === "owner";
+  sheet("👥 المشرفون", `
+    <div class="card">${list.map(a => `<div class="item" style="cursor:default"><div class="badge">${a.role === "owner" ? "👑" : "🛡️"}</div>
+      <div class="t"><b>@${esc(a.username)}</b><small>${a.role === "owner" ? "المالك" : "مشرف"}</small></div>
+      ${owner && a.role !== "owner" ? `<button class="del" data-u="${esc(a.username)}">🗑</button>` : ""}</div>`).join("")}</div>
+    ${owner ? `<label>إضافة مشرف (معرّف تيليكرام)</label><div class="row"><input class="f" id="nu" dir="ltr" placeholder="@username"><button class="btn" style="width:auto;margin:0" id="ngo">إضافة</button></div>` : ""}`, (el, close) => {
+    const go = el.querySelector("#ngo");
+    if (go) go.onclick = async () => { try { await api("admin_add", { username: el.querySelector("#nu").value }); close(); toast("تمت الإضافة ✅"); adminsSheet(); } catch(e){ toast(e.message); } };
+    el.querySelectorAll("[data-u]").forEach(b => b.onclick = async () => {
+      if (!confirm("إزالة المشرف؟")) return;
+      try { await api("admin_remove", { username: b.dataset.u }); close(); adminsSheet(); } catch(e){ toast(e.message); }
+    });
+  });
+}
+
+function settingsSheet(){
+  sheet("⚙️ الإعدادات", `
+    <label>عنوان التطبيق</label><input class="f" id="xt" value="${esc(S.settings.title || "")}">
+    <label>الوصف</label><input class="f" id="xs" value="${esc(S.settings.subtitle || "")}">
+    <label>رابط القناة</label><input class="f" id="xc" dir="ltr" value="${esc(S.settings.channel || "")}">
+    <button class="btn" id="xgo">حفظ</button>`, (el, close) => {
+    el.querySelector("#xgo").onclick = async () => {
+      const p = { title: el.querySelector("#xt").value, subtitle: el.querySelector("#xs").value, channel: el.querySelector("#xc").value };
+      try { await api("settings_save", p); Object.assign(S.settings, p); close(); toast("تم الحفظ ✅"); render(); } catch(e){ toast(e.message); }
+    };
+  });
+}
+
+// ===== Nav & routing =====
+function renderNav(){
+  const tabs = [["home","🏠","الرئيسية"],["exams","📅","الامتحانات"],["ann","📢","الإعلانات"]];
+  if (S.admin) tabs.push(["admin","⚙️","التحكم"]);
+  document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}"><span>${t[1]}</span>${t[2]}</button>`).join("");
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; render(); scrollTo(0,0); });
+}
+function render(){
+  if (S.subject) pageSubject();
+  else ({ home: pageHome, exams: pageExams, ann: pageAnn, admin: pageAdmin }[S.tab] || pageHome)();
+  bind(); renderNav();
+  if (inTG && tg.BackButton) S.subject ? tg.BackButton.show() : tg.BackButton.hide();
+}
+if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
+
+(async () => {
+  try { await load(); } catch(e){ app.innerHTML = `<div class="empty">تعذّر التحميل، حاول مجدداً<br><small>${esc(e.message)}</small></div>`; return; }
+  render();
+  if (inTG) { try { const w = await api("whoami"); if (w.admin) { S.admin = w.role; render(); } } catch(e){} }
+})();
+</script>
+</body>
+</html>
