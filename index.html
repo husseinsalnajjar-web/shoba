@@ -110,7 +110,7 @@ function loadSDK(){
                   if (tg) { try { tg.ready(); tg.expand(); } catch(e){} } });
 }
 
-const S = { subjects: [], posts: [], announcements: [], exams: [], settings: {},
+const S = { subjects: [], posts: [], announcements: [], exams: [], schedule: [], settings: {},
             admin: null, tab: "home", semester: 1, query: "", subject: null, section: "doctor" };
 const app = document.getElementById("app");
 const ICON = { pdf: "📄", image: "🖼️", video: "🎬", link: "🔗", audio: "🎧", doc: "📝", ppt: "📊" };
@@ -144,14 +144,15 @@ async function api(action, payload){
   return j;
 }
 async function load(){
-  const [subjects, posts, announcements, exams, settings] = await Promise.all([
+  const [subjects, posts, announcements, exams, settings, schedule] = await Promise.all([
     rest("subjects", "select=*&order=sort.asc,created_at.asc"),
     rest("posts", "select=*&order=created_at.desc&limit=1000"),
     rest("announcements", "select=*&order=pinned.desc,created_at.desc&limit=100"),
     rest("exams", "select=*&order=exam_at.asc"),
-    rest("settings", "select=*")
+    rest("settings", "select=*"),
+    rest("schedule", "select=*&order=day.asc,start_time.asc")
   ]);
-  Object.assign(S, { subjects, posts, announcements, exams });
+  Object.assign(S, { subjects, posts, announcements, exams, schedule });
   S.settings = Object.fromEntries(settings.map(x => [x.key, x.value]));
 }
 
@@ -179,9 +180,9 @@ function examHTML(e){
   const s = subjOf(e.subject_id);
   const days = Math.ceil((new Date(e.exam_at) - Date.now()) / 864e5);
   const passed = new Date(e.exam_at) < Date.now();
-  return `<div class="exam ${passed ? "pass" : ""}">
+  return `<div class="exam ${passed ? "pass" : ""}"${e.url ? ` data-url="${esc(e.url)}" style="cursor:pointer"` : ""}>
     <div class="count ${!passed && days <= 3 ? "soon" : ""}">${passed ? "<b>✓</b><small>انتهى</small>" : days <= 0 ? "<b>اليوم</b>" : `<b>${days}</b><small>${days === 1 ? "يوم" : "أيام"}</small>`}</div>
-    <div class="t"><b>${esc(e.title)}</b><small>${s ? esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
+    <div class="t"><b>${e.kind === "homework" ? "📝 " : ""}${esc(e.title)}</b><small>${s ? esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
       ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}</div>
     ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">✏️</button>` : ""}${S.admin === "owner" ? `<button class="del" data-del="exams:${e.id}">🗑</button>` : ""}
   </div>`;
@@ -193,7 +194,7 @@ function annHTML(a){
 }
 function bind(){
   app.querySelectorAll("[data-url]").forEach(el => el.addEventListener("click", e => {
-    if (e.target.closest("[data-del]")) return; openUrl(el.dataset.url); }));
+    if (e.target.closest("[data-del],[data-edit-exam]")) return; openUrl(el.dataset.url); }));
   app.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async e => {
     e.stopPropagation();
     const [table, id] = b.dataset.del.split(":");
@@ -203,6 +204,33 @@ function bind(){
   }));
   app.querySelectorAll("[data-edit-exam]").forEach(b => b.addEventListener("click", () => examForm(S.exams.find(x => x.id === b.dataset.editExam))));
   app.querySelectorAll("[data-subj]").forEach(b => b.addEventListener("click", () => { S.subject = b.dataset.subj; S.section = "doctor"; render(); scrollTo(0,0); }));
+}
+
+// ===== Schedule & reminders helpers =====
+const DAYS = [[6,"السبت"],[0,"الأحد"],[1,"الاثنين"],[2,"الثلاثاء"],[3,"الأربعاء"],[4,"الخميس"]];
+const dayName = d => (DAYS.find(x => x[0] === d) || [0, "الجمعة"])[1];
+function slotHTML(c){
+  const s = subjOf(c.subject_id);
+  return `<div class="exam"><div class="count"><b style="font-size:14px">${esc(c.start_time)}</b><small>${esc(c.end_time || "")}</small></div>
+    <div class="t"><b>${s ? esc(s.icon) + " " + esc(s.name) : esc(c.title || "")}</b><small>${[c.kind, c.room, s && s.teacher].filter(Boolean).map(esc).join(" • ")}</small></div>
+    ${S.admin === "owner" ? `<button class="del" data-del="schedule:${c.id}">🗑</button>` : ""}</div>`;
+}
+function todayHTML(){
+  const list = S.schedule.filter(c => c.day === new Date().getDay());
+  return list.length ? `<h2>📚 محاضرات اليوم</h2><div class="card">${list.map(slotHTML).join("")}</div>` : "";
+}
+function remindCard(){
+  if (!inTG || S.subscribed !== false) return "";
+  return `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div style="font-size:26px">🔔</div>
+    <div class="t"><b>تذكيرات الامتحانات والواجبات</b><small>يرسل لك البوت تذكيراً قبل كل موعد بيوم</small></div>
+    <button class="btn" id="remind" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
+}
+function enableReminders(){
+  const done = async ok => {
+    if (!ok) return toast("لم يتم التفعيل");
+    try { await api("subscribe"); S.subscribed = true; toast("تم تفعيل التذكيرات 🔔"); render(); } catch(e){ toast(e.message); }
+  };
+  if (tg && tg.requestWriteAccess) { try { tg.requestWriteAccess(done); } catch(e){ done(true); } } else done(true);
 }
 
 // ===== Pages =====
@@ -218,7 +246,9 @@ function pageHome(){
     const pinned = S.announcements.filter(a => a.pinned).slice(0, 2);
     body = `
       ${pinned.length ? `<h2>📌 مثبّت</h2><div class="card">${pinned.map(annHTML).join("")}</div>` : ""}
-      ${next ? `<h2>⏳ أقرب امتحان</h2><div class="card">${examHTML(next)}</div>` : ""}
+      ${todayHTML()}
+      ${next ? `<h2>⏳ أقرب موعد</h2><div class="card">${examHTML(next)}</div>` : ""}
+      ${remindCard()}
       <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
       <h2>المواد</h2>
       ${subs.length ? `<div class="grid">${subs.map(s => {
@@ -235,6 +265,7 @@ function pageHome(){
   input.addEventListener("input", () => { S.query = input.value; render(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
   app.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { S.semester = +b.dataset.sem; render(); });
   const ch = document.getElementById("ch"); if (ch) ch.onclick = () => openUrl(S.settings.channel);
+  const rb = document.getElementById("remind"); if (rb) rb.onclick = enableReminders;
 }
 
 function pageSubject(){
@@ -260,13 +291,51 @@ function pageSubject(){
 }
 
 function pageExams(){
-  const up = S.exams.filter(e => new Date(e.exam_at) > Date.now());
-  const past = S.exams.filter(e => new Date(e.exam_at) <= Date.now()).reverse();
-  app.innerHTML = `<header><h1>📅 جدول الامتحانات</h1></header>
-    ${S.admin ? `<button class="btn" id="addExam">＋ إضافة امتحان</button>` : ""}
-    <h2>القادمة</h2>${up.length ? `<div class="card">${up.map(examHTML).join("")}</div>` : `<div class="empty">لا توجد امتحانات قادمة 🎉</div>`}
+  const f = S.dfilter || "all";
+  const pool = S.exams.filter(e => f === "all" || (f === "homework" ? e.kind === "homework" : e.kind !== "homework"));
+  const up = pool.filter(e => new Date(e.exam_at) > Date.now());
+  const past = pool.filter(e => new Date(e.exam_at) <= Date.now()).reverse();
+  app.innerHTML = `<header><h1>📅 المواعيد</h1><p>الامتحانات والواجبات حسب الأقرب</p></header>
+    <div class="seg" style="margin-bottom:4px">${[["all","الكل"],["exam","امتحانات"],["homework","واجبات"]].map(x => `<button data-df="${x[0]}" class="${f === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div>
+    ${S.admin ? `<button class="btn" id="addExam">＋ إضافة موعد</button>` : ""}
+    <h2>القادمة</h2>${up.length ? `<div class="card">${up.map(examHTML).join("")}</div>` : `<div class="empty">لا توجد مواعيد قادمة 🎉</div>`}
     ${past.length ? `<h2>السابقة</h2><div class="card">${past.slice(0, 20).map(examHTML).join("")}</div>` : ""}`;
   const b = document.getElementById("addExam"); if (b) b.onclick = () => examForm();
+  app.querySelectorAll("[data-df]").forEach(x => x.onclick = () => { S.dfilter = x.dataset.df; render(); });
+}
+
+function pageSchedule(){
+  const today = new Date().getDay();
+  if (S.sday == null) S.sday = today === 5 ? 6 : today;
+  const list = S.schedule.filter(c => c.day === S.sday);
+  app.innerHTML = `<header><h1>🗓️ الجدول الأسبوعي</h1><p>${esc(S.settings.subtitle || "")}</p></header>
+    <div class="seg" style="overflow-x:auto">${DAYS.map(([d, n]) => `<button data-day="${d}" class="${S.sday === d ? "on" : ""}" style="min-width:56px;font-size:13px;padding:8px 4px">${n}${d === today ? " •" : ""}</button>`).join("")}</div>
+    <h2>${dayName(S.sday)}</h2>
+    ${list.length ? `<div class="card">${list.map(slotHTML).join("")}</div>` : `<div class="empty">لا توجد محاضرات في هذا اليوم ☕</div>`}
+    ${S.admin === "owner" ? `<button class="btn" id="addSlot">＋ إضافة محاضرة للجدول</button>` : ""}`;
+  app.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { S.sday = +b.dataset.day; render(); });
+  const a = document.getElementById("addSlot"); if (a) a.onclick = () => slotForm();
+}
+
+function slotForm(){
+  if (!S.subjects.length) return toast("أضف المواد أولاً");
+  sheet("🗓️ محاضرة في الجدول", `
+    <label>اليوم</label><select class="f" id="sd">${DAYS.map(([d, n]) => `<option value="${d}" ${d === S.sday ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <label>المادة</label><select class="f" id="ss">${subjOptions()}</select>
+    <div class="row" style="margin-top:12px"><div style="flex:1"><label style="margin:0 0 4px">من</label><input class="f" id="st1" type="time" style="width:100%;margin:0" value="08:30"></div>
+      <div style="flex:1"><label style="margin:0 0 4px">إلى</label><input class="f" id="st2" type="time" style="width:100%;margin:0" value="10:30"></div></div>
+    <label>النوع</label><select class="f" id="sk"><option>نظري</option><option>عملي</option></select>
+    <label>القاعة (اختياري)</label><input class="f" id="sr">
+    <button class="btn" id="sgo2">حفظ</button>`, (el, close) => {
+    el.querySelector("#sgo2").onclick = async () => {
+      const row = { day: +el.querySelector("#sd").value, subject_id: el.querySelector("#ss").value, start_time: el.querySelector("#st1").value,
+                    end_time: el.querySelector("#st2").value || null, kind: el.querySelector("#sk").value, room: el.querySelector("#sr").value.trim() || null };
+      if (!row.start_time) return toast("حدد وقت البداية");
+      try { const { data } = await api("save", { table: "schedule", row });
+            S.schedule = [...S.schedule, data].sort((a, b) => a.day - b.day || a.start_time.localeCompare(b.start_time));
+            S.sday = row.day; close(); toast("تمت الإضافة ✅"); render(); } catch(e){ toast(e.message); }
+    };
+  });
 }
 
 function pageAnn(){
@@ -401,7 +470,8 @@ function annForm(){
 
 function examForm(e = {}){
   const local = e.exam_at ? new Date(new Date(e.exam_at) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
-  sheet(e.id ? "تعديل الامتحان" : "📅 امتحان جديد", `
+  sheet(e.id ? "تعديل الموعد" : "📅 موعد جديد", `
+    <label>النوع</label><select class="f" id="ek"><option value="exam">📅 امتحان</option><option value="homework" ${e.kind === "homework" ? "selected" : ""}>📝 واجب</option></select>
     <label>المادة</label><select class="f" id="es"><option value="">— عام —</option>${subjOptions(e.subject_id)}</select>
     <label>العنوان</label><input class="f" id="et" value="${esc(e.title || "")}" placeholder="مثال: امتحان الشهر الأول">
     <label>التاريخ والوقت</label><input class="f" id="ed" type="datetime-local" value="${local}">
@@ -411,7 +481,7 @@ function examForm(e = {}){
     el.querySelector("#ego").onclick = async () => {
       const title = el.querySelector("#et").value.trim(), d = el.querySelector("#ed").value;
       if (!title || !d) return toast("اكتب العنوان والتاريخ");
-      const row = { subject_id: el.querySelector("#es").value || null, title, exam_at: new Date(d).toISOString(),
+      const row = { kind: el.querySelector("#ek").value, subject_id: el.querySelector("#es").value || null, title, exam_at: new Date(d).toISOString(),
                     location: el.querySelector("#el").value.trim() || null, note: el.querySelector("#en").value.trim() || null };
       if (e.id) row.id = e.id;
       try { const { data } = await api("save", { table: "exams", row });
@@ -499,14 +569,14 @@ async function pendingSheet(){
 
 // ===== Nav & routing =====
 function renderNav(){
-  const tabs = [["home","🏠","الرئيسية"],["exams","📅","الامتحانات"],["ann","📢","الإعلانات"]];
+  const tabs = [["home","🏠","الرئيسية"],["schedule","🗓️","الجدول"],["exams","📅","المواعيد"],["ann","📢","الإعلانات"]];
   if (S.admin) tabs.push(["admin", "⚙️", "التحكم" + (S.pendingCount ? ` (${S.pendingCount})` : "")]);
   document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}"><span>${t[1]}</span>${t[2]}</button>`).join("");
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; render(); scrollTo(0,0); });
 }
 function render(){
   if (S.subject) pageSubject();
-  else ({ home: pageHome, exams: pageExams, ann: pageAnn, admin: pageAdmin }[S.tab] || pageHome)();
+  else ({ home: pageHome, schedule: pageSchedule, exams: pageExams, ann: pageAnn, admin: pageAdmin }[S.tab] || pageHome)();
   bind(); renderNav();
   if (inTG && tg.BackButton) S.subject ? tg.BackButton.show() : tg.BackButton.hide();
 }
@@ -518,7 +588,7 @@ function render(){
   await sdk;
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
   render();
-  if (inTG) { try { const w = await api("whoami"); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
+  if (inTG) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
 })();
 </script>
 </body>
