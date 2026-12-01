@@ -239,7 +239,7 @@ function todayHTML(){
 function remindCard(){
   if (!inTG || S.subscribed !== false) return "";
   return `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div style="font-size:26px">🔔</div>
-    <div class="t"><b>فعّل التذكيرات</b><small>ملخص محاضراتك كل صباح، وقبل كل محاضرة، والامتحانات والواجبات</small></div>
+    <div class="t"><b>فعّل التذكيرات</b><small>محاضرات باجر كل مساء، وقبل كل محاضرة، والامتحانات والواجبات</small></div>
     <button class="btn" id="remind" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
 }
 function enableReminders(){
@@ -479,6 +479,38 @@ function holidaysSheet(){
     });
   });
 }
+function agoAr(t){
+  if (!t) return "—";
+  const m = Math.floor((Date.now() - new Date(t).getTime()) / 60000);
+  if (m < 2) return "الآن"; if (m < 60) return `قبل ${m} د`; const h = Math.floor(m / 60);
+  if (h < 24) return `قبل ${h} س`; const d = Math.floor(h / 24); return d === 1 ? "أمس" : `قبل ${d} يوم`;
+}
+async function usersSheet(){
+  let r; try { r = await api("users_list"); } catch(e){ return toast(e.message); }
+  const U = r.users || [], on = U.filter(u => u.subscribed).length;
+  let f = "all", q = "";
+  const close = sheet("🧑‍🎓 المستخدمون", `<div class="row" style="margin:0 16px 10px;gap:8px;text-align:center">
+      <div class="card pad" style="flex:1;margin:0"><b style="font-size:20px">${U.length}</b><small style="display:block;color:var(--hint)">مستخدم</small></div>
+      <div class="card pad" style="flex:1;margin:0"><b style="font-size:20px">${on}</b><small style="display:block;color:var(--hint)">🔔 مفعّل</small></div>
+      <div class="card pad" style="flex:1;margin:0"><b style="font-size:20px">${U.length - on}</b><small style="display:block;color:var(--hint)">🔕 غير مفعّل</small></div></div>
+    <div class="seg"><button data-f="all" class="on">الكل</button><button data-f="on">🔔 مفعّل</button><button data-f="off">🔕 غير مفعّل</button></div>
+    <input class="f" id="uq" placeholder="بحث بالاسم أو اليوزر أو الكروب" dir="auto" style="margin-top:8px">
+    <div class="card" id="ul"></div>`, (el) => {
+    const draw = () => {
+      const L = U.filter(u => (f === "all" || (f === "on") === !!u.subscribed) &&
+        (!q || [u.username, u.first_name, u.last_name, u.grp].join(" ").toLowerCase().includes(q)));
+      el.querySelector("#ul").innerHTML = L.length ? L.map(u => `<div class="item" style="cursor:${u.username ? "pointer" : "default"}" ${u.username ? `data-u="${esc(u.username)}"` : ""}>
+        <div class="badge" style="font-weight:700">${u.grp || "؟"}</div>
+        <div class="t"><b>${esc([u.first_name, u.last_name].filter(Boolean).join(" ") || "بدون اسم")} ${u.subscribed ? "🔔" : "🔕"}</b>
+        <small>${u.username ? "@" + esc(u.username) : "بدون يوزر"} • آخر دخول: ${agoAr(u.last_seen)}${u.first_seen ? " • أول دخول: " + String(u.first_seen).slice(0, 10) : ""}</small></div></div>`).join("")
+        : `<div class="empty">لا يوجد</div>`;
+      el.querySelectorAll("[data-u]").forEach(x => x.onclick = () => openUrl("https://t.me/" + x.dataset.u));
+    };
+    el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { f = b.dataset.f; el.querySelectorAll("[data-f]").forEach(y => y.classList.toggle("on", y === b)); draw(); });
+    el.querySelector("#uq").oninput = e => { q = e.target.value.trim().toLowerCase().replace(/^@/, ""); draw(); };
+    draw();
+  });
+}
 async function statsSheet(){
   let r; try { r = await api("group_stats"); } catch(e){ return toast(e.message); }
   sheet("👥 الطلاب حسب الكروب", `<div class="card">${"ABCDEF".split("").map(g => { const x = r.groups[g] || { total: 0, reminders: 0 };
@@ -522,6 +554,7 @@ function pageAdmin(){
   items.push(["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet]);
   if (owner) items.push(["🎉", "العطل", "إضافة عطلة ليوم أو فترة", holidaysSheet], ["📊", "الطلاب حسب الكروب", "العدد والمفعّلين للتذكيرات", statsSheet],
     ["💻", "صورة يوم الإلكتروني", "جدول الثلاثاء", onlineImageSheet], ["🧹", "مسح الجدول كاملاً", "عند بداية كورس جديد", clearTT]);
+  if (owner) items.push(["🧑‍🎓", "المستخدمون", "من دخل التطبيق ومن فعّل التذكيرات", usersSheet]);
   if (owner) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
   app.innerHTML = `<header><h1>⚙️ لوحة التحكم</h1><p>${owner ? "أنت المالك" : "أنت مشرف"}</p></header>
     <div class="card menu">${items.map((x, i) => `<div class="item" data-i="${i}"><div class="badge">${x[0]}</div><div class="t"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</div><div style="color:var(--hint)">‹</div></div>`).join("")}</div>`;
