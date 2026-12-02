@@ -412,20 +412,30 @@ async function loadPolls(){ try { S.polls = (await api("polls")).polls || []; if
 function pollHTML(p){
   const voted = p.mine !== null && p.mine !== undefined, show = !!p.counts, tot = p.total || 0;
   const left = p.closes_at && !p.closed ? Math.max(0, Math.round((new Date(p.closes_at) - Date.now()) / 36e5)) : null;
-  return `<div class="poll"><b class="q">${TI("checkbox")} ${esc(p.question)}</b>
+  return `<div class="poll" data-poll="${p.id}"><b class="q">${TI("checkbox")} ${esc(p.question)}</b>
     ${p.options.map((o, i) => { const n = show ? p.counts[i] : 0, pc = show && tot ? Math.round(n / tot * 100) : 0;
-      return `<button class="popt${p.mine === i ? " me" : ""}" ${p.closed ? "disabled" : `data-vote="${p.id}|${i}"`}>${show ? `<i style="width:${pc}%"></i>` : ""}<span><b>${esc(o)}${p.mine === i ? " ✓" : ""}</b>${show ? `<small>${pc}٪ (${n})</small>` : ""}</span></button>`; }).join("")}
-    <small class="pmeta">${p.closed ? "🔒 انتهى التصويت" : voted ? "صوّتت ✓ تكدر تغيّر صوتك" : "صوّت حتى تشوف النتيجة"} • ${tot} ${tot === 1 ? "صوت" : "أصوات"}${left !== null ? ` • ينتهي بعد ${left >= 24 ? Math.round(left / 24) + " يوم" : left + " ساعة"}` : ""}${p.groups && p.groups.length ? " • كروب " + p.groups.join("+") : ""}
+      return `<button class="popt${p.mine === i ? " me" : ""}" ${p.closed || voted || p.pending ? "disabled" : `data-vote="${p.id}|${i}"`}>${show ? `<i style="width:${pc}%"></i>` : ""}<span><b>${esc(o)}${p.mine === i ? " ✓" : ""}</b>${show ? `<small>${pc}٪ (${n})</small>` : ""}</span></button>`; }).join("")}
+    <small class="pmeta">${p.pending ? "جاري التصويت…" : p.closed ? "🔒 انتهى التصويت" : voted ? "صوّتت ✓" : "صوّت حتى تشوف النتيجة • الصوت نهائي والممثل يشوف اختيارك"} • ${tot} ${tot === 1 ? "صوت" : "أصوات"}${left !== null ? ` • ينتهي بعد ${left >= 24 ? Math.round(left / 24) + " يوم" : left + " ساعة"}` : ""}${p.groups && p.groups.length ? " • كروب " + p.groups.join("+") : ""}
     ${S.admin === "owner" ? ` • <a href="#" data-presults="${p.id}" style="color:var(--link)">التفاصيل</a>` : ""}</small></div>`;
 }
 function pollsBlock(){
   const act = (S.polls || []).filter(p => !p.closed || Date.now() - new Date(p.created_at) < 3 * 864e5).slice(0, 3);
   return act.length ? `<h2><span>${TI("checkbox")} تصويت</span></h2><div class="card">${act.map(pollHTML).join("")}</div>` : "";
 }
+function bindPolls(root){
+  root.querySelectorAll("[data-vote]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const [id, c] = b.dataset.vote.split("|"); vote(id, +c); }));
+  root.querySelectorAll("[data-presults]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); pollResults(b.dataset.presults); }));
+}
+function repaintPoll(p){
+  const el = document.querySelector(`.poll[data-poll="${p.id}"]`); if (!el) return render();
+  const t = document.createElement("div"); t.innerHTML = pollHTML(p); const n = t.firstElementChild; el.replaceWith(n); bindPolls(n);
+}
 async function vote(id, c){
   if (!authed()) return toast("سجّل دخولك حتى تصوّت");
-  const p = S.polls.find(x => x.id === id); if (!p || p.closed) return;
-  haptic(); try { await api("poll_vote", { id, choice: c }); await loadPolls(); toast("انحسب صوتك ✅"); } catch(e){ toast(e.message); }
+  const p = S.polls.find(x => x.id === id); if (!p || p.closed || p.pending || (p.mine !== null && p.mine !== undefined)) return;
+  p.mine = c; p.pending = true; repaintPoll(p); haptic();
+  try { const r = await api("poll_vote", { id, choice: c }); Object.assign(p, { counts: r.counts, total: r.total, mine: c, pending: false }); repaintPoll(p); toast("انحسب صوتك ✅"); }
+  catch(e){ p.pending = false; if (/مسبقاً/.test(e.message)) { loadPolls(); } else p.mine = null; repaintPoll(p); toast(e.message); }
 }
 function pollForm(){
   let sel = [];
@@ -452,6 +462,9 @@ function pollResults(id){
   sheet("📊 نتيجة التصويت", `<p style="margin:0 16px 10px"><b>${esc(p.question)}</b><br><small style="color:var(--hint)">${p.total} صوت</small></p>
     <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:right;padding:8px">الخيار</th>${gs.map(g => `<th style="padding:8px">${esc(g)}</th>`).join("")}<th style="padding:8px">الكل</th></tr>
     ${p.options.map((o, i) => `<tr style="border-top:1px solid var(--line)"><td style="padding:8px">${esc(o)}</td>${gs.map(g => `<td style="text-align:center;padding:8px">${p.byGroup[g][i]}</td>`).join("")}<td style="text-align:center;padding:8px;color:var(--gold)"><b>${(p.counts || [])[i] || 0}</b></td></tr>`).join("")}</table></div>
+    ${p.options.map((o, i) => { const L = (p.voters || []).filter(v => v.choice === i);
+      return `<h2 style="margin-top:14px"><span>${esc(o)} (${L.length})</span></h2>${L.length ? `<div class="card">${L.map(v => `<div class="item" style="cursor:default"><div class="badge" style="font-weight:700">${esc(v.grp || "؟")}</div>
+        <div class="t"><b>${esc(v.name || "بدون اسم")}</b><small>${v.username ? "@" + esc(v.username) : "بدون يوزر"}</small></div></div>`).join("")}</div>` : `<div class="empty" style="padding:10px">محد اختاره</div>`}`; }).join("")}
     ${!p.closed ? `<button class="btn sec" id="pcl">إنهاء التصويت الآن</button>` : ""}<button class="btn sec" id="pdl" style="color:var(--danger)">حذف التصويت</button>`, (el, close) => {
     const c = el.querySelector("#pcl"); if (c) c.onclick = async () => { try { await api("poll_close", { id }); close(); loadPolls(); toast("انتهى التصويت"); } catch(e){ toast(e.message); } };
     el.querySelector("#pdl").onclick = async () => { if (!confirm("حذف التصويت ونتائجه؟")) return; try { await api("poll_delete", { id }); close(); loadPolls(); } catch(e){ toast(e.message); } };
@@ -562,8 +575,7 @@ function bind(){
   app.querySelectorAll("[data-url]").forEach(el => el.addEventListener("click", e => {
     if (e.target.closest("[data-del],[data-edit-exam],[data-fav],[data-cal],[data-more],[data-vote]")) return; openUrl(el.dataset.url); }));
   app.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); postMenu(b.dataset.more); }));
-  app.querySelectorAll("[data-vote]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const [id, c] = b.dataset.vote.split("|"); vote(id, +c); }));
-  app.querySelectorAll("[data-presults]").forEach(b => b.addEventListener("click", () => pollResults(b.dataset.presults)));
+  bindPolls(app);
   app.querySelectorAll("[data-fav]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); toggleFav(b.dataset.fav); }));
   app.querySelectorAll("[data-cal]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const x = S.exams.find(y => String(y.id) === b.dataset.cal); if (x) openUrl(calUrl(x)); }));
   app.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async e => {
