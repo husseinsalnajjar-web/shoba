@@ -102,6 +102,12 @@
   .count{min-width:58px;text-align:center;border-radius:13px;padding:6px 4px;background:var(--bg3);border:1px solid var(--line)}
   .count b{display:block;font-size:19px;line-height:1.15;color:var(--gold);font-weight:600}.count small{font-size:10.5px;color:var(--hint)}
   .count.soon{border-color:#e5484d66}.count.soon b{color:var(--danger)}
+  .count.urgent{border-color:#e5484d;background:#e5484d14;animation:pulse 1.6s infinite}.count.urgent b{color:var(--danger)}
+  .ubar{display:block;height:4px;border-radius:4px;background:var(--bg3);margin-top:7px;overflow:hidden}
+  .ubar i{display:block;height:100%;border-radius:4px;background:var(--goldg)}.ubar.soon i{background:#f2994a}.ubar.urgent i{background:#e5484d}
+  .prog{height:5px;border-radius:5px;background:var(--bg3);overflow:hidden;margin:8px 0 2px}.prog i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#ff8a7a);border-radius:5px;transition:width 1s linear}
+  .cd{font-variant-numeric:tabular-nums;font-weight:700;direction:ltr;display:inline-block}
+  .newb{position:absolute;top:10px;left:10px;background:var(--goldg);color:var(--btn-text);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:9px;box-shadow:0 2px 8px #0004}
   .pass{opacity:.5}
   nav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:14px;display:flex;gap:2px;z-index:40;
       background:var(--bg);background:var(--navbg);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
@@ -208,7 +214,14 @@ const COLORS = ["#4f8cff","#9b6bff","#22b07d","#f2994a","#eb5757","#00a3bf","#d6
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtDate = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString("ar-IQ", {day:"numeric", month:"long"}); };
 const fmtDT = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleString("ar-IQ", {weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit"}); };
-const isNew = d => (Date.now() - new Date(d)) / 864e5 <= 4;
+const SEEN = (() => { try { const v = JSON.parse(localStorage.getItem("seen") || "null"); if (v && v._) return v; } catch(e){} const v = { _: Date.now() }; try { localStorage.setItem("seen", JSON.stringify(v)); } catch(e){} return v; })();
+const seenOf = id => (S.seenView && S.seenView.id === id) ? S.seenView.t : (SEEN[id] || SEEN._);
+const isNewPost = p => new Date(p.created_at).getTime() > seenOf(p.subject_id);
+function markSeen(id){ S.seenView = { id, t: SEEN[id] || SEEN._ }; SEEN[id] = Date.now(); try { localStorage.setItem("seen", JSON.stringify(SEEN)); } catch(e){} }
+const cdText = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+const tsAt = (date, t) => { const d = new Date(date + "T00:00:00"); return d.getTime() + toMin(t) * 6e4; };
+const cdSpan = ts => `<span class="cd" data-cd="${ts}">${cdText((ts - Date.now()) / 1000)}</span>`;
 const subjOf = id => S.subjects.find(s => s.id === id);
 
 function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
@@ -262,19 +275,27 @@ function postHTML(p, showSubj){
                 p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
   return `<div class="item" data-url="${esc(p.url)}">
     <div class="badge">${TI(ICON[p.type] || "file-text")}</div>
-    <div class="t"><b>${esc(p.title)}${isNew(p.created_at) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}</b>
+    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}</b>
       <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}</div>
     ${S.admin === "owner" ? `<button class="del" data-del="posts:${p.id}">${TI("trash")}</button>` : `<div class="chev">${TI("chevron-left")}</div>`}
   </div>`;
 }
 function examHTML(e){
   const s = subjOf(e.subject_id);
-  const days = Math.ceil((new Date(e.exam_at) - Date.now()) / 864e5);
-  const passed = new Date(e.exam_at) < Date.now();
+  const at = new Date(e.exam_at), ms = at - Date.now(), passed = ms <= 0;
+  const mid = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const days = Math.round((mid(at) - mid(new Date())) / 864e5);
+  const tier = passed ? "" : ms < 864e5 ? "urgent" : days <= 3 ? "soon" : "";
+  const hrs = Math.ceil(ms / 36e5);
+  const cnt = passed ? "<b>✓</b><small>انتهى</small>"
+    : ms < 36e5 ? `<b>${Math.max(1, Math.ceil(ms / 6e4))}</b><small>دقيقة</small>`
+    : ms < 864e5 ? `<b>${hrs}</b><small>${hrs >= 3 && hrs <= 10 ? "ساعات" : "ساعة"}</small>`
+    : days === 1 ? "<b style=\"font-size:15px\">باجر</b>" : `<b>${days}</b><small>${days <= 10 ? "أيام" : "يوم"}</small>`;
+  const fill = passed ? 0 : Math.max(4, Math.min(100, (1 - ms / (14 * 864e5)) * 100));
   return `<div class="exam ${passed ? "pass" : ""}"${e.url ? ` data-url="${esc(e.url)}" style="cursor:pointer"` : ""}>
-    <div class="count ${!passed && days <= 3 ? "soon" : ""}">${passed ? "<b>✓</b><small>انتهى</small>" : days <= 0 ? "<b>اليوم</b>" : `<b>${days}</b><small>${days === 1 ? "يوم" : "أيام"}</small>`}</div>
+    <div class="count ${tier}">${cnt}</div>
     <div class="t"><b>${e.kind === "homework" ? TI("clipboard-text") + " " : ""}${esc(e.title)}</b><small>${s ? esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
-      ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}</div>
+      ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}${passed ? "" : `<span class="ubar ${tier}"><i style="width:${fill.toFixed(0)}%"></i></span>`}</div>
     ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">${TI("pencil")}</button>` : ""}${S.admin === "owner" ? `<button class="del" data-del="exams:${e.id}">${TI("trash")}</button>` : ""}
   </div>`;
 }
@@ -294,7 +315,7 @@ function bind(){
     catch(err){ toast(err.message); }
   }));
   app.querySelectorAll("[data-edit-exam]").forEach(b => b.addEventListener("click", () => examForm(S.exams.find(x => x.id === b.dataset.editExam))));
-  app.querySelectorAll("[data-subj]").forEach(b => b.addEventListener("click", () => { S.subject = b.dataset.subj; S.section = "doctor"; render(); scrollTo(0,0); }));
+  app.querySelectorAll("[data-subj]").forEach(b => b.addEventListener("click", () => { S.subject = b.dataset.subj; markSeen(S.subject); S.section = "doctor"; render(); scrollTo(0,0); }));
   app.querySelectorAll("[data-lchg]").forEach(b => b.onclick = () => { const [id, date] = b.dataset.lchg.split("|"); changeForm(S.tt.find(x => x.id === id), date); });
   app.querySelectorAll("[data-ledit]").forEach(b => b.onclick = () => lectureForm(S.tt.find(x => x.id === b.dataset.ledit)));
   app.querySelectorAll("[data-lundo]").forEach(b => b.onclick = async () => {
@@ -339,18 +360,20 @@ function pageHome(){
     body = `<h2>نتائج البحث (${res.length})</h2>` + (res.length ? `<div class="card">${res.map(p => postHTML(p, true)).join("")}</div>` : `<div class="empty">لا توجد نتائج 🔍</div>`);
   } else {
     const subs = S.subjects.filter(s => s.semester === S.semester);
-    const next = S.exams.find(e => new Date(e.exam_at) > Date.now());
+    const upc = S.exams.filter(e => new Date(e.exam_at) > Date.now());
+    const near = upc.filter(e => new Date(e.exam_at) - Date.now() < 7 * 864e5).slice(0, 3);
+    const nextL = near.length ? near : upc.slice(0, 1);
     const pinned = S.announcements.filter(a => a.pinned).slice(0, 2);
     body = `
       ${pinned.length ? `<h2><span>${TI("pin")} مثبّت</span></h2><div class="card">${pinned.map(annHTML).join("")}</div>` : ""}
       ${nowNextHTML()}
-      ${next ? `<h2><span>${TI("hourglass")} أقرب موعد</span></h2><div class="card">${examHTML(next)}</div>` : ""}
+      ${nextL.length ? `<h2><span>${TI("hourglass")} ${nextL.length > 1 ? "مواعيد هذا الأسبوع" : "أقرب موعد"}</span></h2><div class="card">${nextL.map(examHTML).join("")}</div>` : ""}
       ${remindCard()}
       <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
       <h2><span>${TI("books")} المواد</span></h2>
       ${subs.length ? `<div class="grid">${subs.map(s => {
-        const n = S.posts.filter(p => p.subject_id === s.id).length;
-        return `<button class="subj" data-subj="${s.id}" style="--c:${esc(s.color)}"><div class="ic">${ic(s.icon)}</div><b>${esc(s.name)}</b><small>${n} ملف</small></button>`; }).join("")}</div>`
+        const sp = S.posts.filter(p => p.subject_id === s.id), n = sp.length, nn = sp.filter(isNewPost).length;
+        return `<button class="subj" data-subj="${s.id}" style="--c:${esc(s.color)}"><div class="ic">${ic(s.icon)}</div><b>${esc(s.name)}</b><small>${n} ملف${nn ? `<span class="new">${nn} جديد</span>` : ""}</small></button>`; }).join("")}</div>`
         : `<div class="empty">لا توجد مواد في هذا الكورس بعد${S.admin ? "<br>أضفها من لوحة التحكم ⚙️" : ""}</div>`}
       <h2><span>${TI("sparkles")} أحدث الملفات</span></h2>
       ${S.posts.length ? `<div class="card">${S.posts.slice(0, 8).map(p => postHTML(p, true)).join("")}</div>` : `<div class="empty">لا توجد ملفات بعد</div>`}
@@ -372,6 +395,8 @@ function pageSubject(){
   const list = S.posts.filter(p => p.subject_id === s.id && p.section === S.section);
   const nd = S.posts.filter(p => p.subject_id === s.id && p.section === "doctor").length;
   const ns = S.posts.filter(p => p.subject_id === s.id && p.section === "student").length;
+  const nnd = S.posts.filter(p => p.subject_id === s.id && p.section === "doctor" && isNewPost(p)).length;
+  const nns = S.posts.filter(p => p.subject_id === s.id && p.section === "student" && isNewPost(p)).length;
   const exams = S.exams.filter(e => e.subject_id === s.id && new Date(e.exam_at) > Date.now());
   app.innerHTML = `
     ${inTG ? "" : `<button class="btn sec" id="back" style="width:auto;margin:12px 16px 0;padding:6px 12px">${TI("chevron-left")} رجوع</button>`}
@@ -379,8 +404,8 @@ function pageSubject(){
       <div class="e">${ic(s.icon)}</div><h3>${esc(s.name)}</h3>
       <p>${s.teacher ? esc(s.teacher) + " • " : ""}${s.semester === 1 ? "الكورس الأول" : "الكورس الثاني"}</p></div>
     ${exams.length ? `<h2><span>${TI("hourglass")} امتحانات قادمة</span></h2><div class="card">${exams.map(examHTML).join("")}</div>` : ""}
-    <div class="seg"><button data-sec="doctor" class="${S.section === "doctor" ? "on" : ""}">${TI("school")} الدكتور (${nd})</button>
-      <button data-sec="student" class="${S.section === "student" ? "on" : ""}">${TI("pencil")} ملخصات الطلاب (${ns})</button></div>
+    <div class="seg"><button data-sec="doctor" class="${S.section === "doctor" ? "on" : ""}">${TI("school")} الدكتور (${nd})${nnd ? `<span class="new">${nnd}</span>` : ""}</button>
+      <button data-sec="student" class="${S.section === "student" ? "on" : ""}">${TI("pencil")} ملخصات الطلاب (${ns})${nns ? `<span class="new">${nns}</span>` : ""}</button></div>
     <h2>${S.section === "doctor" ? "محاضرات الدكتور" : "ملخصات الطلاب"}</h2>
     ${list.length ? `<div class="card">${list.map(p => postHTML(p, false)).join("")}</div>` : `<div class="empty">لا يوجد شيء هنا بعد 📭</div>`}
     ${S.admin ? `<button class="btn" id="addHere">＋ إضافة ملف هنا</button>` : ""}`;
@@ -473,14 +498,29 @@ function nowNextHTML(){
   if (hol) return head + `<div class="card pad">🎉 عطلة${hol.title ? " — " + esc(hol.title) : ""}</div>`;
   if (onlineDays().includes(day)) return head + `<div class="card pad">💻 اليوم دوام إلكتروني — <a href="#" id="seeTue" style="color:var(--link)">شوف الجدول</a></div>`;
   const mine = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp)).sort((a, b) => a.period - b.period);
-  if (!mine.length) return head + `<div class="card pad" style="color:var(--hint)">لا توجد محاضرات اليوم ☕</div>`;
+  if (!mine.length) return head + `<div class="card glow"><div class="pad" style="color:var(--hint)">لا توجد محاضرات اليوم ☕</div>${upcomingDayHTML(1)}</div>`;
   const cur = mine.find(l => toMin(l.start_time) <= mins && mins < toMin(l.end_time));
   const next = mine.find(l => toMin(l.start_time) > mins);
   let top = "";
-  if (cur) top += `<div class="pad" style="border-bottom:1px solid var(--line)"><div class="now-lbl" style="color:#e5484d"><span class="live"></span>الآن</div>${lectureCard(cur, date, true)}</div>`;
-  if (next) { const d = toMin(next.start_time) - mins; top += `<div class="pad"><small class="now-lbl" style="color:var(--gold)">${TI("player-track-next")} القادمة — بعد ${d >= 60 ? Math.floor(d / 60) + " س " : ""}${d % 60} د</small>${lectureCard(next, date, true)}</div>`; }
-  if (!top) top = `<div class="pad" style="color:var(--hint)">انتهت محاضرات اليوم ✅</div>`;
+  if (cur) { const a = tsAt(date, cur.start_time), b = tsAt(date, cur.end_time);
+    top += `<div class="pad" style="border-bottom:1px solid var(--line)"><div class="now-lbl" style="color:#e5484d"><span class="live"></span>الآن — تنتهي بعد ${cdSpan(b)}</div>
+      <div class="prog"><i data-pa="${a}" data-pb="${b}" style="width:${Math.min(100, (Date.now() - a) / (b - a) * 100).toFixed(1)}%"></i></div>${lectureCard(cur, date, true)}</div>`; }
+  if (next) top += `<div class="pad"><small class="now-lbl" style="color:var(--gold)">${TI("player-track-next")} القادمة — تبدأ بعد ${cdSpan(tsAt(date, next.start_time))}</small>${lectureCard(next, date, true)}</div>`;
+  if (!top) top = `<div class="pad" style="color:var(--hint)">انتهت محاضرات اليوم ✅</div>` + upcomingDayHTML(1);
   return head + `<div class="card glow">${top}</div>`;
+}
+function upcomingDayHTML(from){
+  const NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  for (let k = from; k <= 7; k++) {
+    const d = new Date(); d.setDate(d.getDate() + k); const day = d.getDay(), date = isoDate(k);
+    if (holidayOn(date)) continue;
+    const when = k === 1 ? "باجر" : "يوم " + NAMES[day];
+    if (onlineDays().includes(day)) return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("device-laptop")} ${when}: دوام إلكتروني</small></div>`;
+    const l = S.tt.filter(x => x.day === day && (x.groups || []).includes(S.grp)).sort((a, b) => a.period - b.period)[0];
+    if (!l) continue;
+    return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("player-track-next")} أول محاضرة ${when} — بعد ${cdSpan(tsAt(date, l.start_time))}</small>${lectureCard(l, date, true)}</div>`;
+  }
+  return "";
 }
 async function setGroup(g){
   S.grp = g; try { localStorage.setItem("grp", g); } catch(e){}
@@ -886,6 +926,13 @@ function renderNav(){
   document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}">${TI(t[1])}${t[2]}</button>`).join("");
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; render(); scrollTo(0,0); });
 }
+setInterval(() => {
+  if (document.hidden) return;
+  const now = Date.now(); let fire = false;
+  document.querySelectorAll("[data-cd]").forEach(el => { const t = +el.dataset.cd; if (t <= now) fire = true; el.textContent = cdText((t - now) / 1000); });
+  document.querySelectorAll("[data-pa]").forEach(el => { const a = +el.dataset.pa, b = +el.dataset.pb; el.style.width = Math.min(100, (now - a) / (b - a) * 100).toFixed(1) + "%"; });
+  if (fire && !document.querySelector(".sheet") && (document.activeElement || {}).id !== "q") render();
+}, 1000);
 function render(){
   if (S.subject) pageSubject();
   else ({ home: pageHome, schedule: pageSchedule, exams: pageExams, ann: pageAnn, admin: pageAdmin }[S.tab] || pageHome)();
