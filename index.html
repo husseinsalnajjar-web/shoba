@@ -317,6 +317,8 @@ let WEBTOK = null, installEvt = null;
 try { const u = new URL(location.href), t = u.searchParams.get("t");
   if (t) { localStorage.setItem("wt", t); u.searchParams.delete("t"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
   WEBTOK = localStorage.getItem("wt"); } catch(e){}
+const isHigh = () => S.admin === "owner" || S.admin === "rep";
+const ROLE_AR = { owner: "المالك", rep: "ممثل", admin: "مشرف" };
 const authed = () => inTG || !!WEBTOK;
 const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } };
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (typeof render === "function" && S.tab === "home") render(); });
@@ -460,7 +462,7 @@ function postMenu(id){
   sheet(esc(p.title), `<button class="btn" id="pm1">${TI("share-3")} مشاركة</button>
     <button class="btn sec" id="pm2">${TI("notes")} ${NOTES[id] ? "تعديل ملاحظتي" : "إضافة ملاحظة"}</button>
     <button class="btn sec" id="pm3">${TI(FAVS.has(id) ? "star-f" : "star")} ${FAVS.has(id) ? "شيل من ملفاتي" : "أضف لملفاتي"}</button>
-    ${S.admin === "owner" ? `<button class="btn sec" id="pm4" style="color:var(--danger)">${TI("trash")} حذف الملف</button>` : ""}`, (el, close) => {
+    ${isHigh() ? `<button class="btn sec" id="pm4" style="color:var(--danger)">${TI("trash")} حذف الملف</button>` : ""}`, (el, close) => {
     el.querySelector("#pm1").onclick = () => { close(); sharePost(id); };
     el.querySelector("#pm2").onclick = () => { close(); noteSheet(id); };
     el.querySelector("#pm3").onclick = () => { close(); toggleFav(id); };
@@ -502,7 +504,7 @@ function pollHTML(p){
     ${p.options.map((o, i) => { const n = show ? p.counts[i] : 0, pc = show && tot ? Math.round(n / tot * 100) : 0;
       return `<button class="popt${p.mine === i ? " me" : ""}" ${p.closed || voted || p.pending ? "disabled" : `data-vote="${p.id}|${i}"`}>${show ? `<i style="width:${pc}%"></i>` : ""}<span><b>${esc(o)}${p.mine === i ? " ✓" : ""}</b>${show ? `<small>${pc}٪ (${n})</small>` : ""}</span></button>`; }).join("")}
     <small class="pmeta">${p.pending ? "جاري التصويت…" : p.closed ? "🔒 انتهى التصويت" : voted ? "صوّتت ✓" : "صوّت حتى تشوف النتيجة • الصوت نهائي والممثل يشوف اختيارك"} • ${tot} ${tot === 1 ? "صوت" : "أصوات"}${left !== null ? ` • ينتهي بعد ${left >= 24 ? Math.round(left / 24) + " يوم" : left + " ساعة"}` : ""}${p.groups && p.groups.length ? " • كروب " + p.groups.join("+") : ""}
-    ${S.admin === "owner" ? ` • <a href="#" data-presults="${p.id}" style="color:var(--link)">التفاصيل</a>` : ""}</small></div>`;
+    ${isHigh() ? ` • <a href="#" data-presults="${p.id}" style="color:var(--link)">التفاصيل</a>` : ""}</small></div>`;
 }
 function pollsBlock(){
   const act = (S.polls || []).filter(p => !p.closed || Date.now() - new Date(p.created_at) < 3 * 864e5).slice(0, 3);
@@ -659,11 +661,11 @@ function examHTML(e){
     <div class="count ${tier}">${cnt}</div>
     <div class="t"><b>${e.kind === "homework" ? TI("clipboard-text") + " " : ""}${esc(e.title)}</b><small>${s ? `<i class="sdot" style="background:${esc(s.color || subjStyle(s.name).c)}"></i>` + esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
       ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}${passed ? "" : `<span class="ubar ${tier}"><i style="width:${fill.toFixed(0)}%"></i></span><button class="cal" data-cal="${e.id}">${TI("calendar-plus")} أضف للتقويم</button>`}</div>
-    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">${TI("pencil")}</button>` : ""}${S.admin === "owner" ? `<button class="del" data-del="exams:${e.id}">${TI("trash")}</button>` : ""}
+    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">${TI("pencil")}</button>` : ""}${isHigh() ? `<button class="del" data-del="exams:${e.id}">${TI("trash")}</button>` : ""}
   </div>`;
 }
 function annHTML(a){
-  return `<div class="ann">${S.admin === "owner" ? `<button class="del" style="float:left" data-del="announcements:${a.id}">${TI("trash")}</button>` : ""}
+  return `<div class="ann">${isHigh() ? `<button class="del" style="float:left" data-del="announcements:${a.id}">${TI("trash")}</button>` : ""}
     <b>${a.pinned ? TI("pin") : ""}${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ""}
     <small>${fmtDate(a.created_at)}${a.created_by ? " • @" + esc(a.created_by) : ""}</small></div>`;
 }
@@ -699,7 +701,7 @@ function slotHTML(c){
   const s = subjOf(c.subject_id);
   return `<div class="exam"><div class="count"><b style="font-size:14px">${esc(c.start_time)}</b><small>${esc(c.end_time || "")}</small></div>
     <div class="t"><b>${s ? esc(s.icon) + " " + esc(s.name) : esc(c.title || "")}</b><small>${[c.kind, c.room, s && s.teacher].filter(Boolean).map(esc).join(" • ")}</small></div>
-    ${S.admin === "owner" ? `<button class="del" data-del="schedule:${c.id}">${TI("trash")}</button>` : ""}</div>`;
+    ${isHigh() ? `<button class="del" data-del="schedule:${c.id}">${TI("trash")}</button>` : ""}</div>`;
 }
 function todayHTML(){
   const list = S.schedule.filter(c => c.day === new Date().getDay());
@@ -806,6 +808,16 @@ function enableReminders(){
 }
 
 // ===== Pages =====
+function repsList(){ try { const a = JSON.parse(S.settings.reps || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+function repsBlock(){
+  const L = repsList(); if (!L.length) return "";
+  const mine = S.grp ? secOf(S.grp) : null;
+  return `<h2><span>${TI("users")} ممثلين الشعب</span></h2><div class="card">${L.map(r => {
+    const u = String(r.user || "").replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "");
+    return `<div class="item" style="cursor:default${r.sec === mine ? ";background:color-mix(in srgb,var(--gold) 8%,transparent)" : ""}"><div class="badge" style="font-weight:700;font-size:17px">${esc(r.sec)}</div>
+    <div class="t"><b>شعبة ${esc(r.sec)}${r.sec === mine ? ` <span class="tag" style="color:var(--gold)">شعبتك</span>` : ""}</b><small>${esc(r.name || "")}${r.name && u ? " • " : ""}${u ? `<bdi dir="ltr">@${esc(u)}</bdi>` : ""}${r.note ? " • " + esc(r.note) : ""}</small>
+      <div class="lec-act">${u ? `<button data-rl="https://t.me/${u}">${TI("brand-telegram")} مراسلة</button>` : ""}${r.channel ? `<button data-rl="${esc(r.channel)}">${TI("speakerphone")} القناة</button>` : ""}</div></div></div>`; }).join("")}</div>`;
+}
 function pageHome(){
   const q = S.query.trim().toLowerCase();
   let body;
@@ -836,7 +848,8 @@ function pageHome(){
         : `<div class="empty">لا توجد مواد في هذا الكورس بعد${S.admin ? "<br>أضفها من لوحة التحكم ⚙️" : ""}</div>`}
       <h2><span>${TI("sparkles")} أحدث الملفات</span></h2>
       ${S.posts.length ? `<div class="card">${S.posts.slice(0, 8).map(p => postHTML(p, true)).join("")}</div>` : `<div class="empty">لا توجد ملفات بعد</div>`}
-      ${S.settings.channel ? `<button class="btn sec" id="ch">${TI("brand-telegram")} الذهاب إلى القناة</button>` : ""}`;
+      ${S.settings.channel ? `<button class="btn sec" id="ch">${TI("brand-telegram")} الذهاب إلى القناة</button>` : ""}
+      ${repsBlock()}`;
   }
   app.innerHTML = `<header><button class="thm" id="thm" aria-label="تغيير الشكل">${TI(THEME_ICON[themePref()])}</button><p class="kicker">${esc(S.settings.title || "ملخصات الشعبة")}</p><h1><span class="gt">${greet()}</span></h1><p>${esc(S.settings.subtitle || "")}</p></header>
     <div class="search"><span>${TI("search")}</span><input id="q" type="search" placeholder="ابحث عن ملف أو مادة…" value="${esc(S.query)}"></div>${body}`;
@@ -933,7 +946,7 @@ function lectureCard(l, date, mine){
     <b><i class="sic">${st.i}</i>${esc(l.course)}<span class="tag ${l.kind === "practical" ? "pr" : "th"}">${l.kind === "practical" ? TI("device-desktop") + "عملي" : TI("book") + "نظري"}</span>${badge}</b>
     <small>${esc(l.label || "")} • ${room}</small><small>${esc(l.teacher || "")}</small>
     ${ch && ch.note ? `<small style="color:#c26a12">📝 ${esc(ch.note)}</small>` : ""}
-    ${S.admin ? `<div class="lec-act"><button data-lchg="${l.id}|${date}">${TI("alert-triangle")} إلغاء/تأجيل</button><button data-ledit="${l.id}">${TI("pencil")} تعديل</button>${S.admin === "owner" ? `<button data-del="timetable:${l.id}">${TI("trash")}</button>` : ""}${ch && S.admin === "owner" ? `<button data-lundo="${ch.id}">${TI("arrow-back-up")} إلغاء التغيير</button>` : ""}</div>` : ""}
+    ${S.admin ? `<div class="lec-act"><button data-lchg="${l.id}|${date}">${TI("alert-triangle")} إلغاء/تأجيل</button><button data-ledit="${l.id}">${TI("pencil")} تعديل</button>${isHigh() ? `<button data-del="timetable:${l.id}">${TI("trash")}</button>` : ""}${ch && isHigh() ? `<button data-lundo="${ch.id}">${TI("arrow-back-up")} إلغاء التغيير</button>` : ""}</div>` : ""}
   </div>`;
 }
 function dayHTML(day, grp, others){
@@ -1036,7 +1049,7 @@ function lectureForm(l = {}){
     <label>الوصف (مثل Section 1 أو Group A+E)</label><input class="f" id="ll" value="${esc(l.label || "")}" dir="auto">
     <label>القاعة</label><input class="f" id="lr" value="${esc(l.room || "")}" dir="auto">
     <label>الأستاذ</label><input class="f" id="lt" value="${esc(l.teacher || "")}" dir="auto">
-    <button class="btn" id="lgo">${S.admin === "owner" ? "حفظ" : "إرسال للموافقة"}</button>`, (el, close) => {
+    <button class="btn" id="lgo">${isHigh() ? "حفظ" : "إرسال للموافقة"}</button>`, (el, close) => {
     el.querySelector("#lgo").onclick = async () => {
       const groups = [...el.querySelectorAll("#lg input:checked")].map(x => x.value);
       const pr = P.find(p => p.period === +el.querySelector("#lp").value);
@@ -1180,7 +1193,7 @@ function pageAnn(){
 }
 
 function pageAdmin(){
-  const owner = S.admin === "owner";
+  const owner = isHigh();
   const items = [
     ["📤", "إضافة ملف / ملخص", owner ? "رفع PDF أو صورة أو رابط" : "يُرسل للمالك للموافقة", () => postForm({})],
     ["📢", "إعلان جديد", "", () => annForm()],
@@ -1188,14 +1201,16 @@ function pageAdmin(){
   ];
   if (owner) items.unshift(["📣", "تبليغ مباشر", "رسالة فورية للطلاب على البوت", broadcastSheet]);
   if (owner) items.unshift(["⏳", "بانتظار الموافقة", S.pendingCount ? `${S.pendingCount} عنصر جديد` : "لا يوجد شيء", pendingSheet]);
-  if (owner) items.push(["📚", "إدارة المواد", `${S.subjects.length} مادة`, subjectsSheet], ["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet]);
+  if (owner) items.push(["📚", "إدارة المواد", `${S.subjects.length} مادة`, subjectsSheet]);
+  if (isHigh()) items.push(["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet]);
   if (owner) items.push(["🗳️", "تصويت جديد", "سؤال للشعبة أو لكروبات معينة", pollForm], ["📊", "الإحصائيات", "منو دخل، وأكثر الملفات انفتاحاً", statsUsageSheet]);
   items.push(["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet]);
   if (owner) items.push(["🎉", "العطل", "إضافة عطلة ليوم أو فترة", holidaysSheet], ["📊", "الطلاب حسب الكروب", "العدد والمفعّلين للتذكيرات", statsSheet],
-    ["💻", "صورة يوم الإلكتروني", "جدول الثلاثاء", onlineImageSheet], ["🧹", "مسح الجدول كاملاً", "عند بداية كورس جديد", clearTT]);
+    ["💻", "صورة يوم الإلكتروني", "جدول الثلاثاء", onlineImageSheet]);
+  if (isHigh()) items.push(["🧹", "مسح الجدول كاملاً", "عند بداية كورس جديد", clearTT]);
   if (owner) items.push(["🧑‍🎓", "المستخدمون", "من دخل التطبيق ومن فعّل التذكيرات", usersSheet]);
-  if (owner) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
-  app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">لوحة التحكم</span></h1><p>${owner ? "أنت المالك" : "أنت مشرف"}</p></header>
+  if (isHigh()) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
+  app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">لوحة التحكم</span></h1><p>أنت ${ROLE_AR[S.admin] || "مشرف"}</p></header>
     <div class="card menu">${items.map((x, i) => `<div class="item" data-i="${i}"><div class="badge">${ic(x[0])}</div><div class="t"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
   app.querySelectorAll("[data-i]").forEach(el => el.onclick = () => items[+el.dataset.i][3]());
 }
@@ -1335,7 +1350,7 @@ async function classroomSheet(){
   let courses = [];
   try { courses = (await api("courses")).data || []; } catch(e){ return toast(e.message); }
   let secret = "";
-  if (S.admin === "owner") { try { secret = (await api("sync_secret")).secret; } catch(e){} }
+  if (isHigh()) { try { secret = (await api("sync_secret")).secret; } catch(e){} }
   sheet("🔄 Google Classroom", `
     ${courses.length ? `<p style="margin:0 16px 8px;color:var(--hint);font-size:13px">اختر المادة المقابلة لكل صف. ملفات الدكتور تُضاف تلقائياً كل 15 دقيقة.</p>
       <div class="card pad">${courses.map(c => `<label style="margin:8px 0 4px;color:var(--text)">${esc(c.name)}</label>
@@ -1351,11 +1366,11 @@ async function classroomSheet(){
 async function adminsSheet(){
   let list = [];
   try { list = (await api("admins")).data || []; } catch(e){ return toast(e.message); }
-  const owner = S.admin === "owner";
+  const owner = isHigh();
   sheet("👥 المشرفون", `
-    <div class="card">${list.map(a => `<div class="item" style="cursor:default"><div class="badge">${a.role === "owner" ? "👑" : "🛡️"}</div>
-      <div class="t"><b>@${esc(a.username)}</b><small>${a.role === "owner" ? "المالك" : "مشرف"} • ${a.bound ? "🔒 مربوط بالآيدي" + (a.tg_id ? " " + esc(a.tg_id) : "") : "⏳ يرتبط بأول دخول"}</small></div>
-      ${owner && a.role !== "owner" ? `<button class="del" data-u="${esc(a.username)}">${TI("trash")}</button>` : ""}</div>`).join("")}</div>
+    <div class="card">${list.map(a => `<div class="item" style="cursor:default"><div class="badge">${a.role === "owner" ? "👑" : a.role === "rep" ? "🎖️" : "🛡️"}</div>
+      <div class="t"><b>@${esc(a.username)}</b><small>${ROLE_AR[a.role] || "مشرف"}${a.section ? " شعبة " + a.section : ""} • ${a.bound ? "🔒 مربوط بالآيدي" + (a.tg_id ? " " + esc(a.tg_id) : "") : "⏳ يرتبط بأول دخول"}</small></div>
+      ${owner && (a.role !== "owner") ? `<button class="del" data-u="${esc(a.username)}">${TI("trash")}</button>` : ""}</div>`).join("")}</div>
     ${owner ? `<label>إضافة مشرف (الآيدي أفضل، أو اليوزر)</label><div class="row"><input class="f" id="nu" dir="ltr" placeholder="123456789 أو @username"><button class="btn" style="width:auto;margin:0" id="ngo">إضافة</button></div>` : ""}`, (el, close) => {
     const go = el.querySelector("#ngo");
     if (go) go.onclick = async () => { try { await api("admin_add", { username: el.querySelector("#nu").value }); close(); toast("تمت الإضافة ✅"); adminsSheet(); } catch(e){ toast(e.message); } };
@@ -1436,6 +1451,7 @@ function render(){
   bind(); renderNav();
   const key = S.tab + "|" + (S.subject || "");
   const th = document.getElementById("thm"); if (th) th.onclick = cycleTheme;
+  app.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => openUrl(b.dataset.rl));
   if (key !== render.k) {
     const ord = navTabs().map(t => t[0]), pi = ord.indexOf((render.k || "").split("|")[0]), ni = ord.indexOf(S.tab);
     app.style.setProperty("--sx", (render.k && !S.subject && pi >= 0 && ni >= 0 && pi !== ni ? (ni > pi ? -28 : 28) : 0) + "px");
@@ -1513,7 +1529,7 @@ function drawMsgs(stick){
       const rp = m.reply_to ? byId.get(m.reply_to) : null;
       const q = m.reply_to ? `<div class="rq" data-jump="${m.reply_to}">${rp ? `<b>${esc(rp.name)}</b>${rp.deleted ? "رسالة محذوفة" : esc(rp.body.slice(0, 90))}` : "ردّ على رسالة سابقة"}</div>` : "";
       const rep = S.chat.admin && S.chat.reports[m.id] ? `<span class="rpt">${TI("flag")}${S.chat.reports[m.id]}</span>` : "";
-      return sep + `<div class="msg${m.mine ? " me" : ""}" data-mid="${m.id}">${m.mine ? "" : `<div class="mn" style="color:${nameColor(m.name)}">${esc(m.name)}${m.grp ? `<span class="mg">${esc(m.grp)}</span>` : ""}${m.is_admin ? `<span class="mg adm">مشرف</span>` : ""}</div>`}${q}<div class="mb" dir="auto">${m.deleted ? `<i class="del">🚫 انحذفت هاي الرسالة</i>` : esc(m.body)}</div><div class="mt">${rep}${d.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" })}</div></div>`;
+      return sep + `<div class="msg${m.mine ? " me" : ""}" data-mid="${m.id}">${m.mine ? "" : `<div class="mn" style="color:${nameColor(m.name)}">${esc(m.name)}${m.grp ? `<span class="mg">${esc(m.grp)}</span>` : ""}${m.is_admin ? `<span class="mg adm">${m.role === "rep" || m.role === "owner" ? "ممثل" : "مشرف"}</span>` : ""}</div>`}${q}<div class="mb" dir="auto">${m.deleted ? `<i class="del">🚫 انحذفت هاي الرسالة</i>` : esc(m.body)}</div><div class="mt">${rep}${d.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" })}</div></div>`;
     }).join("");
   box.querySelectorAll("[data-mid]").forEach(el => el.onclick = e => { const j = e.target.closest("[data-jump]"); if (j) { const t = box.querySelector(`[data-mid="${j.dataset.jump}"]`); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); } return; } msgMenu(+el.dataset.mid); });
   const o = document.getElementById("older");
@@ -1652,7 +1668,7 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   render();
   if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
-      if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
+      if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (isHigh()) refreshPending(); } } catch(e){} }
   if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(() => checkPush()).catch(() => {});
   openSharedPost(); loadPolls(); loadNotes(); loadTop();
   if (!S.grp) welcomeSheet();
