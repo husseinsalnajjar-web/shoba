@@ -283,9 +283,7 @@ function applyTheme(){
 const T0 = Date.now();
 // ===== الافتتاحية: كاملة أول فتحة باليوم، وسريعة بباقي المرات =====
 const SPLASH_VER = "2";
-const FULL_SPLASH = (() => { try { const d = new Date().toDateString(), force = /[?&]intro=1/.test(location.search);
-  if (!force && localStorage.getItem("spDay") === d && localStorage.getItem("spVer") === SPLASH_VER) return false;
-  localStorage.setItem("spDay", d); localStorage.setItem("spVer", SPLASH_VER); return true; } catch(e){ return false; } })();
+const FULL_SPLASH = true; // الافتتاحية الكاملة بكل فتحة (ضغطة على الشاشة تتخطاها)
 let AC = null, chimed = false, SKIP = false;
 function doChime(short){
   if (chimed || !AC) return; chimed = true;
