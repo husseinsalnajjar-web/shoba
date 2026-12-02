@@ -169,6 +169,34 @@
   @keyframes fade{from{opacity:0}to{opacity:1}}
   @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
   #app{overflow-x:clip}
+  body.inchat nav{display:none}
+  nav button{position:relative}.nd{position:absolute;top:4px;left:calc(50% - 17px);width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--bg)}
+  .udot{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none;box-shadow:0 0 0 3px #e5484d33}
+  .chead{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .chead button{border:1px solid var(--line);background:var(--bg);color:var(--gold);width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+  .chead button .ti{transform:scaleX(-1);width:20px;height:20px}.chead .badge{width:38px;height:38px}
+  .chead b{display:block;font-size:15px}.chead small{color:var(--hint);font-size:12px}
+  .msgs{padding:10px 12px 0;display:flex;flex-direction:column;gap:6px}
+  .msg{max-width:82%;align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:16px;border-start-start-radius:5px;padding:7px 11px 5px;cursor:pointer}
+  .msg.me{align-self:flex-end;background:color-mix(in srgb,var(--gold) 15%,var(--bg));border-color:color-mix(in srgb,var(--gold) 35%,transparent);border-start-start-radius:16px;border-start-end-radius:5px}
+  .msg.flash{animation:hlpulse 1.2s ease 2}
+  .mn{font-size:12.5px;font-weight:600;margin-bottom:2px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .mg{font-size:10px;font-weight:600;padding:0 6px;border-radius:6px;background:var(--bg3);color:var(--hint)}.mg.adm{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+  .mb{font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .mt{font-size:10.5px;color:var(--hint);margin-top:2px;display:flex;gap:6px;justify-content:flex-end;align-items:center}
+  .rq{border-inline-start:3px solid var(--gold);background:var(--bg3);border-radius:8px;padding:4px 8px;margin:2px 0 5px;font-size:12px;color:var(--hint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rq b{display:block;color:var(--gold);font-size:11.5px}
+  .del{color:var(--hint);font-size:13px}.rpt{color:#e5484d;display:inline-flex;gap:2px;align-items:center}
+  .dsep{text-align:center;margin:8px 0 2px}.dsep span{font-size:11.5px;color:var(--hint);background:var(--bg3);padding:2px 10px;border-radius:9px}
+  .morebtn{align-self:center;border:1px solid var(--line);background:var(--bg);color:var(--gold);border-radius:10px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+  .cspace{height:calc(86px + env(safe-area-inset-bottom))}
+  #composer{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--navbg);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+  .crow{display:flex;gap:8px;align-items:flex-end}
+  .crow textarea{flex:1;resize:none;max-height:120px;border:1px solid var(--line);border-radius:20px;padding:10px 14px;background:var(--bg);color:var(--text);font:inherit;font-size:15px;outline:none;line-height:1.4}
+  .crow textarea:focus{border-color:var(--gold)}
+  .crow button{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--goldg);color:#17120a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .crow button:disabled{opacity:.5}.crow button .ti{width:21px;height:21px;transform:scaleX(-1)}
+  .rbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--hint);padding:0 4px 6px}.rbar b{color:var(--gold)}.rbar span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rbar button{border:0;background:none;color:var(--hint);font-size:16px;cursor:pointer}
+  .cnote{text-align:center;color:var(--hint);font-size:13.5px;padding:6px 8px}
   .thm{position:absolute!important;top:20px;left:16px;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}
   .thm .ti{width:20px;height:20px}
   html.tt *{transition:background-color .4s,color .4s,border-color .4s!important}
@@ -255,7 +283,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><defs><symbol id="i-home-2" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /> <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /> <path d="M10 12h4v4h-4l0 -4" /></symbol><symbol id="i-calendar-week" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M7 14h.013" /> <path d="M10.01 14h.005" /> <path d="M13.01 14h.005" /> <path d="M16.015 14h.005" /> <path d="M13.015 17h.005" /> <path d="M7.01 17h.005" /> <path d="M10.01 17h.005" /></symbol><symbol id="i-calendar-due" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-speakerphone" viewBox="0 0 24 24"><path d="M18 8a3 3 0 0 1 0 6" /> <path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5" /> <path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0" /> <path d="M10 11l0 6" /> <path d="M14 11l0 6" /> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /> <path d="M13.5 6.5l4 4" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /> <path d="M9 17v1a3 3 0 0 0 6 0v-1" /></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4" /> <path d="M9 15l-4.5 4.5" /> <path d="M14.5 4l5.5 5.5" /></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6.5 7h11" /> <path d="M6.5 17h11" /> <path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1" /> <path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1" /></symbol><symbol id="i-books" viewBox="0 0 24 24"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14" /> <path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14" /> <path d="M5 8h4" /> <path d="M9 16h4" /> <path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041" /> <path d="M14 9l4 -1" /> <path d="M16 16l3.923 -.98" /></symbol><symbol id="i-file-type-pdf" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /> <path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /> <path d="M17 18h2" /> <path d="M20 15h-3v6" /> <path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></symbol><symbol id="i-photo" viewBox="0 0 24 24"><path d="M15 8h.01" /> <path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /> <path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /> <path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></symbol><symbol id="i-movie" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" /> <path d="M8 4l0 16" /> <path d="M16 4l0 16" /> <path d="M4 8l4 0" /> <path d="M4 16l4 0" /> <path d="M4 12l16 0" /> <path d="M16 8l4 0" /> <path d="M16 16l4 0" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6 -6" /> <path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464" /> <path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463" /></symbol><symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3" /> <path d="M15 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3" /> <path d="M4 15v-3a8 8 0 0 1 16 0v3" /></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /> <path d="M9 9l1 0" /> <path d="M9 13l6 0" /> <path d="M9 17l6 0" /></symbol><symbol id="i-presentation" viewBox="0 0 24 24"><path d="M3 4l18 0" /> <path d="M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-10" /> <path d="M12 16l0 4" /> <path d="M9 20l6 0" /> <path d="M8 12l3 -3l2 2l3 -3" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 9l5 -5l5 5" /> <path d="M12 4l0 12" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /> <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></symbol><symbol id="i-confetti" viewBox="0 0 24 24"><path d="M4 5h2" /> <path d="M5 4v2" /> <path d="M11.5 4l-.5 2" /> <path d="M18 5h2" /> <path d="M19 4v2" /> <path d="M15 9l-1 1" /> <path d="M18 13l2 -.5" /> <path d="M18 19h2" /> <path d="M19 18v2" /> <path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39" /></symbol><symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></symbol><symbol id="i-device-laptop" viewBox="0 0 24 24"><path d="M3 19l18 0" /> <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" /></symbol><symbol id="i-eraser" viewBox="0 0 24 24"><path d="M19 20h-10.5l-4.21 -4.3a1 1 0 0 1 0 -1.41l10 -10a1 1 0 0 1 1.41 0l5 5a1 1 0 0 1 0 1.41l-9.2 9.3" /> <path d="M18 13.3l-6.3 -6.3" /></symbol><symbol id="i-school" viewBox="0 0 24 24"><path d="M22 9l-10 -4l-10 4l10 4l10 -4v6" /> <path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4" /></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6l0 13" /> <path d="M12 6l0 13" /> <path d="M21 6l0 13" /></symbol><symbol id="i-device-desktop" viewBox="0 0 24 24"><path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10" /> <path d="M7 20h10" /> <path d="M9 16v4" /> <path d="M15 16v4" /></symbol><symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /> <path d="M12 16h.01" /></symbol><symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4" /> <path d="M5 10h11a4 4 0 1 1 0 8h-1" /></symbol><symbol id="i-brand-telegram" viewBox="0 0 24 24"><path d="M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /> <path d="M5 12l14 0" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12" /> <path d="M6 6l12 12" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol><symbol id="i-book-2" viewBox="0 0 24 24"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" /> <path d="M19 16h-12a2 2 0 0 0 -2 2" /> <path d="M9 8h6" /></symbol><symbol id="i-ruler-2" viewBox="0 0 24 24"><path d="M17 3l4 4l-14 14l-4 -4l14 -14" /> <path d="M16 7l-1.5 -1.5" /> <path d="M13 10l-1.5 -1.5" /> <path d="M10 13l-1.5 -1.5" /> <path d="M7 16l-1.5 -1.5" /></symbol><symbol id="i-calculator" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14" /> <path d="M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1" /> <path d="M8 14l0 .01" /> <path d="M12 14l0 .01" /> <path d="M16 14l0 .01" /> <path d="M8 17l0 .01" /> <path d="M12 17l0 .01" /> <path d="M16 17l0 .01" /></symbol><symbol id="i-robot" viewBox="0 0 24 24"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></symbol><symbol id="i-brain" viewBox="0 0 24 24"><path d="M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8" /> <path d="M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8" /> <path d="M17.5 16a3.5 3.5 0 0 0 0 -7h-.5" /> <path d="M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0" /> <path d="M6.5 16a3.5 3.5 0 0 1 0 -7h.5" /> <path d="M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10" /></symbol><symbol id="i-atom" viewBox="0 0 24 24"><path d="M12 12v.01" /> <path d="M19.071 4.929c-1.562 -1.562 -6 .337 -9.9 4.243c-3.905 3.905 -5.804 8.337 -4.242 9.9c1.562 1.561 6 -.338 9.9 -4.244c3.905 -3.905 5.804 -8.337 4.242 -9.9" /> <path d="M4.929 4.929c-1.562 1.562 .337 6 4.243 9.9c3.905 3.905 8.337 5.804 9.9 4.242c1.561 -1.562 -.338 -6 -4.244 -9.9c-3.905 -3.905 -8.337 -5.804 -9.9 -4.242" /></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3l6 0" /> <path d="M10 9l4 0" /> <path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6" /></symbol><symbol id="i-language" viewBox="0 0 24 24"><path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629" /> <path d="M4 6.371h7" /> <path d="M5 9c0 2.144 2.252 3.908 6 4" /> <path d="M12 20l4 -9l4 9" /> <path d="M19.1 18h-6.2" /> <path d="M6.694 3l.793 .582" /></symbol><symbol id="i-world" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M3.6 9h16.8" /> <path d="M3.6 15h16.8" /> <path d="M11.5 3a17 17 0 0 0 0 18" /> <path d="M12.5 3a17 17 0 0 1 0 18" /></symbol><symbol id="i-folders" viewBox="0 0 24 24"><path d="M9 3h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /> <path d="M17 16v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2h2" /></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d="M8 10v-7l-2 2" /> <path d="M6 16a2 2 0 1 1 4 0c0 .591 -.601 1.46 -1 2l-3 3h4" /> <path d="M15 14a2 2 0 1 0 2 -2a2 2 0 1 0 -2 -2" /> <path d="M6.5 10h3" /></symbol><symbol id="i-dna" viewBox="0 0 24 24"><path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656" /> <path d="M9.172 20.485a4 4 0 1 0 -5.657 -5.657" /> <path d="M14.828 3.515a4 4 0 0 0 5.657 5.657" /></symbol><symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M4 19l16 0" /> <path d="M4 15l4 -6l4 2l4 -5l4 4" /></symbol><symbol id="i-clipboard-text" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /> <path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /> <path d="M9 12h6" /> <path d="M9 16h6" /></symbol><symbol id="i-player-track-next" viewBox="0 0 24 24"><path d="M3 5v14l8 -7l-8 -7" /> <path d="M14 5v14l8 -7l-8 -7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M3 14c.83 .642 2.077 1.017 3.5 1c1.423 .017 2.67 -.358 3.5 -1c.83 -.642 2.077 -1.017 3.5 -1c1.423 -.017 2.67 .358 3.5 1" /> <path d="M8 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2" /> <path d="M12 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2" /> <path d="M3 10h14v5a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -6 -6v-5" /> <path d="M16.746 16.726a3 3 0 1 0 .252 -5.555" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6" /></symbol><symbol id="i-hexagon" viewBox="0 0 24 24"><path d="M19.875 6.27a2.225 2.225 0 0 1 1.125 1.948v7.284c0 .809 -.443 1.555 -1.158 1.948l-6.75 4.27a2.269 2.269 0 0 1 -2.184 0l-6.75 -4.27a2.225 2.225 0 0 1 -1.158 -1.948v-7.285c0 -.809 .443 -1.554 1.158 -1.947l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-.033" /></symbol><symbol id="i-list-details" viewBox="0 0 24 24"><path d="M13 5h8" /> <path d="M13 9h5" /> <path d="M13 15h8" /> <path d="M13 19h5" /> <path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></symbol><symbol id="i-user-check" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></symbol><symbol id="i-cpu" viewBox="0 0 24 24"><path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" /> <path d="M9 9h6v6h-6l0 -6" /> <path d="M3 10h2" /> <path d="M3 14h2" /> <path d="M10 3v2" /> <path d="M14 3v2" /> <path d="M21 10h-2" /> <path d="M21 14h-2" /> <path d="M14 21v-2" /> <path d="M10 21v-2" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245" /></symbol><symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M16 19h6" /> <path d="M19 16v6" /></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2" /> <path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374" /> <path d="M3 3l18 18" /></symbol><symbol id="i-dots-vertical" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-share-3" viewBox="0 0 24 24"><path d="M13 4v4c-6.575 1.028 -9.02 6.788 -10 12c-.037 .206 5.384 -5.962 10 -6v4l8 -7l-8 -7" /></symbol><symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M9 7l6 0" /> <path d="M9 11l6 0" /> <path d="M9 15l4 0" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /> <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></symbol><symbol id="i-checkbox" viewBox="0 0 24 24"><path d="M9 11l3 3l8 -8" /> <path d="M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9" /></symbol><symbol id="i-star-f" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" /></g></symbol></defs></svg>
-<svg width="0" height="0" style="position:absolute" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><defs><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></symbol><symbol id="i-brightness-half" viewBox="0 0 24 24"><path d="M12 9a3 3 0 0 0 0 6v-6z"/><path d="M6 6h3.5l2.5 -2.5l2.5 2.5h3.5v3.5l2.5 2.5l-2.5 2.5v3.5h-3.5l-2.5 2.5l-2.5 -2.5h-3.5v-3.5l-2.5 -2.5l2.5 -2.5z"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><defs><symbol id="i-messages" viewBox="0 0 24 24"><path d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10"/><path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9z"/><path d="M5 21v-7"/></symbol><symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464"/><path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664"/><path d="M3 3l18 18"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></symbol><symbol id="i-brightness-half" viewBox="0 0 24 24"><path d="M12 9a3 3 0 0 0 0 6v-6z"/><path d="M6 6h3.5l2.5 -2.5l2.5 2.5h3.5v3.5l2.5 2.5l-2.5 2.5v3.5h-3.5l-2.5 2.5l-2.5 -2.5h-3.5v-3.5l-2.5 -2.5l2.5 -2.5z"/></symbol></defs></svg>
 <div id="splash"><div class="logo"><svg viewBox="0 0 120 120"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5E2A8"/><stop offset=".5" stop-color="#D9B66A"/><stop offset="1" stop-color="#A97F35"/></linearGradient></defs>
   <polygon class="hx" points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="3" stroke-linejoin="round"/>
   <polygon class="hx2" points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="url(#sg)" stroke-width="1" opacity=".5"/>
@@ -1381,14 +1409,14 @@ async function pendingSheet(){
 
 // ===== Nav & routing =====
 function navTabs(){
-  const tabs = [["home","home-2","الرئيسية"],["schedule","calendar-week","الجدول"],["exams","calendar-due","المواعيد"],["ann","speakerphone","الإعلانات"]];
+  const tabs = [["home","home-2","الرئيسية"],["schedule","calendar-week","الجدول"],["exams","calendar-due","المواعيد"],["ann","speakerphone","الإعلانات"],["chat","messages","المحادثات"]];
   if (S.admin) tabs.push(["admin", "settings", "التحكم" + (S.pendingCount ? ` (${S.pendingCount})` : "")]);
   return tabs;
 }
 function renderNav(){
   const tabs = navTabs();
-  document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}">${TI(t[1])}${t[2]}</button>`).join("");
-  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; render(); scrollTo(0,0); });
+  document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}">${TI(t[1])}${t[2]}${t[0] === "chat" && chatUnreadCount() ? `<i class="nd"></i>` : ""}</button>`).join("");
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; S.chatRoom = null; render(); scrollTo(0,0); });
 }
 setInterval(() => {
   if (document.hidden) return;
@@ -1400,7 +1428,9 @@ setInterval(() => {
 }, 1000);
 function render(){
   if (S.subject) pageSubject();
-  else ({ home: pageHome, schedule: pageSchedule, exams: pageExams, ann: pageAnn, admin: pageAdmin }[S.tab] || pageHome)();
+  else ({ home: pageHome, schedule: pageSchedule, exams: pageExams, ann: pageAnn, chat: pageChat, admin: pageAdmin }[S.tab] || pageHome)();
+  const inRoom = S.tab === "chat" && !!S.chatRoom && !S.subject; document.body.classList.toggle("inchat", inRoom);
+  if (!inRoom) { const oc = document.getElementById("composer"); if (oc) oc.remove(); }
   if (S.offline) { app.insertAdjacentHTML("afterbegin", `<div class="offbar">${TI("wifi-off")} بدون إنترنت — تعرض آخر نسخة (${agoAr(S.offline)})<button id="retry">تحديث</button></div>`);
     document.getElementById("retry").onclick = () => { toast("جاري التحديث…"); refresh(); }; }
   bind(); renderNav();
@@ -1413,7 +1443,156 @@ function render(){
     [...app.children].forEach((c, i) => c.style.setProperty("--d", Math.min(i, 9) * 55 + "ms"));
     app.querySelectorAll(".grid").forEach(g => [...g.children].forEach((c, i) => c.style.setProperty("--g", i * 45 + "ms")));
     app.classList.add("enter"); }
-  if (inTG && tg.BackButton) S.subject ? tg.BackButton.show() : tg.BackButton.hide();
+  if (inTG && tg.BackButton) (S.subject || (S.tab === "chat" && S.chatRoom)) ? tg.BackButton.show() : tg.BackButton.hide();
+}
+
+// ===== المحادثات =====
+S.chat = { pings: {}, sec: null, admin: false, muted: null, msgs: {}, reports: {}, more: {}, reply: null, loaded: false };
+S.chatRoom = null;
+const CHAT_SEEN = (() => { try { return JSON.parse(localStorage.getItem("chatSeen") || "null"); } catch(e){ return null; } })() || {};
+const chatFirst = (() => { try { return !localStorage.getItem("chatSeen"); } catch(e){ return false; } })();
+const saveSeen = () => { try { localStorage.setItem("chatSeen", JSON.stringify(CHAT_SEEN)); } catch(e){} };
+const SECG = { 1: "A و B", 2: "C و D", 3: "E و F" };
+function chatRooms(){
+  const r = [{ id: "all", name: "الدفعة كلها", sub: "كل الشعب", icon: "users" }];
+  S.subjects.filter(s => s.semester === S.semester).forEach(s => r.push({ id: "s:" + s.id, name: s.name, sub: "نقاش المادة", subj: s }));
+  return r;
+}
+const unread = id => (S.chat.pings[id] || 0) > (CHAT_SEEN[id] || 0);
+const chatUnreadCount = () => S.chat.loaded ? chatRooms().filter(r => unread(r.id)).length : 0;
+const nameColor = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SC_PAL[h % SC_PAL.length]; };
+const dayLabel = d => { const t = new Date(); t.setHours(0, 0, 0, 0); const x = new Date(d); x.setHours(0, 0, 0, 0); const k = Math.round((t - x) / 864e5);
+  return k === 0 ? "اليوم" : k === 1 ? "أمس" : x.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" }); };
+async function loadChatRooms(){
+  if (!authed()) return;
+  try { const r = await api("chat_rooms");
+    if (r.name && !S.fname) saveName(r.name);
+    Object.assign(S.chat, { sec: r.sec, admin: r.admin, muted: r.muted, loaded: true, pings: Object.fromEntries((r.pings || []).map(p => [p.room, +p.last_id])) });
+    if (chatFirst && !Object.keys(CHAT_SEEN).length) { Object.assign(CHAT_SEEN, S.chat.pings); saveSeen(); }
+    renderNav(); if (S.tab === "chat" && !S.chatRoom && !S.subject) render();
+  } catch(e){}
+}
+let rtStarted = false;
+function startRealtime(){
+  if (rtStarted || !authed()) return; rtStarted = true;
+  const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+  sc.onload = () => { try {
+    const c = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    c.channel("chat-ping").on("postgres_changes", { event: "*", schema: "public", table: "chat_ping" }, p => {
+      const n = p.new || {}; if (!n.room) return; S.chat.pings[n.room] = +n.last_id;
+      if (S.tab === "chat" && S.chatRoom === n.room && !document.hidden) fetchRoom(true);
+      else { renderNav(); if (S.tab === "chat" && !S.chatRoom && !S.subject) render(); }
+    }).subscribe();
+  } catch(e){} };
+  document.head.appendChild(sc);
+}
+setInterval(() => { if (document.hidden || !authed()) return; if (S.tab === "chat" && S.chatRoom) fetchRoom(true); }, 20000);
+setInterval(() => { if (!document.hidden && S.chat.loaded) loadChatRooms(); }, 180000);
+async function fetchRoom(quiet, before){
+  const id = S.chatRoom; if (!id) return;
+  try { const r = await api("chat_fetch", { room: id, before });
+    const map = new Map((S.chat.msgs[id] || []).map(m => [m.id, m])); r.msgs.forEach(m => map.set(m.id, m));
+    S.chat.msgs[id] = [...map.values()].sort((a, b) => a.id - b.id);
+    if (before || !(id in S.chat.more)) S.chat.more[id] = r.msgs.length >= 60;
+    Object.assign(S.chat.reports, r.reports || {}); S.chat.muted = r.muted;
+    const last = S.chat.msgs[id][S.chat.msgs[id].length - 1];
+    CHAT_SEEN[id] = Math.max(CHAT_SEEN[id] || 0, last ? last.id : 0, S.chat.pings[id] || 0); saveSeen();
+    if (S.chatRoom === id) { drawMsgs(!before); drawComposer(); }
+    renderNav();
+  } catch(e){ if (!quiet) { toast(e.message); const b = document.getElementById("msgs"); if (b && !(S.chat.msgs[id] || []).length) b.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+}
+function drawMsgs(stick){
+  const box = document.getElementById("msgs"); if (!box) return;
+  const atBottom = stick || innerHeight + scrollY >= document.documentElement.scrollHeight - 140;
+  const list = S.chat.msgs[S.chatRoom] || [], byId = new Map(list.map(m => [m.id, m]));
+  let lastDay = "";
+  box.innerHTML = (S.chat.more[S.chatRoom] ? `<button class="morebtn" id="older">رسائل أقدم</button>` : "")
+    + (list.length ? "" : `<div class="empty">ما أكو رسائل بعد<br>كن أول واحد يكتب 👋</div>`)
+    + list.map(m => {
+      const d = new Date(m.created_at), day = d.toDateString(), sep = day !== lastDay ? `<div class="dsep"><span>${dayLabel(d)}</span></div>` : ""; lastDay = day;
+      const rp = m.reply_to ? byId.get(m.reply_to) : null;
+      const q = m.reply_to ? `<div class="rq" data-jump="${m.reply_to}">${rp ? `<b>${esc(rp.name)}</b>${rp.deleted ? "رسالة محذوفة" : esc(rp.body.slice(0, 90))}` : "ردّ على رسالة سابقة"}</div>` : "";
+      const rep = S.chat.admin && S.chat.reports[m.id] ? `<span class="rpt">${TI("flag")}${S.chat.reports[m.id]}</span>` : "";
+      return sep + `<div class="msg${m.mine ? " me" : ""}" data-mid="${m.id}">${m.mine ? "" : `<div class="mn" style="color:${nameColor(m.name)}">${esc(m.name)}${m.grp ? `<span class="mg">${esc(m.grp)}</span>` : ""}${m.is_admin ? `<span class="mg adm">مشرف</span>` : ""}</div>`}${q}<div class="mb" dir="auto">${m.deleted ? `<i class="del">🚫 انحذفت هاي الرسالة</i>` : esc(m.body)}</div><div class="mt">${rep}${d.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" })}</div></div>`;
+    }).join("");
+  box.querySelectorAll("[data-mid]").forEach(el => el.onclick = e => { const j = e.target.closest("[data-jump]"); if (j) { const t = box.querySelector(`[data-mid="${j.dataset.jump}"]`); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); } return; } msgMenu(+el.dataset.mid); });
+  const o = document.getElementById("older");
+  if (o) o.onclick = async () => { const h = document.documentElement.scrollHeight, y = scrollY; o.disabled = true; await fetchRoom(false, list[0].id); scrollTo(0, y + document.documentElement.scrollHeight - h); };
+  if (atBottom) requestAnimationFrame(() => scrollTo(0, document.documentElement.scrollHeight));
+}
+function drawComposer(){
+  let c = document.getElementById("composer");
+  if (!c) { c = document.createElement("div"); c.id = "composer"; document.body.appendChild(c); }
+  const needName = !S.fname && !S.chat.admin, muted = S.chat.muted && !S.chat.admin;
+  const mode = needName ? "name" : muted ? "muted" : "ok";
+  if (c.dataset.room === S.chatRoom && c.dataset.mode === mode && mode === "ok") { drawReply(); return; }
+  c.dataset.room = S.chatRoom; c.dataset.mode = mode;
+  if (mode === "name") { c.innerHTML = `<div class="cnote">حتى تكدر تكتب، لازم اسمك الثلاثي</div><button class="btn" id="cname" style="margin:4px 0 0">✍️ اكتب اسمك</button>`; c.querySelector("#cname").onclick = nameSheet; return; }
+  if (mode === "muted") { c.innerHTML = `<div class="cnote">${TI("volume-off")} المشرف مانعك من الكتابة${S.chat.muted !== "forever" ? " لحد " + esc(new Date(S.chat.muted).toLocaleString("ar-IQ", { weekday: "long", hour: "numeric", minute: "2-digit" })) : ""}</div>`; return; }
+  c.innerHTML = `<div class="rbar" id="rbar" style="display:none"></div><div class="crow"><textarea id="cmsg" rows="1" maxlength="1000" dir="auto" placeholder="اكتب رسالة…"></textarea><button id="csend" aria-label="إرسال">${TI("send")}</button></div>`;
+  const ta = c.querySelector("#cmsg"), fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
+  ta.oninput = fit; ta.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey || !("ontouchstart" in window) && !e.shiftKey)) { e.preventDefault(); sendMsg(); } };
+  c.querySelector("#csend").onclick = sendMsg; drawReply();
+}
+function drawReply(){
+  const b = document.getElementById("rbar"); if (!b) return;
+  const m = S.chat.reply && (S.chat.msgs[S.chatRoom] || []).find(x => x.id === S.chat.reply);
+  if (!m) { b.style.display = "none"; return; }
+  b.style.display = "flex"; b.innerHTML = `${TI("arrow-back-up")}<span>رد على <b>${esc(m.name)}</b>: ${esc(m.body.slice(0, 70))}</span><button id="rx">✕</button>`;
+  b.querySelector("#rx").onclick = () => { S.chat.reply = null; drawReply(); };
+}
+async function sendMsg(){
+  const ta = document.getElementById("cmsg"), btn = document.getElementById("csend"); if (!ta) return;
+  const t = ta.value.trim(); if (!t || btn.disabled) return;
+  btn.disabled = true; const room = S.chatRoom, reply_to = S.chat.reply;
+  try { const r = await api("chat_send", { room, body: t, reply_to });
+    ta.value = ""; ta.style.height = "auto"; S.chat.reply = null; drawReply(); haptic();
+    (S.chat.msgs[room] = S.chat.msgs[room] || []).push({ id: r.id, name: S.fname || "أنا", grp: S.grp, body: t, reply_to, mine: true, created_at: r.created_at || new Date().toISOString() });
+    CHAT_SEEN[room] = Math.max(CHAT_SEEN[room] || 0, r.id); saveSeen();
+    if (S.chatRoom === room) drawMsgs(true);
+  } catch(e){ toast(e.message); if (/اسمك/.test(e.message)) nameSheet(); }
+  btn.disabled = false; ta.focus();
+}
+function msgMenu(id){
+  const m = (S.chat.msgs[S.chatRoom] || []).find(x => x.id === id); if (!m || m.deleted) return;
+  const canDel = S.chat.admin || (m.mine && Date.now() - new Date(m.created_at) < 15 * 60e3);
+  const items = [["reply", "arrow-back-up", "رد"], ["copy", "copy", "نسخ"]];
+  if (!m.mine) items.push(["report", "flag", "تبليغ عن الرسالة"]);
+  if (canDel) items.push(["del", "trash", "حذف"]);
+  if (S.chat.admin && !m.mine && m.uid && !m.is_admin) items.push(["m60", "volume-off", "منع من الكتابة ساعة"], ["m1440", "volume-off", "منع من الكتابة يوم"], ["m-1", "volume-off", "منع دائم"], ["m0", "check", "رفع المنع"]);
+  sheet(esc(m.name), `<div class="card">${items.map(i => `<div class="item" data-a="${i[0]}"><div class="badge">${TI(i[1])}</div><div class="t"><b>${i[2]}</b></div></div>`).join("")}</div>`, (el, close) => {
+    el.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { const a = b.dataset.a; close();
+      try {
+        if (a === "reply") { S.chat.reply = id; drawReply(); const ta = document.getElementById("cmsg"); if (ta) ta.focus(); }
+        else if (a === "copy") { await navigator.clipboard.writeText(m.body); toast("انسخت ✅"); }
+        else if (a === "report") { await api("chat_report", { id }); toast("وصل التبليغ للمشرفين، شكراً 🌷"); }
+        else if (a === "del") { if (!confirmDel()) return; await api("chat_delete", { id }); m.deleted = true; m.body = ""; drawMsgs(false); toast("انحذفت"); }
+        else if (a[0] === "m") { const mins = +a.slice(1); await api("chat_mute", { uid: m.uid, minutes: mins }); toast(mins === 0 ? "انرفع المنع ✅" : "انمنع من الكتابة ✅"); }
+      } catch(e){ toast(e.message); }
+    });
+  });
+}
+const confirmDel = () => true;
+function pageChat(){
+  if (!authed()) {
+    app.innerHTML = `<header><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>تكلم وية طلاب الدفعة وعن كل مادة</p></header>
+      <div class="card pad" style="text-align:center"><p style="margin:0 0 12px">حتى تدخل المحادثات لازم تسجّل دخول برمز من البوت</p><button class="btn" id="clog" style="margin:0">🔑 دخول بالرمز</button></div>`;
+    document.getElementById("clog").onclick = codeLoginSheet; return;
+  }
+  startRealtime(); if (!S.chat.loaded) loadChatRooms();
+  if (!S.chatRoom) {
+    app.innerHTML = `<header><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>تكلم وية طلاب الدفعة وعن كل مادة</p></header>
+      <div class="card">${chatRooms().map(r => `<div class="item" data-room="${esc(r.id)}"><div class="badge"${r.subj ? ` style="color:${esc(r.subj.color || subjStyle(r.subj.name).c)}"` : ""}>${r.subj ? ic(r.subj.icon) : TI(r.icon)}</div><div class="t"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></div>${unread(r.id) ? `<span class="udot"></span>` : ""}</div>`).join("")}</div>
+      <p class="cnote" style="font-size:12.5px">الرسائل تطلع باسمك الثلاثي. احترم زملاءك، والمشرفين يكدرون يحذفون الرسائل ويمنعون الكتابة.</p>`;
+    app.querySelectorAll("[data-room]").forEach(b => b.onclick = () => { S.chatRoom = b.dataset.room; S.chat.reply = null; render(); scrollTo(0, 0); fetchRoom(); });
+    return;
+  }
+  const r = chatRooms().find(x => x.id === S.chatRoom) || { name: "محادثة", sub: "", icon: "messages" };
+  app.innerHTML = `<div class="chead"><button id="cback" aria-label="رجوع">${TI("chevron-left")}</button><div class="badge"${r.subj ? ` style="color:${esc(r.subj.color || subjStyle(r.subj.name).c)}"` : ""}>${r.subj ? ic(r.subj.icon) : TI(r.icon)}</div><div class="t"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></div></div>
+    <div id="msgs" class="msgs">${(S.chat.msgs[S.chatRoom] || []).length ? "" : `<div class="sk"><i class="s"></i><i></i></div><div class="sk"><i></i><i class="s"></i></div>`}</div><div class="cspace"></div>`;
+  document.getElementById("cback").onclick = () => { S.chatRoom = null; render(); scrollTo(0, 0); };
+  if ((S.chat.msgs[S.chatRoom] || []).length) drawMsgs(true);
+  drawComposer();
 }
 
 // ===== اهتزاز خفيف + سحب بين الأقسام + اسحب للتحديث =====
@@ -1428,7 +1607,7 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
   }, { passive: true });
   app.addEventListener("touchmove", e => {
     if (!sw || busy) return; const p = e.touches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y;
-    if (sw.top && dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+    if (sw.top && !S.chatRoom && dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.4) {
       pulling = true; const d = Math.min(dy * .5, 90);
       ptr.style.transition = "none"; ptr.style.opacity = Math.min(1, d / 50); ptr.style.transform = `translateY(${d - 30}px) rotate(${d * 4}deg)`;
     }
@@ -1440,7 +1619,7 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
         try { await refresh(); toast("تم التحديث ✅"); } catch(_){ toast("تعذّر التحديث"); }
         ptr.classList.remove("spin"); busy = false; }
       ptr.style.transform = "translateY(-60px)"; ptr.style.opacity = 0; return; }
-    if (h || S.subject || dt > 650 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    if (h || S.subject || S.chatRoom || dt > 650 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
     const ord = navTabs().map(t => t[0]); let i = ord.indexOf(S.tab); i += dx > 0 ? 1 : -1;
     if (i >= 0 && i < ord.length) { haptic(); S.tab = ord[i]; render(); scrollTo(0, 0); }
   }, { passive: true });
@@ -1455,8 +1634,8 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
     S.offline = S.cacheT;
   }
   render(); hideSplash();
-  await sdk; applyTheme(); try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
-  if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
+  await sdk; setTimeout(() => { if (authed()) { loadChatRooms(); startRealtime(); } }, 1200); applyTheme(); try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
+  if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   render();
   if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
