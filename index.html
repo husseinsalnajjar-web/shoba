@@ -1454,7 +1454,7 @@ const chatFirst = (() => { try { return !localStorage.getItem("chatSeen"); } cat
 const saveSeen = () => { try { localStorage.setItem("chatSeen", JSON.stringify(CHAT_SEEN)); } catch(e){} };
 const SECG = { 1: "A و B", 2: "C و D", 3: "E و F" };
 function chatRooms(){
-  const r = [{ id: "all", name: "الدفعة كلها", sub: "كل الشعب", icon: "users" }];
+  const r = [];
   S.subjects.filter(s => s.semester === S.semester).forEach(s => r.push({ id: "s:" + s.id, name: s.name, sub: "نقاش المادة", subj: s }));
   return r;
 }
@@ -1588,13 +1588,13 @@ function msgMenu(id){
 const confirmDel = () => true;
 function pageChat(){
   if (!authed()) {
-    app.innerHTML = `<header><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>تكلم وية طلاب الدفعة وعن كل مادة</p></header>
+    app.innerHTML = `<header><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>نقاش وأسئلة عن كل مادة</p></header>
       <div class="card pad" style="text-align:center"><p style="margin:0 0 12px">حتى تدخل المحادثات لازم تسجّل دخول برمز من البوت</p><button class="btn" id="clog" style="margin:0">🔑 دخول بالرمز</button></div>`;
     document.getElementById("clog").onclick = codeLoginSheet; return;
   }
   startRealtime(); if (!S.chat.loaded) loadChatRooms();
   if (!S.chatRoom) {
-    app.innerHTML = `<header><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>تكلم وية طلاب الدفعة وعن كل مادة</p></header>
+    app.innerHTML = `<header><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>نقاش وأسئلة عن كل مادة</p></header>
       <div class="card">${chatRooms().map(r => `<div class="item" data-room="${esc(r.id)}"><div class="badge"${r.subj ? ` style="color:${esc(r.subj.color || subjStyle(r.subj.name).c)}"` : ""}>${r.subj ? ic(r.subj.icon) : TI(r.icon)}</div><div class="t"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></div>${unread(r.id) ? `<span class="udot"></span>` : ""}</div>`).join("")}</div>
       <p class="cnote" style="font-size:12.5px">الرسائل تطلع باسمك الثلاثي. احترم زملاءك، والمشرفين يكدرون يحذفون الرسائل ويمنعون الكتابة.</p>`;
     app.querySelectorAll("[data-room]").forEach(b => b.onclick = () => { S.chatRoom = b.dataset.room; S.chat.reply = null; render(); scrollTo(0, 0); fetchRoom(); });
