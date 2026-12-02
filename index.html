@@ -487,6 +487,37 @@ function remindCard(){
     <button class="btn" id="remind" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
 }
 const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+// ===== إشعارات الموبايل =====
+const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";
+const pushSupported = () => !inTG && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+async function checkPush(){
+  if (!pushSupported() || !authed()) return;
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    const on = !!sub && Notification.permission === "granted";
+    if (on) api("push_subscribe", sub.toJSON()).catch(() => {});
+    if (S.pushOn !== on) { S.pushOn = on; render(); } } catch(e){}
+}
+function pushCard(){
+  if (!pushSupported() || !authed() || S.pushOn !== false) return "";
+  if (isIOS() && !standalone()) return "";
+  return `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div class="badge">${TI("bell")}</div>
+    <div class="t"><b>فعّل الإشعارات</b><small>${Notification.permission === "denied" ? "الإشعارات مقفولة، افتحها من إعدادات الموبايل لهذا التطبيق" : "تذكير المحاضرات والامتحانات يوصلك على الموبايل بدون تيليكرام"}</small></div>
+    <button class="btn" id="pushbtn" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
+}
+async function enablePush(){
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { render(); return toast("لازم تسمح بالإشعارات من إعدادات الموبايل"); }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const k = atob(VAPID_PUBLIC.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - VAPID_PUBLIC.length % 4) % 4));
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(k, c => c.charCodeAt(0)) }); }
+    await api("push_subscribe", sub.toJSON());
+    S.pushOn = true; haptic(); render(); toast("تم تفعيل الإشعارات 🔔");
+    api("push_test").catch(() => {});
+  } catch(e){ toast("ما اشتغل: " + (e.message || e)); }
+}
 function installCard(){
   let hide = false; try { hide = localStorage.getItem("hideInst") === "1"; } catch(e){}
   const card = (icon, title, sub, btn) => `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div class="badge">${TI(icon)}</div>
@@ -569,6 +600,7 @@ function pageHome(){
       ${(() => { const fp = S.posts.filter(p => FAVS.has(p.id)); return fp.length ? `<h2><span>${TI("star")} ملفاتي (${fp.length})</span></h2><div class="card">${fp.slice(0, 12).map(p => postHTML(p, true)).join("")}</div>` : ""; })()}
       ${remindCard()}
       ${installCard()}
+      ${pushCard()}
       <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
       <h2><span>${TI("books")} المواد</span></h2>
       ${subs.length ? `<div class="grid">${subs.map(s => {
@@ -587,6 +619,7 @@ function pageHome(){
   const ch = document.getElementById("ch"); if (ch) ch.onclick = () => openUrl(S.settings.channel);
   const rb = document.getElementById("remind"); if (rb) rb.onclick = enableReminders;
   const ib = document.getElementById("inst"); if (ib) ib.onclick = installAction;
+  const pb = document.getElementById("pushbtn"); if (pb) pb.onclick = enablePush;
   const pg = document.getElementById("pickg"); if (pg) pg.onclick = welcomeSheet;
   ["seeTue", "seeAll"].forEach(id => { const x = document.getElementById(id); if (x) x.onclick = ev => { ev.preventDefault(); S.tab = "schedule"; const d = new Date().getDay(); S.sday = (d === 5 || d === 6) ? 0 : d; render(); scrollTo(0, 0); }; });
 }
@@ -844,7 +877,7 @@ async function usersSheet(){
       el.querySelector("#ul").innerHTML = L.length ? L.map(u => `<div class="item" style="cursor:${u.username ? "pointer" : "default"}" ${u.username ? `data-u="${esc(u.username)}"` : ""}>
         <div class="badge" style="font-weight:700">${u.grp || "؟"}</div>
         <div class="t"><b>${esc(u.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "بدون اسم")} ${u.subscribed ? "🔔" : "🔕"}${u.full_name ? "" : ' <span class="tag">بدون اسم ثلاثي</span>'}</b>
-        <small>${u.full_name ? esc([u.first_name, u.last_name].filter(Boolean).join(" ")) + " • " : ""}${u.username ? "@" + esc(u.username) : "بدون يوزر"} • آخر دخول: ${agoAr(u.last_seen)}${u.first_seen ? " • أول دخول: " + String(u.first_seen).slice(0, 10) : ""}</small></div></div>`).join("")
+        <small>${u.full_name ? esc([u.first_name, u.last_name].filter(Boolean).join(" ")) + " • " : ""}${u.username ? "@" + esc(u.username) : "بدون يوزر"} • ID: ${esc(u.tg_id)} • آخر دخول: ${agoAr(u.last_seen)}${u.first_seen ? " • أول دخول: " + String(u.first_seen).slice(0, 10) : ""}</small></div></div>`).join("")
         : `<div class="empty">لا يوجد</div>`;
       el.querySelectorAll("[data-u]").forEach(x => x.onclick = () => openUrl("https://t.me/" + x.dataset.u));
     };
@@ -1088,9 +1121,9 @@ async function adminsSheet(){
   const owner = S.admin === "owner";
   sheet("👥 المشرفون", `
     <div class="card">${list.map(a => `<div class="item" style="cursor:default"><div class="badge">${a.role === "owner" ? "👑" : "🛡️"}</div>
-      <div class="t"><b>@${esc(a.username)}</b><small>${a.role === "owner" ? "المالك" : "مشرف"}</small></div>
+      <div class="t"><b>@${esc(a.username)}</b><small>${a.role === "owner" ? "المالك" : "مشرف"} • ${a.bound ? "🔒 مربوط بالآيدي" + (a.tg_id ? " " + esc(a.tg_id) : "") : "⏳ يرتبط بأول دخول"}</small></div>
       ${owner && a.role !== "owner" ? `<button class="del" data-u="${esc(a.username)}">${TI("trash")}</button>` : ""}</div>`).join("")}</div>
-    ${owner ? `<label>إضافة مشرف (معرّف تيليكرام)</label><div class="row"><input class="f" id="nu" dir="ltr" placeholder="@username"><button class="btn" style="width:auto;margin:0" id="ngo">إضافة</button></div>` : ""}`, (el, close) => {
+    ${owner ? `<label>إضافة مشرف (الآيدي أفضل، أو اليوزر)</label><div class="row"><input class="f" id="nu" dir="ltr" placeholder="123456789 أو @username"><button class="btn" style="width:auto;margin:0" id="ngo">إضافة</button></div>` : ""}`, (el, close) => {
     const go = el.querySelector("#ngo");
     if (go) go.onclick = async () => { try { await api("admin_add", { username: el.querySelector("#nu").value }); close(); toast("تمت الإضافة ✅"); adminsSheet(); } catch(e){ toast(e.message); } };
     el.querySelectorAll("[data-u]").forEach(b => b.onclick = async () => {
@@ -1183,7 +1216,7 @@ function render(){
   render();
   if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
-  if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(() => checkPush()).catch(() => {});
   if (!S.grp) welcomeSheet();
   else if (authed() && S.nameKnown === false) { if (S.fname) api("set_group", { grp: S.grp, full_name: S.fname }).catch(() => {}); else nameSheet(); }
 })();
