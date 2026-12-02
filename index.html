@@ -282,17 +282,19 @@ function applyTheme(){
 }
 const T0 = Date.now();
 // ===== الافتتاحية: كاملة أول فتحة باليوم، وسريعة بباقي المرات =====
-const FULL_SPLASH = (() => { try { const d = new Date().toDateString(); if (localStorage.getItem("spDay") === d) return false;
-  localStorage.setItem("spDay", d); return true; } catch(e){ return false; } })();
+const SPLASH_VER = "2";
+const FULL_SPLASH = (() => { try { const d = new Date().toDateString(), force = /[?&]intro=1/.test(location.search);
+  if (!force && localStorage.getItem("spDay") === d && localStorage.getItem("spVer") === SPLASH_VER) return false;
+  localStorage.setItem("spDay", d); localStorage.setItem("spVer", SPLASH_VER); return true; } catch(e){ return false; } })();
 let AC = null, chimed = false, SKIP = false;
-function doChime(){
+function doChime(short){
   if (chimed || !AC) return; chimed = true;
   const t = AC.currentTime + 0.03, out = AC.createGain(); out.gain.value = 0.9; out.connect(AC.destination);
   const bell = (f, at, dur, vol) => [1, 2.01, 3.03].forEach((m, i) => {
     const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = f * m;
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol / (1 + i * 2.5), at + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur / (1 + i * 0.8)); o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.1); });
-  bell(783.99, t, 2.2, 0.32); bell(1174.66, t + 0.22, 2.8, 0.26); bell(1567.98, t + 4.05, 2.4, 0.16);
+  bell(783.99, t, 2.2, 0.32); bell(1174.66, t + 0.22, 2.8, 0.26); if (short) return; bell(1567.98, t + 4.05, 2.4, 0.16);
   const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.connect(out);
   [[98, "triangle", 0.10], [196, "sine", 0.06], [293.66, "sine", 0.035]].forEach(([f, type, v]) => {
     const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
@@ -300,17 +302,19 @@ function doChime(){
     g.gain.setValueAtTime(v, t + 3.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 6.2);
     o.connect(g); g.connect(lp); o.start(t + 0.2); o.stop(t + 6.4); });
 }
-function tryChime(gesture){
+function tryChime(gesture, short){
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === "running") return doChime();
-    if (gesture) AC.resume().then(doChime).catch(() => {}); } catch(e){}
+    if (AC.state === "running") return doChime(short);
+    AC.resume().then(() => { if (AC.state === "running" && (gesture || Date.now() - T0 < 7000)) doChime(short); }).catch(() => {});
+  } catch(e){}
 }
 (function initSplash(){
   const sp = document.getElementById("splash"); if (!sp) return;
+  if (!FULL_SPLASH) setTimeout(() => tryChime(false, true), 250);
   if (FULL_SPLASH) { sp.classList.add("full"); setTimeout(() => tryChime(false), 950);
     setTimeout(() => { try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050); }
   sp.addEventListener("pointerdown", () => {
-    tryChime(true); SKIP = true;
+    tryChime(true, !FULL_SPLASH); SKIP = true;
     if (sp.dataset.h) { sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }
   });
 })();
