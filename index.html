@@ -161,6 +161,8 @@
   #app.enter .grid > *{animation:up .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + var(--g,0ms))}
   #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg2);transition:opacity .55s ease,visibility .55s}
   #splash.hide{opacity:0;visibility:hidden}
+  #sphint{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;font-size:13px;color:var(--hint);background:#ffffff0d;border:1px solid #d4af5f33;padding:7px 14px;border-radius:20px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+  #sphint.on{opacity:1}
   #splash .logo{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
   #splash #spmap{position:absolute;inset:0;width:100%;height:100%;opacity:0;display:none;color:var(--text);overflow:hidden}
   #splash.full #spmap{display:block;animation:fade .7s 1s forwards}
@@ -216,6 +218,7 @@
   <polygon class="hx2" points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="url(#sg)" stroke-width="1" opacity=".5"/>
   <text class="ai" x="60" y="74" text-anchor="middle" font-family="IBM Plex Sans Arabic,Segoe UI,sans-serif" font-weight="700" font-size="40" fill="url(#sg)" letter-spacing="1">AI</text></svg>
   <div class="brand">AI TECHNOLOGY</div></div>
+<div id="sphint">🔊 المس الشاشة لتشغيل الصوت</div>
 <svg id="spmap" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <g id="mz">
     <path d="M-200 428.8H560M-200 360.8H560M-200 292.8H560M-200 224.8H560M74.5 -100V740M131.5 -100V740M188.6 -100V740M245.6 -100V740M302.6 -100V740" class="sp-grid"/>
@@ -284,10 +287,10 @@ const T0 = Date.now();
 // ===== الافتتاحية: كاملة أول فتحة باليوم، وسريعة بباقي المرات =====
 const SPLASH_VER = "2";
 const FULL_SPLASH = true; // الافتتاحية الكاملة بكل فتحة (ضغطة على الشاشة تتخطاها)
-let AC = null, chimed = false, SKIP = false;
-function doChime(short){
-  if (chimed || !AC) return; chimed = true;
-  const t = AC.currentTime + 0.03, out = AC.createGain(); out.gain.value = 0.9; out.connect(AC.destination);
+let SKIP = false, CHIME = null, chimePlayed = false;
+// الصوت: يتولد داخل التطبيق كملف صوت عادي (يشتغل أحسن بالموبايل من Web Audio)
+function chimeGraph(AC, short){
+  const t = 0.03, out = AC.createGain(); out.gain.value = 0.9; out.connect(AC.destination);
   const bell = (f, at, dur, vol) => [1, 2.01, 3.03].forEach((m, i) => {
     const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = f * m;
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol / (1 + i * 2.5), at + 0.012);
@@ -300,19 +303,31 @@ function doChime(short){
     g.gain.setValueAtTime(v, t + 3.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 6.2);
     o.connect(g); g.connect(lp); o.start(t + 0.2); o.stop(t + 6.4); });
 }
-function tryChime(gesture, short){
-  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === "running") return doChime(short);
-    AC.resume().then(() => { if (AC.state === "running" && (gesture || Date.now() - T0 < 7000)) doChime(short); }).catch(() => {});
-  } catch(e){}
+async function makeChime(){
+  const sr = 22050, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, sr * 6.6, sr);
+  chimeGraph(O, false);
+  const d = (await O.startRendering()).getChannelData(0), buf = new ArrayBuffer(44 + d.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + d.length * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" }))); a.preload = "auto"; return a;
+}
+function playChime(){
+  if (chimePlayed || !CHIME) return Promise.resolve(false);
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e){}
+  return CHIME.play().then(() => { chimePlayed = true; document.getElementById("sphint")?.classList.remove("on"); return true; })
+    .catch(() => { document.getElementById("sphint")?.classList.add("on"); return false; });
 }
 (function initSplash(){
   const sp = document.getElementById("splash"); if (!sp) return;
-  if (!FULL_SPLASH) setTimeout(() => tryChime(false, true), 250);
-  if (FULL_SPLASH) { sp.classList.add("full"); setTimeout(() => tryChime(false), 950);
-    setTimeout(() => { try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050); }
+  sp.classList.add("full");
+  const ready = makeChime().then(a => { CHIME = a; }).catch(() => {});
+  setTimeout(() => ready.then(playChime), 950);
+  setTimeout(() => { try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050);
   sp.addEventListener("pointerdown", () => {
-    tryChime(true, !FULL_SPLASH); SKIP = true;
+    if (!chimePlayed && CHIME) { playChime(); return; }   // أول لمسة: تشغّل الصوت إذا كان ممنوع
+    SKIP = true;
     if (sp.dataset.h) { sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }
   });
 })();
