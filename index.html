@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ملخصات الشعبة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0f12">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ملخصات AI">
 <script>
   // ===== الإعدادات =====
   const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
@@ -174,6 +182,13 @@
 
 <script>
 let tg = null, inTG = false;
+let WEBTOK = null, installEvt = null;
+try { const u = new URL(location.href), t = u.searchParams.get("t");
+  if (t) { localStorage.setItem("wt", t); u.searchParams.delete("t"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+  WEBTOK = localStorage.getItem("wt"); } catch(e){}
+const authed = () => inTG || !!WEBTOK;
+const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (typeof render === "function" && S.tab === "home") render(); });
 function loadSDK(){
   const urls = ["https://telegram.org/js/telegram-web-app.js", "https://cdn.jsdelivr.net/npm/@twa-dev/sdk@8.0.2/src/telegram-web-apps.js"];
   return new Promise(res => {
@@ -246,7 +261,7 @@ async function api(action, payload){
   const r = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-    body: JSON.stringify({ action, payload, initData: tg ? tg.initData : "" })
+    body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined })
   });
   const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
   if (!r.ok || j.error) throw new Error(j.error || "خطأ");
@@ -364,6 +379,32 @@ function remindCard(){
     <div class="t"><b>فعّل التذكيرات</b><small>محاضرات باجر كل مساء، وقبل كل محاضرة، والامتحانات والواجبات</small></div>
     <button class="btn" id="remind" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
 }
+const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+function installCard(){
+  let hide = false; try { hide = localStorage.getItem("hideInst") === "1"; } catch(e){}
+  const card = (icon, title, sub, btn) => `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div class="badge">${TI(icon)}</div>
+    <div class="t"><b>${title}</b><small>${sub}</small></div><button class="btn" id="inst" style="width:auto;margin:0;padding:9px 14px">${btn}</button></div>`;
+  if (inTG) return hide ? "" : card("device-laptop", "افتحه بدون تيليكرام", "ثبّته كأيقونة على شاشتك، ويشتغل بدون VPN", "فتح");
+  if (!WEBTOK) return card("user", "سجّل دخولك", "افتح البوت مرة وحدة واضغط «افتحه بدون تيليكرام»", "البوت");
+  if (standalone() || hide) return "";
+  return card("upload", "ثبّت التطبيق", "أيقونة على شاشتك تفتح مباشرة", "تثبيت");
+}
+async function installAction(){
+  if (inTG) {
+    try { const r = await api("web_token"); tg.openLink(SITE + "?t=" + encodeURIComponent(r.token));
+      try { localStorage.setItem("hideInst", "1"); } catch(e){} render(); } catch(e){ toast(e.message); }
+    return;
+  }
+  if (!WEBTOK) return openUrl("https://t.me/IT_AI_AB_bot/app");
+  if (installEvt) { installEvt.prompt(); const c = await installEvt.userChoice.catch(() => ({})); installEvt = null; if (c.outcome === "accepted") { try { localStorage.setItem("hideInst", "1"); } catch(e){} render(); } return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  sheet("📲 تثبيت التطبيق", `<ol style="margin:0 16px;padding-inline-start:20px;line-height:2">${ios
+    ? `<li>افتح الرابط من <b>Safari</b></li><li>اضغط زر المشاركة ${TI("upload")} أسفل الشاشة</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li>`
+    : `<li>افتح قائمة المتصفح ⋮ (فوق)</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li>`}</ol>
+    <button class="btn sec" id="instno">ثبّتته، لا تعرضها مرة ثانية</button>`, (el, close) => {
+    el.querySelector("#instno").onclick = () => { try { localStorage.setItem("hideInst", "1"); } catch(e){} close(); render(); };
+  });
+}
 function enableReminders(){
   const done = async ok => {
     if (!ok) return toast("لم يتم التفعيل");
@@ -391,6 +432,7 @@ function pageHome(){
       ${nextL.length ? `<h2><span>${TI("hourglass")} ${nextL.length > 1 ? "مواعيد هذا الأسبوع" : "أقرب موعد"}</span></h2><div class="card">${nextL.map(examHTML).join("")}</div>` : ""}
       ${(() => { const fp = S.posts.filter(p => FAVS.has(p.id)); return fp.length ? `<h2><span>${TI("star")} ملفاتي (${fp.length})</span></h2><div class="card">${fp.slice(0, 12).map(p => postHTML(p, true)).join("")}</div>` : ""; })()}
       ${remindCard()}
+      ${installCard()}
       <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
       <h2><span>${TI("books")} المواد</span></h2>
       ${subs.length ? `<div class="grid">${subs.map(s => {
@@ -408,6 +450,7 @@ function pageHome(){
   app.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { S.semester = +b.dataset.sem; render(); });
   const ch = document.getElementById("ch"); if (ch) ch.onclick = () => openUrl(S.settings.channel);
   const rb = document.getElementById("remind"); if (rb) rb.onclick = enableReminders;
+  const ib = document.getElementById("inst"); if (ib) ib.onclick = installAction;
   const pg = document.getElementById("pickg"); if (pg) pg.onclick = welcomeSheet;
   ["seeTue", "seeAll"].forEach(id => { const x = document.getElementById(id); if (x) x.onclick = ev => { ev.preventDefault(); S.tab = "schedule"; const d = new Date().getDay(); S.sday = (d === 5 || d === 6) ? 0 : d; render(); scrollTo(0, 0); }; });
 }
@@ -544,17 +587,38 @@ function upcomingDayHTML(from){
   }
   return "";
 }
+S.fname = (() => { try { return localStorage.getItem("fname") || ""; } catch(e){ return ""; } })();
+const cleanName = n => String(n || "").replace(/[<>"'`]/g, "").replace(/\s+/g, " ").trim();
+const validName = n => n.length >= 8 && n.length <= 60 && n.split(" ").length >= 3;
+function saveName(n){ S.fname = n; try { localStorage.setItem("fname", n); } catch(e){} }
 async function setGroup(g){
   S.grp = g; try { localStorage.setItem("grp", g); } catch(e){}
   haptic(); render(); toast(`تم اختيار كروب ${g} ✅`);
-  if (inTG) { try { await api("set_group", { grp: g }); } catch(e){} }
+  if (authed()) { try { await api("set_group", S.fname ? { grp: g, full_name: S.fname } : { grp: g }); } catch(e){} }
+}
+const nameField = () => `<label>اسمك الثلاثي</label><input class="f" id="wname" dir="auto" maxlength="60" autocomplete="name" placeholder="مثال: علي حسين كاظم" value="${esc(S.fname)}">
+    <p style="margin:6px 16px 0;color:var(--hint);font-size:12px">يظهر لممثل الشعبة فقط، حتى يعرف منو مسجّل</p>`;
+function readName(el){
+  const i = el.querySelector("#wname"); if (!i) return true;
+  const n = cleanName(i.value);
+  if (!validName(n)) { toast("اكتب اسمك الثلاثي كاملاً"); i.focus(); return false; }
+  saveName(n); return true;
+}
+function nameSheet(){
+  sheet("✍️ اسمك الثلاثي", nameField() + `<button class="btn" id="wsave">حفظ</button>`, (el, close) => {
+    el.querySelector("#wsave").onclick = async () => {
+      if (!readName(el)) return;
+      try { await api("set_group", { grp: S.grp, full_name: S.fname }); close(); haptic(); toast("تم حفظ اسمك ✅"); } catch(e){ toast(e.message); }
+    };
+  });
 }
 function welcomeSheet(){
-  sheet("👋 أهلاً بك!", `<p style="margin:0 16px 12px;color:var(--hint)">اختر كروبك حتى نعرض لك محاضراتك ونذكّرك بها</p>
+  sheet("👋 أهلاً بك!", `${authed() ? nameField() : ""}<p style="margin:14px 16px 12px;color:var(--hint)">اختر كروبك حتى نعرض لك محاضراتك ونذكّرك بها</p>
     <div class="chipsg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-wg="${g}" style="font-size:20px;padding:12px 18px">${g}</button>`).join("")}</div>
     <p style="margin:12px 16px 0;color:var(--hint);font-size:12.5px;text-align:center">سكشن 1 = A+B • سكشن 2 = C+D • سكشن 3 = E+F<br>تقدر تغيّره لاحقاً من تبويب الجدول</p>
     ${inTG && S.subscribed === false ? `<label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;color:var(--text)"><input type="checkbox" id="wrem" checked> 🔔 فعّل التذكيرات (المحاضرات والامتحانات)</label>` : ""}`, (el, close) => {
     el.querySelectorAll("[data-wg]").forEach(b => b.onclick = async () => {
+      if (!readName(el)) return;
       const rem = el.querySelector("#wrem"); const want = rem && rem.checked;
       close(); await setGroup(b.dataset.wg); if (want) enableReminders();
     });
@@ -636,15 +700,15 @@ async function usersSheet(){
       <div class="card pad" style="flex:1;margin:0"><b style="font-size:20px">${on}</b><small style="display:block;color:var(--hint)">🔔 مفعّل</small></div>
       <div class="card pad" style="flex:1;margin:0"><b style="font-size:20px">${U.length - on}</b><small style="display:block;color:var(--hint)">🔕 غير مفعّل</small></div></div>
     <div class="seg"><button data-f="all" class="on">الكل</button><button data-f="on">🔔 مفعّل</button><button data-f="off">🔕 غير مفعّل</button></div>
-    <input class="f" id="uq" placeholder="بحث بالاسم أو اليوزر أو الكروب" dir="auto" style="margin-top:8px">
+    <input class="f" id="uq" placeholder="بحث بالاسم الثلاثي أو اليوزر أو الكروب" dir="auto" style="margin-top:8px">
     <div class="card" id="ul"></div>`, (el) => {
     const draw = () => {
       const L = U.filter(u => (f === "all" || (f === "on") === !!u.subscribed) &&
-        (!q || [u.username, u.first_name, u.last_name, u.grp].join(" ").toLowerCase().includes(q)));
+        (!q || [u.full_name, u.username, u.first_name, u.last_name, u.grp].join(" ").toLowerCase().includes(q)));
       el.querySelector("#ul").innerHTML = L.length ? L.map(u => `<div class="item" style="cursor:${u.username ? "pointer" : "default"}" ${u.username ? `data-u="${esc(u.username)}"` : ""}>
         <div class="badge" style="font-weight:700">${u.grp || "؟"}</div>
-        <div class="t"><b>${esc([u.first_name, u.last_name].filter(Boolean).join(" ") || "بدون اسم")} ${u.subscribed ? "🔔" : "🔕"}</b>
-        <small>${u.username ? "@" + esc(u.username) : "بدون يوزر"} • آخر دخول: ${agoAr(u.last_seen)}${u.first_seen ? " • أول دخول: " + String(u.first_seen).slice(0, 10) : ""}</small></div></div>`).join("")
+        <div class="t"><b>${esc(u.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "بدون اسم")} ${u.subscribed ? "🔔" : "🔕"}${u.full_name ? "" : ' <span class="tag">بدون اسم ثلاثي</span>'}</b>
+        <small>${u.full_name ? esc([u.first_name, u.last_name].filter(Boolean).join(" ")) + " • " : ""}${u.username ? "@" + esc(u.username) : "بدون يوزر"} • آخر دخول: ${agoAr(u.last_seen)}${u.first_seen ? " • أول دخول: " + String(u.first_seen).slice(0, 10) : ""}</small></div></div>`).join("")
         : `<div class="empty">لا يوجد</div>`;
       el.querySelectorAll("[data-u]").forEach(x => x.onclick = () => openUrl("https://t.me/" + x.dataset.u));
     };
@@ -981,9 +1045,11 @@ function render(){
   await sdk; applyTheme(); if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { S.subject = null; render(); });
   render();
-  if (inTG) { try { const w = await api("whoami"); S.subscribed = w.subscribed;
+  if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (w.role === "owner") refreshPending(); } } catch(e){} }
+  if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (!S.grp) welcomeSheet();
+  else if (authed() && S.nameKnown === false) { if (S.fname) api("set_group", { grp: S.grp, full_name: S.fname }).catch(() => {}); else nameSheet(); }
 })();
 </script>
 </body>
