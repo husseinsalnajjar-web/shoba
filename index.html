@@ -633,6 +633,8 @@ function openUrl(url){
 }
 
 // ===== Rendering helpers =====
+const PDF_APP = "https://script.google.com/macros/s/AKfycbxK2tsgZKirmIzOnEumn74nvZrc6Y9Jej1f5WzApGLY7ypl_KjjUkc_LiCQeQOjpDzR/exec";
+const pdfId = p => PDF_APP && p.type === "ppt" && p.section === "doctor" && p.source === "classroom" ? ((String(p.url || "").match(/\/d\/([\w-]{20,})/) || [])[1] || "") : "";
 function postHTML(p, showSubj){
   const s = subjOf(p.subject_id);
   const meta = [showSubj && s ? esc(s.name) : "", p.section === "doctor" ? "الدكتور" : "الطلاب", fmtDate(p.created_at),
@@ -641,6 +643,7 @@ function postHTML(p, showSubj){
     <div class="badge">${TI(ICON[p.type] || "file-text")}</div>
     <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}</b>
       <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}${NOTES[p.id] ? `<span class="mynote">${TI("notes")} ${esc(NOTES[p.id])}</span>` : ""}</div>
+    ${pdfId(p) ? `<button class="fav" data-pdf="${pdfId(p)}" aria-label="تحويل PDF">${TI("file-type-pdf")}</button>` : ""}
     <button class="fav ${FAVS.has(p.id) ? "on" : ""}" data-fav="${p.id}" aria-label="مفضلة">${TI(FAVS.has(p.id) ? "star-f" : "star")}</button>
     <button class="more" data-more="${p.id}" aria-label="خيارات">${TI("dots-vertical")}</button>
   </div>`;
@@ -671,8 +674,9 @@ function annHTML(a){
 }
 function bind(){
   app.querySelectorAll("[data-url]").forEach(el => el.addEventListener("click", e => {
-    if (e.target.closest("[data-del],[data-edit-exam],[data-fav],[data-cal],[data-more],[data-vote]")) return;
+    if (e.target.closest("[data-del],[data-edit-exam],[data-fav],[data-cal],[data-more],[data-vote],[data-pdf]")) return;
     if (el.dataset.pid) api("view", { post_id: el.dataset.pid }).catch(() => {}); openUrl(el.dataset.url); }));
+  app.querySelectorAll("[data-pdf]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openUrl(PDF_APP + "?id=" + encodeURIComponent(b.dataset.pdf)); }));
   app.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); postMenu(b.dataset.more); }));
   bindPolls(app);
   app.querySelectorAll("[data-fav]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); toggleFav(b.dataset.fav); }));
