@@ -735,10 +735,10 @@ const pdfId = p => PDF_APP && p.type === "ppt" && p.section === "doctor" && p.so
 function postHTML(p, showSubj){
   const s = subjOf(p.subject_id);
   const meta = [showSubj && s ? esc(s.name) : "", p.section === "doctor" ? "الدكتور" : "الطلاب", fmtDate(p.created_at),
-                p.source === "ai_translate" ? "ترجمة Claude 🤖" : p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
+                p.source === "ai_translate" ? "" : p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
   return `<div class="item${S.hl === p.id ? " hl" : ""}" data-url="${esc(p.url)}" data-pid="${p.id}">
     <div class="badge">${TI(ICON[p.type] || "file-text")}</div>
-    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}${p.translated_from ? '<span class="tag trn">🌐 مترجم</span>' : ""}${p.section === "doctor" && (S.posts || []).some(x => x.translated_from === p.id) ? '<span class="tag trn">🌐 إلها ترجمة بملخصات الطلاب</span>' : ""}</b>
+    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}${p.translated_from ? '<span class="tag trn">🌐 مترجمة</span>' : ""}${p.section === "doctor" && (S.posts || []).some(x => x.translated_from === p.id) ? '<span class="tag trn">🌐 إلها نسخة مترجمة</span>' : ""}</b>
       <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}${NOTES[p.id] ? `<span class="mynote">${TI("notes")} ${esc(NOTES[p.id])}</span>` : ""}</div>
     ${pdfId(p) ? `<button class="fav" data-pdf="${pdfId(p)}" aria-label="تحويل PDF">${TI("file-type-pdf")}</button>` : ""}
     <button class="fav ${FAVS.has(p.id) ? "on" : ""}" data-fav="${p.id}" aria-label="مفضلة">${TI(FAVS.has(p.id) ? "star-f" : "star")}</button>
