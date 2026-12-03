@@ -279,6 +279,89 @@
   #splash .brand{font-weight:600;font-size:17px;letter-spacing:5px;direction:ltr;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:up .7s .75s forwards}
   @keyframes draw{to{stroke-dashoffset:0}}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+  .stl{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .stb{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg3);color:var(--gold);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+  .stb .ti{width:13px;height:13px}.stq{font-size:11px;color:#2fa86b;font-weight:600}
+  .calrow{display:flex;gap:6px;flex-wrap:wrap}
+  .cal.prep{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .stcard{margin:12px 16px 0;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(135deg,rgba(217,182,106,.14),transparent 70%),var(--bg);padding:12px}
+  .sth{display:flex;gap:10px;align-items:center}.sth>.ti{width:30px;height:30px;color:var(--gold)}
+  .sth b{display:block}.sth small{color:var(--hint);font-size:12px}
+  .strow{display:flex;gap:8px;margin-top:10px}.stwrap .strow{margin:12px 16px 0}
+  .strow button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:12px;padding:10px 6px;font-weight:600;cursor:pointer}
+  .strow button.ok{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .strow2{display:flex;gap:0}.strow2 .btn{margin-inline:16px 4px}.strow2 .btn+.btn{margin-inline:4px 16px}
+  .sttabs{position:sticky;top:-6px;z-index:2;margin-top:4px}
+  .sttabs button{font-size:13px}
+  .stbody{padding-bottom:10px}
+  .demo{margin:8px 16px 0;padding:8px 10px;border-radius:10px;background:rgba(229,72,77,.1);color:var(--danger);font-size:12px;display:flex;gap:6px;align-items:center}
+  .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 16px 4px}
+  .stats3>div{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:8px;text-align:center}
+  .stats3 b{display:block;font-size:18px;color:var(--gold)}.stats3 small{color:var(--hint);font-size:11px}
+  .stsec{margin:14px 16px 0;background:var(--bg);border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
+  .stsec h4{margin:0 0 6px;font-size:13.5px;color:var(--gold);display:flex;gap:6px;align-items:center}
+  .stsec p{margin:0;line-height:1.85}.stsec ul{margin:0;padding-inline-start:18px;line-height:1.8}
+  .stsec code,.qq code{background:var(--bg3);padding:0 4px;border-radius:5px;font-size:13px}
+  .terms>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line2)}.terms>div:last-child{border:0}
+  .terms span{color:var(--hint);text-align:left;font-size:13.5px}
+  .fc-meta{display:flex;justify-content:space-between;margin:14px 18px 6px;color:var(--hint);font-size:12.5px}
+  .fc{margin:0 16px;perspective:1000px;cursor:pointer;min-height:220px}
+  .fc-in{position:relative;min-height:220px;transition:transform .5s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+  .fc.flip .fc-in{transform:rotateY(180deg)}
+  .fc-f,.fc-b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:17px;line-height:1.7;border:1px solid var(--line)}
+  .fc-f{background:var(--bg);font-weight:600}.fc-f small{color:var(--hint);font-size:11.5px;font-weight:400;margin-top:12px}
+  .fc-b{background:linear-gradient(135deg,rgba(217,182,106,.18),var(--bg));transform:rotateY(180deg);font-size:15px}
+  .qbar{height:4px;background:var(--bg3);margin:14px 16px 0;border-radius:4px;overflow:hidden}.qbar i{display:block;height:100%;background:var(--goldg);transition:width .3s}
+  .qexam{margin:6px 16px 0;display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;color:var(--danger);background:rgba(229,72,77,.1);border-radius:999px;padding:3px 10px}
+  .qsrc{margin:6px 18px 0;color:var(--hint);font-size:12px}
+  .qq{margin:10px 18px;font-size:16.5px;font-weight:600;line-height:1.7}
+  .qopts{display:flex;flex-direction:column;gap:8px;margin:0 16px}
+  .qopts button{text-align:start;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;padding:12px 14px;line-height:1.6;cursor:pointer;transition:transform .12s}
+  .qopts button:active{transform:scale(.98)}
+  .qopts button.right{border-color:#2fa86b;background:rgba(47,168,107,.14)}.qopts button.wrong{border-color:var(--danger);background:rgba(229,72,77,.12)}
+  .qe{margin:12px 16px 0;padding:12px;border-radius:12px;background:var(--bg3);line-height:1.8;font-size:14px}
+  .qdone{text-align:center;padding:24px 16px 6px}.qdone .big .ti{width:48px;height:48px;color:var(--gold)}.qdone>b{display:block;font-size:18px;margin-top:8px}.qdone p{color:var(--hint);margin:4px 0 0}
+  .ring{--p:0;width:96px;height:96px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--bg3) 0)}
+  .ring b{width:78px;height:78px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-size:21px}
+  .ask{margin:12px 16px 0;display:flex;flex-direction:column;min-height:50vh}
+  .askl{flex:1;display:flex;flex-direction:column;gap:8px}
+  .am{max-width:88%;padding:10px 13px;border-radius:16px;line-height:1.75;font-size:14.5px;white-space:normal;word-wrap:break-word}
+  .am.q{align-self:flex-start;background:var(--goldg);color:var(--btn-text);border-bottom-right-radius:4px}
+  .am.a{align-self:flex-end;background:var(--bg);border:1px solid var(--line2);border-bottom-left-radius:4px}
+  .am.typing{display:flex;gap:4px}.am.typing i{width:7px;height:7px;border-radius:50%;background:var(--hint);animation:blink 1s infinite}.am.typing i:nth-child(2){animation-delay:.15s}.am.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{50%{opacity:.25}}
+  .asksug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.asksug button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+  .askf{display:flex;gap:8px;margin-top:10px;position:sticky;bottom:0;background:var(--bg2);padding:6px 0}
+  .askf textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;padding:10px 12px;max-height:120px}
+  .askf button{border:none;border-radius:14px;background:var(--goldg);color:var(--btn-text);width:46px;cursor:pointer}.askf button:disabled{opacity:.5}
+  .hint2{color:var(--hint);font-size:11px;text-align:center;margin-top:4px}
+  .prephead{display:flex;gap:14px;align-items:center;margin:14px 16px 0}.prephead .ring{margin:0;width:84px;height:84px;flex-shrink:0}.prephead .ring b{width:68px;height:68px;font-size:18px}
+  .prephead>div:last-child>b{display:block;font-size:16px}.prephead .ring b{display:grid}.prephead small{display:block;color:var(--hint);font-size:12px}
+  .ph{margin:18px 18px 8px;font-size:13.5px;color:var(--gold);display:flex;gap:6px;align-items:center}
+  .pday{margin:0 16px 10px;background:var(--bg);border:1px solid var(--line2);border-radius:14px;overflow:hidden}
+  .pd{padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--gold);background:var(--bg3)}
+  .pl{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line2)}.pl span{flex:1;font-size:14px}
+  .pl.dn span{text-decoration:line-through;color:var(--hint)}.pl.rev{color:var(--hint);font-size:13.5px;gap:6px}
+  .ck{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);background:none;color:var(--btn-text);display:grid;place-items:center;cursor:pointer;flex-shrink:0;padding:0}
+  .pl.dn .ck{background:var(--goldg);border-color:transparent}
+  .pl .go{border:none;background:none;color:var(--gold);cursor:pointer;padding:4px}
+  .qess{margin:6px 0 0;text-align:center}.qess small{color:var(--hint);font-size:12px}
+  .askf button .ti{transform:scaleX(-1)}
+  .streak{font-size:12px;color:var(--text);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+  .dq{padding:14px}.dqs{color:var(--hint);font-size:11.5px}.dqq{font-weight:600;margin:4px 0 10px;line-height:1.7}
+  .dqo{display:flex;flex-direction:column;gap:7px}
+  .dqo button{text-align:start;border:1px solid var(--line2);background:var(--bg3);color:var(--text);border-radius:12px;padding:10px 12px;cursor:pointer;line-height:1.55}
+  .dqo button.right{border-color:#2fa86b;background:rgba(47,168,107,.14)}.dqo button.wrong{border-color:var(--danger);background:rgba(229,72,77,.12)}
+  .dqe{margin-top:10px;font-size:13.5px;line-height:1.75;color:var(--silver)}.dqe small{color:var(--hint)}
+  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 16px 0}
+  .tools button{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;padding:12px 4px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .tools .ti{width:22px;height:22px;color:var(--gold)}
+  .mbar{display:block;height:4px;border-radius:4px;background:var(--bg3);overflow:hidden;margin-top:6px;width:100%}.mbar>i{display:block;height:100%;background:var(--goldg)}
+  .mbar.big{height:7px;flex:1;margin:0}
+  .mrow{display:flex;align-items:center;gap:10px;padding:7px 0}.mrow span{width:42%;font-size:13px}.mrow b{width:38px;text-align:left;font-size:13px;color:var(--gold)}
+  .wk{display:flex;justify-content:space-between;align-items:flex-end;height:96px;padding-top:6px}
+  .wk>div{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}.wk i{width:60%;max-width:26px;border-radius:6px 6px 2px 2px;background:var(--goldg)}.wk small{color:var(--hint);font-size:11px}
+  .fzr{width:200px;height:200px;margin:22px auto 6px}.fzr b{width:170px;height:170px;font-size:40px;font-weight:600}
 </style>
 </head>
 <body>
@@ -1658,6 +1741,379 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
     if (i >= 0 && i < ord.length) { haptic(); S.tab = ord[i]; render(); scrollTo(0, 0); }
   }, { passive: true });
 })();
+
+// ===== مساعد الدراسة + وضع التحضير للامتحان =====
+const ASK_URL = "https://script.google.com/macros/s/AKfycbxK2tsgZKirmIzOnEumn74nvZrc6Y9Jej1f5WzApGLY7ypl_KjjUkc_LiCQeQOjpDzR/exec";
+S.study = {};
+const SP = (() => { try { return Object.assign({ cards: {}, quiz: {}, wrong: {}, prep: {}, mock: {} }, JSON.parse(localStorage.getItem("sp") || "{}")); } catch(e){ return { cards: {}, quiz: {}, wrong: {}, prep: {}, mock: {} }; } })();
+const saveSP = () => { try { localStorage.setItem("sp", JSON.stringify(SP)); } catch(e){} };
+const studyOf = id => S.study[id];
+const subjStudies = sid => S.posts.filter(p => p.subject_id === sid && p.section === "doctor" && S.study[p.id]).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const essay = q => !Array.isArray(q.o) || q.o.length < 2;
+const md = t => esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/^\s*[-*•]\s+/gm, "• ").replace(/\n/g, "<br>");
+
+async function loadStudy(){
+  try {
+    const rows = await rest("study", "select=post_id,subject_id,title,summary,points,terms,cards,quiz,pages&status=eq.ok");
+    S.study = Object.fromEntries(rows.map(r => [r.post_id, r]));
+  } catch(e){ S.study = S.study || {}; }
+  if (window.STUDY_DEMO) for (const d of window.STUDY_DEMO) {
+    const p = S.posts.find(x => d.match.test(x.title || "")); if (p && !S.study[p.id]) S.study[p.id] = Object.assign({ post_id: p.id, subject_id: p.subject_id, demo: true }, d.data);
+  }
+  render();
+}
+{ const _load = load; load = async function(){ const r = await _load(); loadStudy(); return r; }; }
+
+// زر «ادرس» جنب المحاضرة
+{ const _postHTML = postHTML; postHTML = function(p, s){
+  const h = _postHTML(p, s); if (!studyOf(p.id)) return h;
+  const st = studyOf(p.id), q = SP.quiz[p.id];
+  return h.replace(`</small>`, `</small><span class="stl"><button class="stb" data-study="${p.id}">${TI("sparkles")} ادرس • ${(st.quiz || []).length} سؤال</button>${q ? `<span class="stq">${Math.round(q.best * 100 / q.total)}%</span>` : ""}</span>`);
+}; }
+// زر «حضّرني» بالامتحانات
+{ const _examHTML = examHTML; examHTML = function(e){
+  const h = _examHTML(e);
+  if (e.kind === "homework" || !e.subject_id || new Date(e.exam_at) <= Date.now()) return h;
+  const n = S.posts.filter(p => p.subject_id === e.subject_id && p.section === "doctor").length; if (!n) return h;
+  const r = readiness(e);
+  return h.replace(/(<button class="cal"[^]*?<\/button>)/, `<span class="calrow"><button class="cal prep" data-prep="${e.id}">${TI("brain")} حضّرني${r ? ` • ${r}%` : ""}</button>$1</span>`);
+}; }
+// بطاقة المساعد بصفحة المادة
+{ const _pageSubject = pageSubject; pageSubject = function(){
+  _pageSubject();
+  const s = subjOf(S.subject); if (!s || S.section !== "doctor") return;
+  const st = subjStudies(s.id); if (!st.length) return;
+  const nq = st.reduce((a, p) => a + (S.study[p.id].quiz || []).length, 0);
+  const seg = app.querySelector(".seg");
+  seg && seg.insertAdjacentHTML("afterend", `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>مساعد الدراسة</b><small>${st.length} محاضرة جاهزة • ${nq} سؤال</small></div></div>
+    <div class="strow"><button data-mock="${s.id}">${TI("checkbox")} اختبار شامل</button><button data-askall="${s.id}">${TI("robot")} اسأل المساعد</button></div></div>`);
+}; }
+{ const _bind = bind; bind = function(){
+  _bind();
+  app.querySelectorAll("[data-study]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); studySheet(b.dataset.study); }));
+  app.querySelectorAll("[data-prep]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); prepSheet(b.dataset.prep); }));
+  app.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => mockSheet(b.dataset.mock));
+  app.querySelectorAll("[data-askall]").forEach(b => b.onclick = () => askSheet(subjStudies(b.dataset.askall).map(p => p.id), subjOf(b.dataset.askall)?.name));
+}; }
+
+// ===== نافذة الدراسة =====
+function studySheet(pid, tab){
+  const st = studyOf(pid), p = S.posts.find(x => x.id === pid); if (!st || !p) return;
+  haptic();
+  const close = sheet(esc(st.title || p.title), `<div class="stwrap">
+    ${st.demo ? `<div class="demo">${TI("alert-triangle")} مثال تجريبي للمعاينة — المحتوى الحقيقي ينولد من المحاضرة نفسها</div>` : ""}
+    <div class="seg sttabs">${[["sum","الملخص","notes"],["cards","البطاقات","copy"],["quiz","اختبار","checkbox"],["ask","اسأل","robot"]].map(t => `<button data-t="${t[0]}">${TI(t[2])} ${t[1]}</button>`).join("")}</div>
+    <div class="stbody"></div></div>`, (el, cl) => {
+    const body = el.querySelector(".stbody");
+    const show = t => {
+      el.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+      if (t === "sum") body.innerHTML = sumHTML(st, p);
+      if (t === "cards") cardsRun(body, (st.cards || []).map((c, i) => ({ ...c, pid, i })), pid);
+      if (t === "quiz") quizRun(body, (st.quiz || []).map((q, i) => ({ ...q, pid, i })), { key: pid });
+      if (t === "ask") askRun(body, [pid]);
+      const o = body.querySelector("[data-open]"); if (o) o.onclick = () => openUrl(p.url);
+      const g = body.querySelectorAll("[data-go]"); g.forEach(b => b.onclick = () => show(b.dataset.go));
+    };
+    el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { haptic(); show(b.dataset.t); });
+    show(tab || "sum");
+  });
+  return close;
+}
+function sumHTML(st, p){
+  const q = SP.quiz[p.id], kc = (SP.cards[p.id] || []).length, nc = (st.cards || []).length;
+  const exams = (st.quiz || []).filter(x => x.exam).length;
+  return `<div class="stats3"><div><b>${q ? Math.round(q.best * 100 / q.total) + "%" : "—"}</b><small>أفضل نتيجة</small></div><div><b>${kc}/${nc}</b><small>بطاقات حفظتها</small></div><div><b>${exams || (st.quiz || []).length}</b><small>${exams ? "أسئلة امتحان" : "سؤال"}</small></div></div>
+    <div class="stsec"><h4>${TI("notes")} الملخص</h4><p>${md(st.summary)}</p></div>
+    ${(st.points || []).length ? `<div class="stsec"><h4>${TI("list-details")} أهم النقاط</h4><ul>${st.points.map(x => `<li>${md(x)}</li>`).join("")}</ul></div>` : ""}
+    ${(st.terms || []).length ? `<div class="stsec"><h4>${TI("language")} المصطلحات</h4><div class="terms">${st.terms.map(t => `<div><b dir="ltr">${esc(t.en)}</b><span>${esc(t.ar)}</span></div>`).join("")}</div></div>` : ""}
+    <div class="strow2"><button class="btn" data-go="quiz">${TI("checkbox")} اختبر نفسك</button><button class="btn sec" data-open>${TI("file-text")} فتح المحاضرة</button></div>`;
+}
+
+// ===== البطاقات =====
+function cardsRun(body, cards, pid){
+  if (!cards.length) { body.innerHTML = `<div class="empty">ماكو بطاقات لهالمحاضرة</div>`; return; }
+  let i = 0, order = shuffle(cards);
+  const known = new Set(SP.cards[pid] || []);
+  const draw = () => {
+    const c = order[i];
+    body.innerHTML = `<div class="fc-meta"><span>${i + 1} / ${order.length}</span><span>${TI("check")} حافظ ${known.size}</span></div>
+      <div class="fc" tabindex="0"><div class="fc-in"><div class="fc-f">${md(c.q)}<small>اضغط حتى تشوف الجواب</small></div><div class="fc-b">${md(c.a)}</div></div></div>
+      <div class="strow"><button data-k="0">${TI("refresh")} ما حافظها</button><button data-k="1" class="ok">${TI("check")} حافظها</button></div>`;
+    const fc = body.querySelector(".fc"); fc.onclick = () => { haptic(); fc.classList.toggle("flip"); };
+    body.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      haptic();
+      if (b.dataset.k === "1") known.add(c.i); else { known.delete(c.i); order.push(c); }
+      SP.cards[pid] = [...known]; saveSP();
+      i++; if (i >= order.length) done(); else draw();
+    });
+  };
+  const done = () => { body.innerHTML = `<div class="qdone"><div class="big">${TI("confetti")}</div><b>خلصت البطاقات!</b><p>حافظ ${known.size} من ${cards.length}</p><button class="btn" data-again>${TI("refresh")} مرة ثانية</button></div>`;
+    body.querySelector("[data-again]").onclick = () => { i = 0; order = shuffle(cards); draw(); }; };
+  draw();
+}
+
+// ===== الاختبار =====
+function quizRun(body, items, opt = {}){
+  if (!items.length) { body.innerHTML = `<div class="empty">ماكو أسئلة بعد</div>`; return; }
+  let i = 0, score = 0; const wrongs = [];
+  const draw = () => {
+    const q = items[i];
+    const src = opt.showSrc ? (studyOf(q.pid)?.title || "") : "";
+    body.innerHTML = `<div class="qbar"><i style="width:${(i / items.length) * 100}%"></i></div>
+      <div class="fc-meta"><span>سؤال ${i + 1} من ${items.length}</span><span>${TI("check")} ${score}</span></div>
+      ${q.exam ? `<div class="qexam">${TI("flag")} سؤال امتحان متوقع</div>` : ""}${src ? `<div class="qsrc">${esc(src)}</div>` : ""}
+      <div class="qq" dir="auto">${md(q.q)}</div>
+      ${essay(q) ? `<div class="qess"><small>جاوب بذهنك أو بورقة، وبعدين اكشف الجواب</small><button class="btn sec" data-rv>${TI("book")} اكشف الجواب</button></div>`
+        : `<div class="qopts">${(q.o || []).map((o, k) => `<button data-o="${k}" dir="auto">${md(o)}</button>`).join("")}</div>`}
+      <div class="qexp"></div>`;
+    const next = () => { i++; if (i >= items.length) finish(); else { draw(); body.closest(".sheet").scrollTop = 0; } };
+    const mark = ok => { const wk = q.pid + ":" + q.i; if (ok) { score++; delete SP.wrong[wk]; } else { wrongs.push(q); SP.wrong[wk] = 1; } saveSP(); };
+    const rv = body.querySelector("[data-rv]");
+    if (rv) rv.onclick = () => { haptic(); body.querySelector(".qess").remove();
+      const ex = body.querySelector(".qexp");
+      ex.innerHTML = `<div class="qe" dir="auto">${md(q.e)}</div><div class="strow" style="margin:12px 16px 0"><button data-s="0">${TI("x")} ما عرفته</button><button data-s="1" class="ok">${TI("check")} عرفته</button></div>`;
+      ex.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { mark(x.dataset.s === "1"); next(); }); };
+    body.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
+      const k = +b.dataset.o, ok = k === q.a;
+      try { tg.HapticFeedback.notificationOccurred(ok ? "success" : "error"); } catch(e){}
+      body.querySelectorAll("[data-o]").forEach(x => { x.disabled = true; const kk = +x.dataset.o; if (kk === q.a) x.classList.add("right"); else if (kk === k) x.classList.add("wrong"); });
+      mark(ok);
+      const ex = body.querySelector(".qexp");
+      ex.innerHTML = `${q.e ? `<div class="qe" dir="auto"><b>${ok ? "صح ✓" : "غلط ✗"}</b> ${md(q.e)}</div>` : ""}<button class="btn">${i + 1 < items.length ? "التالي" : "النتيجة"}</button>`;
+      ex.querySelector(".btn").onclick = next;
+    });
+  };
+  const finish = () => {
+    if (opt.key) { const pr = SP.quiz[opt.key]; if (!pr || score / items.length > pr.best / pr.total) SP.quiz[opt.key] = { best: score, total: items.length, t: Date.now() }; saveSP(); }
+    opt.onFinish && opt.onFinish(score, items.length);
+    const pc = Math.round(score * 100 / items.length);
+    body.innerHTML = `<div class="qdone"><div class="ring" style="--p:${pc}"><b>${pc}%</b></div><b>${pc >= 85 ? "ممتاز! 🔥" : pc >= 60 ? "زين، كمّل 💪" : "تحتاج مراجعة 📚"}</b><p>${score} من ${items.length}</p>
+      ${wrongs.length ? `<button class="btn" data-w>${TI("refresh")} عيد الأسئلة الغلط (${wrongs.length})</button>` : ""}<button class="btn sec" data-r>${TI("refresh")} اختبار جديد</button></div>`;
+    const w = body.querySelector("[data-w]"); if (w) w.onclick = () => quizRun(body, wrongs, { ...opt, key: null });
+    body.querySelector("[data-r]").onclick = () => quizRun(body, shuffle(items), opt);
+  };
+  draw();
+}
+
+// ===== اسأل المساعد =====
+const ASKH = {};
+function askRun(body, pids){
+  const k = pids.join(","); const hist = ASKH[k] = ASKH[k] || [];
+  body.innerHTML = `<div class="ask"><div class="askl"></div>
+    ${hist.length ? "" : `<div class="asksug">${["لخصلي المحاضرة بثلاث نقاط", "شنو أهم شي ينسأل بالامتحان؟", "اشرحلي أصعب فكرة بمثال"].map(s => `<button>${s}</button>`).join("")}</div>`}
+    <div class="askf"><textarea rows="1" dir="auto" placeholder="اسأل عن المحاضرة…" maxlength="600"></textarea><button>${TI("send")}</button></div>
+    <small class="hint2">الأجوبة من محتوى المحاضرة بالذكاء الاصطناعي، ممكن تغلط أحياناً</small></div>`;
+  const list = body.querySelector(".askl"), ta = body.querySelector("textarea"), btn = body.querySelector(".askf button");
+  const drawL = () => { list.innerHTML = hist.map(h => `<div class="am ${h.r}" dir="auto">${h.r === "a" ? md(h.t) : esc(h.t)}</div>`).join(""); list.lastElementChild && list.lastElementChild.scrollIntoView({ block: "end" }); };
+  const send = async (txt) => {
+    const q = (txt || ta.value).trim(); if (!q || btn.disabled) return;
+    if (!authed()) { toast("افتح التطبيق من التلكرام حتى تسأل"); return; }
+    hist.push({ r: "q", t: q }); ta.value = ""; drawL();
+    const sg = body.querySelector(".asksug"); if (sg) sg.remove();
+    list.insertAdjacentHTML("beforeend", `<div class="am a typing"><i></i><i></i><i></i></div>`); list.lastElementChild.scrollIntoView({ block: "end" });
+    btn.disabled = true;
+    try {
+      const r = await fetch(ASK_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "ask", initData: inTG ? tg.initData : "", webToken: inTG ? "" : (WEBTOK || ""), payload: { q, post_ids: pids, history: hist.slice(0, -1).slice(-6) } }) });
+      const j = await r.json();
+      if (j.error) throw new Error(j.error);
+      hist.push({ r: "a", t: j.answer });
+    } catch(e){ hist.push({ r: "a", t: "⚠️ " + (e.message && !/fetch|JSON/i.test(e.message) ? e.message : "ما صار الاتصال بالمساعد، جرّب بعد شوية") }); }
+    btn.disabled = false; drawL();
+  };
+  btn.onclick = () => send();
+  ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+  body.querySelectorAll(".asksug button").forEach(b => b.onclick = () => send(b.textContent));
+  drawL();
+}
+function askSheet(pids, name){
+  sheet(`${TI("robot")} اسأل المساعد${name ? " — " + esc(name) : ""}`, `<div class="stwrap"><div class="stbody"></div></div>`, el => askRun(el.querySelector(".stbody"), pids));
+}
+
+// ===== اختبار شامل للمادة =====
+function mockItems(sid, n = 20){
+  const all = subjStudies(sid).flatMap(p => (S.study[p.id].quiz || []).map((q, i) => ({ ...q, pid: p.id, i })));
+  const ex = shuffle(all.filter(q => q.exam)), rest = shuffle(all.filter(q => !q.exam));
+  return shuffle([...ex.slice(0, Math.ceil(n / 2)), ...rest].slice(0, n));
+}
+function mockSheet(sid, examId){
+  const s = subjOf(sid);
+  sheet(`${TI("checkbox")} اختبار شامل — ${esc(s?.name || "")}`, `<div class="stwrap"><div class="stbody"></div></div>`, el => {
+    const body = el.querySelector(".stbody");
+    quizRun(body, mockItems(sid), { showSrc: true, onFinish: (sc, n) => { if (examId) { const m = SP.mock[examId] || 0; SP.mock[examId] = Math.max(m, sc / n); saveSP(); } } });
+  });
+}
+
+// ===== وضع التحضير للامتحان =====
+function prepPlan(e){
+  const lects = S.posts.filter(p => p.subject_id === e.subject_id && p.section === "doctor").sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const mid = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const daysLeft = Math.max(1, Math.round((mid(e.exam_at) - mid(new Date())) / 864e5));
+  const studyDays = Math.max(1, daysLeft >= 2 ? daysLeft - 1 : 1);
+  const per = Math.max(1, Math.ceil(lects.length / studyDays));
+  const plan = [];
+  for (let d = 0; d < studyDays && d * per < lects.length; d++) plan.push({ date: new Date(mid(new Date()).getTime() + d * 864e5), items: lects.slice(d * per, d * per + per) });
+  if (daysLeft >= 2) plan.push({ date: new Date(mid(e.exam_at).getTime() - 864e5), review: true, items: [] });
+  return { lects, plan, daysLeft };
+}
+function readiness(e){
+  const { lects } = prepPlan(e); if (!lects.length) return 0;
+  const done = (SP.prep[e.id] || []).filter(id => lects.some(l => l.id === id)).length;
+  const mock = SP.mock[e.id] || 0;
+  return Math.round((done / lects.length) * 60 + mock * 40);
+}
+function prepSheet(eid){
+  const e = S.exams.find(x => String(x.id) === String(eid)); if (!e) return;
+  const s = subjOf(e.subject_id);
+  const draw = (el) => {
+    const { lects, plan, daysLeft } = prepPlan(e);
+    const done = new Set(SP.prep[e.id] || []); const r = readiness(e);
+    const wr = Object.keys(SP.wrong).filter(k => lects.some(l => k.startsWith(l.id + ":"))).length;
+    const dname = d => { const t = Math.round((d - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5); return t === 0 ? "اليوم" : t === 1 ? "باجر" : d.toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "numeric" }); };
+    el.querySelector(".stbody").innerHTML = `
+      <div class="prephead"><div class="ring" style="--p:${r}"><b>${r}%</b></div><div><b>جاهزيتك</b><small>${daysLeft === 1 ? "الامتحان باجر!" : `باقي ${daysLeft} ${daysLeft <= 10 ? "أيام" : "يوم"}`} • ${lects.length} محاضرة</small><small>المحاضرات 60% + أفضل اختبار شامل 40%</small></div></div>
+      <div class="strow"><button data-pm>${TI("checkbox")} اختبار تجريبي</button>${wr ? `<button data-pw>${TI("refresh")} أخطائي (${wr})</button>` : `<button data-pa>${TI("robot")} اسأل</button>`}</div>
+      <h4 class="ph">${TI("calendar-week")} خطة المراجعة</h4>
+      ${plan.map(d => `<div class="pday"><div class="pd">${dname(d.date)}</div>${d.review ? `<div class="pl rev">${TI("flag")} مراجعة شاملة + اختبار تجريبي${SP.mock[e.id] ? ` (أفضل نتيجة ${Math.round(SP.mock[e.id] * 100)}%)` : ""}</div>` :
+        d.items.map(p => `<div class="pl ${done.has(p.id) ? "dn" : ""}"><button class="ck" data-ck="${p.id}">${done.has(p.id) ? TI("check") : ""}</button><span dir="auto">${esc(S.study[p.id]?.title || p.title)}</span>${S.study[p.id] ? `<button class="go" data-sd="${p.id}">${TI("sparkles")}</button>` : `<button class="go" data-op="${p.id}">${TI("file-text")}</button>`}</div>`).join("")}</div>`).join("")}`;
+    const b = el.querySelector(".stbody");
+    b.querySelectorAll("[data-ck]").forEach(x => x.onclick = () => { haptic(); const id = x.dataset.ck; const a = new Set(SP.prep[e.id] || []); a.has(id) ? a.delete(id) : a.add(id); SP.prep[e.id] = [...a]; saveSP(); draw(el); render(); });
+    b.querySelectorAll("[data-sd]").forEach(x => x.onclick = () => studySheet(x.dataset.sd));
+    b.querySelectorAll("[data-op]").forEach(x => x.onclick = () => { const p = S.posts.find(y => y.id === x.dataset.op); p && openUrl(p.url); });
+    const pm = b.querySelector("[data-pm]"); if (pm) pm.onclick = () => { if (!subjStudies(e.subject_id).length) return toast("الأسئلة بعدها ما جاهزة لهالمادة"); mockSheet(e.subject_id, e.id); };
+    const pw = b.querySelector("[data-pw]"); if (pw) pw.onclick = () => {
+      const items = Object.keys(SP.wrong).map(k => { const [pid, i] = k.split(":"); const q = (S.study[pid]?.quiz || [])[+i]; return q && lects.some(l => l.id === pid) ? { ...q, pid, i: +i } : null; }).filter(Boolean);
+      sheet(`${TI("refresh")} أخطائي`, `<div class="stwrap"><div class="stbody"></div></div>`, el2 => quizRun(el2.querySelector(".stbody"), shuffle(items), { showSrc: true }));
+    };
+    const pa = b.querySelector("[data-pa]"); if (pa) pa.onclick = () => askSheet(subjStudies(e.subject_id).map(p => p.id), s?.name);
+  };
+  sheet(`${TI("brain")} حضّرني — ${esc(e.title)}`, `<div class="stwrap"><div class="stbody"></div></div>`, el => draw(el));
+}
+// تشغيل عند التحميل كملف منفصل
+{ const iv = setInterval(() => { if (S.posts && S.posts.length) { clearInterval(iv); loadStudy(); } }, 300); }
+
+// ===== النسخة B: مميزات إضافية فوق مساعد الدراسة =====
+SP.daily = SP.daily || {}; SP.focus = SP.focus || {};
+const dayKey = (off = 0) => isoDate(off);
+const allQuiz = () => Object.values(S.study).flatMap(st => (st.quiz || []).map((q, i) => ({ ...q, pid: st.post_id, i })).filter(q => !essay(q)));
+function dailyQ(){
+  const a = allQuiz(); if (!a.length) return null;
+  const k = dayKey(); let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return a[h % a.length];
+}
+function streak(){
+  let n = 0, off = SP.daily[dayKey()] ? 0 : -1;
+  while (SP.daily[dayKey(off)]) { n++; off--; }
+  return n;
+}
+function mastery(sid){
+  const st = subjStudies(sid); if (!st.length) return null;
+  let tot = 0;
+  for (const p of st) {
+    const s = S.study[p.id], q = SP.quiz[p.id], nc = (s.cards || []).length;
+    const qs = q ? q.best / q.total : 0, cs = nc ? (SP.cards[p.id] || []).length / nc : 0;
+    tot += qs * 0.7 + cs * 0.3;
+  }
+  return Math.round(tot * 100 / st.length);
+}
+
+function dailyBlock(){
+  const q = dailyQ(); const st = streak();
+  const tools = `<div class="tools"><button data-tool="prog">${TI("chart-line")}<span>تقدّمي</span></button><button data-tool="dict">${TI("language")}<span>القاموس</span></button><button data-tool="focus">${TI("clock")}<span>مؤقت مذاكرة</span></button></div>`;
+  if (!q) return tools;
+  const ans = SP.daily[dayKey()];
+  return `<h2><span>${TI("sparkles")} سؤال اليوم</span>${st ? `<span class="streak">🔥 ${st} ${st <= 10 && st > 2 ? "أيام" : "يوم"}</span>` : ""}</h2>
+    <div class="card dq"><small class="dqs">${esc(S.study[q.pid]?.title || "")}${S.study[q.pid]?.demo ? " • مثال" : ""}</small>
+      <div class="dqq" dir="auto">${md(q.q)}</div>
+      <div class="dqo">${q.o.map((o, k) => `<button data-dq="${k}" dir="auto" class="${ans ? (k === q.a ? "right" : (ans.c === k ? "wrong" : "")) : ""}" ${ans ? "disabled" : ""}>${md(o)}</button>`).join("")}</div>
+      ${ans ? `<div class="dqe" dir="auto">${ans.ok ? "✓ صح! " : "✗ "}${md(q.e || "")}<br><small>ارجع باجر لسؤال جديد</small></div>` : ""}</div>${tools}`;
+}
+{ const _pageHome = pageHome; pageHome = function(){
+  _pageHome();
+  if (S.query.trim()) {
+    const q = S.query.trim().toLowerCase();
+    const terms = Object.values(S.study).flatMap(st => (st.terms || []).map(t => ({ ...t, st }))).filter(t => (t.en + " " + t.ar).toLowerCase().includes(q)).slice(0, 6);
+    const lects = Object.values(S.study).filter(st => (st.title + " " + st.summary + " " + (st.points || []).join(" ")).toLowerCase().includes(q)).slice(0, 5);
+    if (terms.length || lects.length) app.querySelector(".search").insertAdjacentHTML("afterend", `<h2><span>${TI("sparkles")} من داخل المحاضرات</span></h2><div class="card">
+      ${terms.map(t => `<div class="item" data-sd2="${t.st.post_id}"><div class="badge">${TI("language")}</div><div class="t"><b dir="ltr" style="text-align:right">${esc(t.en)}</b><small>${esc(t.ar)} • ${esc(t.st.title)}</small></div></div>`).join("")}
+      ${lects.map(st => `<div class="item" data-sd2="${st.post_id}"><div class="badge">${TI("notes")}</div><div class="t"><b>${esc(st.title)}</b><small>الملخص يذكر «${esc(S.query.trim())}»</small></div></div>`).join("")}</div>`);
+    app.querySelectorAll("[data-sd2]").forEach(x => x.onclick = () => studySheet(x.dataset.sd2));
+    return;
+  }
+  const seg = app.querySelector("[data-sem]")?.parentElement; if (!seg) return;
+  seg.insertAdjacentHTML("beforebegin", `<div id="dblk">${dailyBlock()}</div>`);
+  bindDaily();
+  // نسبة الإتقان على بطاقات المواد
+  app.querySelectorAll(".subj[data-subj]").forEach(b => { const m = mastery(b.dataset.subj); if (m != null) b.insertAdjacentHTML("beforeend", `<i class="mbar"><i style="width:${m}%"></i></i>`); });
+}; }
+function bindDaily(){
+  const box = document.getElementById("dblk"); if (!box) return;
+  box.querySelectorAll("[data-dq]").forEach(b => b.onclick = () => {
+    const q = dailyQ(), k = +b.dataset.dq, ok = k === q.a;
+    try { tg.HapticFeedback.notificationOccurred(ok ? "success" : "error"); } catch(e){}
+    SP.daily[dayKey()] = { ok, c: k }; saveSP();
+    box.innerHTML = dailyBlock(); bindDaily();
+  });
+  box.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => ({ prog: progressSheet, dict: dictSheet, focus: focusSheet })[b.dataset.tool]());
+}
+
+// ===== تقدّمي =====
+function progressSheet(){
+  const subs = S.subjects.filter(s => subjStudies(s.id).length);
+  const answered = Object.values(SP.quiz).reduce((a, q) => a + q.total, 0);
+  const cards = Object.values(SP.cards).reduce((a, c) => a + c.length, 0);
+  const mins = Object.values(SP.focus).reduce((a, m) => a + m, 0);
+  const days = []; for (let i = 6; i >= 0; i--) days.push({ d: dayKey(-i), m: SP.focus[dayKey(-i)] || 0, q: !!SP.daily[dayKey(-i)] });
+  const mx = Math.max(25, ...days.map(x => x.m));
+  sheet(`${TI("chart-line")} تقدّمي`, `<div class="stwrap">
+    <div class="stats3"><div><b>🔥 ${streak()}</b><small>أيام متتالية</small></div><div><b>${answered}</b><small>سؤال حليته</small></div><div><b>${cards}</b><small>بطاقة حافظها</small></div></div>
+    <div class="stsec"><h4>${TI("clock")} وقت المذاكرة آخر 7 أيام • ${Math.round(mins / 60 * 10) / 10} ساعة</h4>
+      <div class="wk">${days.map(x => `<div><i style="height:${Math.max(4, x.m / mx * 70)}px"></i><small>${new Date(x.d + "T12:00:00").toLocaleDateString("ar-IQ", { weekday: "narrow" })}</small></div>`).join("")}</div></div>
+    <div class="stsec"><h4>${TI("books")} إتقان المواد</h4>
+      ${subs.length ? subs.map(s => { const m = mastery(s.id); return `<div class="mrow"><span>${esc(s.name)}</span><i class="mbar big"><i style="width:${m}%"></i></i><b>${m}%</b></div>`; }).join("") : `<p class="hint2">بعد ما تجهز محاضرات المواد يطلع تقدّمك هنا</p>`}
+      <small class="hint2">الإتقان = أفضل نتيجة اختبار (70%) + البطاقات المحفوظة (30%)</small></div></div>`);
+}
+
+// ===== القاموس =====
+function dictSheet(){
+  const all = Object.values(S.study).flatMap(st => (st.terms || []).map(t => ({ ...t, st, s: subjOf(st.subject_id) })));
+  sheet(`${TI("language")} قاموس المصطلحات`, `<div class="stwrap"><div class="search" style="margin:12px 16px 0"><span>${TI("search")}</span><input id="dq" type="search" placeholder="ابحث بالعربي أو الإنكليزي…"></div><div class="dl"></div></div>`, el => {
+    const list = el.querySelector(".dl"), inp = el.querySelector("#dq");
+    const draw = () => { const q = inp.value.trim().toLowerCase();
+      const r = all.filter(t => !q || (t.en + " " + t.ar).toLowerCase().includes(q)).sort((a, b) => a.en.localeCompare(b.en));
+      list.innerHTML = r.length ? `<div class="card" style="margin-top:12px">${r.slice(0, 200).map(t => `<div class="item" data-sd3="${t.st.post_id}"><div class="t"><b dir="ltr" style="text-align:right">${esc(t.en)}</b><small>${esc(t.ar)}<br>${esc(t.s?.name || "")} • ${esc(t.st.title)}</small></div></div>`).join("")}</div>` : `<div class="empty">${all.length ? "ما لكيت شي 🔍" : "المصطلحات تطلع هنا بعد ما تجهز المحاضرات"}</div>`;
+      list.querySelectorAll("[data-sd3]").forEach(x => x.onclick = () => studySheet(x.dataset.sd3)); };
+    inp.oninput = draw; draw();
+  });
+}
+
+// ===== مؤقت المذاكرة (بومودورو) =====
+let FOCUS = null;
+function focusSheet(){
+  sheet(`${TI("clock")} مؤقت المذاكرة`, `<div class="stwrap"><div class="fz"></div></div>`, (el, close) => {
+    const box = el.querySelector(".fz");
+    const draw = () => {
+      if (!FOCUS) { box.innerHTML = `<p class="hint2" style="margin:14px 16px">ذاكر بتركيز، وبعدها خذ استراحة قصيرة. وقتك ينحسب بـ «تقدّمي»</p>
+        <div class="strow" style="margin:12px 16px 0">${[25, 45, 60].map(m => `<button data-m="${m}">${m} دقيقة</button>`).join("")}</div>`;
+        box.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { haptic(); FOCUS = { end: Date.now() + b.dataset.m * 6e4, len: +b.dataset.m, start: Date.now() }; draw(); }); return; }
+      const left = Math.max(0, FOCUS.end - Date.now()), pc = 100 - left / (FOCUS.len * 6e4) * 100;
+      const mm = String(Math.floor(left / 6e4)).padStart(2, "0"), ss = String(Math.floor(left / 1e3) % 60).padStart(2, "0");
+      box.innerHTML = `<div class="ring fzr" style="--p:${pc.toFixed(1)}"><b dir="ltr">${mm}:${ss}</b></div>
+        <p class="hint2" style="text-align:center">${left ? "ركّز… خلّي الموبايل على جنب 📵" : "خلصت! خذ استراحة 5 دقايق ☕"}</p>
+        <button class="btn sec" data-stop>${left ? "إنهاء" : "تمام"}</button>`;
+      box.querySelector("[data-stop]").onclick = () => { logFocus(); FOCUS = null; draw(); };
+      if (!left) { logFocus(); try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){} try { playChime(); } catch(e){} FOCUS = null; }
+    };
+    draw();
+    const t = setInterval(() => { if (!document.body.contains(box)) return clearInterval(t); if (FOCUS) draw(); }, 1000);
+  });
+}
+function logFocus(){
+  if (!FOCUS) return; const m = Math.round((Math.min(Date.now(), FOCUS.end) - FOCUS.start) / 6e4);
+  if (m > 0) { SP.focus[dayKey()] = (SP.focus[dayKey()] || 0) + m; saveSP(); }
+  FOCUS.start = Date.now();
+}
 
 (async () => {
   const sdk = loadSDK();
