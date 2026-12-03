@@ -598,7 +598,7 @@ function pollHTML(p){
   return `<div class="poll" data-poll="${p.id}"><b class="q">${TI("checkbox")} ${esc(p.question)}</b>
     ${p.options.map((o, i) => { const n = show ? p.counts[i] : 0, pc = show && tot ? Math.round(n / tot * 100) : 0;
       return `<button class="popt${p.mine === i ? " me" : ""}" ${p.closed || voted || p.pending ? "disabled" : `data-vote="${p.id}|${i}"`}>${show ? `<i style="width:${pc}%"></i>` : ""}<span><b>${esc(o)}${p.mine === i ? " ✓" : ""}</b>${show ? `<small>${pc}٪ (${n})</small>` : ""}</span></button>`; }).join("")}
-    <small class="pmeta">${p.pending ? "جاري التصويت…" : p.closed ? "🔒 انتهى التصويت" : voted ? "صوّتت ✓" : "صوّت حتى تشوف النتيجة • الصوت نهائي والممثل يشوف اختيارك"} • ${tot} ${tot === 1 ? "صوت" : "أصوات"}${left !== null ? ` • ينتهي بعد ${left >= 24 ? Math.round(left / 24) + " يوم" : left + " ساعة"}` : ""}${p.groups && p.groups.length ? " • كروب " + p.groups.join("+") : ""}
+    <small class="pmeta">${p.pending ? "جاري التصويت…" : p.closed ? "🔒 انتهى التصويت" : voted ? "صوّتت ✓" : "صوّت حتى تشوف النتيجة • الصوت نهائي ويحتاج اسمك الثلاثي وكروبك"} • ${tot} ${tot === 1 ? "صوت" : "أصوات"}${left !== null ? ` • ينتهي بعد ${left >= 24 ? Math.round(left / 24) + " يوم" : left + " ساعة"}` : ""}${p.groups && p.groups.length ? " • كروب " + p.groups.join("+") : ""}
     ${isHigh() ? ` • <a href="#" data-presults="${p.id}" style="color:var(--link)">التفاصيل</a>` : ""}</small></div>`;
 }
 function pollsBlock(){
@@ -617,8 +617,32 @@ async function vote(id, c){
   if (!authed()) return toast("سجّل دخولك حتى تصوّت");
   const p = S.polls.find(x => x.id === id); if (!p || p.closed || p.pending || (p.mine !== null && p.mine !== undefined)) return;
   p.mine = c; p.pending = true; repaintPoll(p); haptic();
-  try { const r = await api("poll_vote", { id, choice: c }); Object.assign(p, { counts: r.counts, total: r.total, mine: c, pending: false }); repaintPoll(p); toast("انحسب صوتك ✅"); }
-  catch(e){ p.pending = false; if (/مسبقاً/.test(e.message)) { loadPolls(); } else p.mine = null; repaintPoll(p); toast(e.message); }
+  if (!(S.nameKnown && validName(cleanName(S.fname)) && "ABCDEF".includes(S.grp || "x"))) { p.mine = null; p.pending = false; repaintPoll(p); return voteProfile(id, c); }
+  try { const r = await api("poll_vote", { id, choice: c, full_name: S.fname, grp: S.grp }); Object.assign(p, { counts: r.counts, total: r.total, mine: c, pending: false }); repaintPoll(p); toast("انحسب صوتك ✅"); }
+  catch(e){ p.pending = false; if (/مسبقاً/.test(e.message)) { loadPolls(); } else p.mine = null; repaintPoll(p); if (/اسمك الثلاثي/.test(e.message)) { S.nameKnown = false; return voteProfile(id, c); } toast(e.message); }
+}
+// قبل التصويت: اسم ثلاثي + كروب إجباري. الاسم المسجّل يبقى نفسه وما يتعدّل.
+function voteProfile(id, c){
+  const known = S.nameKnown && validName(cleanName(S.fname));
+  let g = "ABCDEF".includes(S.grp || "x") ? S.grp : "";
+  sheet("🗳️ قبل التصويت", `${known ? `<label>اسمك الثلاثي</label><div class="f" style="opacity:.8">${esc(S.fname)}</div>` : nameField()}
+    <label>كروبك</label><div class="chipsg" id="vg">${"ABCDEF".split("").map(x => `<button data-vg="${x}" class="${x === g ? "on" : ""}">${x}</button>`).join("")}</div>
+    <p style="margin:8px 16px 0;color:var(--hint);font-size:12px">ما ينحسب صوت بدون اسم ثلاثي وكروب صحيح. اسمك واختيارك يشوفه مشرف التطبيق فقط.${known ? "" : " الاسم ينحفظ مرة وحدة وما يتغيّر بعدين، فاكتبه صح."}</p>
+    <button class="btn" id="vgo">تأكيد وتصويت</button>`, (el, close) => {
+    el.querySelectorAll("[data-vg]").forEach(b => b.onclick = () => { g = b.dataset.vg; el.querySelectorAll("[data-vg]").forEach(x => x.classList.toggle("on", x.dataset.vg === g)); });
+    el.querySelector("#vgo").onclick = async () => {
+      if (!known && !readName(el)) return;
+      if (!g) return toast("اختر كروبك");
+      const p = S.polls.find(x => x.id === id); if (!p) return close();
+      const b = el.querySelector("#vgo"); b.disabled = true;
+      try {
+        const r = await api("poll_vote", { id, choice: c, full_name: S.fname, grp: g });
+        if (!S.grp) { S.grp = g; try { localStorage.setItem("grp", g); } catch(e){} }
+        S.nameKnown = true; close(); Object.assign(p, { counts: r.counts, total: r.total, mine: c, pending: false }); repaintPoll(p); haptic(); toast("انحسب صوتك ✅");
+        try { const w = await api("whoami"); if (w.full_name) saveName(w.full_name); if (w.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } } catch(e){}
+      } catch(e){ b.disabled = false; toast(e.message); if (/مسبقاً/.test(e.message)) { close(); loadPolls(); } }
+    };
+  });
 }
 function pollForm(){
   let sel = [];
@@ -645,7 +669,7 @@ function pollResults(id){
   sheet("📊 نتيجة التصويت", `<p style="margin:0 16px 10px"><b>${esc(p.question)}</b><br><small style="color:var(--hint)">${p.total} صوت</small></p>
     <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:right;padding:8px">الخيار</th>${gs.map(g => `<th style="padding:8px">${esc(g)}</th>`).join("")}<th style="padding:8px">الكل</th></tr>
     ${p.options.map((o, i) => `<tr style="border-top:1px solid var(--line)"><td style="padding:8px">${esc(o)}</td>${gs.map(g => `<td style="text-align:center;padding:8px">${p.byGroup[g][i]}</td>`).join("")}<td style="text-align:center;padding:8px;color:var(--gold)"><b>${(p.counts || [])[i] || 0}</b></td></tr>`).join("")}</table></div>
-    ${p.options.map((o, i) => { const L = (p.voters || []).filter(v => v.choice === i);
+    ${!p.voters ? "" : p.options.map((o, i) => { const L = p.voters.filter(v => v.choice === i);
       return `<h2 style="margin-top:14px"><span>${esc(o)} (${L.length})</span></h2>${L.length ? `<div class="card">${L.map(v => `<div class="item" style="cursor:default"><div class="badge" style="font-weight:700">${esc(v.grp || "؟")}</div>
         <div class="t"><b>${esc(v.name || "بدون اسم")}</b><small>${v.username ? "@" + esc(v.username) : "بدون يوزر"}</small></div></div>`).join("")}</div>` : `<div class="empty" style="padding:10px">محد اختاره</div>`}`; }).join("")}
     ${!p.closed ? `<button class="btn sec" id="pcl">إنهاء التصويت الآن</button>` : ""}<button class="btn sec" id="pdl" style="color:var(--danger)">حذف التصويت</button>`, (el, close) => {
