@@ -366,6 +366,9 @@
   .wk{display:flex;justify-content:space-between;align-items:flex-end;height:96px;padding-top:6px}
   .wk>div{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}.wk i{width:60%;max-width:26px;border-radius:6px 6px 2px 2px;background:var(--goldg)}.wk small{color:var(--hint);font-size:11px}
   .fzr{width:200px;height:200px;margin:22px auto 6px}.fzr b{width:170px;height:170px;font-size:40px;font-weight:600}
+  .egq{display:flex;gap:6px;flex-wrap:wrap;margin:0 16px 8px}.egq button{border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .sheet .chipsg.egg{margin:0 16px 6px;padding:0}.egh{margin-inline:16px!important}
+  .egt{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--gold);background:var(--bg3);border-radius:999px;padding:2px 9px;margin-top:4px}.egt .ti{width:12px;height:12px}
 </style>
 </head>
 <body>
@@ -750,7 +753,7 @@ function examHTML(e){
   return `<div class="exam ${passed ? "pass" : ""}"${e.url ? ` data-url="${esc(e.url)}" style="cursor:pointer"` : ""}>
     <div class="count ${tier}">${cnt}</div>
     <div class="t"><b>${e.kind === "homework" ? TI("clipboard-text") + " " : ""}${esc(e.title)}</b><small>${s ? `<i class="sdot" style="background:${esc(s.color || subjStyle(s.name).c)}"></i>` + esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
-      ${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}${passed ? "" : `<span class="ubar ${tier}"><i style="width:${fill.toFixed(0)}%"></i></span><button class="cal" data-cal="${e.id}">${TI("calendar-plus")} أضف للتقويم</button>`}</div>
+      ${grpTag(e) ? `<span class="egt">${TI("users")} ${esc(grpTag(e))}</span>` : ""}${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}${passed ? "" : `<span class="ubar ${tier}"><i style="width:${fill.toFixed(0)}%"></i></span><button class="cal" data-cal="${e.id}">${TI("calendar-plus")} أضف للتقويم</button>`}</div>
     ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">${TI("pencil")}</button>` : ""}${isHigh() ? `<button class="del" data-del="exams:${e.id}">${TI("trash")}</button>` : ""}
   </div>`;
 }
@@ -917,7 +920,7 @@ function pageHome(){
     body = `<h2>نتائج البحث (${res.length})</h2>` + (res.length ? `<div class="card">${res.map(p => postHTML(p, true)).join("")}</div>` : `<div class="empty">لا توجد نتائج 🔍</div>`);
   } else {
     const subs = S.subjects.filter(s => s.semester === S.semester);
-    const upc = S.exams.filter(e => new Date(e.exam_at) > Date.now());
+    const upc = myExams().filter(e => new Date(e.exam_at) > Date.now());
     const near = upc.filter(e => new Date(e.exam_at) - Date.now() < 7 * 864e5).slice(0, 3);
     const nextL = near.length ? near : upc.slice(0, 1);
     const pinned = S.announcements.filter(a => a.pinned).slice(0, 2);
@@ -962,7 +965,7 @@ function pageSubject(){
   const ns = S.posts.filter(p => p.subject_id === s.id && p.section === "student").length;
   const nnd = S.posts.filter(p => p.subject_id === s.id && p.section === "doctor" && isNewPost(p)).length;
   const nns = S.posts.filter(p => p.subject_id === s.id && p.section === "student" && isNewPost(p)).length;
-  const exams = S.exams.filter(e => e.subject_id === s.id && new Date(e.exam_at) > Date.now());
+  const exams = myExams().filter(e => e.subject_id === s.id && new Date(e.exam_at) > Date.now());
   app.innerHTML = `
     ${inTG ? "" : `<button class="btn sec" id="back" style="width:auto;margin:12px 16px 0;padding:6px 12px">${TI("chevron-left")} رجوع</button>`}
     <div class="hero" style="--c:${esc(s.color)}">
@@ -981,7 +984,7 @@ function pageSubject(){
 
 function pageExams(){
   const f = S.dfilter || "all";
-  const pool = S.exams.filter(e => f === "all" || (f === "homework" ? e.kind === "homework" : e.kind !== "homework"));
+  const pool = myExams().filter(e => f === "all" || (f === "homework" ? e.kind === "homework" : e.kind !== "homework"));
   const up = pool.filter(e => new Date(e.exam_at) > Date.now());
   const past = pool.filter(e => new Date(e.exam_at) <= Date.now()).reverse();
   app.innerHTML = `<header><h1>${TI("calendar-due")}<span class="gt">المواعيد</span></h1><p>الامتحانات والواجبات حسب الأقرب</p></header>
@@ -1413,21 +1416,36 @@ function annForm(){
   });
 }
 
+const grpTag = e => { const g = e.groups || []; if (!g.length || g.length >= 6) return "";
+  const secs = [1, 2, 3].filter(n => { const gs = "ABCDEF".slice((n - 1) * 2, n * 2).split(""); return gs.every(x => g.includes(x)); });
+  const lone = g.filter(x => !secs.includes(secOf(x)));
+  return [...secs.map(n => "شعبة " + n), ...(lone.length ? ["كروب " + lone.join("، ")] : [])].join(" + "); };
+const examFor = e => S.admin || !S.grp || !(e.groups && e.groups.length) || e.groups.includes(S.grp);
+const myExams = () => S.exams.filter(examFor);
 function examForm(e = {}){
   const local = e.exam_at ? new Date(new Date(e.exam_at) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
   sheet(e.id ? "تعديل الموعد" : "📅 موعد جديد", `
     <label>النوع</label><select class="f" id="ek"><option value="exam">📅 امتحان</option><option value="homework" ${e.kind === "homework" ? "selected" : ""}>📝 واجب</option></select>
     <label>المادة</label><select class="f" id="es"><option value="">— عام —</option>${subjOptions(e.subject_id)}</select>
+    <label>لمن؟</label><div class="egq"><button type="button" data-eg="all">الكل</button><button type="button" data-eg="1">شعبة 1</button><button type="button" data-eg="2">شعبة 2</button><button type="button" data-eg="3">شعبة 3</button></div>
+    <div class="chipsg egg">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}" class="${!(e.groups && e.groups.length) || e.groups.includes(g) ? "on" : ""}">${g}</button>`).join("")}</div>
+    <small class="egh" style="color:var(--hint);display:block;margin:-2px 0 8px"></small>
     <label>العنوان</label><input class="f" id="et" value="${esc(e.title || "")}" placeholder="مثال: امتحان الشهر الأول">
     <label>التاريخ والوقت</label><input class="f" id="ed" type="datetime-local" value="${local}">
     <label>المكان (اختياري)</label><input class="f" id="el" value="${esc(e.location || "")}">
     <label>ملاحظات (اختياري)</label><textarea class="f" id="en">${esc(e.note || "")}</textarea>
     <button class="btn" id="ego">حفظ</button>`, (el, close) => {
+    const gb = () => [...el.querySelectorAll("[data-g]")], picked = () => gb().filter(b => b.classList.contains("on")).map(b => b.dataset.g);
+    const hint = () => { const p = picked(); el.querySelector(".egh").textContent = p.length === 6 ? "يطلع لكل الكروبات" : p.length ? "يطلع بس لـ: " + grpTag({ groups: p }) : "اختار كروب واحد على الأقل"; };
+    gb().forEach(b => b.onclick = () => { b.classList.toggle("on"); haptic(); hint(); });
+    el.querySelectorAll("[data-eg]").forEach(b => b.onclick = () => { const v = b.dataset.eg; gb().forEach(x => x.classList.toggle("on", v === "all" || secOf(x.dataset.g) === +v)); haptic(); hint(); });
+    hint();
     el.querySelector("#ego").onclick = async () => {
+      const gp = picked(); if (!gp.length) return toast("اختار الكروبات");
       const title = el.querySelector("#et").value.trim(), d = el.querySelector("#ed").value;
       if (!title || !d) return toast("اكتب العنوان والتاريخ");
       const row = { kind: el.querySelector("#ek").value, subject_id: el.querySelector("#es").value || null, title, exam_at: new Date(d).toISOString(),
-                    location: el.querySelector("#el").value.trim() || null, note: el.querySelector("#en").value.trim() || null };
+                    location: el.querySelector("#el").value.trim() || null, note: el.querySelector("#en").value.trim() || null, groups: gp.length === 6 ? null : gp };
       if (e.id) row.id = e.id;
       try { const { data } = await api("save", { table: "exams", row });
             if (data.status === "pending") S.exams = S.exams.filter(x => x.id !== e.id);
@@ -1840,6 +1858,14 @@ function studySheet(pid, tab){
       if (t === "ask") askRun(body, [pid]);
       const o = body.querySelector("[data-open]"); if (o) o.onclick = () => openUrl(p.url);
       const g = body.querySelectorAll("[data-go]"); g.forEach(b => b.onclick = () => show(b.dataset.go));
+      const rg = body.querySelector("[data-regen]"); if (rg) rg.onclick = async () => { if (rg.disabled) return;
+        if (rg.dataset.sure !== "1") { rg.dataset.sure = "1"; rg.innerHTML = TI("alert-triangle") + " متأكد؟ اضغط مرة ثانية"; return; }
+        rg.disabled = true;
+        try { const r = await fetch(SUPABASE_URL + "/functions/v1/study", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "study_regen", initData: inTG ? tg.initData : "", webToken: inTG ? "" : (WEBTOK || ""), payload: { post_id: pid } }) });
+          const j = await r.json(); if (j.error) throw new Error(j.error);
+          rg.innerHTML = TI("check") + " انطلب — النسخة الحالية تبقى لحد ما تجهز الجديدة"; toast("راح تنعاد وتتدقق خلال ساعة-ساعتين 🔄");
+        } catch(e){ toast(e.message); rg.disabled = false; } };
     };
     el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { haptic(); show(b.dataset.t); });
     show(tab || "sum");
@@ -1853,7 +1879,8 @@ function sumHTML(st, p){
     <div class="stsec"><h4>${TI("notes")} الملخص</h4><p>${md(st.summary)}</p></div>
     ${(st.points || []).length ? `<div class="stsec"><h4>${TI("list-details")} أهم النقاط</h4><ul>${st.points.map(x => `<li>${md(x)}</li>`).join("")}</ul></div>` : ""}
     ${(st.terms || []).length ? `<div class="stsec"><h4>${TI("language")} المصطلحات</h4><div class="terms">${st.terms.map(t => `<div><b dir="ltr">${esc(t.en)}</b><span>${esc(t.ar)}</span></div>`).join("")}</div></div>` : ""}
-    <div class="strow2"><button class="btn" data-go="quiz">${TI("checkbox")} اختبر نفسك</button><button class="btn sec" data-open>${TI("file-text")} فتح المحاضرة</button></div>`;
+    <div class="strow2"><button class="btn" data-go="quiz">${TI("checkbox")} اختبر نفسك</button><button class="btn sec" data-open>${TI("file-text")} فتح المحاضرة</button></div>
+    ${S.admin && !st.demo ? `<button class="rpt" data-regen="${p.id}" style="margin:14px auto 0;display:flex">${TI("refresh")} إعادة توليد المحاضرة (مشرفين)</button>` : ""}`;
 }
 
 // ===== البطاقات =====
