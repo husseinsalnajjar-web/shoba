@@ -666,7 +666,12 @@ function pollForm(){
 function pollResults(id){
   const p = S.polls.find(x => x.id === id); if (!p) return;
   const gs = Object.keys(p.byGroup || {}).sort();
-  sheet("📊 نتيجة التصويت", `<p style="margin:0 16px 10px"><b>${esc(p.question)}</b><br><small style="color:var(--hint)">${p.total} صوت</small></p>
+  const part = p.participation && p.participation.length ? `<h2><span>نسبة المشاركة لكل شعبة</span></h2><div class="card">${p.participation.map(x => `<div class="item" style="cursor:default;display:block">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>شعبة ${esc(x.sec)} <small style="color:var(--hint)">(${x.groups.join("+")})</small></b><b style="color:var(--gold)">${x.pct}٪</b></div>
+      <div style="height:6px;border-radius:4px;background:var(--line);margin:8px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, x.pct)}%;background:var(--gold)"></i></div>
+      <small style="color:var(--hint)">${x.votes} صوّتوا من ${x.students} طالب مسجّل بالتطبيق</small></div>`).join("")}</div>
+      <p style="margin:6px 16px 10px;color:var(--hint);font-size:12px">النسبة محسوبة من الطلاب اللي مختارين كروبهم بالتطبيق، تظهر إلك بس.</p>` : "";
+  sheet("📊 نتيجة التصويت", `<p style="margin:0 16px 10px"><b>${esc(p.question)}</b><br><small style="color:var(--hint)">${p.total} صوت</small></p>${part}
     <div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:right;padding:8px">الخيار</th>${gs.map(g => `<th style="padding:8px">${esc(g)}</th>`).join("")}<th style="padding:8px">الكل</th></tr>
     ${p.options.map((o, i) => `<tr style="border-top:1px solid var(--line)"><td style="padding:8px">${esc(o)}</td>${gs.map(g => `<td style="text-align:center;padding:8px">${p.byGroup[g][i]}</td>`).join("")}<td style="text-align:center;padding:8px;color:var(--gold)"><b>${(p.counts || [])[i] || 0}</b></td></tr>`).join("")}</table></div>
     ${!p.voters ? "" : p.options.map((o, i) => { const L = p.voters.filter(v => v.choice === i);
