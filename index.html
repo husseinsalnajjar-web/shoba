@@ -1331,6 +1331,20 @@ function guessType(name, mime){
   if (/\.(pptx?|key)$/.test(n)) return "ppt"; if (/\.(docx?)$/.test(n)) return "doc"; return "link";
 }
 
+// رفع ملف: على قناة التلي (مخزن مجاني بلا حد)، وإذا القناة مو مضبوطة بعد نرجع لتخزين Supabase
+async function uploadFile(file, caption){
+  const fd = new FormData(); fd.append("file", file, file.name); fd.append("caption", caption || "");
+  fd.append("initData", tg && inTG ? tg.initData : ""); if (!inTG && WEBTOK) fd.append("webToken", WEBTOK);
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/api`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, body: fd });
+  const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+  if (j.ok && j.url) return { url: j.url, file_id: j.file_id };
+  if (!j.nochannel) throw new Error(j.error || "فشل رفع الملف");
+  const u = await api("upload_url", { filename: file.name });
+  const f2 = new FormData(); f2.append("cacheControl", "3600"); f2.append("", file);
+  const r2 = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/files/${u.path}?token=${u.token}`, { method: "PUT", body: f2, headers: { apikey: SUPABASE_KEY } });
+  if (!r2.ok) throw new Error("فشل رفع الملف");
+  return { url: u.publicUrl };
+}
 function postForm(d){
   if (!S.subjects.length) { toast("أضف مادة أولاً"); return subjectsSheet(); }
   sheet("📤 إضافة ملف", `
@@ -1348,17 +1362,14 @@ function postForm(d){
       if (!file && !url) return toast("اختر ملفاً أو ضع رابطاً");
       btn.disabled = true; btn.textContent = "جارِ الرفع…";
       try {
-        let type = guessType(url);
+        let type = guessType(url), tgFile = null;
         if (file) {
           if (file.size > 50 * 1024 * 1024) throw new Error("الحد الأقصى 50MB");
-          const u = await api("upload_url", { filename: file.name });
-          const fd = new FormData(); fd.append("cacheControl", "3600"); fd.append("", file);
-          const r = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/files/${u.path}?token=${u.token}`, { method: "PUT", body: fd, headers: { apikey: SUPABASE_KEY } });
-          if (!r.ok) throw new Error("فشل رفع الملف");
-          url = u.publicUrl; type = guessType(file.name, file.type);
+          const sn = subjOf(el.querySelector("#ps").value)?.name;
+          const up = await uploadFile(file, `📄 ${title}${sn ? "\n📚 " + sn : ""}`); url = up.url; tgFile = up.file_id || null; type = guessType(file.name, file.type);
         } else if (/t\.me\//.test(url)) type = "pdf";
         const row = { subject_id: el.querySelector("#ps").value, section: el.querySelector("#psec").value, title,
-                      note: el.querySelector("#pn").value.trim() || null, url, type };
+                      note: el.querySelector("#pn").value.trim() || null, url, type, ...(tgFile ? { tg_file: tgFile } : {}) };
         const { data } = await api("save", { table: "posts", row });
         if (data.status !== "pending") S.posts.unshift(data); close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم النشر ✅"); render();
       } catch(e){ toast(e.message); btn.disabled = false; btn.textContent = "نشر"; }
