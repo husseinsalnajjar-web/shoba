@@ -347,6 +347,10 @@
   .pl .go{border:none;background:none;color:var(--gold);cursor:pointer;padding:4px}
   .qess{margin:6px 0 0;text-align:center}.qess small{color:var(--hint);font-size:12px}
   .askf button .ti{transform:scaleX(-1)}
+  .qmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .sl{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--gold);background:var(--bg2);border-radius:999px;padding:2px 9px}.sl .ti{width:12px;height:12px}
+  .rpt{margin-inline-start:auto;display:inline-flex;align-items:center;gap:4px;border:none;background:none;color:var(--hint);font:inherit;font-size:11.5px;cursor:pointer;padding:2px}.rpt .ti{width:12px;height:12px}
+  .fc-b small{display:block;color:var(--gold);font-size:11.5px;margin-top:10px}
   .streak{font-size:12px;color:var(--text);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
   .dq{padding:14px}.dqs{color:var(--hint);font-size:11.5px}.dqq{font-weight:600;margin:4px 0 10px;line-height:1.7}
   .dqo{display:flex;flex-direction:column;gap:7px}
@@ -1750,6 +1754,28 @@ const saveSP = () => { try { localStorage.setItem("sp", JSON.stringify(SP)); } c
 const studyOf = id => S.study[id];
 const subjStudies = sid => S.posts.filter(p => p.subject_id === sid && p.section === "doctor" && S.study[p.id]).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const slideTag = x => x && x.s ? `<span class="sl">${TI("file-text")} سلايد ${esc(String(x.s))}</span>` : "";
+const repBtn = (pid, kind, idx) => `<button class="rpt" data-rpt="${pid}|${kind}|${idx}">${TI("flag")} بلّغ عن خطأ</button>`;
+function bindRpt(root){ root.querySelectorAll("[data-rpt]").forEach(b => b.onclick = e => { e.stopPropagation(); const [pid, kind, idx] = b.dataset.rpt.split("|"); reportSheet(pid, kind, idx === "" ? null : +idx); }); }
+function reportSheet(pid, kind, idx){
+  const st = studyOf(pid); if (!st) return;
+  const it = kind === "quiz" ? (st.quiz || [])[idx] : kind === "card" ? (st.cards || [])[idx] : null;
+  sheet(`${TI("flag")} بلّغ عن خطأ`, `<div class="stwrap"><div class="stsec"><small class="hint2" style="text-align:start;display:block">${esc(st.title)}</small>
+    ${it ? `<p dir="auto" style="margin-top:6px"><b>${md(it.q)}</b></p>` : `<p>الملخص</p>`}</div>
+    <div class="stsec"><textarea id="rptn" rows="3" dir="auto" maxlength="500" placeholder="شنو الغلط؟ مثلاً: الجواب الصحيح هو …" style="width:100%;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:12px;padding:10px;font:inherit;resize:vertical"></textarea></div>
+    <button class="btn" id="rpts">${TI("send")} إرسال للمشرفين</button></div>`, (el, close) => {
+    el.querySelector("#rpts").onclick = async () => {
+      if (!authed()) return toast("افتح التطبيق من التلكرام حتى تبلّغ");
+      const btn = el.querySelector("#rpts"); btn.disabled = true;
+      try {
+        const r = await fetch(SUPABASE_URL + "/functions/v1/study", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "study_report", initData: inTG ? tg.initData : "", webToken: inTG ? "" : (WEBTOK || ""), payload: { post_id: pid, kind, idx, note: el.querySelector("#rptn").value } }) });
+        const j = await r.json(); if (j.error) throw new Error(j.error);
+        toast("وصل البلاغ، شكراً 🤍"); close();
+      } catch(e){ toast(e.message || "ما وصل، جرّب مرة ثانية"); btn.disabled = false; }
+    };
+  });
+}
 const essay = q => !Array.isArray(q.o) || q.o.length < 2;
 const md = t => esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/^\s*[-*•]\s+/gm, "• ").replace(/\n/g, "<br>");
 
@@ -1838,9 +1864,10 @@ function cardsRun(body, cards, pid){
   const draw = () => {
     const c = order[i];
     body.innerHTML = `<div class="fc-meta"><span>${i + 1} / ${order.length}</span><span>${TI("check")} حافظ ${known.size}</span></div>
-      <div class="fc" tabindex="0"><div class="fc-in"><div class="fc-f">${md(c.q)}<small>اضغط حتى تشوف الجواب</small></div><div class="fc-b">${md(c.a)}</div></div></div>
+      <div class="fc" tabindex="0"><div class="fc-in"><div class="fc-f">${md(c.q)}<small>اضغط حتى تشوف الجواب</small></div><div class="fc-b">${md(c.a)}${c.s ? `<small>سلايد ${esc(String(c.s))}</small>` : ""}</div></div></div>
+      <div class="qmeta" style="margin:8px 18px 0">${repBtn(pid, "card", c.i)}</div>
       <div class="strow"><button data-k="0">${TI("refresh")} ما حافظها</button><button data-k="1" class="ok">${TI("check")} حافظها</button></div>`;
-    const fc = body.querySelector(".fc"); fc.onclick = () => { haptic(); fc.classList.toggle("flip"); };
+    const fc = body.querySelector(".fc"); fc.onclick = () => { haptic(); fc.classList.toggle("flip"); }; bindRpt(body);
     body.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
       haptic();
       if (b.dataset.k === "1") known.add(c.i); else { known.delete(c.i); order.push(c); }
@@ -1872,16 +1899,16 @@ function quizRun(body, items, opt = {}){
     const rv = body.querySelector("[data-rv]");
     if (rv) rv.onclick = () => { haptic(); body.querySelector(".qess").remove();
       const ex = body.querySelector(".qexp");
-      ex.innerHTML = `<div class="qe" dir="auto">${md(q.e)}</div><div class="strow" style="margin:12px 16px 0"><button data-s="0">${TI("x")} ما عرفته</button><button data-s="1" class="ok">${TI("check")} عرفته</button></div>`;
-      ex.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { mark(x.dataset.s === "1"); next(); }); };
+      ex.innerHTML = `<div class="qe" dir="auto">${md(q.e)}<div class="qmeta">${slideTag(q)}${repBtn(q.pid, "quiz", q.i)}</div></div><div class="strow" style="margin:12px 16px 0"><button data-s="0">${TI("x")} ما عرفته</button><button data-s="1" class="ok">${TI("check")} عرفته</button></div>`;
+      ex.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { mark(x.dataset.s === "1"); next(); }); bindRpt(ex); };
     body.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
       const k = +b.dataset.o, ok = k === q.a;
       try { tg.HapticFeedback.notificationOccurred(ok ? "success" : "error"); } catch(e){}
       body.querySelectorAll("[data-o]").forEach(x => { x.disabled = true; const kk = +x.dataset.o; if (kk === q.a) x.classList.add("right"); else if (kk === k) x.classList.add("wrong"); });
       mark(ok);
       const ex = body.querySelector(".qexp");
-      ex.innerHTML = `${q.e ? `<div class="qe" dir="auto"><b>${ok ? "صح ✓" : "غلط ✗"}</b> ${md(q.e)}</div>` : ""}<button class="btn">${i + 1 < items.length ? "التالي" : "النتيجة"}</button>`;
-      ex.querySelector(".btn").onclick = next;
+      ex.innerHTML = `<div class="qe" dir="auto"><b>${ok ? "صح ✓" : "غلط ✗"}</b> ${md(q.e || "")}<div class="qmeta">${slideTag(q)}${repBtn(q.pid, "quiz", q.i)}</div></div><button class="btn">${i + 1 < items.length ? "التالي" : "النتيجة"}</button>`;
+      ex.querySelector(".btn").onclick = next; bindRpt(ex);
     });
   };
   const finish = () => {
