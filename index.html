@@ -721,6 +721,8 @@ window.addEventListener("online", () => { if (S.offline) refresh(); });
 function openUrl(url){
   haptic();
   if (!url) return;
+  // ملف مخزون بقناة التلي: نفتح الملف نفسه مباشرة (مو منشور القناة)
+  if (/^https:\/\/t\.me\//.test(url)) { const fp = (S.posts || []).find(p => p.tg_file && p.url === url); if (fp) url = `${SUPABASE_URL}/functions/v1/api?f=${fp.id}`; }
   if (inTG && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url);
   else if (inTG) tg.openLink(url);
   else window.open(url, "_blank");
