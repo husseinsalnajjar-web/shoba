@@ -294,6 +294,7 @@
   .qzrow>div{flex:1;min-width:0}.qzrow b{display:block;font-size:14px}.qzrow small{color:var(--hint);font-size:12px}
   .qzrow button{display:flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid transparent;border-radius:12px;padding:8px 14px;font-weight:600;cursor:pointer;background:var(--goldg);color:var(--btn-text)}
   .qzrow button.on{background:var(--bg3);color:var(--gold);border-color:var(--line)}.qzrow button .ti{width:15px;height:15px}
+  .tag.trn{background:rgba(10,116,128,.14);color:#0a8a96;border-color:transparent}
   .strow2{display:flex;gap:0}.strow2 .btn{margin-inline:16px 4px}.strow2 .btn+.btn{margin-inline:4px 16px}
   .sttabs{position:sticky;top:-6px;z-index:2;margin-top:4px}
   .sttabs button{font-size:13px}
@@ -734,10 +735,10 @@ const pdfId = p => PDF_APP && p.type === "ppt" && p.section === "doctor" && p.so
 function postHTML(p, showSubj){
   const s = subjOf(p.subject_id);
   const meta = [showSubj && s ? esc(s.name) : "", p.section === "doctor" ? "الدكتور" : "الطلاب", fmtDate(p.created_at),
-                p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
+                p.source === "ai_translate" ? "ترجمة Claude 🤖" : p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
   return `<div class="item${S.hl === p.id ? " hl" : ""}" data-url="${esc(p.url)}" data-pid="${p.id}">
     <div class="badge">${TI(ICON[p.type] || "file-text")}</div>
-    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}</b>
+    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}${p.translated_from ? '<span class="tag trn">🌐 مترجم</span>' : ""}${p.section === "doctor" && (S.posts || []).some(x => x.translated_from === p.id) ? '<span class="tag trn">🌐 إلها ترجمة بملخصات الطلاب</span>' : ""}</b>
       <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}${NOTES[p.id] ? `<span class="mynote">${TI("notes")} ${esc(NOTES[p.id])}</span>` : ""}</div>
     ${pdfId(p) ? `<button class="fav" data-pdf="${pdfId(p)}" aria-label="تحويل PDF">${TI("file-type-pdf")}</button>` : ""}
     <button class="fav ${FAVS.has(p.id) ? "on" : ""}" data-fav="${p.id}" aria-label="مفضلة">${TI(FAVS.has(p.id) ? "star-f" : "star")}</button>
