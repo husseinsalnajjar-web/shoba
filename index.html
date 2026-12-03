@@ -1279,6 +1279,18 @@ function onlineImageSheet(){
     };
   });
 }
+async function storageSheet(){
+  let r; try { r = await api("storage_stats"); } catch(e){ return toast(e.message); }
+  const mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB", pct = Math.min(100, r.total * 100 / r.limit);
+  sheet("🗂️ مساحة التخزين", `<div class="card pad" style="margin:0 16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px">${mb(r.total)}</b><small style="color:var(--hint)">من ${mb(r.limit)}</small></div>
+      <div style="height:10px;border-radius:6px;background:var(--bg3);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;width:${pct.toFixed(1)}%;background:${pct > 85 ? "#e5534b" : "var(--goldg)"}"></i></div>
+      <small style="color:var(--hint)">باقي ${mb(Math.max(0, r.limit - r.total))} • ${r.files} ملف</small></div>
+    <div class="card" style="margin-top:12px">
+      <div class="item" style="cursor:default"><div class="badge">${TI("brand-telegram")}</div><div class="t"><b>المخزن الدائم: قناة التلي</b><small>كل ملف ينرفع يبقى بالقناة للأبد، بلا حد</small></div></div>
+      <div class="item" style="cursor:default"><div class="badge">${TI("refresh")}</div><div class="t"><b>تخزين مؤقت: ${r.cached} ملف (${mb(r.cachedBytes)})</b><small>أي ملف ينفتح ينحفظ هنا حتى ينفتح بسرعة. إذا المساحة قربت تخلص (${mb(r.cacheLimit)}) ينحذف أقدم ملف ما انفتح، ويرجع ينحفظ إذا أحد فتحه</small></div></div>
+    </div>`);
+}
 async function clearTT(){
   if (!confirm("مسح الجدول كاملاً؟ (للكورس الجديد)")) return;
   if (!confirm("متأكد؟ ستُحذف كل محاضرات الجدول ولا يمكن التراجع.")) return;
@@ -1309,6 +1321,7 @@ function pageAdmin(){
     ["💻", "صورة يوم الإلكتروني", "جدول الثلاثاء", onlineImageSheet]);
   if (isHigh()) items.push(["🧹", "مسح الجدول كاملاً", "عند بداية كورس جديد", clearTT]);
   if (owner) items.push(["🧑‍🎓", "المستخدمون", "من دخل التطبيق ومن فعّل التذكيرات", usersSheet]);
+  if (isHigh()) items.push(["🗂️", "مساحة التخزين", "شكد مستهلك من 1GB المجانية", storageSheet]);
   if (isHigh()) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
   app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">لوحة التحكم</span></h1><p>أنت ${ROLE_AR[S.admin] || "مشرف"}</p></header>
     <div class="card menu">${items.map((x, i) => `<div class="item" data-i="${i}"><div class="badge">${ic(x[0])}</div><div class="t"><b>${x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
