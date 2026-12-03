@@ -290,6 +290,10 @@
   .strow{display:flex;gap:8px;margin-top:10px}.stwrap .strow{margin:12px 16px 0}
   .strow button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:12px;padding:10px 6px;font-weight:600;cursor:pointer}
   .strow button.ok{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .qzrow{display:flex;align-items:center;gap:10px;margin:10px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+  .qzrow>div{flex:1;min-width:0}.qzrow b{display:block;font-size:14px}.qzrow small{color:var(--hint);font-size:12px}
+  .qzrow button{display:flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid transparent;border-radius:12px;padding:8px 14px;font-weight:600;cursor:pointer;background:var(--goldg);color:var(--btn-text)}
+  .qzrow button.on{background:var(--bg3);color:var(--gold);border-color:var(--line)}.qzrow button .ti{width:15px;height:15px}
   .strow2{display:flex;gap:0}.strow2 .btn{margin-inline:16px 4px}.strow2 .btn+.btn{margin-inline:4px 16px}
   .sttabs{position:sticky;top:-6px;z-index:2;margin-top:4px}
   .sttabs button{font-size:13px}
@@ -1826,6 +1830,7 @@ async function loadStudy(){
 // بطاقة المساعد بصفحة المادة
 { const _pageSubject = pageSubject; pageSubject = function(){
   _pageSubject();
+  const seg0 = app.querySelector(".seg"); if (seg0 && Object.keys(S.study || {}).length) seg0.insertAdjacentHTML("afterend", quizRow());
   const s = subjOf(S.subject); if (!s || S.section !== "doctor") return;
   const st = subjStudies(s.id); if (!st.length) return;
   const nq = st.reduce((a, p) => a + (S.study[p.id].quiz || []).length, 0);
@@ -1838,8 +1843,34 @@ async function loadStudy(){
   app.querySelectorAll("[data-study]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); studySheet(b.dataset.study); }));
   app.querySelectorAll("[data-prep]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); prepSheet(b.dataset.prep); }));
   app.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => mockSheet(b.dataset.mock));
+  app.querySelectorAll("[data-qz]").forEach(b => b.onclick = () => setQuiz(b.dataset.qz === "1", b));
   app.querySelectorAll("[data-askall]").forEach(b => b.onclick = () => askSheet(subjStudies(b.dataset.askall).map(p => p.id), subjOf(b.dataset.askall)?.name));
 }; }
+
+// ===== سؤال اليوم بالتلي (اختياري لكل طالب) =====
+function setQuiz(on, btn){
+  haptic(); if (btn) btn.disabled = true;
+  const go = async () => {
+    try { const r = await api("quiz_sub", { on });
+      if (on && r.reachable === false) return toast("افتح البوت واضغط Start أول، وبعدين فعّلها");
+      S.quiz = !!r.on; toast(on ? "تفعّل سؤال اليوم 🧠 يوصلك كل يوم 8 بالليل" : "توقف سؤال اليوم"); render();
+    } catch(e){ toast(e.message); } finally { if (btn) btn.disabled = false; }
+  };
+  if (on && inTG && tg.requestWriteAccess) { try { tg.requestWriteAccess(ok => { if (ok) go(); else { if (btn) btn.disabled = false; toast("لازم تسمح للبوت يراسلك"); } }); } catch(e){ go(); } }
+  else go();
+}
+const quizRow = () => authed() && S.quiz != null ? `<div class="qzrow"><div><b>🧠 سؤال اليوم بالتلي</b><small>كل يوم 8 بالليل سؤال من محاضراتك، بدون صوت</small></div>
+  <button data-qz="${S.quiz ? 0 : 1}" class="${S.quiz ? "on" : ""}">${S.quiz ? TI("check") + " مفعّل" : "فعّل"}</button></div>` : "";
+function quizIntro(){
+  if (document.querySelector(".sheet-bg")) return; // نافذة ثانية مفتوحة: نأجلها للمرة الجاية
+  try { if (localStorage.getItem("qzIntro")) return; localStorage.setItem("qzIntro", "1"); } catch(e){ return; }
+  sheet("🧠 جديد: سؤال اليوم", `<p style="line-height:1.9;margin:4px 18px 6px;text-align:center">كل يوم الساعة <b>8 بالليل</b> يوصلك سؤال من محاضراتك على تيليكرام، تجاوبه بضغطة ويطلعلك الجواب الصح ورقم السلايد.</p>
+    <p style="margin:0 18px 4px;text-align:center;color:var(--hint);font-size:13px">بدون صوت إشعار، وتكدر توقفه بأي وقت من داخل المواد.</p>
+    <button class="btn" data-y>${TI("check")} فعّلها</button><button class="btn sec" data-n style="margin-top:0">لا، شكراً</button>`, (el, close) => {
+    el.querySelector("[data-y]").onclick = () => { close(); setQuiz(true); };
+    el.querySelector("[data-n]").onclick = () => { close(); toast("تكدر تفعّلها بعدين من داخل أي مادة"); };
+  });
+}
 
 // ===== نافذة الدراسة =====
 function studySheet(pid, tab){
@@ -2181,12 +2212,13 @@ function logFocus(){
   await sdk; setTimeout(() => { if (authed()) { loadChatRooms(); startRealtime(); } }, 1200); applyTheme(); try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   render();
-  if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
+  if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; S.quiz = !!w.quiz; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (isHigh()) refreshPending(); } } catch(e){} }
   if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(() => checkPush()).catch(() => {});
   openSharedPost(); loadPolls(); loadNotes(); loadTop();
   if (!S.grp) welcomeSheet();
   else if (authed() && S.nameKnown === false) { if (S.fname) api("set_group", { grp: S.grp, full_name: S.fname }).catch(() => {}); else nameSheet(); }
+  setTimeout(() => { if (authed() && S.quiz === false && S.grp && S.nameKnown !== false && Object.keys(S.study || {}).length) quizIntro(); }, 2500);
 })();
 </script>
 </body>
