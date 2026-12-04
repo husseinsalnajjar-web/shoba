@@ -1814,6 +1814,7 @@ function annForm(){
     <label>العنوان</label><input class="f" id="at">
     <label>التفاصيل</label><textarea class="f" id="ab"></textarea>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="acm" checked> 💬 السماح بالتعليقات</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aca"> 🌐 التعليقات تطلع لكل الشعب <small style="color:var(--hint)">(بدونها كل كروب يشوف تعليقاته بس)</small></label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ap"> 📌 تثبيت في الرئيسية</label>
     <button class="btn" id="ago">نشر</button>`, (el, close) => {
     el.querySelector("#ago").onclick = async () => {
@@ -3949,7 +3950,8 @@ const whoAmI = () => S.fname || (tg && tg.initDataUnsafe && tg.initDataUnsafe.us
   const note = el.querySelector("#en"); if (!note) return;
   note.insertAdjacentHTML("afterend", `<label>صورة أو ملف (اختياري)</label><div class="exfe" id="exfe"></div>
     <button type="button" class="exfadd" id="exfadd">${TI("photo")} أضف صورة أو ملف</button><input type="file" id="exfin" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx" multiple hidden>
-    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="ecm" ${e.comments_off ? "" : "checked"}> 💬 السماح بالتعليقات</label>`);
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="ecm" ${e.comments_off ? "" : "checked"}> 💬 السماح بالتعليقات</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" id="eca" ${e.comments_all ? "checked" : ""}> 🌐 التعليقات تطلع لكل الشعب <small style="color:var(--hint)">(بدونها كل كروب يشوف تعليقاته بس)</small></label>`);
   const draw = () => { el.querySelector("#exfe").innerHTML = [...kept.map((f, i) => ["k", i, f.k === "image" ? f.url : null, f.t]), ...fresh.map((f, i) => ["n", i, f.prev, f.file.name])]
     .map(([w, i, src, name]) => `<div class="it">${src ? `<img src="${esc(src)}" alt="">` : esc(String(name || "ملف").slice(0, 28))}<button type="button" data-rm="${w}${i}">✕</button></div>`).join("");
     el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const w = b.dataset.rm[0], i = +b.dataset.rm.slice(1); (w === "k" ? kept : fresh).splice(i, 1); draw(); }); };
@@ -3968,7 +3970,7 @@ const whoAmI = () => S.fname || (tg && tg.initDataUnsafe && tg.initDataUnsafe.us
       catch(err){ go.disabled = false; go.textContent = "حفظ"; return toast(err.message); }
       go.disabled = false; go.textContent = "حفظ";
     }
-    api = (action, payload) => { if (action === "save" && payload && payload.table === "exams") { payload.row.files = files.length ? files : null; payload.row.comments_off = !el.querySelector("#ecm").checked; } return _api(action, payload); };
+    api = (action, payload) => { if (action === "save" && payload && payload.table === "exams") { payload.row.files = files.length ? files : null; payload.row.comments_off = !el.querySelector("#ecm").checked; payload.row.comments_all = el.querySelector("#eca").checked; } return _api(action, payload); };
     const newKs = cmKeys(files.filter(f => !kept.includes(f)));
     try { await orig(); } finally { api = _api; }
     if (newKs.length) { const kind = el.querySelector("#ek").value === "homework" ? "📝 واجب" : "📅 امتحان", sj = subjOf(el.querySelector("#es").value);
@@ -4025,6 +4027,7 @@ function annForm(){
     <label>صور، فيديو أو ملفات (اختياري)</label><div class="exfe" id="exfe"></div>
     <button type="button" class="exfadd" id="exfadd">${TI("photo")} أضف صورة أو فيديو أو ملف</button><input type="file" id="exfin" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" multiple hidden>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="acm" checked> 💬 السماح بالتعليقات</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aca"> 🌐 التعليقات تطلع لكل الشعب <small style="color:var(--hint)">(بدونها كل كروب يشوف تعليقاته بس)</small></label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ap"> 📌 تثبيت في الرئيسية</label>
     <button class="btn" id="ago">نشر</button>`, (el, close) => {
     const gb = () => [...el.querySelectorAll("[data-g]")], picked = () => gb().filter(b => b.classList.contains("on")).map(b => b.dataset.g);
@@ -4046,7 +4049,7 @@ function annForm(){
         const files = kept.slice();
         for (let i = 0; i < fresh.length; i++) { go.textContent = `جاري رفع المرفقات (${i + 1}/${fresh.length})…`; files.push(await uploadAttach(fresh[i].file, `📢 ${title}`)); }
         go.textContent = "جاري النشر…";
-        const { data } = await api("save", { table: "announcements", row: { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked, groups: gp.length === 6 ? null : gp, files: files.length ? files : null, comments_off: !el.querySelector("#acm").checked } });
+        const { data } = await api("save", { table: "announcements", row: { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked, groups: gp.length === 6 ? null : gp, files: files.length ? files : null, comments_off: !el.querySelector("#acm").checked, comments_all: el.querySelector("#aca").checked } });
         if (data.status !== "pending") { const L = S._annAll || S.announcements; L.unshift(data); L.sort((a, b) => b.pinned - a.pinned); if (L !== S.announcements) S.announcements = L; }
         mediaCaption(cmKeys(files), `📢 إعلان: ${title}\n👥 ${grpTag({ groups: gp }) || "الكل"}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
         close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم النشر ✅"); render();
@@ -4205,10 +4208,13 @@ async function cmSheet(kind, id){
     const draw = (keepText) => {
       const txt = keepText ? (el.querySelector("#cmt") || {}).value || "" : "";
       S.cmc[kind + ":" + id] = r.comments.length; if (it) it.comments_off = r.off;
-      el.querySelector("#cmw").innerHTML = `${S.admin ? `<div class="card" style="margin:0 16px 10px"><div class="apr"><div class="t"><b>التعليقات ${r.off ? "مطفية" : "مفعّلة"}</b><small>${r.off ? "محد يكدر يعلّق، والتعليقات القديمة تبقى ظاهرة" : "الطلاب يكدرون يعلّقون"}</small></div><button class="sw ${r.off ? "" : "on"}" id="cmsw" aria-label="تفعيل التعليقات"></button></div></div>` : ""}
+      el.querySelector("#cmw").innerHTML = `${S.admin ? `<div class="card" style="margin:0 16px 10px"><div class="apr"><div class="t"><b>التعليقات ${r.off ? "مطفية" : "مفعّلة"}</b><small>${r.off ? "محد يكدر يعلّق، والتعليقات القديمة تبقى ظاهرة" : "الطلاب يكدرون يعلّقون"}</small></div><button class="sw ${r.off ? "" : "on"}" id="cmsw" aria-label="تفعيل التعليقات"></button></div>
+          <div class="apr"><div class="t"><b>${r.all ? "تطلع لكل الشعب" : "كل كروب يشوف تعليقاته بس"}</b><small>${r.all ? "الكل يشوف تعليقات الكل" : "تعليقات المشرفين تطلع للكل • انت تشوف الكل"}</small></div><button class="sw ${r.all ? "on" : ""}" id="cmall" aria-label="لكل الشعب"></button></div></div>`
+        : r.all ? "" : `<p class="cmh" style="margin-top:-4px">${TI("users")} تشوف تعليقات كروبك${r.grp ? " " + esc(r.grp) : ""} بس، وتعليقات المشرفين</p>`}
         <div class="cml" id="cml">${r.comments.length ? r.comments.map(c => `<div class="cmi${c.mine ? " me" : ""}"><div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="ad">مشرف</span>` : c.grp ? `<span>كروب ${esc(c.grp)}</span>` : ""}<span>• ${agoAr(c.created_at)}</span>${c.mine || r.admin ? `<button data-cdel="${c.id}" aria-label="حذف">${TI("trash")}</button>` : ""}</div><p dir="auto">${esc(c.body)}</p></div>`).join("") : `<div class="empty" style="padding:18px 0">ماكو تعليقات بعد${r.off ? "" : "، كن أول واحد"}</div>`}</div>
         ${r.off ? `<div class="cmoff">🔒 التعليقات مطفية على هذا</div>` : `<div class="cmf"><textarea id="cmt" dir="auto" maxlength="800" placeholder="اكتب تعليقك…">${esc(txt)}</textarea><button id="cms" aria-label="إرسال">${TI("send")}</button></div>`}`;
       const l = el.querySelector("#cml"); if (l) l.scrollTop = l.scrollHeight;
+      const sa = el.querySelector("#cmall"); if (sa) sa.onclick = async () => { haptic(); try { r = await mediaApi("cm_toggle", { kind, ref: id, all: !r.all }); if (it) it.comments_all = r.all; toast(r.all ? "التعليقات صارت لكل الشعب" : "كل كروب يشوف تعليقاته بس"); draw(true); } catch(e){ toast(e.message); } };
       const sw = el.querySelector("#cmsw"); if (sw) sw.onclick = async () => { haptic(); try { r = await mediaApi("cm_toggle", { kind, ref: id, off: !r.off }); toast(r.off ? "انطفت التعليقات" : "انفعّلت التعليقات ✅"); draw(true); render(); } catch(e){ toast(e.message); } };
       el.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => { if (!confirm("تحذف التعليق؟")) return; try { r = await mediaApi("cm_del", { kind, ref: id, id: +b.dataset.cdel }); draw(true); render(); } catch(e){ toast(e.message); } });
       const send = el.querySelector("#cms"); if (send) send.onclick = async () => {
