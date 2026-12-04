@@ -3960,7 +3960,8 @@ document.addEventListener("click", ev => {
 }, true);
 // رفع مرفق: الصور تتصغّر وتنحفظ بالتطبيق، والفيديو والملفات تروح لقناة التلي (مجانية بلا حد)
 async function uploadAttach(file, caption){
-  if (/^image\//.test(file.type)) return uploadExamFile(file);
+  // صور الإعلانات تنرفع لقناة المحادثات بالتلي (نفس طريقة صور المحادثة)
+  if (/^image\//.test(file.type)) { const f = await shrinkImage(file); const r = await chatUploadFile(f, ""); return { k: "image", url: `${SUPABASE_URL}/functions/v1/api?cm=${r.k}`, t: file.name.slice(0, 120) }; }
   if (file.size > 50 * 1024 * 1024) throw new Error("الحد الأقصى 50MB: " + file.name);
   const up = await uploadFile(file, caption || "");
   const k = /^video\//.test(file.type) ? "video" : /^audio\//.test(file.type) ? "audio" : "file";
