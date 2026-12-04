@@ -1852,8 +1852,8 @@ function startRealtime(){
   sc.onload = () => { try {
     const c = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     c.channel("chat-ping").on("postgres_changes", { event: "*", schema: "public", table: "chat_ping" }, p => {
-      const n = p.new || {}; if (!n.room) return; S.chat.pings[n.room] = +n.last_id;
-      if (S.tab === "chat" && S.chatRoom === n.room && !document.hidden) fetchRoom(true);
+      const n = p.new || {}; if (!n.room) return; const prev = S.chat.pings[n.room] || 0; S.chat.pings[n.room] = +n.last_id;
+      if (S.tab === "chat" && S.chatRoom === n.room && !document.hidden) fetchRoom(true, undefined, +n.last_id > prev);
       else { renderNav(); if (S.tab === "chat" && !S.chatRoom && !S.subject) render(); }
     }).subscribe();
   } catch(e){} };
@@ -3312,16 +3312,17 @@ chatRooms = function(){
 };
 const msgKey = () => { const w = S.chat.who; return w && w.room === S.chatRoom ? S.chatRoom + "|" + w.mid : S.chatRoom; };
 const curMsgs = () => S.chat.msgs[msgKey()] || [];
-fetchRoom = async function(quiet, before){
+fetchRoom = async function(quiet, before, inc){
   const id = S.chatRoom; if (!id) return;
   const w = S.chat.who && S.chat.who.room === id ? S.chat.who : null, key = w ? id + "|" + w.mid : id;
-  try { const r = await api("chat_fetch", { room: id, before, who: w ? w.mid : undefined });
+  const have = (S.chat.msgs[key] || []).filter(m => !m.pending && m.id > 0), after = inc && !w && !before && have.length ? have[have.length - 1].id : undefined;
+  try { const r = await api("chat_fetch", { room: id, before, after, who: w ? w.mid : undefined });
     if (S.chatRoom !== id) return;
     let list = S.chat.msgs[key] || [];
-    if (!before) { const got = new Set(r.msgs.map(m => m.id)), lo = r.msgs.length >= 60 ? r.msgs[0].id : -Infinity; list = list.filter(m => m.pending || got.has(m.id) || m.id < lo); }
+    if (!before && !after) { const got = new Set(r.msgs.map(m => m.id)), lo = r.msgs.length >= 60 ? r.msgs[0].id : -Infinity; list = list.filter(m => m.pending || got.has(m.id) || m.id < lo); }
     const map = new Map(list.map(m => [m.id, m])); r.msgs.forEach(m => map.set(m.id, m));
     S.chat.msgs[key] = [...map.values()].sort((a, b) => a.id - b.id);
-    if (before || !(key in S.chat.more)) S.chat.more[key] = r.msgs.length >= 60;
+    if (!after && (before || !(key in S.chat.more))) S.chat.more[key] = r.msgs.length >= 60;
     Object.assign(S.chat.reports, r.reports || {}); S.chat.muted = r.muted; S.chat.subs[id] = !!r.sub; drawBell();
     if (!w) { const last = S.chat.msgs[key][S.chat.msgs[key].length - 1]; CHAT_SEEN[id] = Math.max(CHAT_SEEN[id] || 0, last ? last.id : 0, S.chat.pings[id] || 0); saveSeen(); }
     drawMsgs(!before); drawComposer(); renderNav();
@@ -3422,24 +3423,22 @@ sendMsg = async function(){
   const ta = document.getElementById("cmsg"), btn = document.getElementById("csend"); if (!ta) return;
   const t = ta.value.trim(), att = S.chat.att; if ((!t && !att) || btn.disabled) return;
   btn.disabled = true; const room = S.chatRoom, reply_to = S.chat.reply, key = room;
-  let tmp = null;
-  if (att) { tmp = { id: -Date.now(), name: S.fname || "أنا", grp: S.grp, body: t, reply_to, mine: true, pending: true, local: att.url, media: { t: att.kind, w: att.w, h: att.h }, created_at: new Date().toISOString() };
-    (S.chat.msgs[key] = S.chat.msgs[key] || []).push(tmp); S.chat.att = null; drawAtt(); ta.value = ""; ta.style.height = "auto"; S.chat.reply = null; drawReply(); if (S.chatRoom === room) drawMsgs(true); }
+  const tmp = { id: -Date.now(), name: S.fname || "أنا", grp: S.grp, body: t, reply_to, mine: true, pending: true, local: att ? att.url : null, media: att ? { t: att.kind, w: att.w, h: att.h } : null, created_at: new Date().toISOString() };
+  (S.chat.msgs[key] = S.chat.msgs[key] || []).push(tmp); S.chat.att = null; drawAtt(); ta.value = ""; ta.style.height = "auto"; S.chat.reply = null; drawReply(); if (S.chatRoom === room) drawMsgs(true);
+  btn.disabled = false; ta.focus();
   try {
     let media = null;
     if (att) { const up = await chatUploadFile(att.file); media = { k: up.k, w: att.w, h: att.h }; }
     const r = await api("chat_send", { room, body: t, reply_to, media });
-    if (tmp) S.chat.msgs[key] = (S.chat.msgs[key] || []).filter(m => m !== tmp);
-    else { ta.value = ""; ta.style.height = "auto"; S.chat.reply = null; drawReply(); }
+    S.chat.msgs[key] = (S.chat.msgs[key] || []).filter(m => m !== tmp && m.id !== r.id);
     haptic();
     (S.chat.msgs[key] = S.chat.msgs[key] || []).push({ id: r.id, name: S.fname || "أنا", grp: S.grp, body: t, reply_to, mine: true, media: media ? { k: media.k, t: att.kind, w: att.w, h: att.h } : null, created_at: r.created_at || new Date().toISOString() });
     CHAT_SEEN[room] = Math.max(CHAT_SEEN[room] || 0, r.id); saveSeen();
     if (S.chatRoom === room) drawMsgs(true);
   } catch(e){
     toast(e.message); if (/اسمك/.test(e.message)) nameSheet();
-    if (tmp) { S.chat.msgs[key] = (S.chat.msgs[key] || []).filter(m => m !== tmp); S.chat.att = att; drawAtt(); if (t) ta.value = t; if (S.chatRoom === room) drawMsgs(false); }
+    S.chat.msgs[key] = (S.chat.msgs[key] || []).filter(m => m !== tmp); if (att) { S.chat.att = att; drawAtt(); } if (t && !ta.value) ta.value = t; if (S.chatRoom === room) drawMsgs(false);
   }
-  btn.disabled = false; ta.focus();
 };
 msgMenu = function(id){
   const m = curMsgs().find(x => x.id === id); if (!m) return;
