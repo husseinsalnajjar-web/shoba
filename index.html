@@ -661,6 +661,23 @@
   .xlinks button .ti{width:14px;height:14px;flex:none;color:var(--gold)}
   .xlinks button.yt .ti{color:#E5484D}
   .xlinks button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  /* صور وملفات الامتحان والواجب */
+  .exf{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+  .exf .th{width:74px;height:74px;border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:var(--bg3);padding:0;cursor:zoom-in;position:relative}
+  .exf .th img{width:100%;height:100%;object-fit:cover;display:block}
+  .exf .ch{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);background:var(--bg3);color:var(--text);border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;max-width:100%}
+  .exf .ch .ti{width:14px;height:14px;color:var(--gold);flex:none}.exf .ch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+  .exfe{display:flex;flex-wrap:wrap;gap:8px;margin:2px 16px 6px}
+  .exfe .it{position:relative;width:70px;height:70px;border-radius:12px;overflow:hidden;background:var(--bg3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--hint);text-align:center;padding:4px}
+  .exfe .it img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .exfe .it button{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:12px;line-height:22px;padding:0}
+  .exfadd{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 32px);padding:11px;border:1.5px dashed var(--line);border-radius:12px;background:none;color:var(--gold);font:inherit;font-size:13.5px;margin:0 16px 8px}
+  .lbx{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.92);display:flex;flex-direction:column;animation:lvin .2s ease}
+  .lbx .sc{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom}
+  .lbx img{max-width:100%;max-height:100%;object-fit:contain}
+  .lbx .bar{display:flex;gap:10px;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .lbx .bar button{border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;padding:8px 14px;display:flex;align-items:center;gap:6px}
+  .lbx .bar .ti{width:16px;height:16px}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -3824,6 +3841,87 @@ document.addEventListener("click", e => {
   const [pid, i] = b.dataset.xl.split("|"), p = (S.posts || []).find(x => x.id === pid), l = p && p.links && p.links[+i];
   if (l) openUrl(l.url);
 }, true);
+
+// ===== صور وملفات الامتحان والواجب (مثلاً صورة التمثال وتكتب عنه تقرير) =====
+const isImgF = f => f && (f.k === "image" || (/\.(png|jpe?g|webp|gif|heic)$/i.test(f.t || "") && !/drive\.google|docs\.google/.test(f.url)));
+function examFilesHTML(e){
+  const F = Array.isArray(e.files) ? e.files.filter(x => x && x.url) : [];
+  if (!F.length) return "";
+  return `<span class="exf">${F.map((f, i) => isImgF(f) && f.k === "image"
+    ? `<button class="th" data-xf="${e.id}|${i}" aria-label="صورة"><img src="${esc(f.url)}" loading="lazy" alt=""></button>`
+    : `<button class="ch" data-xf="${e.id}|${i}">${TI(isImgF(f) || /\.(png|jpe?g|webp|gif|heic)$/i.test(f.t || "") ? "photo" : f.k === "video" ? "movie" : f.k === "link" ? "link" : f.k === "form" ? "clipboard-text" : ICON[guessType(f.t || "")] || "file-text")}<span dir="auto">${esc(f.t || "مرفق")}</span></button>`).join("")}</span>`;
+}
+{ const _exF = examHTML; examHTML = function(e){
+  const h = _exF(e), x = examFilesHTML(e); if (!x) return h;
+  const i = h.indexOf('<span class="ubar'), j = i >= 0 ? i : h.indexOf('<button class="cal"');
+  if (j >= 0) return h.slice(0, j) + x + h.slice(j);
+  return h.replace("</small>", "</small>" + x);
+}; }
+function lightbox(url){
+  const d = document.createElement("div"); d.className = "lbx";
+  d.innerHTML = `<div class="bar"><button data-c>✕ سكّر</button><button data-o>${TI("share-3")} افتح/احفظ</button></div><div class="sc"><img src="${esc(url)}" alt=""></div>`;
+  document.body.appendChild(d);
+  d.querySelector("[data-c]").onclick = () => d.remove();
+  d.querySelector("[data-o]").onclick = () => openUrl(url);
+  d.querySelector(".sc").onclick = ev => { if (ev.target === ev.currentTarget) d.remove(); };
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-xf]"); if (!b) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const [id, i] = b.dataset.xf.split("|"), e = (S.exams || []).find(x => String(x.id) === id), f = e && e.files && e.files[+i];
+  if (!f) return; haptic();
+  if (f.k === "image") lightbox(f.url); else openUrl(f.url);
+}, true);
+// تصغير الصورة قبل الرفع (أسرع وأخف على المساحة)
+function shrinkImage(file, max = 1600, q = .82){
+  return new Promise(res => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(u); const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => res(b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file), "image/jpeg", q); };
+    img.onerror = () => { URL.revokeObjectURL(u); res(file); };
+    img.src = u;
+  });
+}
+async function uploadExamFile(file){
+  const f = await shrinkImage(file);
+  if (f.size > 15 * 1024 * 1024) throw new Error("الملف أكبر من 15MB");
+  const u = await api("upload_url", { filename: f.name });
+  const fd = new FormData(); fd.append("cacheControl", "31536000"); fd.append("", f);
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/files/${u.path}?token=${u.token}`, { method: "PUT", body: fd, headers: { apikey: SUPABASE_KEY } });
+  if (!r.ok) throw new Error("فشل رفع " + file.name);
+  return { k: /^image\//.test(f.type) ? "image" : "file", url: u.publicUrl, t: file.name.slice(0, 120) };
+}
+{ const _exForm = examForm; examForm = function(e = {}){
+  _exForm(e);
+  const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+  const kept = Array.isArray(e.files) ? e.files.slice() : [], fresh = [];
+  const note = el.querySelector("#en"); if (!note) return;
+  note.insertAdjacentHTML("afterend", `<label>صورة أو ملف (اختياري)</label><div class="exfe" id="exfe"></div>
+    <button type="button" class="exfadd" id="exfadd">${TI("photo")} أضف صورة أو ملف</button><input type="file" id="exfin" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx" multiple hidden>`);
+  const draw = () => { el.querySelector("#exfe").innerHTML = [...kept.map((f, i) => ["k", i, f.k === "image" ? f.url : null, f.t]), ...fresh.map((f, i) => ["n", i, f.prev, f.file.name])]
+    .map(([w, i, src, name]) => `<div class="it">${src ? `<img src="${esc(src)}" alt="">` : esc(String(name || "ملف").slice(0, 28))}<button type="button" data-rm="${w}${i}">✕</button></div>`).join("");
+    el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const w = b.dataset.rm[0], i = +b.dataset.rm.slice(1); (w === "k" ? kept : fresh).splice(i, 1); draw(); }); };
+  draw();
+  const inp = el.querySelector("#exfin");
+  el.querySelector("#exfadd").onclick = () => inp.click();
+  inp.onchange = () => { [...inp.files].slice(0, 6).forEach(f => fresh.push({ file: f, prev: /^image\//.test(f.type) ? URL.createObjectURL(f) : null })); inp.value = ""; draw(); };
+  // نرفع المرفقات أول، وبعدين نخلي الحفظ الأصلي يكمل ويا حقل files
+  const go = el.querySelector("#ego"), orig = go.onclick, _api = api;
+  go.onclick = async () => {
+    let files = kept.slice();
+    if (fresh.length) {
+      go.disabled = true; go.textContent = "جاري رفع المرفقات…";
+      try { for (const f of fresh) files.push(await uploadExamFile(f.file)); }
+      catch(err){ go.disabled = false; go.textContent = "حفظ"; return toast(err.message); }
+      go.disabled = false; go.textContent = "حفظ";
+    }
+    api = (action, payload) => { if (action === "save" && payload && payload.table === "exams") payload.row.files = files.length ? files : null; return _api(action, payload); };
+    try { await orig(); } finally { api = _api; }
+  };
+}; }
 
 (async () => {
   const sdk = loadSDK();
