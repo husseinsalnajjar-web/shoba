@@ -695,6 +695,13 @@
   nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   nav.n7 button{font-size:9.8px}
   .sbjp .grid{margin-top:4px}
+  /* اسمي + طلبات تغيير الاسم */
+  .mynm{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:1px solid var(--line2);background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;max-width:100%}
+  .mynm .ti{width:15px;height:15px;color:var(--gold);flex:none}.mynm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nmq{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line2)}.nmq:last-child{border-bottom:0}
+  .nmq .t{flex:1;min-width:0}.nmq small{display:block;color:var(--hint);font-size:12px}.nmq .o{color:var(--hint);text-decoration:line-through;font-size:12.5px}.nmq b{display:block;font-size:14.5px}
+  .nmq button{border:0;border-radius:10px;padding:8px 11px;font:inherit;font-size:12.5px;font-weight:700}
+  .nmq .ok{background:#2FB36B;color:#fff}.nmq .no{background:var(--bg3);color:var(--text)}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -4089,6 +4096,54 @@ function pageSubjects(){
 { const _phS = pageHome; pageHome = function(){ if (S.tab === "subjects" && !S.subject) return pageSubjects(); return _phS.apply(this, arguments); }; }
 { const _ntS = navTabs; navTabs = function(){ const t = _ntS(); if (!t.some(x => x[0] === "subjects")) t.splice(1, 0, ["subjects", "books", "المواد"]); return t; }; }
 { const _rnS = renderNav; renderNav = function(){ _rnS(); const n = document.getElementById("nav"); if (n) n.classList.toggle("n7", navTabs().length >= 7); }; }
+
+// ===== تعديل الاسم: الطالب يطلب، والمالك يوافق =====
+async function myNameSheet(){
+  let r; try { r = await mediaApi("name_my"); } catch(e){ return toast(e.message); }
+  sheet(`${TI("user")} اسمي`, `<div id="nmb"></div>`, (el, close) => {
+    const draw = () => {
+      el.querySelector("#nmb").innerHTML = `<p style="margin:0 16px 10px;color:var(--hint);font-size:13px">اسمك الحالي: <b style="color:var(--text)">${esc(r.name || "—")}</b></p>
+        ${r.pending ? `<div class="card pad" style="margin:0 16px 10px"><b>⏳ طلبك ينتظر موافقة المالك</b><small style="display:block;color:var(--hint);margin-top:4px">الاسم الجديد: ${esc(r.pending)}</small></div>
+          <button class="btn sec" id="nmc">إلغاء الطلب</button>`
+        : `<label>الاسم الثلاثي الجديد</label><input class="f" id="nmi" dir="auto" maxlength="60" autocomplete="name" placeholder="مثال: علي حسين كاظم" value="${esc(r.name || "")}">
+          <p class="hint2" style="margin:8px 16px 0">الاسم يتغيّر بعد موافقة المالك، ويوصلك إشعار بالتلي.</p>
+          <button class="btn" id="nms">أرسل الطلب</button>`}`;
+      const c = el.querySelector("#nmc"); if (c) c.onclick = async () => { try { r = await mediaApi("name_cancel"); draw(); toast("انلغى الطلب"); } catch(e){ toast(e.message); } };
+      const b = el.querySelector("#nms"); if (b) b.onclick = async () => {
+        const n = cleanName(el.querySelector("#nmi").value);
+        if (!validName(n)) return toast("اكتب اسمك الثلاثي كاملاً");
+        b.disabled = true; try { r = await mediaApi("name_req", { name: n }); haptic(); toast("وصل طلبك للمالك ✅"); draw(); } catch(e){ toast(e.message); b.disabled = false; }
+      };
+    };
+    draw();
+  });
+}
+{ const _phN = pageHome; pageHome = function(){ const out = _phN.apply(this, arguments);
+  if (S.tab === "home" && !S.subject && authed() && S.grp && !S.query) { const hd = app.querySelector("header");
+    if (hd && !document.getElementById("mynm")) { hd.insertAdjacentHTML("beforeend", `<button class="mynm" id="mynm">${TI("user")}<span>${esc(S.fname || "اكتب اسمك")}${S.grp ? " • كروب " + esc(S.grp) : ""}</span>${TI("pencil")}</button>`);
+      document.getElementById("mynm").onclick = () => { haptic(); myNameSheet(); }; } }
+  return out; }; }
+async function nameReqSheet(){
+  let r; try { r = await mediaApi("name_list"); } catch(e){ return toast(e.message); }
+  sheet(`${TI("user")} طلبات تغيير الاسم`, `<div class="card" id="nml"></div>`, el => {
+    const draw = () => { S.nameReqN = r.requests.length; const L = r.requests;
+      el.querySelector("#nml").innerHTML = L.length ? L.map(q => `<div class="nmq"><div class="t"><span class="o">${esc(q.old_name || "بدون اسم")}</span><b>${esc(q.new_name)}</b><small>${q.grp ? "كروب " + esc(q.grp) + " • " : ""}${agoAr(q.created_at)}</small></div>
+        <button class="ok" data-ok="${q.tg_id}">موافقة</button><button class="no" data-no="${q.tg_id}">رفض</button></div>`).join("") : `<div class="empty">ماكو طلبات</div>`;
+      const act = async (id, ok) => { try { r = await mediaApi("name_decide", { tg_id: +id, ok }); haptic(); toast(ok ? "تغيّر الاسم ✅" : "انرفض الطلب"); draw(); if (S.tab === "admin") render(); } catch(e){ toast(e.message); } };
+      el.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => act(b.dataset.ok, true));
+      el.querySelectorAll("[data-no]").forEach(b => b.onclick = () => act(b.dataset.no, false));
+    };
+    draw();
+  });
+}
+{ const _paN = pageAdmin; pageAdmin = function(){ _paN();
+  if (S.admin !== "owner") return; const m = app.querySelector(".card.menu"); if (!m || document.getElementById("nmadm")) return;
+  if (S.nameReqN == null && !S._nmQ) { S._nmQ = 1; mediaApi("name_list").then(r => { S.nameReqN = r.requests.length; S._nmQ = 0; if (S.tab === "admin") render(); }).catch(() => { S._nmQ = 0; }); }
+  const html = `<div class="item" id="nmadm"><div class="badge">${TI("user")}</div><div class="t"><b>طلبات تغيير الاسم</b><small>${S.nameReqN ? S.nameReqN + " طلب ينتظر موافقتك" : "لا يوجد طلبات"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`;
+  const after = [...m.querySelectorAll(".item")].find(x => /طلبات تغيير الكروب/.test(x.textContent));
+  if (after) after.insertAdjacentHTML("afterend", html); else m.insertAdjacentHTML("afterbegin", html);
+  document.getElementById("nmadm").onclick = nameReqSheet;
+}; }
 
 (async () => {
   const sdk = loadSDK();
