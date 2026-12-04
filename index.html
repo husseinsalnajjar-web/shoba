@@ -720,6 +720,8 @@
   .cmf button{width:44px;height:44px;border-radius:50%;border:0;background:var(--goldg);color:var(--btn-text);flex:none;display:flex;align-items:center;justify-content:center}
   .cmf button .ti{width:20px;height:20px}
   .cmoff{margin:12px 16px 0;padding:11px 12px;border-radius:12px;background:var(--bg3);color:var(--hint);font-size:13px;text-align:center}
+  /* أرقام حمر على الشريط السفلي */
+  nav button .nbg{position:absolute;top:1px;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--bg);font-style:normal;animation:lvpop .3s ease}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -4290,6 +4292,38 @@ function pollEditSheet(id){
     };
   });
 }
+
+// ===== أرقام حمر على أيقونات الشريط السفلي: الأشياء الجديدة اللي ما شافها =====
+const SEEN2 = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem("seen2") || "{}") || {}; } catch(e){} const now = Date.now();
+  let ch = false; ["ann", "exams"].forEach(k => { if (!v[k]) { v[k] = now; ch = true; } }); if (ch) try { localStorage.setItem("seen2", JSON.stringify(v)); } catch(e){} return v; })();
+const seen2Set = k => { SEEN2[k] = Date.now(); try { localStorage.setItem("seen2", JSON.stringify(SEEN2)); } catch(e){} };
+const newer = (x, k) => x && x.created_at && new Date(x.created_at).getTime() > SEEN2[k];
+function navCounts(){
+  const c = {};
+  try { c.subjects = (S.posts || []).filter(p => subjOf(p.subject_id) && isNewPost(p)).length; } catch(e){}
+  try { c.exams = myExams().filter(e => new Date(e.exam_at) > Date.now() && newer(e, "exams")).length; } catch(e){}
+  try { c.ann = (S.announcements || []).filter(a => (typeof annFor !== "function" || annFor(a)) && newer(a, "ann")).length; } catch(e){}
+  try { c.chat = chatUnreadCount(); } catch(e){}
+  try { c.home = (S.polls || []).filter(p => !p.closed && (p.mine === null || p.mine === undefined)).length; } catch(e){}
+  if (S.admin) c.admin = (S.pendingCount || 0) + (S.grpReqN || 0) + (S.admin === "owner" ? (S.nameReqN || 0) : 0);
+  return c;
+}
+{ const _ntB = navTabs; navTabs = function(){ return _ntB().map(t => t[0] === "admin" ? [t[0], t[1], "التحكم"] : t); }; }
+{ const _rnB = renderNav; renderNav = function(){
+  if (!S.subject && (S.tab === "ann" || S.tab === "exams")) seen2Set(S.tab);
+  _rnB();
+  const c = navCounts();
+  document.querySelectorAll("#nav [data-tab]").forEach(b => {
+    const n = c[b.dataset.tab] || 0; const old = b.querySelector(".nbg"); if (old) old.remove();
+    if (n > 0 && !(S.tab === b.dataset.tab && b.dataset.tab !== "home" && b.dataset.tab !== "chat" && b.dataset.tab !== "admin")) {
+      const d = b.querySelector(".nd"); if (d) d.remove();
+      b.insertAdjacentHTML("beforeend", `<i class="nbg">${n > 99 ? "99+" : n}</i>`);
+    }
+  });
+}; }
+
+{ const _lpB = loadPolls; loadPolls = async function(){ await _lpB.apply(this, arguments); try { renderNav(); } catch(e){}
+  if (S.admin === "owner" && S.nameReqN == null && !S._nmQ && authed()) { S._nmQ = 1; mediaApi("name_list").then(r => { S.nameReqN = r.requests.length; S._nmQ = 0; renderNav(); }).catch(() => { S._nmQ = 0; }); } }; }
 
 (async () => {
   const sdk = loadSDK();
