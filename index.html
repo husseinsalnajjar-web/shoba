@@ -425,6 +425,25 @@
   .toast{max-width:88vw;text-align:center}
   .simg img{display:block;width:calc(100% - 32px);margin:12px 16px 0;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow)}
   a.btn{text-decoration:none}
+  .tools.t5{grid-template-columns:repeat(5,1fr);gap:6px}
+  .tools.t5 button{padding:11px 2px 9px;font-size:11.5px;border-radius:14px;position:relative}
+  .tools.t5 button .nb{position:absolute;top:5px;left:5px;min-width:18px;height:18px;border-radius:9px;background:#2fa86b;color:#fff;font-size:10px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 4px}
+  .tools.t5 button .nb.r{background:var(--danger)}
+  .rvg{display:flex;gap:8px;margin:14px 16px 0}
+  .rvg button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:12px;padding:10px 4px;font:inherit;font-weight:600;cursor:pointer}
+  .rvg button small{font-size:11px;color:var(--hint);font-weight:400}
+  .rvg .r0{border-color:color-mix(in srgb,var(--danger) 55%,transparent)}.rvg .r2{background:var(--goldg);color:var(--btn-text);border-color:transparent}.rvg .r2 small{color:var(--btn-text);opacity:.75}
+  .tts{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 16px 0;width:calc(100% - 32px);border:1px solid var(--line);background:var(--bg);color:var(--gold);border-radius:12px;padding:9px;font:inherit;font-weight:600;cursor:pointer}
+  .tts.on{background:color-mix(in srgb,var(--gold) 14%,var(--bg))}
+  .together{margin:16px 16px 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#9b6bff 10%,var(--bg));border:1px solid color-mix(in srgb,#9b6bff 35%,transparent);text-align:center}
+  .together b{display:block;font-size:14px}.together small{display:block;color:var(--hint);font-size:12px;margin-top:2px}
+  .tg-dots{display:flex;justify-content:center;gap:5px;margin-bottom:7px}.tg-dots i{width:9px;height:9px;border-radius:50%;background:#9b6bff;animation:tgp 1.6s ease-in-out infinite}
+  .tg-dots i:nth-child(2){animation-delay:.2s}.tg-dots i:nth-child(3){animation-delay:.4s}.tg-dots i:nth-child(4){animation-delay:.6s}.tg-dots i:nth-child(5){animation-delay:.8s}
+  @keyframes tgp{50%{transform:scale(1.45);opacity:.5}}
+  .crow2{display:flex;gap:6px;flex-wrap:wrap}
+  .hwd.on{border-color:#2fa86b;color:#2fa86b;background:rgba(47,168,107,.12)}
+  .exam.hdone .t>b{text-decoration:line-through;opacity:.6}.exam.hdone .count{opacity:.45}
+  .fc-f,.fc-b,.qq,.qopts button{unicode-bidi:plaintext}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -2362,7 +2381,7 @@ function glanceHTML(){
   if (nx && nx.online) chips.push(`<button class="gl" data-gl="sched:${nx.day}" style="--gc:var(--gold)"><span class="gi">${TI("device-laptop")}</span><span><b>دوام إلكتروني</b><small>${nx.k === 0 ? "اليوم" : nx.k === 1 ? "باجر" : dayName(nx.day)}</small></span></button>`);
   else if (nx) { const st = subjStyle(nx.l.course);
     chips.push(`<button class="gl${nx.live ? " live" : ""}" data-gl="sched:${nx.day}" style="--gc:${st.c}"><span class="gi">${st.i}</span><span><b>${esc(arName(nx.l.course))}</b><small>${nx.live ? `● الآن • تخلص ${relAr(nx.b)}` : (nx.k === 0 ? "المحاضرة الجاية " : "") + relAr(nx.a)}${nx.l.room ? " • " + esc(nx.l.room) : ""}</small></span></button>`); }
-  const ex = myExams().filter(e => new Date(e.exam_at) > Date.now()).sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at))[0];
+  const ex = myExams().filter(e => new Date(e.exam_at) > Date.now() && !(e.kind === "homework" && HWD.has(e.id))).sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at))[0];
   if (ex) { const ts = new Date(ex.exam_at).getTime(), soon = ts - Date.now() < 2 * 864e5, hw = ex.kind === "homework";
     chips.push(`<button class="gl${soon ? " warn" : ""}" data-gl="exams" style="--gc:${soon ? "#f2994a" : "var(--gold)"}"><span class="gi">${TI(hw ? "clipboard-text" : "hourglass")}</span><span><b>${esc(ex.title)}</b><small>${hw ? "واجب • " : "امتحان • "}${relAr(ts)}</small></span></button>`); }
   try { const q = dailyQ(); if (q) { const st = streak(), done = !!SP.daily[dayKey()];
@@ -2460,7 +2479,7 @@ document.addEventListener("click", e => {
 });
 
 // ===== شنو الجديد (يطلع مرة وحدة) =====
-const WN_VER = "3";
+const WN_VER = "4";
 function whatsNew(){
   const items = [
     ["sparkles", "لمحة يومك", "فوك بالرئيسية: محاضرتك الجاية ووقتها، أقرب امتحان أو واجب، وسلسلة سؤال اليوم 🔥", null],
@@ -2639,6 +2658,273 @@ function scheduleImageSheet(){
   const hint = app.querySelector(".wkleg") || app.querySelector(".wkv"); if (!hint) return;
   hint.insertAdjacentHTML("afterend", `<button class="btn sec" id="wkImg" style="margin-top:14px">${TI("photo")} جدولي كصورة (خلفية أو مشاركة)</button>`);
   document.getElementById("wkImg").onclick = () => { haptic(); scheduleImageSheet(); };
+}; }
+
+// ===== تحديث 4: مراجعة ذكية، أخطائي، استمع، ندرس سوا، واجباتي، تقويم الموبايل، الشاشة الرئيسية =====
+
+// ---------- مراجعة ذكية يومية (تكرار متباعد مثل Anki، بجهاز الطالب) ----------
+SP.srs = SP.srs || {}; SP.srsLog = SP.srsLog || {};
+const SRS_NEW = 10;
+function srsAll(){
+  const order = S.posts.filter(p => S.study[p.id]).sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).map(p => p.id);
+  return order.flatMap(pid => (S.study[pid].cards || []).map((c, i) => ({ ...c, pid, i, k: pid + ":" + i })));
+}
+function srsQueue(){
+  const today = dayKey(), all = srsAll();
+  const due = shuffle(all.filter(c => SP.srs[c.k] && SP.srs[c.k].due <= today));
+  const newToday = Object.values(SP.srs).filter(x => x.first === today).length;
+  const fresh = all.filter(c => !SP.srs[c.k]).slice(0, Math.max(0, SRS_NEW - newToday));
+  return { due, fresh, all: all.length };
+}
+const srsLeft = () => { const q = srsQueue(); return q.due.length + q.fresh.length; };
+function srsNext(c, g){ // g: 0 ما عرفتها، 1 صعبة، 2 عرفتها
+  const p = SP.srs[c.k] || { iv: 0, ef: 2.5, n: 0, first: dayKey() };
+  let iv = p.iv, ef = p.ef;
+  if (g === 0) { iv = 0; ef = Math.max(1.3, ef - .2); }
+  else if (g === 1) { iv = iv ? Math.max(1, Math.round(iv * 1.2)) : 1; ef = Math.max(1.3, ef - .15); }
+  else { iv = iv ? Math.max(iv + 1, Math.round(iv * ef)) : (p.n ? 2 : 1); ef = Math.min(3, ef + .05); }
+  return { ...p, iv, ef, n: p.n + 1, due: dayKey(iv) };
+}
+const ivLabel = d => d === 0 ? "هسه" : d === 1 ? "باجر" : d === 2 ? "بعد يومين" : d <= 10 ? `بعد ${d} أيام` : d < 30 ? `بعد ${d} يوم` : "بعد شهر+";
+function reviewSheet(){
+  sheet(`${TI("refresh")} مراجعة اليوم`, `<div class="stwrap"><div class="rvb"></div></div>`, el => {
+    const body = el.querySelector(".rvb"), q = srsQueue(); let list = [...q.due, ...q.fresh], i = 0, done = 0;
+    if (!q.all) { body.innerHTML = `<div class="empty">بعد ما تجهز ملخصات المحاضرات، تطلع بطاقاتها هنا للمراجعة</div>`; return; }
+    const finish = () => { const t = SP.srsLog[dayKey()] || 0;
+      body.innerHTML = `<div class="qdone"><div class="big">${TI("confetti")}</div><b>${done ? "خلصت مراجعة اليوم! 🎉" : "ماكو شي للمراجعة اليوم ✓"}</b><p>${done ? `راجعت ${t} بطاقة اليوم.` : ""} ارجع باجر، التطبيق يحسبلك شنو قرب تنساه</p>
+        <small class="hint2" style="display:block;margin-top:8px">البطاقة اللي تعرفها تتباعد (باجر، بعد 3 أيام، أسبوع...) واللي تنساها ترجعلك</small></div>`;
+      if (done) confetti(innerWidth / 2, 160); };
+    if (!list.length) return finish();
+    const draw = () => {
+      const c = list[i], st = S.study[c.pid], isNew = !SP.srs[c.k], prev = [0, 1, 2].map(g => ivLabel(srsNext(c, g).iv));
+      body.innerHTML = `<div class="fc-meta"><span>${i + 1} / ${list.length}${isNew ? ` • <b style="color:var(--gold)">جديدة</b>` : ""}</span><span>${esc((subjOf(st.subject_id) || {}).name || "")}</span></div>
+        <div class="fc" tabindex="0"><div class="fc-in"><div class="fc-f">${md(c.q)}<small>اضغط حتى تشوف الجواب</small></div><div class="fc-b">${md(c.a)}<small>${esc(st.title || "")}${c.s ? " • سلايد " + esc(String(c.s)) : ""}</small></div></div></div>
+        <div class="rvg" style="visibility:hidden"><button data-g="0" class="r0">ما عرفتها<small>${prev[0]}</small></button><button data-g="1" class="r1">صعبة<small>${prev[1]}</small></button><button data-g="2" class="r2">عرفتها<small>${prev[2]}</small></button></div>`;
+      const fc = body.querySelector(".fc"), gb = body.querySelector(".rvg");
+      fc.onclick = () => { haptic(); fc.classList.toggle("flip"); gb.style.visibility = "visible"; };
+      gb.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
+        const g = +b.dataset.g; haptic();
+        SP.srs[c.k] = srsNext(c, g); SP.srsLog[dayKey()] = (SP.srsLog[dayKey()] || 0) + 1; saveSP(); done++;
+        if (g === 0) list.push(c);
+        i++; if (i >= list.length) finish(); else draw();
+      });
+    };
+    draw();
+  });
+}
+
+// ---------- دفتر أخطائي ----------
+function wrongItems(){
+  return Object.keys(SP.wrong || {}).map(k => { const [pid, i] = k.split(":"); const st = S.study[pid]; const q = st && (st.quiz || [])[+i];
+    return q ? { ...q, pid, i: +i } : null; }).filter(Boolean);
+}
+function mistakesSheet(){
+  sheet(`${TI("alert-triangle")} دفتر أخطائي`, `<div class="stwrap"><div class="mkb"></div></div>`, el => {
+    const body = el.querySelector(".mkb");
+    const list = () => {
+      const w = wrongItems();
+      if (!w.length) { body.innerHTML = `<div class="qdone"><div class="big">${TI("check")}</div><b>دفترك نظيف ✨</b><p>كل سؤال تغلط بيه باختبارات المحاضرات ينجمع هنا، وتعيده لحد ما تتقنه</p></div>`; return; }
+      const by = {}; w.forEach(q => { const sid = S.study[q.pid].subject_id; (by[sid] = by[sid] || []).push(q); });
+      body.innerHTML = `<div class="stats3" style="grid-template-columns:1fr"><div><b>${w.length}</b><small>سؤال غلطت بيه وتحتاج تعيده</small></div></div>
+        <button class="btn" data-mall>${TI("refresh")} عيدهن كلهن</button>
+        <div class="card">${Object.entries(by).map(([sid, qs]) => { const s = subjOf(sid);
+          return `<div class="item" data-msub="${sid}"><div class="badge" style="color:${esc((s && s.color) || "var(--gold)")}">${s ? ic(s.icon) : TI("book")}</div><div class="t"><b>${esc((s && s.name) || "مادة")}</b><small>${qs.length} ${qs.length >= 3 && qs.length <= 10 ? "أسئلة" : "سؤال"}</small></div><span class="chev">${TI("chevron-left")}</span></div>`; }).join("")}</div>
+        <p class="hint2" style="margin:10px 16px 0;font-size:12px">من تجاوب السؤال صح ينشال من الدفتر</p>`;
+      const run = items => quizRun(body, shuffle(items), { showSrc: true, onFinish: () => setTimeout(() => { const a = body.querySelector("[data-r]"); if (a) { a.innerHTML = `${TI("arrow-back-up")} رجوع للدفتر`; a.onclick = list; } }, 0) });
+      body.querySelector("[data-mall]").onclick = () => { haptic(); run(w); };
+      body.querySelectorAll("[data-msub]").forEach(x => x.onclick = () => { haptic(); run(by[x.dataset.msub]); });
+    };
+    list();
+  });
+}
+// سؤال اليوم الغلط يروح للدفتر هم
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-dq]"); if (!b) return;
+  setTimeout(() => { try { const a = SP.daily[dayKey()], q = dailyQ(); if (a && !a.ok && q) { SP.wrong[q.pid + ":" + q.i] = 1; saveSP(); } } catch(err){} }, 40);
+});
+
+// ---------- الأدوات: 5 ----------
+{ const _db4 = dailyBlock; dailyBlock = function(){
+  const n = srsLeft(), w = wrongItems().length;
+  const t5 = `<div class="tools t5"><button data-tool="review">${TI("refresh")}<span>المراجعة</span>${n ? `<i class="nb">${n > 99 ? "99+" : n}</i>` : ""}</button><button data-tool="wrong">${TI("alert-triangle")}<span>أخطائي</span>${w ? `<i class="nb r">${w > 99 ? "99+" : w}</i>` : ""}</button><button data-tool="prog">${TI("chart-line")}<span>تقدّمي</span></button><button data-tool="dict">${TI("language")}<span>القاموس</span></button><button data-tool="focus">${TI("clock")}<span>المؤقت</span></button></div>`;
+  return _db4().replace(/<div class="tools">[\s\S]*?<\/div>/, t5);
+}; }
+{ const _bd4 = bindDaily; bindDaily = function(){
+  _bd4();
+  const box = document.getElementById("dblk"); if (!box) return;
+  box.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { haptic(); ({ prog: progressSheet, dict: dictSheet, focus: focusSheet, review: reviewSheet, wrong: mistakesSheet })[b.dataset.tool](); });
+}; }
+
+// ---------- استمع للملخص ----------
+const TTS_OK = (() => { try { return "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined"; } catch(e){ return false; } })();
+let TTS_ON = null;
+function ttsVoice(){ try { const v = speechSynthesis.getVoices(); return v.find(x => /^ar/i.test(x.lang)) || null; } catch(e){ return null; } }
+function ttsStop(){ try { speechSynthesis.cancel(); } catch(e){} TTS_ON = null; document.querySelectorAll("[data-tts]").forEach(b => { b.classList.remove("on"); b.innerHTML = `${TI("headphones")} استمع للملخص`; }); }
+function ttsSpeak(pid, btn){
+  const st = S.study[pid]; if (!st) return;
+  if (TTS_ON === pid) return ttsStop();
+  ttsStop();
+  const text = [st.title, st.summary, ...(st.points || []).map((p, i) => `${i + 1}. ${p}`)].filter(Boolean).join(". ").replace(/[*_`#>|]/g, " ");
+  const parts = text.match(/[^.!؟?\n،]{1,180}[.!؟?\n،]?/g) || [text];
+  const v = ttsVoice(); TTS_ON = pid; btn.classList.add("on"); btn.innerHTML = `${TI("player-track-next")} إيقاف`;
+  let k = 0;
+  const next = () => {
+    if (TTS_ON !== pid) return;
+    if (k >= parts.length || !document.body.contains(btn)) return ttsStop();
+    const u = new SpeechSynthesisUtterance(parts[k++].trim()); u.lang = v ? v.lang : "ar-SA"; if (v) u.voice = v; u.rate = .95;
+    u.onend = next; u.onerror = () => { if (k <= 1) toast("جهازك ما يدعم القراءة الصوتية بالعربي 😕"); ttsStop(); };
+    speechSynthesis.speak(u);
+  };
+  next();
+}
+try { if (TTS_OK) speechSynthesis.getVoices(); } catch(e){}
+{ const _sum = sumHTML; sumHTML = function(st, p){
+  const h = _sum(st, p);
+  return TTS_OK ? `<button class="tts${TTS_ON === p.id ? " on" : ""}" data-tts="${p.id}">${TI("headphones")} ${TTS_ON === p.id ? "إيقاف" : "استمع للملخص"}</button>` + h : h;
+}; }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tts]"); if (!b) return; haptic(); ttsSpeak(b.dataset.tts, b); });
+setInterval(() => { if (TTS_ON && !document.querySelector("[data-tts]")) ttsStop(); }, 1500);
+
+// ---------- ندرس سوا (بدون أسماء) ----------
+let FOCUS_LIVE = { n: 0, others: 0, t: 0 }, focusPinged = false;
+async function focusCount(force){
+  if (!V4SRV()) return FOCUS_LIVE;
+  if (!force && Date.now() - FOCUS_LIVE.t < 60e3) return FOCUS_LIVE;
+  try { const r = await api("focus_count"); FOCUS_LIVE = { n: r.n || 0, others: r.others || 0, sec: r.sec || {}, t: Date.now() }; } catch(e){ FOCUS_LIVE.t = Date.now(); }
+  return FOCUS_LIVE;
+}
+setInterval(() => {
+  if (!authed() || !V4SRV()) return;
+  if (FOCUS && !focusPinged) { focusPinged = true; api("focus_ping", { mins: Math.ceil((FOCUS.end - Date.now()) / 6e4) }).catch(() => {}); FOCUS_LIVE.t = 0; }
+  else if (!FOCUS && focusPinged) { focusPinged = false; api("focus_ping", { stop: true }).catch(() => {}); FOCUS_LIVE.t = 0; }
+}, 2000);
+{ const _fs = focusSheet; focusSheet = function(){
+  _fs();
+  if (!V4SRV()) return;
+  const sh = [...document.querySelectorAll(".sheet")].pop(); if (!sh) return;
+  const box = document.createElement("div"); box.className = "together"; sh.querySelector(".stwrap").appendChild(box);
+  const paint = async force => { const r = await focusCount(force); if (!document.body.contains(box)) return;
+    const o = FOCUS ? r.others : r.n;
+    box.innerHTML = o ? `<span class="tg-dots">${"<i></i>".repeat(Math.min(o, 5))}</span><b>${o} ${o === 1 ? "طالب يذاكر" : o === 2 ? "طالبين يذاكرون" : "طلاب يذاكرون"} هسه${FOCUS ? " وياك" : ""}</b><small>من شعب المرحلة، بدون أسماء • ابدأ المؤقت وانضم 💪</small>`
+      : `<b>${FOCUS ? "إنت أول واحد يذاكر هسه 🌟" : "محد يذاكر هسه بالمؤقت"}</b><small>${FOCUS ? "من يبدي أحد ثاني يطلع هنا" : "ابدأ المؤقت، وغيرك يشوف إن أكو أحد يذاكر"}</small>`; };
+  paint(true);
+  const t = setInterval(() => { if (!document.body.contains(box)) return clearInterval(t); paint(false); }, 15000);
+  sh.addEventListener("click", e => { if (e.target.closest("[data-m],[data-stop]")) setTimeout(() => { FOCUS_LIVE.t = 0; paint(true); }, 2600); });
+}; }
+
+// ---------- واجباتي: خلصته ✓ ----------
+const HWD = new Set(v3Load("hwd", []));
+const saveHwd = () => v3Save("hwd", [...HWD]);
+{ const _ex = examHTML; examHTML = function(e){
+  let h = _ex(e);
+  if (e.kind !== "homework") return h;
+  const done = HWD.has(e.id), passed = new Date(e.exam_at) <= Date.now();
+  const btn = `<button class="cal hwd${done ? " on" : ""}" data-hwd="${e.id}">${TI(done ? "check" : "checkbox")} ${done ? "سلّمته" : "خلصته؟"}</button>`;
+  if (done) h = h.replace('<div class="exam ', '<div class="exam hdone ');
+  if (!passed) h = h.replace(/(<button class="cal" data-cal="[^"]*">[\s\S]*?<\/button>)/, `<span class="crow2">$1${btn}</span>`);
+  return h;
+}; }
+{ const _bind = bind; bind = function(){
+  _bind();
+  app.querySelectorAll("[data-hwd]").forEach(b => b.onclick = ev => { ev.stopPropagation(); ev.preventDefault();
+    const id = b.dataset.hwd; if (HWD.has(id)) HWD.delete(id); else HWD.add(id); saveHwd(); haptic();
+    if (HWD.has(id)) { toast("عاشت إيدك ✅ انشال من تذكير الرئيسية"); const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top); } else toast("رجع للواجبات اللي باقية");
+    render(); });
+}; }
+
+// ---------- جدولي بتقويم الموبايل (اشتراك يتحدث وحده) ----------
+const icsUrl = g => `${SUPABASE_URL}/functions/v1/api?ics=${g}`;
+const V4SRV = () => S.settings && S.settings.v4srv === "1"; // يتفعل بعد نشر السيرفر
+function calendarSheet(){
+  if (!S.grp) return toast("اختر كروبك أول");
+  const https = icsUrl(S.grp), webcal = https.replace(/^https:/, "webcal:");
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  sheet(`${TI("calendar-plus")} جدولي بتقويم الموبايل`, `<div class="stwrap">
+    <p class="hint2" style="margin:12px 16px 0;font-size:13px;text-align:start;line-height:1.8">محاضرات كروب <b>${S.grp}</b> تنضاف لتقويم موبايلك وتتكرر كل أسبوع، ويطلعلك تنبيه قبل كل محاضرة بربع ساعة، وقبل الامتحانات والواجبات. وإذا تغيّر الجدول أو انلغت محاضرة، التقويم يتحدث وحده.</p>
+    <div class="stsec"><h4>${TI("device-laptop")} آيفون</h4><p style="font-size:13px;line-height:1.8;margin-bottom:8px">اضغط الزر، وإذا ما فتح التقويم: انسخ الرابط ← الإعدادات ← التقويم ← الحسابات ← إضافة حساب ← آخر ← إضافة تقويم مشترك ← الصق الرابط</p>
+      <button class="btn" style="width:100%;margin:0" data-cal1>${TI("calendar-plus")} أضف لتقويم الآيفون</button></div>
+    <div class="stsec"><h4>${TI("world")} أندرويد (Google Calendar)</h4><p style="font-size:13px;line-height:1.8;margin-bottom:8px">اضغط الزر وسجّل بحساب Google مالتك، ووافق على إضافة التقويم. يطلع بتطبيق Google Calendar بالموبايل بعد دقايق</p>
+      <button class="btn" style="width:100%;margin:0" data-cal2>${TI("calendar-plus")} أضف لـ Google Calendar</button></div>
+    <button class="btn sec" data-cal3>${TI("copy")} نسخ الرابط</button>
+    <div class="code" style="margin-top:4px">${esc(webcal)}</div></div>`, el => {
+    el.querySelector("[data-cal1]").onclick = () => { haptic(); try { if (inTG) tg.openLink(webcal); else location.href = webcal; } catch(e){ openUrl(https); } };
+    el.querySelector("[data-cal2]").onclick = () => { haptic(); openUrl("https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal)); };
+    el.querySelector("[data-cal3]").onclick = async () => { try { await navigator.clipboard.writeText(webcal); toast("انسخ الرابط ✅"); } catch(e){ toast("اضغط مطولاً على الرابط وانسخه"); } };
+    if (!ios) { const a = el.querySelector("[data-cal1]").closest(".stsec"), b = el.querySelector("[data-cal2]").closest(".stsec"); a.parentNode.insertBefore(b, a); }
+  });
+}
+{ const _ps4 = pageSchedule; pageSchedule = function(){
+  _ps4();
+  if (!S.grp || !V4SRV()) return;
+  const anchor = document.getElementById("wkImg") || app.querySelector(".vtog");
+  if (!anchor) return;
+  anchor.insertAdjacentHTML("afterend", `<button class="btn sec" id="calSub" style="margin-top:${S.sview === "week" ? 8 : 12}px">${TI("calendar-plus")} جدولي بتقويم الموبايل</button>`);
+  document.getElementById("calSub").onclick = () => { haptic(); calendarSheet(); };
+}; }
+
+// ---------- أضف للشاشة الرئيسية (داخل تيليكرام) ----------
+let HS_STATUS = null;
+const hsSupported = () => { try { return inTG && tg && typeof tg.addToHomeScreen === "function" && (!tg.isVersionAtLeast || tg.isVersionAtLeast("8.0")); } catch(e){ return false; } };
+setTimeout(function hsInit(){
+  if (!tg) return setTimeout(hsInit, 1500);
+  if (!hsSupported()) return;
+  try { tg.checkHomeScreenStatus(s => { HS_STATUS = s; if (S.tab === "home" && !S.subject && !document.querySelector(".sheet-bg")) render(); }); } catch(e){}
+  try { tg.onEvent("homeScreenAdded", () => { HS_STATUS = "added"; toast("انضاف للشاشة الرئيسية ✅"); render(); }); } catch(e){}
+}, 2500);
+{ const _ic = installCard; installCard = function(){
+  if (hsSupported()) {
+    if (HS_STATUS === "added" || HS_STATUS === "unsupported") return "";
+    return `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div class="badge">${TI("home-2")}</div>
+      <div class="t"><b>حطه على شاشة موبايلك</b><small>أيقونة تفتح التطبيق مباشرة مثل أي تطبيق</small></div><button class="btn" id="inst" style="width:auto;margin:0;padding:9px 14px">إضافة</button></div>`;
+  }
+  return _ic();
+}; }
+{ const _ia = installAction; installAction = function(){
+  if (hsSupported() && HS_STATUS !== "added") { haptic(); try { tg.addToHomeScreen(); return; } catch(e){} }
+  return _ia.apply(this, arguments);
+}; }
+
+// ---------- لمحة اليوم: مراجعة + ندرس سوا ----------
+{ const _gl = glanceHTML; glanceHTML = function(){
+  let h = _gl(); const extra = [];
+  const n = srsLeft();
+  if (n) extra.push(`<button class="gl" data-gl4="review" style="--gc:#2fa86b"><span class="gi">${TI("refresh")}</span><span><b>مراجعة اليوم</b><small>${n} بطاقة • دقايق بس</small></span></button>`);
+  if (FOCUS_LIVE.n) extra.push(`<button class="gl" data-gl4="focus" style="--gc:#9b6bff"><span class="gi">${TI("users")}</span><span><b>${FOCUS_LIVE.n} يذاكرون هسه</b><small>انضم بمؤقت المذاكرة</small></span></button>`);
+  if (!extra.length) return h;
+  return h ? h.replace(/<\/div>$/, extra.join("") + "</div>") : `<div class="glance">${extra.join("")}</div>`;
+}; }
+{ const _bg = bindGlance; bindGlance = function(){
+  _bg();
+  app.querySelectorAll("[data-gl4]").forEach(b => b.onclick = () => { haptic(); b.dataset.gl4 === "review" ? reviewSheet() : focusSheet(); });
+}; }
+setTimeout(() => { if (authed()) focusCount(true).then(r => { if (r.n && S.tab === "home" && !S.subject && !document.querySelector(".sheet-bg")) render(); }); }, 4000);
+
+// ---------- شنو الجديد (نسخة 4) ----------
+whatsNew = function(){
+  const go = (tab, sv) => () => { S.tab = tab; if (sv) S.sview = sv; S.subject = null; render(); scrollTo(0, 0); };
+  const items = [
+    ["refresh", "مراجعة اليوم", "مثل Anki: كل يوم تطلعلك بس البطاقات اللي قربت تنساها، دقايق وتخلص", reviewSheet],
+    ["alert-triangle", "دفتر أخطائي", "كل سؤال غلطت بيه ينجمع هنا، وتعيده لحد ما تتقنه", mistakesSheet],
+    ["users", "ندرس سوا", "بمؤقت المذاكرة تشوف كم طالب يذاكر هسه وياك (بدون أسماء)", focusSheet],
+    ["checkbox", "واجباتي: خلصته ✓", "أشّر الواجب اللي سلّمته، وينشال من تذكير الرئيسية", go("exams")],
+    ["calendar-plus", "جدولي بتقويم الموبايل", "محاضراتك تنضاف لتقويم موبايلك وتنبهك قبلها، وتتحدث وحدها", () => { go("schedule")(); setTimeout(calendarSheet, 250); }],
+    ["photo", "جدولي كصورة", "جدولك الأسبوعي صورة توصلك بالبوت، خليها خلفية", () => { go("schedule", "week")(); setTimeout(scheduleImageSheet, 300); }],
+    ["calendar-week", "الأسبوع كامل بنظرة", "كل محاضراتك ملوّنة حسب المادة بشاشة وحدة", go("schedule", "week")],
+    ["sparkles", "لمحة يومك", "فوك بالرئيسية: محاضرتك الجاية، أقرب موعد، ومراجعة اليوم", null]];
+  if (!V4SRV()) { for (let i = items.length - 1; i >= 0; i--) if (["users", "calendar-plus"].includes(items[i][0])) items.splice(i, 1); }
+  if (TTS_OK) items.splice(3, 0, ["headphones", "استمع للملخص", "بأي ملخص محاضرة اضغط «استمع» ويقراه إلك بصوت", null]);
+  sheet(`${TI("sparkles")} جديد بالتطبيق`, `<div class="wnhero"><b>تحديث كبير ✨</b><small>أدوات دراسة جديدة، كلها ببلاش وبجهازك</small></div>
+    <div class="card" style="margin-top:12px">${items.map((it, i) => `<div class="wn" data-wn="${i}"><div class="badge">${TI(it[0])}</div><div class="t"><b>${it[1]}</b><small>${it[2]}</small></div>${it[3] ? `<span class="chev">${TI("chevron-left")}</span>` : ""}</div>`).join("")}</div>
+    <button class="btn" data-x>يلا نجرب</button>`, (el, close) => {
+    el.querySelectorAll("[data-wn]").forEach(r => r.onclick = () => { const f = items[+r.dataset.wn][3]; if (!f) return; close(); haptic(); f(); });
+  });
+};
+// الواجب اللي خلصه الطالب ما يطلع بالرئيسية
+{ const _ph4 = pageHome; pageHome = function(){
+  _ph4();
+  if (S.query.trim()) return;
+  app.querySelectorAll(".exam.hdone").forEach(x => { const card = x.parentElement; x.remove();
+    if (card && card.classList.contains("card") && !card.children.length) { const h = card.previousElementSibling; card.remove(); if (h && h.tagName === "H2") h.remove(); } });
 }; }
 
 (async () => {
