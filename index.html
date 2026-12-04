@@ -684,6 +684,13 @@
   .ann .exf .th img{max-height:240px;width:auto;max-width:100%}
   .ann .exf.many .th{width:96px;height:96px}.ann .exf.many .th img{width:100%;height:100%;max-height:none}
   .ann .egt{display:inline-flex;margin:0 0 4px}
+  /* الموافقة على النشر */
+  .apr{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line2)}.apr:last-child{border-bottom:0}
+  .apr .t{flex:1;min-width:0}.apr b{display:block;font-size:14.5px}.apr small{display:block;color:var(--hint);font-size:12px;margin-top:2px;line-height:1.5}
+  .sw{position:relative;width:48px;height:28px;flex:none;border-radius:999px;border:0;background:var(--bg3);transition:background .2s;padding:0}
+  .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:right .2s}
+  .sw.on{background:#2FB36B}.sw.on::after{right:23px}
+  .sw:disabled{opacity:.45}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -4016,6 +4023,39 @@ function annForm(){
     };
   });
 }
+
+// ===== الموافقة على النشر: تلقائية للكل، أو بموافقتي، أو تلقائية لأشخاص معيّنين (للمالك) =====
+async function mediaApi(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/media`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+  if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+  return j;
+}
+async function approvalSheet(){
+  let st; try { st = await mediaApi("auto_get"); } catch(e){ return toast(e.message); }
+  sheet(`${TI("user-check")} الموافقة على النشر`, `<div id="aprb"></div>
+    <p class="hint2" style="margin:10px 16px 0">هذا يخص المشرفين بس (إضافة ملف، إعلان، موعد). الممثلين ينشرون مباشرة مثلك. تعديلات الجدول تبقى تحتاج موافقتك دائماً.<br>من ينشر أحد بموافقة تلقائية، يوصلك إشعار بالتلي بشنو نشر.</p>`, el => {
+    const draw = () => {
+      el.querySelector("#aprb").innerHTML = `<div class="card">
+        <div class="apr"><div class="t"><b>موافقة تلقائية للكل</b><small>${st.all ? "كل المشرفين ينشرون مباشرة" : "المنشورات تنتظر موافقتك، إلا اللي تفعّلهم تحت"}</small></div><button class="sw ${st.all ? "on" : ""}" data-all aria-label="موافقة تلقائية للكل"></button></div></div>
+        <h2><span>${TI("users")} حسب الشخص</span></h2>
+        <div class="card">${st.admins.length ? st.admins.map(a => `<div class="apr"><div class="t"><b>${esc(a.name || (a.username ? "@" + a.username : "مشرف"))}</b><small>${a.username ? "@" + esc(a.username) + " • " : ""}${st.all ? "مشمول بالموافقة للكل" : a.on ? "ينشر مباشرة" : "ينتظر موافقتك"}</small></div>
+          <button class="sw ${a.on || st.all ? "on" : ""}" data-tg="${a.tg_id}" ${st.all || !a.tg_id ? "disabled" : ""} aria-label="موافقة تلقائية"></button></div>`).join("") : `<div class="empty">ماكو مشرفين غير الممثلين</div>`}</div>`;
+      el.querySelector("[data-all]").onclick = () => set({ all: !st.all });
+      el.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { const a = st.admins.find(x => String(x.tg_id) === b.dataset.tg); set({ tg_id: a.tg_id, on: !a.on }); });
+    };
+    const set = async p => { haptic(); try { st = await mediaApi("auto_set", p); draw(); toast("انحفظ ✅"); } catch(e){ toast(e.message); } };
+    draw();
+  });
+}
+{ const _paA = pageAdmin; pageAdmin = function(){ _paA();
+  if (S.admin !== "owner") return; const m = app.querySelector(".card.menu"); if (!m || document.getElementById("apradm")) return;
+  const html = `<div class="item" id="apradm"><div class="badge">${TI("user-check")}</div><div class="t"><b>الموافقة على النشر</b><small>تلقائية للكل، أو بموافقتك، أو لأشخاص معيّنين</small></div><div class="chev">${TI("chevron-left")}</div></div>`;
+  const after = [...m.querySelectorAll(".item")].find(x => /بانتظار الموافقة/.test(x.textContent));
+  if (after) after.insertAdjacentHTML("afterend", html); else m.insertAdjacentHTML("beforeend", html);
+  document.getElementById("apradm").onclick = approvalSheet;
+}; }
 
 (async () => {
   const sdk = loadSDK();
