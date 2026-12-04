@@ -691,6 +691,10 @@
   .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:right .2s}
   .sw.on{background:#2FB36B}.sw.on::after{right:23px}
   .sw:disabled{opacity:.45}
+  /* تبويب المواد */
+  nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  nav.n7 button{font-size:9.8px}
+  .sbjp .grid{margin-top:4px}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -4069,6 +4073,22 @@ async function approvalSheet(){
     document.getElementById("trbc").onclick = broadcastSheet;
   }
 }; }
+
+// ===== تبويب «المواد» بالشريط السفلي =====
+function pageSubjects(){
+  const subs = S.subjects.filter(x => x.semester === S.semester);
+  const tot = subs.reduce((n, x) => n + S.posts.filter(p => p.subject_id === x.id).length, 0);
+  app.innerHTML = `<header><h1>${TI("books")}<span class="gt">المواد</span></h1><p>${subs.length} مادة • ${tot} ملف بالكورس ${S.semester === 1 ? "الأول" : "الثاني"}</p></header>
+    <div class="sbjp"><div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
+    ${subs.length ? `<div class="grid">${subs.map(x => {
+      const sp = S.posts.filter(p => p.subject_id === x.id), n = sp.length, nn = sp.filter(isNewPost).length;
+      return `<button class="subj" data-subj="${x.id}" style="--c:${esc(x.color)}"><div class="ic">${ic(x.icon)}</div><b>${esc(x.name)}</b><small>${n} ملف${nn ? `<span class="new">${nn} جديد</span>` : ""}</small></button>`; }).join("")}</div>`
+      : `<div class="empty">لا توجد مواد في هذا الكورس بعد${S.admin ? "<br>أضفها من لوحة التحكم ⚙️" : ""}</div>`}</div>`;
+  app.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { S.semester = +b.dataset.sem; haptic(); render(); });
+}
+{ const _phS = pageHome; pageHome = function(){ if (S.tab === "subjects" && !S.subject) return pageSubjects(); return _phS.apply(this, arguments); }; }
+{ const _ntS = navTabs; navTabs = function(){ const t = _ntS(); if (!t.some(x => x[0] === "subjects")) t.splice(1, 0, ["subjects", "books", "المواد"]); return t; }; }
+{ const _rnS = renderNav; renderNav = function(){ _rnS(); const n = document.getElementById("nav"); if (n) n.classList.toggle("n7", navTabs().length >= 7); }; }
 
 (async () => {
   const sdk = loadSDK();
