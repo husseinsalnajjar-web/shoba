@@ -4252,6 +4252,45 @@ async function cmSheet(kind, id){
   });
 }
 
+// ===== التصويت: يطلع أول شي بالرئيسية + تعديله وتمديد وقته =====
+{ const _phP = pageHome; pageHome = function(){ const out = _phP.apply(this, arguments);
+  if (S.tab === "home" && !S.subject && !S.query) { const first = app.querySelector(".poll"); const card = first && first.closest(".card");
+    if (card) { const h2 = card.previousElementSibling && card.previousElementSibling.tagName === "H2" ? card.previousElementSibling : null;
+      const anchor = document.getElementById("lvban") || app.querySelector("header");
+      if (anchor) { anchor.after(card); if (h2) card.before(h2); } } }
+  return out; }; }
+{ const _pH = pollHTML; pollHTML = function(p){
+  let h = _pH(p);
+  if (isHigh()) h = h.replace(/(data-presults="[^"]+"[^>]*>التفاصيل<\/a>)/, `$1 • <a href="#" data-pedit="${p.id}" style="color:var(--link)">✏️ تعديل</a>`);
+  return h;
+}; }
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-pedit]"); if (!b) return;
+  ev.stopPropagation(); ev.preventDefault(); haptic(); pollEditSheet(b.dataset.pedit);
+}, true);
+function pollEditSheet(id){
+  const p = (S.polls || []).find(x => x.id === id); if (!p) return;
+  const end = p.closed ? "منتهي" : p.closes_at ? new Date(p.closes_at).toLocaleString("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) : "بدون وقت";
+  let ext = null;
+  sheet("✏️ تعديل التصويت", `<label>السؤال</label><input class="f" id="peq" dir="auto" maxlength="200" value="${esc(p.question)}">
+    <label>الخيارات (كل خيار بسطر)</label><textarea class="f" id="peo" dir="auto" style="min-height:100px">${esc(p.options.join("\n"))}</textarea>
+    ${p.total ? `<p class="hint2" style="margin:6px 16px 0">بدا التصويت (${p.total} صوت): تكدر تعدّل كتابة الخيارات أو تضيف خيار، بس ما تكدر تشيل خيار.</p>` : ""}
+    <label>الوقت</label><p class="cmh" style="margin-bottom:6px">${p.closed ? "🔒" : "⏳"} ${p.closed ? "التصويت منتهي" : "ينتهي"}: <b style="color:var(--text)">${esc(end)}</b></p>
+    <div class="chipsg" id="pex">${[[null, "بدون تغيير"], [6, "+6 ساعات"], [24, "+يوم"], [72, "+3 أيام"], [168, "+أسبوع"], [0, "بدون وقت"]].map(([v, t]) => `<button type="button" data-ex="${v}" class="${v === null ? "on" : ""}">${t}</button>`).join("")}</div>
+    <small class="hint2" id="pexh" style="display:block;margin:6px 16px 0"></small>
+    <button class="btn" id="pes">حفظ</button>`, (el, close) => {
+    const hint = () => { el.querySelector("#pexh").textContent = ext === null ? "" : ext === 0 ? "يبقى مفتوح لحد ما تنهيه بيدك" : (p.closed ? "يرجع ينفتح، وينتهي بعد " : "يتمدد الوقت ") + (ext < 24 ? ext + " ساعات" : ext / 24 + " يوم") + (p.closed ? "" : " زيادة"); };
+    el.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { ext = b.dataset.ex === "null" ? null : +b.dataset.ex; el.querySelectorAll("[data-ex]").forEach(x => x.classList.toggle("on", x === b)); haptic(); hint(); });
+    el.querySelector("#pes").onclick = async () => {
+      const question = el.querySelector("#peq").value.trim(), options = el.querySelector("#peo").value.split("\n").map(x => x.trim()).filter(Boolean);
+      if (!question) return toast("اكتب السؤال"); if (options.length < 2 || options.length > 6) return toast("من خيارين إلى 6");
+      const b = el.querySelector("#pes"); b.disabled = true;
+      try { await mediaApi("poll_edit", { id, question, options, ...(ext === null ? {} : { extend: ext }) }); close(); toast("انحفظ التعديل ✅"); loadPolls(); }
+      catch(e){ toast(e.message); b.disabled = false; }
+    };
+  });
+}
+
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
