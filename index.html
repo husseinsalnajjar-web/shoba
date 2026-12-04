@@ -451,6 +451,8 @@
   .invite{margin-top:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 12%,var(--bg)) 0%,var(--bg) 70%)}
   .invite b{display:flex;align-items:center;gap:6px;font-size:15px}.invite b .ti{color:var(--gold)}.invite small{display:block;color:var(--hint);font-size:12.5px;margin-top:3px;line-height:1.6}
   .toast{max-width:88vw;text-align:center}
+  .simg img{display:block;width:calc(100% - 32px);margin:12px 16px 0;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow)}
+  a.btn{text-decoration:none}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -2598,6 +2600,7 @@ function whatsNew(){
   const items = [
     ["sparkles", "لمحة يومك", "فوك بالرئيسية: محاضرتك الجاية ووقتها، أقرب امتحان أو واجب، وسلسلة سؤال اليوم 🔥", null],
     ["calendar-week", "الأسبوع كامل بنظرة", "من تبويب الجدول اختار «الأسبوع كامل»: كل محاضراتك ملوّنة حسب المادة بشاشة وحدة", () => { S.tab = "schedule"; S.sview = "week"; S.subject = null; render(); scrollTo(0, 0); }],
+    ["photo", "جدولي كصورة", "من «الأسبوع كامل» اضغط «جدولي كصورة» ويوصلك جدولك صورة بالبوت، تخليها خلفية للموبايل", () => { S.tab = "schedule"; S.sview = "week"; S.subject = null; render(); scrollTo(0, 0); setTimeout(scheduleImageSheet, 300); }],
     ["user-check", "غياباتي", "سجّل غيابك بضغطة من المحاضرة نفسها، وحط حد لكل مادة حتى ينبهك قبل لا توصل", absenceSheet],
     ["calculator", "درجاتي", "اكتب درجة سعيك، ويحسبلك شكد تحتاج بالنهائي حتى تنجح أو تجيب امتياز", gradesSheet]];
   sheet(`${TI("sparkles")} جديد بالتطبيق`, `<div class="wnhero"><b>تحديث جديد ✨</b><small>أشياء تسهّل عليك الأسبوع</small></div>
@@ -2675,6 +2678,104 @@ function shareApp(){
   if (reps) reps.insertAdjacentHTML("beforebegin", card); else app.insertAdjacentHTML("beforeend", card);
   const b = document.getElementById("shareApp"); if (b) b.onclick = shareApp;
   checkBadges();
+}; }
+
+// ===== جدولي كصورة (خلفية للموبايل أو للمشاركة) =====
+async function scheduleImage(){
+  const W = 1080, H = 1920, FONT = "'IBM Plex Sans Arabic', Tahoma, sans-serif";
+  try { await Promise.all(["400", "600", "700"].map(w => document.fonts.load(`${w} 30px 'IBM Plex Sans Arabic'`))); } catch(e){}
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"); x.direction = "rtl";
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0C0D10"); bg.addColorStop(1, "#15171C");
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W * .85, 260, 10, W * .85, 260, 620); glow.addColorStop(0, "rgba(217,182,106,.22)"); glow.addColorStop(1, "rgba(217,182,106,0)");
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "rgba(217,182,106,.07)"; x.lineWidth = 1;
+  for (let i = 0; i < W; i += 54) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let j = 0; j < H; j += 54) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  const hexA = (hex, a) => { const m = String(hex).match(/^#?([0-9a-f]{6})$/i); if (!m) return `rgba(217,182,106,${a})`; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  const gold = x.createLinearGradient(W, 0, 0, 0); gold.addColorStop(0, "#F5E2A8"); gold.addColorStop(.5, "#D9B66A"); gold.addColorStop(1, "#A97F35");
+  x.textAlign = "right"; x.fillStyle = gold; x.font = `700 76px ${FONT}`; x.fillText(`جدولي — كروب ${S.grp}`, W - 70, 560);
+  x.fillStyle = "#8C919A"; x.font = `400 32px ${FONT}`; x.fillText(`سكشن ${secOf(S.grp)} • ${S.settings.subtitle || "المرحلة الأولى"}`, W - 70, 616);
+  const P = PERIODS(), top = 690, left = 60, right = W - 60, tcw = 128, gap = 12;
+  const colW = (right - left - tcw - gap * 5) / 5, hdH = 70, rowH = Math.min(300, (1660 - top - hdH) / P.length - gap);
+  TT_DAYS.forEach(([d, n], ci) => {
+    const cx = right - tcw - gap - ci * (colW + gap) - colW / 2;
+    x.textAlign = "center"; x.fillStyle = "#C3C8D0"; x.font = `600 32px ${FONT}`; x.fillText(n, cx, top + 44);
+  });
+  P.forEach((p, ri) => {
+    const y = top + hdH + ri * (rowH + gap);
+    x.textAlign = "center"; x.fillStyle = "#D9B66A"; x.font = `600 30px ${FONT}`; x.fillText(fmt12(p.start), right - tcw / 2, y + rowH / 2 - 6);
+    x.fillStyle = "#8C919A"; x.font = `400 25px ${FONT}`; x.fillText(fmt12(p.end), right - tcw / 2, y + rowH / 2 + 32);
+  });
+  const used = new Map();
+  TT_DAYS.forEach(([d], ci) => {
+    const X = right - tcw - gap - (ci + 1) * colW - ci * gap, online = onlineDays().includes(d);
+    if (online) {
+      const Y = top + hdH, h = P.length * rowH + (P.length - 1) * gap;
+      rr(X, Y, colW, h, 22); x.fillStyle = "rgba(30,33,40,.9)"; x.fill(); x.strokeStyle = "rgba(217,182,106,.25)"; x.lineWidth = 2; x.stroke();
+      x.save(); rr(X, Y, colW, h, 22); x.clip(); x.strokeStyle = "rgba(255,255,255,.05)"; x.lineWidth = 10;
+      for (let k = -h; k < colW + h; k += 34) { x.beginPath(); x.moveTo(X + k, Y); x.lineTo(X + k - h, Y + h); x.stroke(); }
+      x.restore(); x.textAlign = "center"; x.fillStyle = "#D9B66A"; x.font = `600 30px ${FONT}`;
+      x.fillText("دوام", X + colW / 2, Y + h / 2 - 6); x.fillText("إلكتروني", X + colW / 2, Y + h / 2 + 34);
+      return;
+    }
+    P.forEach((p, ri) => {
+      const Y = top + hdH + ri * (rowH + gap);
+      const ls = S.tt.filter(l => l.day === d && l.period === p.period && (l.groups || []).includes(S.grp));
+      if (!ls.length) { rr(X, Y, colW, rowH, 22); x.strokeStyle = "rgba(255,255,255,.07)"; x.lineWidth = 2; x.setLineDash([10, 8]); x.stroke(); x.setLineDash([]); return; }
+      const h1 = (rowH - (ls.length - 1) * 8) / ls.length;
+      ls.forEach((l, li) => {
+        const st = subjStyle(l.course), y1 = Y + li * (h1 + 8); used.set(v3Key(l.course), { c: st.c, n: shortName(l.course) });
+        rr(X, y1, colW, h1, 22); x.fillStyle = hexA(st.c, .2); x.fill(); x.strokeStyle = hexA(st.c, .65); x.lineWidth = 2.5; x.stroke();
+        x.textAlign = "center"; x.fillStyle = "#ECEEF1"; x.font = `700 ${ls.length > 1 ? 28 : 34}px ${FONT}`;
+        const nm = shortName(l.course).split(" "), cy = y1 + h1 / 2;
+        if (nm.length > 1 && ls.length === 1) { x.fillText(nm[0], X + colW / 2, cy - 30); x.fillText(nm.slice(1).join(" "), X + colW / 2, cy + 10); }
+        else x.fillText(nm.join(" "), X + colW / 2, cy - (ls.length > 1 ? 4 : 12));
+        x.fillStyle = "#8C919A"; x.font = `400 ${ls.length > 1 ? 22 : 25}px ${FONT}`;
+        x.fillText(l.kind === "practical" ? "عملي" : "نظري", X + colW / 2, cy + (ls.length > 1 ? 26 : nm.length > 1 ? 50 : 30));
+        if (ls.length === 1 && l.room) { x.fillStyle = hexA(st.c, .95); x.direction = "ltr"; let rm = String(l.room), fs = 21;
+          x.font = `400 ${fs}px ${FONT}`; while (x.measureText(rm).width > colW - 14 && fs > 15) { fs--; x.font = `400 ${fs}px ${FONT}`; }
+          while (x.measureText(rm).width > colW - 14 && rm.length > 4) rm = rm.slice(0, -2).trimEnd() + "…";
+          x.fillText(rm, X + colW / 2, cy + (nm.length > 1 ? 86 : 66)); x.direction = "rtl"; }
+      });
+    });
+  });
+  let lx = right, ly = 1720; x.font = `400 26px ${FONT}`; x.textAlign = "right";
+  for (const u of used.values()) {
+    const w = x.measureText(u.n).width + 46; if (lx - w < left) { lx = right; ly += 46; }
+    rr(lx - 22, ly - 20, 22, 22, 6); x.fillStyle = u.c; x.fill(); x.fillStyle = "#C3C8D0"; x.fillText(u.n, lx - 32, ly); lx -= w + 22;
+  }
+  x.textAlign = "center"; x.fillStyle = "rgba(217,182,106,.75)"; x.font = `600 26px ${FONT}`; x.fillText(S.settings.title || "ملخصات الشعبة", W / 2, H - 70);
+  return { png: c.toDataURL("image/png"), jpg: c.toDataURL("image/jpeg", .9) };
+}
+function scheduleImageSheet(){
+  if (!S.grp) return toast("اختر كروبك أول");
+  sheet(`${TI("photo")} جدولي كصورة`, `<div class="stwrap"><div class="simg"><div class="loading">جاري التجهيز…</div></div></div>`, async (el) => {
+    const box = el.querySelector(".simg"); let url, jpg;
+    try { const im = await scheduleImage(); url = im.png; jpg = im.jpg; } catch(e){ box.innerHTML = `<div class="empty">ما كدرت أسوي الصورة 😕</div>`; return; }
+    box.innerHTML = `<img src="${url}" alt="جدولي">
+      ${authed() ? `<button class="btn" id="simgSend">${TI("send")} دزّها إلي بالبوت</button>` : ""}
+      <a class="btn sec" id="simgDl" href="${url}" download="جدولي-${S.grp}.png">${TI("upload")} تحميل الصورة</a>
+      <p class="hint2" style="margin:6px 16px 0;font-size:12px">بالبوت تكدر تحفظها وتخليها خلفية للموبايل 📱</p>`;
+    const dl = box.querySelector("#simgDl"); if (inTG && dl) dl.style.display = "none";
+    const b = box.querySelector("#simgSend");
+    if (b) b.onclick = async () => {
+      b.disabled = true; b.textContent = "جاري الإرسال…";
+      try { const r = await api("send_image", { b64: jpg, caption: `📅 جدولك الأسبوعي — كروب ${S.grp}\nمن تطبيق ${S.settings.title || "ملخصات الشعبة"}` });
+        if (r.ok) { haptic(); toast("وصلتك بالبوت ✅"); b.textContent = "✓ وصلت"; }
+        else { toast("افتح البوت واضغط Start، وبعدها جرّب مرة ثانية"); b.disabled = false; b.innerHTML = `${TI("send")} دزّها إلي بالبوت`; openUrl(BOT_LINK); } }
+      catch(e){ toast(e.message); b.disabled = false; b.innerHTML = `${TI("send")} دزّها إلي بالبوت`; }
+    };
+  });
+}
+{ const _ps2 = pageSchedule; pageSchedule = function(){
+  _ps2();
+  if (S.sview !== "week" || !S.grp) return;
+  const hint = app.querySelector(".wkleg") || app.querySelector(".wkv"); if (!hint) return;
+  hint.insertAdjacentHTML("afterend", `<button class="btn sec" id="wkImg" style="margin-top:14px">${TI("photo")} جدولي كصورة (خلفية أو مشاركة)</button>`);
+  document.getElementById("wkImg").onclick = () => { haptic(); scheduleImageSheet(); };
 }; }
 
 (async () => {
