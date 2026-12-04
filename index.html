@@ -3891,15 +3891,21 @@ function shrinkImage(file, max = 1600, q = .82){
     img.src = u;
   });
 }
-async function uploadExamFile(file){
-  const f = await shrinkImage(file);
-  if (f.size > 15 * 1024 * 1024) throw new Error("الملف أكبر من 15MB");
-  const u = await api("upload_url", { filename: f.name });
-  const fd = new FormData(); fd.append("cacheControl", "31536000"); fd.append("", f);
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/upload/sign/files/${u.path}?token=${u.token}`, { method: "PUT", body: fd, headers: { apikey: SUPABASE_KEY } });
-  if (!r.ok) throw new Error("فشل رفع " + file.name);
-  return { k: /^image\//.test(f.type) ? "image" : "file", url: u.publicUrl, t: file.name.slice(0, 120) };
+async function uploadExamFile(file, caption){
+  // الصور لقناة المحادثات، والملفات لقناة الملفات: ما تاخذ من مساحة التطبيق
+  if (/^image\//.test(file.type)) { const f = await shrinkImage(file); const r = await chatUploadFile(f, ""); return { k: "image", url: `${SUPABASE_URL}/functions/v1/api?cm=${r.k}`, t: file.name.slice(0, 120) }; }
+  if (file.size > 50 * 1024 * 1024) throw new Error("الحد الأقصى 50MB: " + file.name);
+  const up = await uploadFile(file, caption || "");
+  return { k: /^video\//.test(file.type) ? "video" : "file", url: up.url, t: file.name.slice(0, 120) };
 }
+// يكتب على الصورة بقناة المحادثات منين جاية
+const cmKeys = files => (files || []).map(f => (/[?&]cm=([0-9a-f]{24})/.exec(f.url || "") || [])[1]).filter(Boolean);
+function mediaCaption(ks, text){
+  if (!ks.length) return;
+  fetch(`${SUPABASE_URL}/functions/v1/media`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action: "caption", payload: { ks, text }, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) }).catch(() => {});
+}
+const whoAmI = () => S.fname || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || "";
 { const _exForm = examForm; examForm = function(e = {}){
   _exForm(e);
   const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
@@ -3920,12 +3926,16 @@ async function uploadExamFile(file){
     let files = kept.slice();
     if (fresh.length) {
       go.disabled = true; go.textContent = "جاري رفع المرفقات…";
-      try { for (const f of fresh) files.push(await uploadExamFile(f.file)); }
+      const title0 = (el.querySelector("#et") || {}).value || "";
+      try { for (const f of fresh) files.push(await uploadExamFile(f.file, `📅 ${title0}`)); }
       catch(err){ go.disabled = false; go.textContent = "حفظ"; return toast(err.message); }
       go.disabled = false; go.textContent = "حفظ";
     }
     api = (action, payload) => { if (action === "save" && payload && payload.table === "exams") payload.row.files = files.length ? files : null; return _api(action, payload); };
+    const newKs = cmKeys(files.filter(f => !kept.includes(f)));
     try { await orig(); } finally { api = _api; }
+    if (newKs.length) { const kind = el.querySelector("#ek").value === "homework" ? "📝 واجب" : "📅 امتحان", sj = subjOf(el.querySelector("#es").value);
+      mediaCaption(newKs, `${kind}: ${el.querySelector("#et").value.trim()}${sj ? "\n📚 " + sj.name : ""}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`); }
   };
 }; }
 
@@ -3961,7 +3971,7 @@ document.addEventListener("click", ev => {
 // رفع مرفق: الصور تتصغّر وتنحفظ بالتطبيق، والفيديو والملفات تروح لقناة التلي (مجانية بلا حد)
 async function uploadAttach(file, caption){
   // صور الإعلانات تنرفع لقناة المحادثات بالتلي (نفس طريقة صور المحادثة)
-  if (/^image\//.test(file.type)) { const f = await shrinkImage(file); const r = await chatUploadFile(f, ""); return { k: "image", url: `${SUPABASE_URL}/functions/v1/api?cm=${r.k}`, t: file.name.slice(0, 120) }; }
+  if (/^image\//.test(file.type)) return uploadExamFile(file);
   if (file.size > 50 * 1024 * 1024) throw new Error("الحد الأقصى 50MB: " + file.name);
   const up = await uploadFile(file, caption || "");
   const k = /^video\//.test(file.type) ? "video" : /^audio\//.test(file.type) ? "audio" : "file";
@@ -4000,6 +4010,7 @@ function annForm(){
         go.textContent = "جاري النشر…";
         const { data } = await api("save", { table: "announcements", row: { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked, groups: gp.length === 6 ? null : gp, files: files.length ? files : null } });
         if (data.status !== "pending") { const L = S._annAll || S.announcements; L.unshift(data); L.sort((a, b) => b.pinned - a.pinned); if (L !== S.announcements) S.announcements = L; }
+        mediaCaption(cmKeys(files), `📢 إعلان: ${title}\n👥 ${grpTag({ groups: gp }) || "الكل"}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
         close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم النشر ✅"); render();
       } catch(e){ toast(e.message); go.disabled = false; go.textContent = "نشر"; }
     };
