@@ -703,6 +703,7 @@
   .nmq button{border:0;border-radius:10px;padding:8px 11px;font:inherit;font-size:12.5px;font-weight:700}
   .nmq .ok{background:#2FB36B;color:#fff}.nmq .no{background:var(--bg3);color:var(--text)}
   /* التعليقات */
+  .ann .aed{color:var(--gold)}
   .cmb{display:inline-flex;align-items:center;gap:5px;margin-top:8px;border:1px solid var(--line2);background:var(--bg3);color:var(--text);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px}
   .cmb .ti{width:15px;height:15px;color:var(--gold)}.cmb.off{color:var(--hint)}.cmb.off .ti{color:var(--hint)}
   .ann .cmb{display:flex;width:fit-content;margin:6px 0 8px}
@@ -4016,27 +4017,33 @@ async function uploadAttach(file, caption){
   const k = /^video\//.test(file.type) ? "video" : /^audio\//.test(file.type) ? "audio" : "file";
   return { k, url: up.url, t: file.name.slice(0, 120) };
 }
-function annForm(){
-  const kept = [], fresh = [];
-  sheet("📢 إعلان جديد", `
-    <label>العنوان</label><input class="f" id="at">
-    <label>التفاصيل</label><textarea class="f" id="ab"></textarea>
+function annForm(a = {}){
+  const edit = !!a.id, kept = Array.isArray(a.files) ? a.files.slice() : [], fresh = [];
+  const g0 = a.groups && a.groups.length ? a.groups : "ABCDEF".split("");
+  sheet(edit ? "✏️ تعديل الإعلان" : "📢 إعلان جديد", `
+    <label>العنوان</label><input class="f" id="at" value="${esc(a.title || "")}">
+    <label>التفاصيل</label><textarea class="f" id="ab">${esc(a.body || "")}</textarea>
     <label>لمن؟</label><div class="egq"><button type="button" data-eg="all">الكل</button><button type="button" data-eg="1">شعبة 1</button><button type="button" data-eg="2">شعبة 2</button><button type="button" data-eg="3">شعبة 3</button></div>
-    <div class="chipsg egg">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}" class="on">${g}</button>`).join("")}</div>
+    <div class="chipsg egg">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}" class="${g0.includes(g) ? "on" : ""}">${g}</button>`).join("")}</div>
     <small class="egh" style="color:var(--hint);display:block;margin:4px 16px 8px"></small>
     <label>صور، فيديو أو ملفات (اختياري)</label><div class="exfe" id="exfe"></div>
     <button type="button" class="exfadd" id="exfadd">${TI("photo")} أضف صورة أو فيديو أو ملف</button><input type="file" id="exfin" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" multiple hidden>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="acm" checked> 💬 السماح بالتعليقات</label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aca"> 🌐 التعليقات تطلع لكل الشعب <small style="color:var(--hint)">(بدونها كل كروب يشوف تعليقاته بس)</small></label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ap"> 📌 تثبيت في الرئيسية</label>
-    <button class="btn" id="ago">نشر</button>`, (el, close) => {
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="acm" ${a.comments_off ? "" : "checked"}> 💬 السماح بالتعليقات</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aca" ${a.comments_all ? "checked" : ""}> 🌐 التعليقات تطلع لكل الشعب <small style="color:var(--hint)">(بدونها كل كروب يشوف تعليقاته بس)</small></label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ap" ${a.pinned ? "checked" : ""}> 📌 تثبيت في الرئيسية</label>
+    <button class="btn" id="ago">${edit ? "حفظ التعديل" : "نشر"}</button>`, (el, close) => {
     const gb = () => [...el.querySelectorAll("[data-g]")], picked = () => gb().filter(b => b.classList.contains("on")).map(b => b.dataset.g);
     const hint = () => { const p = picked(); el.querySelector(".egh").textContent = p.length === 6 ? "يطلع لكل الكروبات" : p.length ? "يطلع بس لـ: " + grpTag({ groups: p }) : "اختار كروب واحد على الأقل"; };
     gb().forEach(b => b.onclick = () => { b.classList.toggle("on"); haptic(); hint(); });
     el.querySelectorAll("[data-eg]").forEach(b => b.onclick = () => { const v = b.dataset.eg; gb().forEach(x => x.classList.toggle("on", v === "all" || secOf(x.dataset.g) === +v)); haptic(); hint(); });
     hint();
-    const draw = () => { el.querySelector("#exfe").innerHTML = fresh.map((f, i) => `<div class="it">${f.prev ? `<img src="${esc(f.prev)}" alt="">` : `${/^video\//.test(f.file.type) ? "🎬 " : "📄 "}${esc(f.file.name.slice(0, 26))}`}<button type="button" data-rm="${i}">✕</button></div>`).join("");
-      el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { fresh.splice(+b.dataset.rm, 1); draw(); }); };
+    const draw = () => {
+      el.querySelector("#exfe").innerHTML = [...kept.map((f, i) => `<div class="it">${f.k === "image" ? `<img src="${esc(f.url)}" alt="">` : `${f.k === "video" ? "🎬 " : "📄 "}${esc(String(f.t || "ملف").slice(0, 26))}`}<button type="button" data-rk="${i}">✕</button></div>`),
+        ...fresh.map((f, i) => `<div class="it">${f.prev ? `<img src="${esc(f.prev)}" alt="">` : `${/^video\//.test(f.file.type) ? "🎬 " : "📄 "}${esc(f.file.name.slice(0, 26))}`}<button type="button" data-rm="${i}">✕</button></div>`)].join("");
+      el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { fresh.splice(+b.dataset.rm, 1); draw(); });
+      el.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { kept.splice(+b.dataset.rk, 1); draw(); });
+    };
+    draw();
     const inp = el.querySelector("#exfin");
     el.querySelector("#exfadd").onclick = () => inp.click();
     inp.onchange = () => { [...inp.files].slice(0, 10).forEach(f => fresh.push({ file: f, prev: /^image\//.test(f.type) ? URL.createObjectURL(f) : null })); inp.value = ""; draw(); };
@@ -4046,17 +4053,36 @@ function annForm(){
       const gp = picked(); if (!gp.length) return toast("اختار الكروبات");
       go.disabled = true;
       try {
-        const files = kept.slice();
-        for (let i = 0; i < fresh.length; i++) { go.textContent = `جاري رفع المرفقات (${i + 1}/${fresh.length})…`; files.push(await uploadAttach(fresh[i].file, `📢 ${title}`)); }
-        go.textContent = "جاري النشر…";
-        const { data } = await api("save", { table: "announcements", row: { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked, groups: gp.length === 6 ? null : gp, files: files.length ? files : null, comments_off: !el.querySelector("#acm").checked, comments_all: el.querySelector("#aca").checked } });
-        if (data.status !== "pending") { const L = S._annAll || S.announcements; L.unshift(data); L.sort((a, b) => b.pinned - a.pinned); if (L !== S.announcements) S.announcements = L; }
-        mediaCaption(cmKeys(files), `📢 إعلان: ${title}\n👥 ${grpTag({ groups: gp }) || "الكل"}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
-        close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : "تم النشر ✅"); render();
-      } catch(e){ toast(e.message); go.disabled = false; go.textContent = "نشر"; }
+        const files = kept.slice(), added = [];
+        for (let i = 0; i < fresh.length; i++) { go.textContent = `جاري رفع المرفقات (${i + 1}/${fresh.length})…`; const f = await uploadAttach(fresh[i].file, `📢 ${title}`); files.push(f); added.push(f); }
+        go.textContent = edit ? "جاري الحفظ…" : "جاري النشر…";
+        const row = { title, body: el.querySelector("#ab").value.trim() || null, pinned: el.querySelector("#ap").checked, groups: gp.length === 6 ? null : gp, files: files.length ? files : null, comments_off: !el.querySelector("#acm").checked, comments_all: el.querySelector("#aca").checked };
+        if (edit) row.id = a.id;
+        const { data } = await api("save", { table: "announcements", row });
+        const L = S._annAll || S.announcements;
+        const i = L.findIndex(x => x.id === data.id);
+        if (data.status === "pending") { if (i >= 0) L.splice(i, 1); }
+        else if (i >= 0) L[i] = data; else L.unshift(data);
+        L.sort((x, y) => (y.pinned - x.pinned) || (new Date(y.created_at) - new Date(x.created_at)));
+        if (L !== S.announcements) S.announcements = L;
+        mediaCaption(cmKeys(added), `📢 إعلان: ${title}\n👥 ${grpTag({ groups: gp }) || "الكل"}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
+        close(); toast(data.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : edit ? "انحفظ التعديل ✅" : "تم النشر ✅"); render();
+      } catch(e){ toast(e.message); go.disabled = false; go.textContent = edit ? "حفظ التعديل" : "نشر"; }
     };
   });
 }
+// زر تعديل على كل إعلان (للمشرفين)
+{ const _anE = annHTML; annHTML = function(a){
+  const h = _anE(a); if (!h || !S.admin) return h;
+  const btn = `<button class="del aed" style="float:left" data-aed="${a.id}" aria-label="تعديل">${TI("pencil")}</button>`;
+  return h.replace('<div class="ann">', '<div class="ann">' + btn);
+}; }
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-aed]"); if (!b) return;
+  ev.stopPropagation(); ev.preventDefault(); haptic();
+  const a = [...(S._annAll || []), ...(S.announcements || [])].find(x => String(x.id) === b.dataset.aed);
+  if (a) annForm(a);
+}, true);
 
 // ===== الموافقة على النشر: تلقائية للكل، أو بموافقتي، أو تلقائية لأشخاص معيّنين (للمالك) =====
 async function mediaApi(action, payload){
