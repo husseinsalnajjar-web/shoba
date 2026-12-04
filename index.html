@@ -655,6 +655,12 @@
   .lvmc .e{margin-top:6px;color:var(--hint);font-size:12.5px;line-height:1.65}
   .lvdone .hint2{text-align:right}.lvdone .hint2 .ti{width:14px;height:14px;vertical-align:-2px}
   .lvdone #lvok{margin:16px 16px 0!important;width:calc(100% - 32px)}
+  /* روابط إضافية تحت ملف الدكتور */
+  .xlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .xlinks button{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid var(--line2);background:var(--bg3);color:var(--text);border-radius:999px;padding:5px 11px 5px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .xlinks button .ti{width:14px;height:14px;flex:none;color:var(--gold)}
+  .xlinks button.yt .ti{color:#E5484D}
+  .xlinks button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -3796,6 +3802,28 @@ function liveSave(st){
   (st.qs || []).forEach(x => { if (x.mine != null && x.mine !== x.a) add(x); });
   saveSP();
 }
+
+// ===== روابط إضافية تحت ملف الدكتور (يوتيوب، روابط، نماذج): الملف ينفتح، والرابط خيار =====
+function xlinksHTML(p){
+  const L = Array.isArray(p.links) ? p.links.filter(x => x && x.url) : [];
+  if (!L.length) return "";
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch(e){ return "رابط"; } };
+  return `<span class="xlinks">${L.slice(0, 6).map((x, i) => {
+    const yt = /youtu\.?be/.test(x.url);
+    const [ic, lb] = x.k === "video" || yt ? ["movie", yt ? "استمع/شاهد على يوتيوب" : (x.t || "فيديو")] : x.k === "form" ? ["clipboard-text", x.t || "نموذج"]
+      : x.k === "file" ? [ICON[guessType(x.t || "")] || "file-text", x.t || "ملف ثاني"] : ["link", x.t || host(x.url)];
+    return `<button class="${yt ? "yt" : ""}" data-xl="${p.id}|${i}">${TI(ic)}<span dir="auto">${esc(lb)}</span></button>`; }).join("")}</span>`;
+}
+{ const _postX = postHTML; postHTML = function(p, s){
+  const h = _postX(p, s), x = xlinksHTML(p); if (!x) return h;
+  const f = h.indexOf('<button class="fav'), i = f < 0 ? -1 : h.lastIndexOf("</div>", f); return i < 0 ? h : h.slice(0, i) + x + h.slice(i);
+}; }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-xl]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const [pid, i] = b.dataset.xl.split("|"), p = (S.posts || []).find(x => x.id === pid), l = p && p.links && p.links[+i];
+  if (l) openUrl(l.url);
+}, true);
 
 (async () => {
   const sdk = loadSDK();
