@@ -4035,7 +4035,7 @@ async function mediaApi(action, payload){
 async function approvalSheet(){
   let st; try { st = await mediaApi("auto_get"); } catch(e){ return toast(e.message); }
   sheet(`${TI("user-check")} الموافقة على النشر`, `<div id="aprb"></div>
-    <p class="hint2" style="margin:10px 16px 0">هذا يخص المشرفين بس (إضافة ملف، إعلان، موعد). الممثلين ينشرون مباشرة مثلك. تعديلات الجدول تبقى تحتاج موافقتك دائماً.<br>من ينشر أحد بموافقة تلقائية، يوصلك إشعار بالتلي بشنو نشر.</p>`, el => {
+    <p class="hint2" style="margin:10px 16px 0">اللي عنده موافقة تلقائية ينشر مباشرة: ملفات المواد، الإعلانات، الامتحانات والواجبات، ويكدر يسوي تبليغ مباشر على البوت. الممثلين ينشرون مباشرة مثلك. تعديلات الجدول تبقى تحتاج موافقتك دائماً.<br>من ينشر أحد بموافقة تلقائية، يوصلك إشعار بالتلي بشنو نشر.</p>`, el => {
     const draw = () => {
       el.querySelector("#aprb").innerHTML = `<div class="card">
         <div class="apr"><div class="t"><b>موافقة تلقائية للكل</b><small>${st.all ? "كل المشرفين ينشرون مباشرة" : "المنشورات تنتظر موافقتك، إلا اللي تفعّلهم تحت"}</small></div><button class="sw ${st.all ? "on" : ""}" data-all aria-label="موافقة تلقائية للكل"></button></div></div>
@@ -4055,6 +4055,19 @@ async function approvalSheet(){
   const after = [...m.querySelectorAll(".item")].find(x => /بانتظار الموافقة/.test(x.textContent));
   if (after) after.insertAdjacentHTML("afterend", html); else m.insertAdjacentHTML("beforeend", html);
   document.getElementById("apradm").onclick = approvalSheet;
+}; }
+
+// المشرف اللي عنده موافقة تلقائية: ينشر مباشرة ويكدر يسوي تبليغ
+{ const _paT = pageAdmin; pageAdmin = function(){ _paT();
+  if (!S.admin || isHigh()) return;
+  if (S.trusted == null) { if (!S._trustQ) { S._trustQ = 1; mediaApi("me").then(r => { S.trusted = !!r.trusted; if (S.tab === "admin") render(); }).catch(() => { S._trustQ = 0; }); } return; }
+  if (!S.trusted) return;
+  const m = app.querySelector(".card.menu"); if (!m) return;
+  m.querySelectorAll(".item small").forEach(x => { if (/للموافقة/.test(x.textContent)) x.textContent = "ينشر مباشرة (عندك موافقة تلقائية)"; });
+  if (!document.getElementById("trbc")) {
+    m.insertAdjacentHTML("afterbegin", `<div class="item" id="trbc"><div class="badge">${TI("speakerphone")}</div><div class="t"><b>تبليغ مباشر</b><small>رسالة فورية للطلاب على البوت</small></div><div class="chev">${TI("chevron-left")}</div></div>`);
+    document.getElementById("trbc").onclick = broadcastSheet;
+  }
 }; }
 
 (async () => {
