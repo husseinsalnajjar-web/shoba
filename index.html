@@ -501,6 +501,28 @@
   .sacts{pointer-events:auto;width:100%;max-width:360px;margin-top:22px;position:relative;z-index:5}.sacts .btn{width:100%;margin:8px 0}
   .sacts .btn.sec{background:#fff1;color:#fff;border-color:#fff3}
   .snav{position:absolute;inset:0;display:flex;z-index:1}.snav span{flex:1}
+  .ustats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 16px 10px;text-align:center}
+  .ustats div{background:var(--bg);border:1px solid var(--line2);border-radius:14px;padding:10px 2px 8px}
+  .ustats b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.ustats small{color:var(--hint);font-size:11px;line-height:1.3;display:block}
+  .ustats .l3 b{color:#3fb950}.ustats .l2 b{color:var(--gold)}.ustats .l0 b{color:var(--danger)}
+  .ugrp{display:flex;gap:6px;overflow-x:auto;padding:0 16px 2px;scrollbar-width:none}
+  .ugrp button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:7px 12px;font:inherit;font-weight:700;background:var(--bg);color:var(--text);cursor:pointer}
+  .ugrp button small{font-weight:500;font-size:11px;background:var(--bg3);color:var(--hint);border-radius:8px;padding:0 6px}
+  .ugrp button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}.ugrp button.on small{background:#0002;color:inherit}
+  .usrch{display:flex;gap:8px;margin:8px 16px 0;align-items:stretch}.usrch .f{margin:0;flex:1}
+  .ussort{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--gold);padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+  .ussort .ti{width:16px;height:16px;transform:rotate(90deg);transition:transform .2s}.ussort.flip .ti{transform:rotate(-90deg)}
+  .ugh{margin:16px 16px 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;position:relative;padding-bottom:7px}
+  .ugh b{font-size:15px}.ugh span{color:var(--hint);font-size:12px}
+  .ugh i{position:absolute;bottom:0;inset-inline:0;height:3px;border-radius:3px;background:var(--bg3);overflow:hidden}
+  .ugh i::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:var(--p);background:var(--goldg);border-radius:3px}
+  .ucard{margin-top:0}
+  .useg button{white-space:nowrap;font-size:13px;padding:8px 4px}
+  .uitem{gap:10px}.uitem .t{min-width:0}.uitem .t b{display:block;overflow:hidden;text-overflow:ellipsis}
+  .ub{font-weight:700;position:relative}.ub::after{content:"";position:absolute;bottom:-1px;inset-inline-end:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg);background:#8C919A}
+  .ub.l3::after{background:#3fb950}.ub.l2::after{background:#e3b341}.ub.l1::after{background:#f0883e}.ub.l0::after{background:var(--danger)}
+  .away{flex:none;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:10px;white-space:nowrap;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);--ac:#8C919A}
+  .away.l3{--ac:#3fb950}.away.l2{--ac:#d29922}.away.l1{--ac:#f0883e}.away.l0{--ac:var(--danger)}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -1475,10 +1497,10 @@ function pageAdmin(){
   if (isHigh()) items.push(["🔄", "ربط Google Classroom", "اختيار المادة لكل صف", classroomSheet]);
   if (owner) items.push(["🗳️", "تصويت جديد", "سؤال للشعبة أو لكروبات معينة", pollForm], ["📊", "الإحصائيات", "منو دخل، وأكثر الملفات انفتاحاً", statsUsageSheet]);
   items.push(["👥", "المشرفون", owner ? "إضافة وحذف" : "عرض", adminsSheet]);
-  if (owner) items.push(["🎉", "العطل", "إضافة عطلة ليوم أو فترة", holidaysSheet], ["📊", "الطلاب حسب الكروب", "العدد والمفعّلين للتذكيرات", statsSheet],
+  if (owner) items.push(["🎉", "العطل", "إضافة عطلة ليوم أو فترة", holidaysSheet],
     ["💻", "صورة يوم الإلكتروني", "جدول الثلاثاء", onlineImageSheet]);
   if (isHigh()) items.push(["🧹", "مسح الجدول كاملاً", "عند بداية كورس جديد", clearTT]);
-  if (owner) items.push(["🧑‍🎓", "المستخدمون", "من دخل التطبيق ومن فعّل التذكيرات", usersSheet]);
+  if (owner) items.push(["🧑‍🎓", "الطلاب والمستخدمون", "حسب الكروب، وشكد صارله كل واحد ما داخل", usersSheet]);
   if (isHigh()) items.push(["🗂️", "مساحة التخزين", "شكد مستهلك من 1GB المجانية", storageSheet]);
   if (isHigh()) items.push(["⚙️", "إعدادات التطبيق", "العنوان ورابط القناة", settingsSheet]);
   app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">لوحة التحكم</span></h1><p>أنت ${ROLE_AR[S.admin] || "مشرف"}</p></header>
@@ -3126,6 +3148,57 @@ whatsNew = function(){
     <div class="card" style="margin-top:12px">${items.map((it, i) => `<div class="wn" data-wn="${i}"><div class="badge">${TI(it[0])}</div><div class="t"><b>${it[1]}</b><small>${it[2]}</small></div><span class="chev">${TI("chevron-left")}</span></div>`).join("")}</div>
     <button class="btn" data-x>يلا نجرب</button>`, (el, close) => {
     el.querySelectorAll("[data-wn]").forEach(r => r.onclick = () => { close(); haptic(); items[+r.dataset.wn][1] && items[+r.dataset.wn][3](); });
+  });
+};
+
+// ===== المستخدمون حسب الكروب + شكد صارله ما داخل (للمالك) =====
+function awayInfo(t){
+  if (!t) return { lvl: 0, txt: "ما فتح التطبيق", d: 1e9 };
+  const m = Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (m < 10) return { lvl: 3, txt: "داخل هسه", d: 0 };
+  if (h < 1) return { lvl: 3, txt: `من ${m} دقيقة`, d: 0 };
+  if (h < 24) return { lvl: 3, txt: `من ${h} ${h <= 10 && h > 2 ? "ساعات" : "ساعة"}`, d: 0 };
+  const dd = d === 1 ? "يوم" : d === 2 ? "يومين" : d <= 10 ? `${d} أيام` : `${d} يوم`;
+  return { lvl: d < 7 ? 2 : d < 30 ? 1 : 0, txt: `صارله ${dd}`, d };
+}
+usersSheet = async function(){
+  let r; try { r = await api("users_list"); } catch(e){ return toast(e.message); }
+  const U = (r.users || []).map(u => ({ ...u, aw: awayInfo(u.last_seen), name: u.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "بدون اسم" }));
+  const GR = [..."ABCDEF", "؟"], gOf = u => u.grp && "ABCDEF".includes(u.grp) ? u.grp : "؟";
+  const cnt = p => U.filter(p).length;
+  let g = "all", f = "all", q = "", sort = "recent";
+  const close = sheet(`${TI("users")} الطلاب والمستخدمون`, `<div class="ustats">
+      <div><b>${U.length}</b><small>مستخدم</small></div>
+      <div class="l3"><b>${cnt(u => u.aw.lvl === 3)}</b><small>دخلوا اليوم</small></div>
+      <div class="l2"><b>${cnt(u => u.aw.lvl >= 2)}</b><small>هالأسبوع</small></div>
+      <div class="l0"><b>${cnt(u => u.aw.lvl <= 1)}</b><small>+7 أيام ما داخلين</small></div></div>
+    <div class="ugrp" id="ug"><button data-g="all" class="on">الكل<small>${U.length}</small></button>${GR.map(x => { const n = cnt(u => gOf(u) === x); return n || x !== "؟" ? `<button data-g="${x}">${x === "؟" ? "بدون كروب" : x}<small>${n}</small></button>` : ""; }).join("")}</div>
+    <div class="seg useg" style="margin-top:10px"><button data-f="all" class="on">الكل</button><button data-f="away">غايبين +7</button><button data-f="on">🔔 مفعّل</button><button data-f="off">🔕 مطفّي</button></div>
+    <div class="usrch"><input class="f" id="uq" placeholder="بحث بالاسم أو اليوزر" dir="auto"><button id="us" class="ussort">${TI("arrow-back-up")}<span>الأحدث</span></button></div>
+    <div id="ul"></div>`, (el) => {
+    const row = u => `<div class="item uitem" ${u.username ? `data-u="${esc(u.username)}"` : ""} style="cursor:${u.username ? "pointer" : "default"}">
+        <div class="badge ub l${u.aw.lvl}">${gOf(u)}</div>
+        <div class="t"><b>${esc(u.name)} ${u.subscribed ? "🔔" : "🔕"}${u.full_name ? "" : ' <span class="tag">بدون اسم ثلاثي</span>'}</b>
+        <small>${u.username ? "@" + esc(u.username) : "بدون يوزر"}${u.first_seen ? " • أول دخول " + String(u.first_seen).slice(0, 10) : ""}</small></div>
+        <span class="away l${u.aw.lvl}">${u.aw.txt}</span></div>`;
+    const draw = () => {
+      let L = U.filter(u => (g === "all" || gOf(u) === g) && (f === "all" || (f === "away" ? u.aw.lvl <= 1 : (f === "on") === !!u.subscribed)) &&
+        (!q || [u.full_name, u.username, u.first_name, u.last_name].join(" ").toLowerCase().includes(q)));
+      L.sort((a, b) => sort === "recent" ? a.aw.d - b.aw.d || new Date(b.last_seen || 0) - new Date(a.last_seen || 0) : b.aw.d - a.aw.d || new Date(a.last_seen || 0) - new Date(b.last_seen || 0));
+      const box = el.querySelector("#ul");
+      if (!L.length) { box.innerHTML = `<div class="card"><div class="empty">لا يوجد</div></div>`; return; }
+      const groups = g === "all" ? GR.filter(x => L.some(u => gOf(u) === x)) : [g];
+      box.innerHTML = groups.map(x => { const M = L.filter(u => gOf(u) === x), all = U.filter(u => gOf(u) === x);
+        const wk = all.filter(u => u.aw.lvl >= 2).length, pct = all.length ? Math.round(wk * 100 / all.length) : 0;
+        return `<div class="ugh"><b>${x === "؟" ? "بدون كروب" : "كروب " + x}</b><span>${all.length} طالب • 🔔 ${all.filter(u => u.subscribed).length} • نشطين هالأسبوع ${wk}</span><i style="--p:${pct}%"></i></div>
+          <div class="card ucard">${M.map(row).join("")}</div>`; }).join("");
+      box.querySelectorAll("[data-u]").forEach(x => x.onclick = () => openUrl("https://t.me/" + x.dataset.u));
+    };
+    el.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; el.querySelectorAll("[data-g]").forEach(y => y.classList.toggle("on", y === b)); haptic(); draw(); });
+    el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { f = b.dataset.f; el.querySelectorAll("[data-f]").forEach(y => y.classList.toggle("on", y === b)); haptic(); draw(); });
+    el.querySelector("#uq").oninput = e => { q = e.target.value.trim().toLowerCase().replace(/^@/, ""); draw(); };
+    el.querySelector("#us").onclick = () => { sort = sort === "recent" ? "old" : "recent"; el.querySelector("#us span").textContent = sort === "recent" ? "الأحدث" : "الأقدم"; el.querySelector("#us").classList.toggle("flip", sort === "old"); haptic(); draw(); };
+    draw();
   });
 };
 
