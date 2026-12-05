@@ -7860,7 +7860,7 @@ pageAdmin = function(){
 // تشغيل الدالة بنفس منطقة القاعدة نزّل وقت التنفيذ من ~1000–1900ms إلى ~460–640ms بنفس الطلب.
 // وكمان نخلي الطلب «بسيط» (بدون apikey وبنص عادي) حتى المتصفح ما يرسل طلب OPTIONS إضافي قبل كل طلب.
 const FN_REGION = "ap-southeast-2";
-const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs)(\?|$)/;
+const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs|chatlast)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs|chatlast)(\?|$)/;
 const NET_ERR = "تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية";
 { const _f = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -8417,6 +8417,17 @@ function tgGroup(){
   box.classList.toggle("tgg", !!box.querySelector(".msg:not(.me):not(.cann)"));
 }
 { const _dm2 = drawMsgs; drawMsgs = function(){ const r = _dm2.apply(this, arguments); tgGroup(); return r; }; }
+
+// معاينة آخر رسالة لكل المحادثات (حتى اللي ما انفتحت على هذا الجهاز) من دالة chatlast
+let _cxlT = 0;
+async function cxLoadLast(){
+  if (!authed() || Date.now() - _cxlT < 15e3) return; _cxlT = Date.now();
+  try { const r = await fetch(`${SUPABASE_URL}/functions/v1/chatlast`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) }).then(x => x.json());
+    if (r && r.ok) { (r.last || []).forEach(x => { if (x && x.room) CX4.last[x.room] = x; }); if (S.tab === "chat" && !S.chatRoom) cxDrawList(); }
+  } catch(e){}
+}
+{ const _lcr = loadChatRooms; loadChatRooms = async function(){ const r = await _lcr.apply(this, arguments); cxLoadLast(); return r; }; }
 
 (async () => {
   const sdk = loadSDK();
