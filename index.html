@@ -7342,8 +7342,8 @@ pageHome = function(){
     const favs = S.posts.filter(p => FAVS.has(p.id));
     const latest = S.posts.filter(p => p.id !== cont.id).slice(0, 6);
     const tops = (S.top || []).map(t => ({ p: S.posts.find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 5);
-    const setup = [remindCard(), pushCard()].filter(Boolean).join("");
-    const inst = installCard();
+    const inst = installCard(), needLogin = !inTG && !WEBTOK;
+    const setup = [needLogin ? inst : "", remindCard(), pushCard()].filter(Boolean).join("");
     const main = `${hmToday(dl)}${cont.html}${hmStudy()}
       ${nextEv.length ? `<div class="hmh"><span>${TI("calendar-due")} بعدها بالمواعيد</span><button data-hmtab="exams">الكل ${TI("chevron-left")}</button></div><div class="hmevl">${nextEv.map(e => typeof evCard === "function" ? evCard(e) : examHTML(e)).join("")}</div>` : ""}
       ${setup ? `<div class="hmsetup">${setup}</div>` : ""}`;
@@ -7363,7 +7363,7 @@ pageHome = function(){
         <button id="hmgrp2">${TI("users")}<span><b>الكروب</b><small>${S.grp ? `كروب ${esc(S.grp)}` : "ما مختار"}</small></span></button>
         <button id="shareApp">${TI("share-3")}<span><b>شارك التطبيق</b><small>دز الرابط لكروب شعبتك</small></span></button>
         ${S.settings.channel ? `<button id="ch">${TI("brand-telegram")}<span><b>قناة الشعبة</b><small>على تيليكرام</small></span></button>` : ""}
-        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${inst}`)}`;
+        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${needLogin ? "" : inst}`)}`;
     body = `<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
   }
   app.innerHTML = header + search + `<div class="hm">${body}</div>`;
