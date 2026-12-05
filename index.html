@@ -7043,7 +7043,7 @@ pageSubjects = function(){
       ${typeof dailyBlock === "function" ? `<div id="dblk">${dailyBlock()}</div>` : ""}`;
   }
   app.innerHTML = `<header><h1>${TI("books")}<span class="gt">المواد</span></h1><p>${subs.length} مادة • ${tot} ملف بالكورس ${S.semester === 1 ? "الأول" : "الثاني"}</p></header>
-    <div class="sbjp"><div class="sbtop"><div class="search"><span>${TI("search")}</span><input id="sbq" type="search" placeholder="ابحث عن مادة أو محاضرة…" value="${esc(SB.q)}">${SB.q ? `<button class="sbx" id="sbqx" aria-label="مسح">${TI("x")}</button>` : ""}</div>
+    <div class="sbjp"><div class="sbtop"><div class="search"><span>${TI("search")}</span><input id="sbq" type="search" placeholder="ابحث عن مادة أو ملف…" value="${esc(SB.q)}">${SB.q ? `<button class="sbx" id="sbqx" aria-label="مسح">${TI("x")}</button>` : ""}</div>
       <button class="ib${sbFiltOn() ? " on" : ""}" id="sbf" aria-label="فلاتر">${TI("filter")}</button></div>
     <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
     ${sbFiltOn() ? `<div class="apills">${sbPills()}</div>` : ""}
@@ -7107,16 +7107,16 @@ pageSubject = function(){
       <p>${s.teacher ? esc(s.teacher) + " • " : ""}${s.semester === 1 ? "الكورس الأول" : "الكورس الثاني"} • ${nd} للدكتور • ${ns} ملخص</p>
       ${pr ? `<div class="sbhp"><i class="mbar big"><i style="width:${pr.pc}%"></i></i><small>راجعت ${pr.done} من ${pr.tot}${pr.m != null ? ` • إتقان الاختبارات ${pr.m}%` : ""}</small></div>` : ""}</div>
     ${exams.length ? `<h2><span>${TI("hourglass")} امتحانات قادمة</span></h2><div class="card">${exams.map(examHTML).join("")}</div>` : ""}
-    ${docs.length ? `<div class="sbpath"><span class="gi">${TI("route")}</span><div class="t">${nx ? `<small>${pr ? "الخطوة الجاية" : "ابدأ من هنا"} • محاضرة ${docs.indexOf(nx) + 1} من ${docs.length}</small><b dir="auto">${esc(nx.title)}</b>`
-        : `<small>خلصت مراجعة كل محاضرات الدكتور 🎉</small><b>${st.length ? "جرّب الاختبار الشامل حتى تثبت" : "ارجع لأي محاضرة متى ما تحتاج"}</b>`}</div>
+    ${docs.length ? `<div class="sbpath"><span class="gi">${TI("route")}</span><div class="t">${nx ? `<small>${pr ? "الخطوة الجاية" : "ابدأ من هنا"} • ${docs.indexOf(nx) + 1} من ${docs.length}</small><b dir="auto">${esc(nx.title)}</b>`
+        : `<small>خلصت مراجعة كل ملفات الدكتور 🎉</small><b>${st.length ? "جرّب الاختبار الشامل حتى تثبت" : "ارجع لأي ملف متى ما تحتاج"}</b>`}</div>
       ${nx ? `<button class="btn" data-sbprev="${nx.id}">${TI("player-play")} افتح</button>` : st.length ? `<button class="btn" data-mock="${s.id}">${TI("checkbox")} اختبار</button>` : ""}</div>` : ""}
-    ${st.length ? `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>أدوات الدراسة</b><small>${st.length} محاضرة جاهزة • ${nq} سؤال • الأجوبة من ملفات هالمادة</small></div></div>
+    ${st.length ? `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>أدوات الدراسة</b><small>${st.length} ${st.length === 1 ? "ملف جاهز" : "ملفات جاهزة"} للدراسة • ${nq} سؤال • الأجوبة من ملفات هالمادة</small></div></div>
       <div class="strow"><button data-mock="${s.id}">${TI("checkbox")} اختبار شامل</button><button data-askall="${s.id}">${TI("robot")} اسأل المساعد</button></div></div>` : ""}
     ${Object.keys(S.study || {}).length && typeof quizRow === "function" ? quizRow() : ""}
     ${fresh.length ? `<h2><span>${TI("sparkles")} جديد من آخر زيارة (${fresh.length})</span></h2><div class="card">${fresh.slice(0, 4).map(p => postHTML(p, false)).join("")}</div>` : ""}
     <div class="seg sbseg"><button data-sec="doctor" class="${S.section === "doctor" ? "on" : ""}">${TI("school")} الدكتور (${nd})${nnd ? `<span class="new">${nnd}</span>` : ""}</button>
       <button data-sec="student" class="${S.section === "student" ? "on" : ""}">${TI("pencil")} ملخصات الطلاب (${ns})${nns ? `<span class="new">${nns}</span>` : ""}</button></div>
-    <p class="sbsrcnote ${S.section === "student" ? "st" : "dr"}">${S.section === "doctor" ? `${TI("school")} محاضرات وملفات رسمية من الدكتور، مرتبة حسب أسبوع النشر` : `${TI("pencil")} ملخصات كتبها طلاب، مو بديل عن محاضرة الدكتور — راجعها ويه الأصل`}</p>
+    <p class="sbsrcnote ${S.section === "student" ? "st" : "dr"}">${S.section === "doctor" ? `${TI("school")} ملفات رسمية من الدكتور، مرتبة حسب أسبوع النشر` : `${TI("pencil")} ملخصات كتبها طلاب، مو بديل عن ملفات الدكتور — راجعها ويه الأصل`}</p>
     ${list.length ? groups.map((g, i) => { const o = isOpen(g.k, i), su = stuBy[g.k] || [];
       return `<section class="sbwk${o ? " open" : ""}"><button class="sbwh" data-sbwk="${esc(g.k)}"><span><b>الأسبوع ${sbWeekNo(g.t, s.semester)}</b><small>${wkRange(g.t)}</small></span>
         <span class="n">${g.items.length} ${S.section === "doctor" ? "ملف" : "ملخص"}${su.length ? ` • ${su.length} ملخص طالب` : ""}${g.items.some(isNewPost) ? ` <i class="dotn"></i>` : ""}</span>${TI("chevron-down")}</button>
@@ -7133,7 +7133,7 @@ pageSubject = function(){
 { const _arSB = askRun; askRun = function(body, pids){
   _arSB(body, pids);
   const ps = pids.map(id => S.posts.find(p => p.id === id)).filter(Boolean), h = body.querySelector(".ask .hint2"); if (!h) return;
-  h.innerHTML = `يجاوب من محتوى ${ps.length === 1 ? "هالمحاضرة" : `${ps.length} محاضرات`} بس، وإذا المعلومة مو موجودة بيها المفروض يگلك. ممكن يغلط، فتأكد من الملف${ps.length ? `<span class="asksrc">${ps.slice(0, 8).map(p => `<button data-sbprev="${p.id}" dir="auto">${TI("file-text")} ${esc((S.study && S.study[p.id] && S.study[p.id].title) || p.title)}</button>`).join("")}${ps.length > 8 ? `<i>+${ps.length - 8}</i>` : ""}</span>` : ""}`;
+  h.innerHTML = `يجاوب من محتوى ${ps.length === 1 ? "هالملف" : `${ps.length} ملفات`} بس، وإذا المعلومة مو موجودة بيها المفروض يگلك. ممكن يغلط، فتأكد من الملف${ps.length ? `<span class="asksrc">${ps.slice(0, 8).map(p => `<button data-sbprev="${p.id}" dir="auto">${TI("file-text")} ${esc((S.study && S.study[p.id] && S.study[p.id].title) || p.title)}</button>`).join("")}${ps.length > 8 ? `<i>+${ps.length - 8}</i>` : ""}</span>` : ""}`;
 }; }
 
 // ---------- رجوع لنفس موضع القائمة ----------
