@@ -4685,7 +4685,7 @@ function linkCard(l){
   return `<div class="lcard${l.kind === "yt" ? " yt" : ""}" data-link="${esc(l.u)}">${l.img ? `<div class="limg"><img src="${esc(l.img)}" loading="lazy" alt="" onerror="this.parentNode.remove()">${l.kind === "yt" ? `<span class="mplay">${TI("player-play")}</span>` : ""}</div>` : ico ? `<div class="lico">${TI(ico)}</div>` : ""}
     <div class="lt"><small>${l.kind === "yt" ? TI("brand-youtube") : ""}${esc(l.site || "")}</small><b dir="auto">${esc(l.title || l.u)}</b>${l.desc ? `<p dir="auto">${esc(l.desc)}</p>` : ""}</div></div>`;
 }
-function pollHTML(m){
+function chatPollHTML(m){
   const p = m.poll; if (!p) return "";
   if (p.gone) return `<div class="cpoll"><div class="pq">${TI("chart-bar")} ${esc(p.q || "تصويت")}</div><small>التصويت انحذف من التطبيق</small></div>`;
   const tot = (p.counts || []).reduce((a, b) => a + b, 0) || 1, sel = (CX.psel && CX.psel[m.id]) || [];
@@ -4713,7 +4713,7 @@ function msgHTML(m, all, pinned){
   const meta = `<div class="mt">${m.flags ? `<span class="rpt">${TI("flag")}${m.flags}</span>` : ""}${pinned ? `<span class="mpin">${TI("pin")}</span>` : ""}${m.saved ? `<span class="mpin">${TI("bookmark")}</span>` : ""}${m.edited ? "<span>معدّلة</span>" : ""}<span>${timeAr(d)}</span>${st}</div>`;
   const big = m.media && (m.media.t === "image" || m.media.t === "video");
   return `<div class="msg${m.mine ? " me" : ""}${m.kind === "ann" ? " cann" : ""}${m.kind === "poll" ? " pollm" : ""}${big ? " hasm" : ""}${m.id < 0 ? " pend" : ""}${m.fail ? " fail" : ""}${m.at_me ? " atme" : ""}" data-mid="${m.id}" style="${m.grp && GRP_C[m.grp] ? `--gc:${GRP_C[m.grp]}` : ""}">
-    ${head}${fwd}${q}${mediaBlock(m)}${prog}${m.kind === "poll" ? pollHTML(m) : m.body ? `<div class="mb" dir="auto">${bodyHTML(m.body)}</div>` : ""}${m.link && !m.media ? linkCard(m.link) : ""}${rx}${meta}${fail}</div>`;
+    ${head}${fwd}${q}${mediaBlock(m)}${prog}${m.kind === "poll" ? chatPollHTML(m) : m.body ? `<div class="mb" dir="auto">${bodyHTML(m.body)}</div>` : ""}${m.link && !m.media ? linkCard(m.link) : ""}${rx}${meta}${fail}</div>`;
 }
 drawMsgs = function(stick, olderFrom){
   const box = document.getElementById("msgs"); if (!box) return;
@@ -5108,7 +5108,7 @@ msgMenu = function(id){
         else if (a === "rxs") reactorsSheet(id);
         else if (a === "pwho") pollVoters(id);
         else if (a === "who") { CX.mode = { room, who: id, name: m.mine ? "أنا" : m.name }; drawRoomChrome(); drawMsgs("first"); scrollTo(0, 0); fetchRoom(); }
-        else if (a === "rep" || a === "repu") reportSheet(m, a === "repu" ? "user" : "msg");
+        else if (a === "rep" || a === "repu") chatReportSheet(m, a === "repu" ? "user" : "msg");
         else if (a === "del") { if (!confirm(m.mine ? "تنحذف رسالتك عند الكل. متأكد؟" : "تنحذف الرسالة عند الكل وتنحفظ نسختها بسجل الإجراءات. متأكد؟")) return;
           await chatApi("delete", { id }); eachList(room, L => { const i = L.findIndex(x => x.id === id); if (i >= 0) L.splice(i, 1); }); drawMsgs(false); toast("انحذفت"); }
         else if (a === "ban") banSheet({ mid: id, name: m.name });
@@ -5349,7 +5349,7 @@ async function savedSheet(){
 }
 
 // ---------- البلاغ ----------
-function reportSheet(m, kind){
+function chatReportSheet(m, kind){
   const R = kind === "user" ? ["إزعاج أو رسائل متكررة", "إساءة أو تنمّر", "انتحال شخصية", "غير ذلك"] : ["إزعاج أو سبام", "إساءة أو تنمّر", "محتوى غير لائق", "معلومات غلط", "خارج موضوع المادة", "غير ذلك"];
   sheet(`${TI("flag")} ${kind === "user" ? `تبليغ عن ${esc(m.name)}` : "تبليغ عن رسالة"}`, `<div class="mprev" dir="auto">${esc((m.body || KIND_AR[m.media && m.media.t] || "").slice(0, 160))}<small>${esc(m.name)}</small></div>
     <div class="clab">السبب</div><div class="card">${R.map((x, i) => `<label class="item rrow"><input type="radio" name="rr" value="${esc(x)}"${i === 0 ? " checked" : ""}><div class="t"><b>${x}</b></div></label>`).join("")}</div>
