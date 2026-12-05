@@ -4325,6 +4325,64 @@ function navCounts(){
 { const _lpB = loadPolls; loadPolls = async function(){ await _lpB.apply(this, arguments); try { renderNav(); } catch(e){}
   if (S.admin === "owner" && S.nameReqN == null && !S._nmQ && authed()) { S._nmQ = 1; mediaApi("name_list").then(r => { S.nameReqN = r.requests.length; S._nmQ = 0; renderNav(); }).catch(() => { S._nmQ = 0; }); } }; }
 
+// ===== حسابي: مشاركة الحساب لجهاز ثاني + رمز الاسترداد الثابت (ثابتين حتى لو التطبيق مثبّت) =====
+{ const _icA = installCard; installCard = function(){
+  if (inTG || !WEBTOK) return _icA();
+  return `<div class="card pad" style="margin-top:14px;display:flex;gap:12px;align-items:center"><div class="badge">${TI("user")}</div>
+    <div class="t"><b>حسابي</b><small>شارك حسابك لجهاز ثاني، أو احفظ رمز الاسترداد${standalone() ? "" : "، أو ثبّت التطبيق"}</small></div><button class="btn" id="inst" style="width:auto;margin:0;padding:9px 14px">فتح</button></div>`;
+}; }
+{ const _iaA = installAction; installAction = function(){ if (inTG || !WEBTOK) return _iaA(); return accountSheet(); }; }
+{ const _oosA = openOutsideSheet; openOutsideSheet = function(){ _oosA();
+  const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+  const b = el.querySelector("#oo2"); if (b) b.insertAdjacentHTML("afterend", `<button class="btn sec" id="oo3">${TI("refresh")} رمز الاسترداد (ثابت)</button>`);
+  const r = el.querySelector("#oo3"); if (r) r.onclick = () => recoverySheet();
+}; }
+function codeShow(el, code, note){
+  el.innerHTML = `<div style="text-align:center;margin:14px 16px 0"><div style="font-size:${code.length > 8 ? 24 : 34}px;font-weight:700;letter-spacing:${code.length > 8 ? 2 : 6}px;direction:ltr;color:var(--gold);white-space:nowrap;font-family:ui-monospace,Menlo,monospace">${esc(code)}</div>
+    <small style="color:var(--hint);display:block;margin-top:4px">${note}</small><button class="btn sec" data-cp style="margin-top:10px">${TI("copy")} نسخ الرمز</button></div>`;
+  el.querySelector("[data-cp]").onclick = () => { const t = code.replace(/-/g, ""); try { navigator.clipboard.writeText(t).then(() => toast("تم النسخ ✅"), () => toast(t)); } catch(e){ toast(t); } };
+}
+function accountSheet(){
+  sheet(`${TI("user")} حسابي`, `<p style="margin:0 16px 10px;color:var(--hint);font-size:13px">هاي الأزرار تبقى هنا دائماً، حتى لو التطبيق مثبّت.</p>
+    <button class="btn" id="ac1">${TI("numbers")} شارك الحساب لجهاز ثاني</button><div id="ac1v"></div>
+    <button class="btn sec" id="ac2">${TI("refresh")} رمز الاسترداد (ثابت)</button>
+    ${!standalone() ? `<button class="btn sec" id="ac3">${TI("upload")} ثبّت التطبيق</button>` : ""}`, (el) => {
+    el.querySelector("#ac1").onclick = async () => { try { const r = await mediaApi("share_code"); haptic();
+      codeShow(el.querySelector("#ac1v"), r.code, "صالح 10 دقائق ولمرة وحدة. بالجهاز الثاني: افتح التطبيق ← «سجّل دخولك» ← اكتب الرمز"); } catch(e){ toast(e.message); } };
+    el.querySelector("#ac2").onclick = () => recoverySheet();
+    const i = el.querySelector("#ac3"); if (i) i.onclick = () => { if (installEvt) { installEvt.prompt(); installEvt = null; } else _iosInstall(); };
+  });
+}
+function _iosInstall(){
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  sheet("📲 تثبيت التطبيق", `<ol style="margin:0 16px;padding-inline-start:20px;line-height:2">${ios
+    ? `<li>افتح الرابط من <b>Safari</b></li><li>اضغط زر المشاركة ${TI("upload")} أسفل الشاشة</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li>`
+    : `<li>افتح قائمة المتصفح ⋮</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li>`}</ol>`);
+}
+async function recoverySheet(){
+  let r; try { r = await mediaApi("rc_get"); } catch(e){ return toast(e.message); }
+  const fmt = c => c.replace(/(.{4})(?=.)/g, "$1-");
+  sheet(`${TI("refresh")} رمز الاسترداد`, `<p style="margin:0 16px 6px;color:var(--hint);font-size:13px;line-height:1.8">هذا الرمز ثابت وما ينتهي. إذا التطبيق نساك وطلب تسجيل دخول، أو بدّلت موبايلك، اكتبه وترجع لحسابك بدون تيليكرام.<br><b style="color:var(--text)">احفظه بمكان آمن، ولا تنطيه لأحد.</b></p>
+    <div id="rcv"></div><button class="btn sec" id="rcn" style="color:var(--danger)">تغيير الرمز</button>`, (el) => {
+    const draw = () => codeShow(el.querySelector("#rcv"), fmt(r.code), "رمز حسابك الثابت");
+    draw();
+    el.querySelector("#rcn").onclick = async () => { if (!confirm("تسوي رمز جديد؟ الرمز القديم راح يبطل.")) return;
+      try { r = await mediaApi("rc_new"); haptic(); draw(); toast("انسوى رمز جديد ✅"); } catch(e){ toast(e.message); } };
+  });
+}
+{ const _clA = codeLoginSheet; codeLoginSheet = function(){ _clA();
+  const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+  const bot = el.querySelector("#lbot"); if (!bot) return;
+  bot.insertAdjacentHTML("beforebegin", `<button class="btn sec" id="lrc">${TI("refresh")} عندي رمز الاسترداد</button>
+    <div id="lrcw" style="display:none"><input class="f" id="lrci" autocomplete="off" maxlength="14" placeholder="XXXX-XXXX-XXXX" style="text-align:center;font-size:20px;letter-spacing:3px;direction:ltr;text-transform:uppercase"><button class="btn" id="lrcg">دخول برمز الاسترداد</button></div>`);
+  el.querySelector("#lrc").onclick = () => { el.querySelector("#lrcw").style.display = "block"; el.querySelector("#lrci").focus(); };
+  el.querySelector("#lrcg").onclick = async () => {
+    const code = el.querySelector("#lrci").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (code.length !== 12) return toast("الرمز 12 حرف ورقم");
+    try { const r = await mediaApi("rc_login", { code }); localStorage.setItem("wt", r.token); toast("تم تسجيل الدخول ✅"); setTimeout(() => location.reload(), 600); }
+    catch(e){ toast(e.message); }
+  };
+}; }
+
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
