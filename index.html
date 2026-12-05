@@ -1504,6 +1504,21 @@
   .vrx .ti,.vrs .ti{width:21px;height:21px}.vrs .ti{transform:scaleX(-1)}
   #composer{position:fixed}
   @media (prefers-reduced-motion:reduce){.vdot{animation:none}}
+  /* ===== محاضرة بنسختين ===== */
+  .tag.ver2{display:inline-flex;align-items:center;gap:3px;background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold)}
+  .tag.ver2 .ti{width:12px;height:12px}
+  .vercards{margin:4px 16px 12px}
+  .verlab{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--hint);margin-bottom:8px}.verlab .ti{width:16px;height:16px;color:var(--gold)}
+  .vergrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .vercard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:14px 12px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;cursor:pointer;min-height:118px;transition:border-color .15s,transform .1s}
+  .vercard:active{transform:scale(.98)}
+  .vercard .vi{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+  .vercard .vi .ti{width:24px;height:24px}
+  .vercard.ppt .vi{background:#F2994A22;color:#F2994A}.vercard.pdf .vi{background:#e5484d22;color:#e5484d}
+  .vercard b{font-size:15px}.vercard small{font-size:12px;color:var(--hint);line-height:1.5}
+  .vercard.ppt{border-color:color-mix(in srgb,#F2994A 45%,var(--line))}
+  .vercard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .verconv{width:100%;margin:10px 0 0!important}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -8672,6 +8687,52 @@ function vnShrink(file){
 // إذا طلع من المحادثة وهو يسجل، نلغي ونطفي المايك
 { const _lr2 = leaveRoom; leaveRoom = function(){ if (VN.rec) vnStop(true); if (VN.audio) VN.audio.pause(); return _lr2.apply(this, arguments); }; }
 document.addEventListener("visibilitychange", () => { if (document.hidden && VN.rec) vnStop(false); });
+
+// ===== محاضرة بنسختين (PDF + عرض تقديمي بنفس رسالة Classroom): بطاقتين للاختيار + تحويل العرض لـ PDF =====
+const VER_RE = /\.(pptx?|ppsx?|pps|potx?|key|odp)$/i;
+const driveIdOf = u => (String(u || "").match(/\/d\/([\w-]{20,})/) || String(u || "").match(/[?&]id=([\w-]{20,})/) || [])[1] || "";
+// العرض المرافق داخل روابط المنشور (إذا الأساسي PDF)
+function verPpt(p){
+  if (!p || p.type === "ppt" || !Array.isArray(p.links)) return null;
+  const i = p.links.findIndex(x => x && x.url && (VER_RE.test(x.t || "") || /docs\.google\.com\/presentation\//.test(x.url)));
+  if (i < 0) return null;
+  const l = p.links[i]; return { i, url: l.url, name: l.t || "العرض التقديمي", id: driveIdOf(l.url), ext: ((l.t || "").match(VER_RE) || [, "slides"])[1].toLowerCase() };
+}
+const verOf = p => p && p.type === "pdf" ? verPpt(p) : null;
+const verPdfUrl = id => PDF_APP + "?id=" + encodeURIComponent(id);
+
+// بالقائمة: علامة صغيرة إن المحاضرة بنسختين، والعرض ما يتكرر كرابط جانبي
+{ const _xl = xlinksHTML; xlinksHTML = function(p){
+  let h = _xl.apply(this, arguments); const v = verOf(p); if (!v || !h) return h;
+  h = h.replace(new RegExp(`<button class="[^"]*" data-xl="${p.id}\\|${v.i}">[\\s\\S]*?</button>`), "");
+  return /<button/.test(h) ? h : ""; }; }
+{ const _ph = postHTML; postHTML = function(p){
+  const h = _ph.apply(this, arguments), v = verOf(p); if (!v) return h;
+  return h.replace(/(<\/b>\s*<small>)/, `<span class="tag ver2">${TI("file-type-pdf")} PDF + ${TI("presentation")} عرض</span>$1`); }; }
+
+// المعاينة: بطاقتين للاختيار + تحويل
+{ const _sp = sbPreview; sbPreview = function(pid){
+  const r = _sp.apply(this, arguments);
+  const p = S.posts.find(x => x.id === pid), v = verOf(p); if (!v) return r;
+  const sh = [...document.querySelectorAll(".sheet-bg .sbpv")].pop(); if (!sh) return r;
+  const go = sh.querySelector(".sbgo"); if (!go) return r;
+  const box = document.createElement("div"); box.className = "vercards";
+  box.innerHTML = `<div class="verlab">${TI("folders")} المحاضرة نازلة بنسختين، اختار وحدة:</div>
+    <div class="vergrid">
+      <button class="vercard ppt" data-ver="ppt"><span class="vi">${TI("presentation")}</span><b>العرض التقديمي</b><small>بتنسيقه الأصلي، صور وألوان • ${esc(v.ext.toUpperCase())}</small></button>
+      <button class="vercard pdf" data-ver="pdf"><span class="vi">${TI("file-type-pdf")}</span><b>ملف PDF</b><small>نص بس، بدون تنسيق • أخف وأسرع</small></button>
+    </div>
+    ${v.id ? `<button class="btn sec verconv" data-ver="conv">${TI("file-type-pdf")} تحويل العرض لـ PDF بتنسيقه</button>` : ""}`;
+  go.parentNode.insertBefore(box, go);
+  // زر «فتح الملف» العام ينشال، البطاقات تكفي
+  const ob = go.querySelector("[data-sbo]"); if (ob) ob.remove();
+  const close = () => { const bg = sh.closest(".sheet-bg"); if (bg) bg.remove(); };
+  box.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const k = b.dataset.ver; haptic();
+    if (k === "pdf") { close(); sbOpen(p); }
+    else if (k === "ppt") { close(); sbRecord(p.id); api("view", { post_id: p.id }).catch(() => {}); openUrl(v.url); }
+    else if (k === "conv") { sbRecord(p.id); toast("يحوّل العرض لـ PDF… يفتح بصفحة جديدة"); openUrl(verPdfUrl(v.id)); } });
+  return r;
+}; }
 
 (async () => {
   const sdk = loadSDK();
