@@ -513,9 +513,16 @@
   html[data-theme=dark][data-accent=rose]{--gold:#F59AB8;--goldg:linear-gradient(135deg,#FFD6E3 0%,#F59AB8 45%,#C85A80 100%);--line:rgba(245,154,184,.26);--glow:rgba(245,154,184,.3);--link:#F7A9C2;--btn:#F59AB8;--btn-text:#230F16}
   html[data-theme=light][data-accent=violet]{--gold:#6E4FD1;--goldg:linear-gradient(135deg,#9C84F0 0%,#6E4FD1 50%,#4E33A6 100%);--line:rgba(110,79,209,.3);--glow:rgba(110,79,209,.2);--link:#6E4FD1;--btn:#6E4FD1;--btn-text:#fff}
   html[data-theme=light][data-accent=blue]{--gold:#2F6FD0;--goldg:linear-gradient(135deg,#6FA2EC 0%,#2F6FD0 50%,#1E4E9E 100%);--line:rgba(47,111,208,.3);--glow:rgba(47,111,208,.2);--link:#2F6FD0;--btn:#2F6FD0;--btn-text:#fff}
-  html[data-theme=light][data-accent=teal]{--gold:#1F8F86;--goldg:linear-gradient(135deg,#4FC2B7 0%,#1F8F86 50%,#14675F 100%);--line:rgba(31,143,134,.3);--glow:rgba(31,143,134,.2);--link:#1F8F86;--btn:#1F8F86;--btn-text:#fff}
+  html[data-theme=light][data-accent=teal]{--gold:#1A7D75;--goldg:linear-gradient(135deg,#3FAFA4 0%,#1A7D75 50%,#115C56 100%);--line:rgba(26,125,117,.32);--glow:rgba(26,125,117,.2);--link:#1A7D75;--btn:#1A7D75;--btn-text:#fff}
   html[data-theme=light][data-accent=rose]{--gold:#C2456F;--goldg:linear-gradient(135deg,#E8809F 0%,#C2456F 50%,#952E52 100%);--line:rgba(194,69,111,.3);--glow:rgba(194,69,111,.2);--link:#C2456F;--btn:#C2456F;--btn-text:#fff}
-  .acc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  /* ألوان هادئة جديدة: نعناعي، مرجاني، رصاصي (التباين فوك 4.6 بالوضعين) */
+  html[data-theme=dark][data-accent=sage]{--gold:#8FCB9B;--goldg:linear-gradient(135deg,#D3EFD8 0%,#8FCB9B 45%,#4F9661 100%);--line:rgba(143,203,155,.26);--glow:rgba(143,203,155,.28);--link:#9ED4A9;--btn:#8FCB9B;--btn-text:#0D1F12}
+  html[data-theme=dark][data-accent=coral]{--gold:#F4A27F;--goldg:linear-gradient(135deg,#FFDCCB 0%,#F4A27F 45%,#C9643F 100%);--line:rgba(244,162,127,.26);--glow:rgba(244,162,127,.28);--link:#F6B091;--btn:#F4A27F;--btn-text:#261208}
+  html[data-theme=dark][data-accent=slate]{--gold:#A9B8CC;--goldg:linear-gradient(135deg,#E1E8F1 0%,#A9B8CC 45%,#6B7D96 100%);--line:rgba(169,184,204,.26);--glow:rgba(169,184,204,.24);--link:#B7C4D6;--btn:#A9B8CC;--btn-text:#111820}
+  html[data-theme=light][data-accent=sage]{--gold:#3E7D52;--goldg:linear-gradient(135deg,#6FAE80 0%,#3E7D52 50%,#2A5A39 100%);--line:rgba(62,125,82,.32);--glow:rgba(62,125,82,.2);--link:#3E7D52;--btn:#3E7D52;--btn-text:#fff}
+  html[data-theme=light][data-accent=coral]{--gold:#B5532F;--goldg:linear-gradient(135deg,#E08A66 0%,#B5532F 50%,#8A3A1E 100%);--line:rgba(181,83,47,.3);--glow:rgba(181,83,47,.2);--link:#B5532F;--btn:#B5532F;--btn-text:#fff}
+  html[data-theme=light][data-accent=slate]{--gold:#4E6075;--goldg:linear-gradient(135deg,#7E91A8 0%,#4E6075 50%,#36455A 100%);--line:rgba(78,96,117,.32);--glow:rgba(78,96,117,.18);--link:#4E6075;--btn:#4E6075;--btn-text:#fff}
+  .acc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .acc button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 2px 9px;border-radius:14px;border:1.5px solid var(--line2);background:var(--bg);color:var(--hint);font:inherit;font-size:12px;cursor:pointer;transition:border-color .2s,color .2s,transform .15s}
   .acc button i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,transparent 55%),var(--ac);box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 45%,transparent);position:relative}
   .acc button.on{border-color:var(--ac);color:var(--text);font-weight:600}
@@ -3828,7 +3835,7 @@ whatsNew = function(){
 
 
 // ===== تحديث 5: لون التطبيق، قصة أسبوعك، عدّاد الامتحان =====
-const ACCENTS = [["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["violet", "بنفسجي", "#A98BFF"], ["blue", "أزرق", "#7DB2FF"], ["rose", "وردي", "#F59AB8"]];
+const ACCENTS = [["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["sage", "نعناعي", "#8FCB9B"], ["coral", "مرجاني", "#F4A27F"], ["blue", "أزرق", "#7DB2FF"], ["violet", "بنفسجي", "#A98BFF"], ["rose", "وردي", "#F59AB8"], ["slate", "رصاصي", "#A9B8CC"]];
 const accentPref = () => { try { return localStorage.getItem("accent") || "teal"; } catch(e){ return "teal"; } }; // اللون التلقائي: فيروزي
 function applyAccent(){ const a = accentPref(); if (a === "gold") delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a; }
 applyAccent();
@@ -3959,7 +3966,7 @@ function storyImage(w, name, range){
 whatsNew = function(){
   const go = t => () => { S.tab = t; S.subject = null; render(); scrollTo(0, 0); };
   const items = [
-    ["palette", "لون التطبيق على كيفك 🎨", "اضغط زر الشمس/القمر فوك: اختار فاتح أو غامق، و5 ألوان (فيروزي، ذهبي، بنفسجي، أزرق، وردي)", () => appearanceSheet()],
+    ["palette", "لون التطبيق على كيفك 🎨", "اضغط زر الشمس/القمر فوك: اختار فاتح أو غامق، و8 ألوان (فيروزي، ذهبي، نعناعي، مرجاني، أزرق، بنفسجي، وردي، رصاصي)", () => appearanceSheet()],
     ["sparkles", "قصة أسبوعك ✨", "مثل الستوري: كم بطاقة راجعت، كم ذاكرت، سلسلتك وأوسمتك، وتكدر تدزها لنفسك صورة", () => storySheet()],
     ["hourglass", "عدّاد الامتحان", "إذا عندك امتحان خلال أسبوع يطلعلك بالرئيسية عدّاد حي بالأيام والساعات والدقايق، وزر «حضّرني»", go("home")],
     ["users", "ندرس سوا", "شغّل المؤقت وشوف كم واحد من الدفعة يذاكر وياك هسه", () => focusSheet()],
