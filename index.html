@@ -1196,6 +1196,49 @@
     .hmtools{grid-template-columns:repeat(7,1fr)} .hmsubs{grid-template-columns:1fr 1fr 1fr}
   }
 
+  /* لوحة التحكم v2 */
+  .adhd p{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.adhd p .ti{width:15px;height:15px;color:var(--gold)}
+  .adstats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 16px;margin-top:6px}
+  .adst{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-align:right;cursor:default}
+  .adst[data-adgo]{cursor:pointer}.adst .gi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--bg3);color:var(--gold);margin-bottom:4px}.adst .gi .ti{width:16px;height:16px}
+  .adst b{font-size:21px;line-height:1.1}.adst small{color:var(--hint);font-size:11.5px}
+  .adst.hot{border-color:#e5484d66;background:color-mix(in srgb,#e5484d 7%,var(--bg))}.adst.hot .gi{background:#e5484d22;color:#e5484d}.adst.hot b{color:#e5484d}
+  .adst.warn{border-color:#f2994a66}.adst.warn .gi{background:#f2994a22;color:#F2994A}
+  .adst.ok{border-color:#3fb95066;background:color-mix(in srgb,#3fb950 7%,var(--bg))}.adst.ok .gi{background:#3fb95022;color:#2ea043}.adst.ok b{color:#2ea043}
+  .adh{display:flex;align-items:center;justify-content:space-between;margin:20px 16px 8px}.adh>span{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}.adh>span .ti{width:18px;height:18px;color:var(--gold)}
+  .adh button{display:flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--link);font:inherit;font-size:12.5px;cursor:pointer}.adh button .ti{width:14px;height:14px}.adh .ld{color:var(--hint);font-size:12px}
+  .adcnt{font-style:normal;font-size:11px;font-weight:700;background:#e5484d;color:#fff;border-radius:999px;padding:1px 8px}
+  .adqs{padding:0}
+  .adq{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line2)}.adq:last-of-type{border-bottom:0}
+  .adk{grid-column:1 / -1;justify-self:start;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:7px}.adk .ti{width:12px;height:12px}
+  .adk.g{background:#4C8DFF1f;color:#4C8DFF}.adk.n{background:#9b6bff1f;color:#9b6bff}.adk.p{background:#f2994a1f;color:#F2994A}
+  .adq .t{min-width:0;display:flex;flex-direction:column;gap:3px}.adq .t b{font-size:14px;line-height:1.4}.adq .t small{color:var(--hint);font-size:11.5px}
+  .adch{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.adch .ti{width:14px;height:14px;color:var(--hint)}.adch s{color:var(--hint)}
+  .adb{display:flex;gap:6px}.adb button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer}.adb .ti{width:18px;height:18px}
+  .adb [data-ad="1"]{color:#2ea043;border-color:#3fb95066;background:#3fb95014}.adb [data-ad="0"]{color:#e5484d;border-color:#e5484d55;background:#e5484d10}.adb button:disabled{opacity:.4}
+  .adlnk{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--link);font:inherit;font-size:12px;padding:0;cursor:pointer}.adlnk .ti{width:14px;height:14px}
+  .admore{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line2)}.admore button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}.admore .ti{width:13px;height:13px}
+  .adok{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin:0 16px;padding:18px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--hint)}.adok>.ti{width:28px;height:28px;color:#3fb950}.adok b{color:var(--text);font-size:14.5px}.adok small{font-size:12px}
+  .adsr{margin-top:18px}
+  .adtiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 16px}
+  .adt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-align:right;cursor:pointer;min-height:104px}
+  .adt .gi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 14%,var(--bg3));color:var(--gold)}.adt .gi .ti{width:20px;height:20px}
+  .adt .t{display:flex;flex-direction:column;gap:2px}.adt b{font-size:14px}.adt small{color:var(--hint);font-size:11.5px;line-height:1.5}
+  .adt.lvt .gi{background:#e5484d1a}.adt.lvt .lvdot{margin:0}
+  .adg{margin:8px 16px 0;border-radius:16px;border:1px solid var(--line);background:var(--bg);overflow:hidden}
+  .adgh{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;background:transparent;color:var(--text);font:inherit;text-align:right;cursor:pointer}
+  .adgh .gi,.adrow .gi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--bg3);color:var(--gold);flex:none}.adgh .gi .ti,.adrow .gi .ti{width:18px;height:18px}
+  .adgh .t,.adrow .t{flex:1;min-width:0;display:flex;flex-direction:column}.adgh b{font-size:14px}.adgh small{color:var(--hint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adgh>.ti{width:18px;height:18px;color:var(--hint);transition:transform .2s;flex:none}.adg.open .adgh>.ti{transform:rotate(180deg)}
+  .adgb{padding:0 6px 6px}
+  .adrow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 8px;border:0;border-top:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;text-align:right;cursor:pointer;border-radius:0}
+  .adrow b{font-size:13.5px}.adrow small{color:var(--hint);font-size:11.5px}.adrow>.ti{width:16px;height:16px;color:var(--hint);flex:none}
+  .adg.dz{border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}.adg.dz .adgh .gi,.adrow.dz .gi{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}.adrow.dz b{color:var(--danger)}
+  .addz{padding:0 18px}.addz p{margin:6px 0;font-size:13.5px;line-height:1.7}.addz ul{margin:4px 0 8px;padding-inline-start:20px;font-size:13.5px;line-height:1.8}
+  .addz .w{display:flex;align-items:center;gap:6px;color:var(--danger);font-weight:600;background:color-mix(in srgb,var(--danger) 10%,transparent);border-radius:10px;padding:8px 10px}.addz .w .ti{width:16px;height:16px;flex:none}
+  .addz .flab{margin:12px 0 5px}.addz .btn{margin-inline:0;width:100%}.addz .btn:disabled{opacity:.45}
+  @media (min-width:760px){ .adw{max-width:1000px;margin:0 auto} .adstats{grid-template-columns:repeat(5,1fr)} .adtiles{grid-template-columns:repeat(3,1fr)} .adhd{max-width:968px;margin-inline:auto} }
+
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -7404,6 +7447,148 @@ pageHome = function(){
   // مواعيدك الخاصة وتقدّم الخطوات (مرة وحدة)
   if (!HM.evAsked && typeof evLoad === "function" && authed()) { HM.evAsked = true; evLoad().then(() => { if (S.tab === "home" && !S.subject && !document.querySelector(".sheet-bg")) render(); }).catch(() => {}); }
   if (typeof annLoadMeta === "function") annLoadMeta();
+};
+
+// ===== لوحة التحكم v2: ملخص الحالة، تحتاج إجراء (مراجعة مباشرة)، إنشاء ونشر، مجموعات إدارة تنطوي، بحث، ومنطقة خطرة محمية =====
+// نفس الصلاحيات والدوال القديمة بالضبط، بس بترتيب جديد.
+const AD = { at: 0, busy: false, grp: null, nm: null, usage: null, open: (() => { try { return JSON.parse(localStorage.getItem("adOpen") || "{}"); } catch(e){ return {}; } })(), q: "" };
+const adSaveOpen = () => { try { localStorage.setItem("adOpen", JSON.stringify(AD.open)); } catch(e){} };
+async function adLoad(force){
+  if (!S.admin || !authed() || AD.busy || (!force && Date.now() - AD.at < 45e3)) return; AD.busy = true; AD.at = Date.now();
+  const high = isHigh(), owner = S.admin === "owner";
+  const jobs = [
+    api("grp_requests").then(r => { AD.grp = r.requests || []; S.grpReqN = AD.grp.length; }).catch(() => {}),
+    high ? api("pending").then(r => { S.pending = r; S.pendingCount = (r.posts || []).length + (r.announcements || []).length + (r.exams || []).length + (r.timetable || []).length; }).catch(() => {}) : null,
+    owner ? mediaApi("name_list").then(r => { AD.nm = r.requests || []; S.nameReqN = AD.nm.length; }).catch(() => {}) : null,
+    high ? api("usage_stats").then(r => { AD.usage = r; }).catch(() => {}) : null,
+    !high && S.trusted == null ? mediaApi("me").then(r => { S.trusted = !!r.trusted; }).catch(() => {}) : null,
+    typeof annLoadMeta === "function" ? Promise.resolve(annLoadMeta(true)).catch(() => {}) : null,
+  ].filter(Boolean);
+  await Promise.all(jobs); AD.busy = false;
+  if (S.tab === "admin" && !S.subject && !document.querySelector(".sheet-bg")) render(); renderNav();
+}
+
+// قائمة الأدوات بنفس شروط الصلاحية القديمة
+function adTools(){
+  const high = isHigh(), owner = S.admin === "owner", trusted = !high && S.trusted;
+  const pubNote = high ? "" : trusted ? "ينشر مباشرة (عندك موافقة تلقائية)" : "يُرسل للمالك للموافقة";
+  const T = { create: [], groups: {} };
+  const add = (g, icon, title, desc, fn, extra = {}) => (T.groups[g] = T.groups[g] || []).push({ icon, title, desc, fn, ...extra });
+  T.create.push({ icon: "upload", title: "ملف أو ملخص", desc: pubNote || "PDF أو صورة أو رابط لمادة", fn: () => postForm({}) });
+  T.create.push({ icon: "speakerphone", title: "إعلان", desc: pubNote || "يبقى بتبويب الإعلانات، والطلاب يعلّقون عليه", fn: () => annForm() });
+  T.create.push({ icon: "calendar-due", title: "امتحان أو موعد", desc: pubNote || "ينضاف للمواعيد مع تذكيرات", fn: () => examForm() });
+  if (high) T.create.push({ icon: "checkbox", title: "تصويت", desc: "سؤال باختيارات، والنتيجة تتجمع", fn: pollForm });
+  if (high || trusted) T.create.push({ icon: "send", title: "تبليغ مباشر", desc: "رسالة فورية بالبوت، ما تنحفظ كإعلان", fn: broadcastSheet });
+  if (high) T.create.push({ icon: "flame", title: "مراجعة حية", desc: "أسئلة بنفس اللحظة لكل الشعبة", fn: liveSetupSheet, live: true });
+  if (high) add("study", "books", "إدارة المواد", `${S.subjects.length} مادة • إضافة وتعديل وترتيب`, subjectsSheet);
+  if (high) add("study", "refresh", "ربط Google Classroom", "اختيار المادة لكل صف حتى تنسحب الملفات", classroomSheet);
+  if (high) add("people", "users", "الطلاب والمستخدمون", "حسب الكروب، وآخر دخول لكل واحد", usersSheet);
+  add("people", "shield", "المشرفون", high ? "إضافة وحذف المشرفين وأدوارهم" : "عرض المشرفين", adminsSheet);
+  if (owner) add("people", "user-check", "الموافقة على النشر", "تلقائية للكل، أو بموافقتك، أو لأشخاص معيّنين", approvalSheet);
+  if (high) add("cal", "confetti", "العطل", "إضافة عطلة ليوم أو فترة", holidaysSheet);
+  if (high) add("cal", "device-laptop", "صورة يوم الإلكتروني", "الصورة اللي تطلع بالجدول يوم الدوام الإلكتروني", onlineImageSheet);
+  if (high) add("stats", "chart-bar", "الإحصائيات", "منو دخل، وأكثر الملفات انفتاحاً", statsUsageSheet);
+  if (high) add("stats", "folders", "مساحة التخزين", "شكد مستهلك، والمخزن الدائم بقناة التلي", storageSheet);
+  if (high) add("app", "settings", "إعدادات التطبيق", "العنوان والوصف ورابط القناة والممثلين", settingsSheet);
+  if (high) add("danger", "trash", "مسح الجدول كاملاً", "لبداية كورس جديد فقط", adClearSheet, { danger: true });
+  return T;
+}
+const AD_GROUPS = [["study", "books", "المواد والدراسة"], ["people", "users", "الطلاب والصلاحيات"], ["cal", "calendar-week", "الجدول والتقويم"], ["stats", "chart-bar", "إحصائيات وموارد"], ["app", "settings", "إعدادات التطبيق"], ["danger", "alert-triangle", "منطقة حساسة"]];
+
+// مسح الجدول: توضيح شنو ينمسح + كتابة تأكيد
+function adClearSheet(){
+  const n = (S.tt || []).filter(l => !l.replaces).length, g = [...new Set((S.tt || []).flatMap(l => l.groups || []))].sort();
+  sheet(`${TI("alert-triangle")} مسح الجدول كاملاً`, `<div class="addz">
+    <p><b>شنو راح ينمسح:</b></p><ul><li>كل محاضرات الجدول الأسبوعي: <b>${n} محاضرة</b>${g.length ? ` لكروبات ${g.join("، ")}` : ""}</li><li>الطلاب راح يشوفون جدول فارغ لحد ما تضيف محاضرات جديدة</li></ul>
+    <p><b>شنو ما ينمسح:</b> المواد والملفات والإعلانات والمواعيد والعطل وحسابات الطلاب.</p>
+    <p class="w">${TI("alert-triangle")} ما ينرجع بعد المسح. استخدمه بس ببداية كورس جديد.</p>
+    <label class="flab">حتى تأكد، اكتب: <b>مسح الجدول</b></label><input class="f" id="adcz" dir="auto" autocomplete="off" placeholder="مسح الجدول">
+    <button class="btn" id="adcgo" disabled style="background:var(--danger);color:#fff">${TI("trash")} امسح ${n} محاضرة</button><button class="btn sec" data-x>إلغاء</button></div>`, (el, close) => {
+    const i = el.querySelector("#adcz"), b = el.querySelector("#adcgo");
+    i.oninput = () => { b.disabled = i.value.trim() !== "مسح الجدول"; };
+    b.onclick = async () => { if (b.disabled) return; b.disabled = true; b.textContent = "جاري المسح…";
+      try { await api("clear_timetable"); S.tt = []; close(); toast("انمسح الجدول"); render(); } catch(e){ toast(e.message); b.disabled = false; b.textContent = `امسح ${n} محاضرة`; } };
+  });
+}
+
+// ---------- تحتاج إجراء ----------
+function adQueue(){
+  const high = isHigh(), owner = S.admin === "owner", P0 = S.pending || {}, P = { posts: P0.posts || [], announcements: P0.announcements || [], exams: P0.exams || [], timetable: P0.timetable || [] };
+  const rows = [];
+  (AD.grp || []).slice(0, 4).forEach(q => rows.push(`<div class="adq" data-k="grp" data-id="${q.tg_id}"><span class="adk g">${TI("refresh")} نقل كروب</span>
+    <div class="t"><b>${esc(q.full_name || q.first_name || "طالب")}</b><small>${q.username ? "@" + esc(q.username) + " • " : ""}${agoAr(q.created_at)}</small>
+      <span class="adch"><span class="mg gp" style="--gc:${GRP_C[q.from_grp] || "var(--hint)"}">كروب ${esc(q.from_grp || "؟")}</span>${TI("chevron-left")}<span class="mg gp" style="--gc:${GRP_C[q.to_grp] || "var(--hint)"}">كروب ${esc(q.to_grp)}</span></span></div>
+    <div class="adb"><button data-ad="1" aria-label="قبول">${TI("check")}</button><button data-ad="0" aria-label="رفض">${TI("x")}</button></div></div>`));
+  if (owner) (AD.nm || []).slice(0, 4).forEach(q => rows.push(`<div class="adq" data-k="nm" data-id="${q.tg_id}"><span class="adk n">${TI("user")} تغيير اسم</span>
+    <div class="t"><small>${q.grp ? "كروب " + esc(q.grp) + " • " : ""}${agoAr(q.created_at)}</small><span class="adch"><s>${esc(q.old_name || "بدون اسم")}</s>${TI("chevron-left")}<b>${esc(q.new_name)}</b></span></div>
+    <div class="adb"><button data-ad="1" aria-label="موافقة">${TI("check")}</button><button data-ad="0" aria-label="رفض">${TI("x")}</button></div></div>`));
+  if (high) {
+    const pi = [...P.posts.map(p => ["posts", p.id, ICON[p.type] || "file-text", p.title, [subjOf(p.subject_id)?.name, p.section === "doctor" ? "ملف دكتور" : "ملخص طالب", p.created_by ? "@" + p.created_by : ""].filter(Boolean).join(" • "), p.url]),
+      ...P.announcements.map(a => ["announcements", a.id, "speakerphone", a.title, "إعلان" + (a.created_by ? " • @" + a.created_by : ""), null]),
+      ...(P.timetable || []).map(l => ["timetable", l.id, "calendar-week", l.course, (l.replaces ? "تعديل محاضرة" : "محاضرة جديدة") + " • " + dayName(l.day) + " " + fmt12(l.start_time) + " • كروب " + (l.groups || []).join("+"), null]),
+      ...P.exams.map(e => ["exams", e.id, "calendar-due", e.title, "موعد • " + fmtDT(e.exam_at), null])];
+    pi.slice(0, 5).forEach(([t, id, i, title, meta, url]) => rows.push(`<div class="adq" data-k="pend" data-id="${t}:${id}"><span class="adk p">${TI("hourglass")} موافقة نشر</span>
+      <div class="t"><b dir="auto">${esc(title)}</b><small>${esc(meta)}</small>${url ? `<button class="adlnk" data-adurl="${esc(url)}">${TI("eye")} معاينة الملف</button>` : ""}</div>
+      <div class="adb"><button data-ad="1" aria-label="نشر">${TI("check")}</button><button data-ad="0" aria-label="رفض">${TI("x")}</button></div></div>`));
+  }
+  const nG = (AD.grp || []).length, nN = owner ? (AD.nm || []).length : 0, nP = high ? (S.pendingCount || 0) : 0, nR = high && typeof AX !== "undefined" ? AX.reports || 0 : 0;
+  const more = [nG > 4 ? `<button data-admore="grp">كل طلبات الكروب (${nG})</button>` : "", nN > 4 ? `<button data-admore="nm">كل طلبات الاسم (${nN})</button>` : "", nP > 5 ? `<button data-admore="pend">كل المنتظر للموافقة (${nP})</button>` : "",
+    nR ? `<button data-admore="rep">${TI("flag")} بلاغات الإعلانات (${nR})</button>` : ""].join("");
+  return { n: nG + nN + nP + nR, html: rows.join("") + (more ? `<div class="admore">${more}</div>` : ""), nG, nN, nP, nR };
+}
+
+pageAdmin = function(){
+  if (!S.admin) { app.innerHTML = `<div class="empty">هذا التبويب للمشرفين بس</div>`; return; }
+  const high = isHigh(), T = adTools(), Q = adQueue(), loaded = AD.at > 0 && !AD.busy;
+  const wk = Date.now() - 7 * 864e5, nf = S.posts.filter(p => new Date(p.created_at) > wk).length, na = (S.announcements || []).filter(a => new Date(a.created_at) > wk).length;
+  const u = AD.usage;
+  const stat = (icon, v, l, cls = "", k = "") => `<button class="adst ${cls}"${k ? ` data-adgo="${k}"` : ""}><span class="gi">${TI(icon)}</span><b>${v}</b><small>${l}</small></button>`;
+  const stats = [
+    stat(Q.n ? "bell" : "circle-check", Q.n || "✓", Q.n ? "تحتاج إجراء" : "كل شيء محدّث", Q.n ? "hot" : "ok", Q.n ? "queue" : ""),
+    high ? stat("hourglass", S.pendingCount || 0, "بانتظار الموافقة", S.pendingCount ? "warn" : "", S.pendingCount ? "pend" : "") : "",
+    stat("file-text", nf, "ملف خلال أسبوع", "", ""),
+    stat("speakerphone", na, "إعلان خلال أسبوع", "", ""),
+    u && typeof u.today === "number" ? stat("users", u.today, `دخلوا اليوم • ${u.week} بالأسبوع`, "", "stats") : "",
+  ].filter(Boolean).join("");
+  const q = AD.q.trim().toLowerCase(), match = t => !q || (t.title + " " + t.desc).toLowerCase().includes(q);
+  const tile = (t, i, g) => `<button class="adt${t.live ? " lvt" : ""}" data-adt="${g}|${i}"><span class="gi">${t.live ? `<span class="lvdot"></span>` : TI(t.icon)}</span><span class="t"><b>${t.title}</b><small>${t.desc}</small></span></button>`;
+  const row = (t, i, g) => `<button class="adrow${t.danger ? " dz" : ""}" data-adt="${g}|${i}"><span class="gi">${TI(t.icon)}</span><span class="t"><b>${t.title}</b><small>${t.desc}</small></span>${TI("chevron-left")}</button>`;
+  const create = T.create.map((t, i) => match(t) ? tile(t, i, "create") : "").join("");
+  const groups = AD_GROUPS.map(([k, ic2, name]) => { const L = T.groups[k] || []; if (!L.length) return "";
+    const vis = L.map((t, i) => match(t) ? row(t, i, k) : "").join(""); if (q && !vis) return "";
+    const open = q ? true : AD.open[k] != null ? AD.open[k] : k !== "danger" && k !== "app";
+    return `<section class="adg${open ? " open" : ""}${k === "danger" ? " dz" : ""}"><button class="adgh" data-adg="${k}"><span class="gi">${TI(ic2)}</span><span class="t"><b>${name}</b><small>${L.map(t => t.title).join(" • ")}</small></span>${TI("chevron-down")}</button>${open ? `<div class="adgb">${vis}</div>` : ""}</section>`; }).join("");
+  app.innerHTML = `<header class="adhd"><h1>${TI("settings")}<span class="gt">لوحة التحكم</span></h1><p>${TI("shield")} أنت ${ROLE_AR[S.admin] || "مشرف"}${high ? "" : S.trusted ? " • عندك موافقة تلقائية على النشر" : " • منشوراتك تروح للمالك للموافقة"}</p></header>
+    <div class="adw">
+      <div class="adstats">${stats}</div>
+      ${!q ? `<div class="adh" id="adqh"><span>${TI("bell")} تحتاج إجراء${Q.n ? ` <i class="adcnt">${Q.n}</i>` : ""}</span>${loaded ? `<button id="adrf">${TI("refresh")} تحديث</button>` : `<small class="ld">جاري التحميل…</small>`}</div>
+        ${Q.html ? `<div class="card adqs">${Q.html}</div>` : `<div class="adok">${TI("circle-check")}<b>${loaded ? "كل شيء محدّث" : "نتأكد من الطلبات…"}</b><small>${loaded ? "ماكو طلبات كروب أو اسم أو منشورات تنتظرك" : ""}</small></div>`}` : ""}
+      <div class="search adsr"><span>${TI("search")}</span><input id="adq" type="search" placeholder="دوّر على إجراء: عطلة، مشرفين، تخزين…" value="${esc(AD.q)}"></div>
+      ${create ? `<div class="adh"><span>${TI("plus")} إنشاء ونشر</span></div><div class="adtiles">${create}</div>` : ""}
+      ${groups ? `<div class="adh"><span>${TI("folders")} إدارة الشعبة والتطبيق</span></div>${groups}` : ""}
+      ${q && !create && !groups ? `<div class="adok">${TI("search")}<b>ماكو إجراء بهالاسم</b><small>جرّب كلمة ثانية</small></div>` : ""}
+    </div>`;
+  const all = { create: T.create, ...T.groups };
+  app.querySelectorAll("[data-adt]").forEach(b => b.onclick = () => { const [g, i] = b.dataset.adt.split("|"); haptic(); all[g][+i].fn(); });
+  app.querySelectorAll("[data-adg]").forEach(b => b.onclick = () => { const k = b.dataset.adg; AD.open[k] = !b.parentElement.classList.contains("open"); adSaveOpen(); haptic(); render(); });
+  const inp = document.getElementById("adq"); inp.addEventListener("input", () => { AD.q = inp.value; render(); const n = document.getElementById("adq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  const rf = document.getElementById("adrf"); if (rf) rf.onclick = () => { haptic(); adLoad(true); };
+  app.querySelectorAll("[data-adgo]").forEach(b => b.onclick = () => { haptic(); const k = b.dataset.adgo;
+    if (k === "queue") document.getElementById("adqh").scrollIntoView({ behavior: "smooth", block: "start" }); else if (k === "pend") pendingSheet(); else if (k === "stats") statsUsageSheet(); });
+  app.querySelectorAll("[data-admore]").forEach(b => b.onclick = () => { haptic(); ({ grp: grpReqSheet, nm: nameReqSheet, pend: pendingSheet, rep: annReportsSheet })[b.dataset.admore](); });
+  app.querySelectorAll("[data-adurl]").forEach(b => b.onclick = () => openUrl(b.dataset.adurl));
+  app.querySelectorAll(".adq").forEach(r => r.querySelectorAll("[data-ad]").forEach(b => b.onclick = async () => {
+    const ok = b.dataset.ad === "1", k = r.dataset.k, id = r.dataset.id;
+    if (!ok && k === "pend" && !confirm("رفض وحذف هذا العنصر؟")) return;
+    r.querySelectorAll("button").forEach(x => x.disabled = true);
+    try {
+      if (k === "grp") { await api("grp_decide", { tg_id: +id, ok }); AD.grp = (AD.grp || []).filter(x => String(x.tg_id) !== id); S.grpReqN = AD.grp.length; }
+      else if (k === "nm") { await mediaApi("name_decide", { tg_id: +id, ok }); AD.nm = (AD.nm || []).filter(x => String(x.tg_id) !== id); S.nameReqN = AD.nm.length; }
+      else { const [table, pid] = id.split(":"); await api(ok ? "approve" : "reject", { table, id: pid }); await load(); AD.at = 0; adLoad(true); }
+      haptic(); toast(ok ? (k === "pend" ? "انشر ✅" : "انقبل ✅") : "انرفض"); render(); renderNav();
+    } catch(e){ toast(e.message); r.querySelectorAll("button").forEach(x => x.disabled = false); }
+  }));
+  adLoad();
 };
 
 (async () => {
