@@ -996,6 +996,68 @@
   .evreach{margin:0 16px 10px;padding:9px 12px;border-radius:12px;background:#3fb95014;color:#3fb950;font-size:12.5px;display:flex;gap:6px}.evreach.bad{background:#e5484d14;color:var(--danger)}.evreach .ti{width:16px;height:16px;flex:none}
   .evpr{margin-bottom:10px}.evpr .apr .t b{display:flex;align-items:center;gap:5px}.evpr .apr .ti{width:16px;height:16px;color:var(--gold)}.evpm{padding-bottom:6px}.evpc{display:block;margin:0 16px;color:var(--gold);font-size:12px}
   @media (min-width:760px){ #evbox,.evtop,.evadd,.evbell{max-width:760px;margin-inline:auto} .evcal{max-width:520px;margin-inline:auto} }
+  /* الجدول v2 */
+  .ttg6 button.mine{box-shadow:inset 0 0 0 2px var(--gold)}
+  .ttnext{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:calc(100% - 32px);margin:10px 16px 0;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--sc) 35%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--sc) 16%,var(--bg)),var(--bg));color:var(--text);font:inherit;text-align:right;cursor:pointer}
+  .ttnext .gi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--sc) 22%,transparent);color:var(--sc);flex:none}
+  .ttnext .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ttnext small{color:var(--hint);font-size:12px;display:flex;align-items:center;gap:5px}
+  .ttnext b{font-size:16px}.ttnext em{font-style:normal;font-size:12.5px;color:var(--hint)}
+  .ttnext.live{border-color:#e5484d66}.ttnext .prog{flex-basis:100%;margin:2px 0 0}
+  .ttbar{display:flex;align-items:center;gap:8px;margin:10px 16px 0}.ttbar .vtog{flex:1;margin:0}
+  .ttbar .ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);display:grid;place-items:center;cursor:pointer;flex:none}
+  .ttbar .ib.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}.ttbar .ib .ti{width:19px;height:19px}
+  .ttwk{display:flex;align-items:center;gap:8px;margin:10px 16px 6px}
+  .ttwk>button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:22px;line-height:1;cursor:pointer;flex:none}
+  .ttwk .t{flex:1;text-align:center;display:flex;flex-direction:column}.ttwk .t b{font-size:15px}.ttwk .t small{color:var(--hint);font-size:12px}
+  .ttwk .ttnow{width:auto;font-size:12.5px;font-weight:600;padding:0 10px;display:flex;align-items:center;gap:4px;color:var(--gold)}.ttwk .ttnow .ti{width:15px;height:15px}
+  .ttsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 16px 8px;padding:9px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:13px}
+  .ttsum span{display:flex;align-items:center;gap:4px}.ttsum .ti{width:15px;height:15px;color:var(--gold)}.ttsum .can,.ttsum .can .ti{color:#e5484d}
+  .ttoth{margin:0 auto 0 0!important;display:flex!important;align-items:center;gap:6px;font-size:12.5px;color:var(--hint)}.ttoth input{width:17px;height:17px;accent-color:var(--gold)}
+  .ttdays{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 16px 4px}
+  .ttdays button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;padding:7px 2px 5px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:62px}
+  .ttdays b{font-size:12.5px}.ttdays small{font-size:16px;font-weight:700}.ttdays i{font-style:normal;font-size:10px;color:var(--gold);letter-spacing:1px;height:12px;line-height:12px}.ttdays i .ti{width:12px;height:12px}
+  .ttdays .td{border-color:var(--gold)}.ttdays .td small{color:var(--gold)}
+  .ttdays .on{background:var(--goldg);color:var(--btn-text);border-color:transparent}.ttdays .on small,.ttdays .on i{color:var(--btn-text)}
+  .ttdays .hol{opacity:.75}
+  .ttcol{display:flex;flex-direction:column;gap:6px}
+  .ttc{display:flex;flex-direction:column;gap:4px;width:100%;text-align:right;font:inherit;color:var(--text);cursor:pointer;border:1px solid color-mix(in srgb,var(--sc) 30%,var(--line));border-inline-start:4px solid var(--sc);background:color-mix(in srgb,var(--sc) 9%,var(--bg));border-radius:12px;padding:9px 11px}
+  .ttc:active{transform:scale(.985)}
+  .ttc .tth{display:flex;align-items:center;gap:6px}.ttc .tth b{flex:1;font-size:14.5px;line-height:1.35}.ttc .sic{font-style:normal;font-size:16px;flex:none}
+  .ttc .ttm{display:flex;flex-wrap:wrap;gap:4px}.ttc small{color:var(--hint);font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ttc small .ti{width:13px;height:13px}
+  .ttc .ttn{color:#F2994A}
+  .ttc.oth{background:transparent;border-style:dashed;border-inline-start-style:solid;opacity:.72}
+  .ttc.off{opacity:.6}.ttc.off .tth b{text-decoration:line-through}
+  .ttc.live{box-shadow:0 0 0 2px #e5484d55}
+  .ttlive{background:#e5484d;color:#fff;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:8px}
+  .ttk,.ttb,.ttg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:7px}
+  .ttk .ti,.ttb .ti,.ttg .ti{width:12px;height:12px}
+  .ttk.th{background:#3b82f61f;color:#3b82f6}.ttk.pr{background:#a855f71f;color:#a855f7}
+  .ttb.can{background:#e5484d1f;color:#e5484d}.ttb.post{background:#f2994a1f;color:#F2994A}.ttb.mov{background:#3fb9501f;color:#2ea043}
+  .ttg{background:var(--bg3);color:var(--hint)}
+  .ttfree{color:var(--hint);font-size:12.5px;padding:10px 4px;opacity:.7}
+  .ttempty{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin:8px 16px;padding:28px 16px;border:1px dashed var(--line);border-radius:16px;color:var(--hint);font-size:26px}
+  .ttempty b{font-size:14.5px;color:var(--text)}.ttempty small{font-size:12.5px}.ttempty .ti{width:28px;height:28px}
+  .ttempty.hol{background:color-mix(in srgb,var(--gold) 8%,transparent);border-style:solid}
+  .ttgrid-w{overflow-x:auto;margin:4px 0 0;padding:0 16px 6px;-webkit-overflow-scrolling:touch}
+  .ttgrid{display:grid;grid-template-columns:62px repeat(5,minmax(118px,1fr));gap:5px;min-width:660px}
+  .ttgrid .c0,.ttgrid .hd{position:sticky;top:0;z-index:2}
+  .ttgrid .hd{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;cursor:pointer}
+  .ttgrid .hd b{font-size:13px}.ttgrid .hd small{color:var(--hint);font-size:11px}
+  .ttgrid .hd.td{background:var(--goldg);color:var(--btn-text);border-color:transparent}.ttgrid .hd.td small{color:var(--btn-text);opacity:.8}
+  .ttgrid .pt{grid-column:1;position:sticky;right:0;z-index:1;background:var(--bg2);display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:11.5px;border-radius:10px;padding:2px}
+  .ttgrid .pt small{color:var(--hint);font-size:10.5px}
+  .ttgrid .cl{display:flex;flex-direction:column;gap:4px;border-radius:10px;background:color-mix(in srgb,var(--line) 25%,transparent);padding:3px;min-width:0}
+  .ttgrid .cl.tdc{background:color-mix(in srgb,var(--gold) 9%,transparent)}
+  .ttgrid .ttc.cp{padding:6px 7px;gap:3px;border-radius:9px}.ttgrid .ttc.cp .tth b{font-size:12.5px}.ttgrid .ttc.cp .sic{font-size:13px}
+  .ttgrid .ttc.cp .ttm{gap:3px}.ttgrid .ttc.cp .ttk,.ttgrid .ttc.cp .ttb,.ttgrid .ttc.cp .ttg{font-size:10px;padding:0 5px}
+  .ttgrid .onl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border-radius:12px;border:1px dashed var(--line);color:var(--hint);font-size:13px;cursor:pointer;background:color-mix(in srgb,var(--gold) 6%,transparent)}
+  .ttgrid .onl .ti{width:24px;height:24px;color:var(--gold)}.ttgrid .onl.hol{font-size:22px}.ttgrid .onl span{font-size:13px;color:var(--text)}.ttgrid .onl small{font-size:11px}
+  .ttfoot{display:flex;flex-direction:column;gap:0;margin-top:6px}
+  .ttdet h3{margin:4px 16px 2px;font-size:19px;line-height:1.4}.ttdet .ttorig{margin:0 16px 8px;color:var(--hint);font-size:12.5px;text-align:right}
+  .ttst{margin:6px 16px 8px;padding:9px 12px;border-radius:12px;font-size:13.5px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.ttst .ti{width:16px;height:16px}.ttst small{flex-basis:100%;font-weight:400;opacity:.9}
+  .ttst.can{background:#e5484d1a;color:#e5484d}.ttst.post{background:#f2994a1a;color:#F2994A}.ttst.mov{background:#3fb9501a;color:#2ea043}
+  @media (min-width:760px){ .ttgrid-w,.ttdays,.ttwk,.ttbar,.ttsum,.ttnext,#ttbody>.card,.ttempty,.ttfoot{max-width:1000px;margin-inline:auto} .ttnext{width:calc(100% - 32px)} .ttgrid{min-width:0} #ttbody .wkleg{max-width:1000px;margin-inline:auto} }
+
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -6538,6 +6600,234 @@ function askNum(title, ph, def){
       const i = el.querySelector("#anv"); setTimeout(() => i.focus(), 200);
       el.querySelector("#ango").onclick = () => { const v = +i.value; if (!(v > 0) || v > 336) return toast("اكتب عدد ساعات صحيح (لحد 336)"); done = true; close(); res(v); }; });
     const bgEl = [...document.querySelectorAll(".sheet-bg")].pop(); new MutationObserver((_, o) => { if (!document.body.contains(bgEl)) { o.disconnect(); if (!done) res(null); } }).observe(document.body, { childList: true }); });
+}
+
+// ===== الجدول v2: أسابيع بتنقّل، المحاضرة الجاية، يوم/أسبوع، فلاتر بالمادة والنوع، إجمالي المحاضرات والساعات، تفاصيل المحاضرة وإجراءات الإدارة بداخلها، كشف التداخل، صورة الجدول للأسبوع والاختيارات =====
+if (S.wk == null) S.wk = 0;
+S.ttF = S.ttF || { subj: "", kind: "" };
+const ttBase = () => { const d = new Date(); d.setHours(12, 0, 0, 0); const wd = d.getDay(); d.setDate(d.getDate() - wd + (wd >= 5 ? 7 : 0)); return d; };
+const ttDateObj = (day, off = S.wk) => { const d = ttBase(); d.setDate(d.getDate() + off * 7 + day); return d; };
+const ttDate = (day, off = S.wk) => { const d = ttDateObj(day, off); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const ttGrp = () => (S.peek && S.peek !== S.grp ? S.peek : S.grp);
+const ttPass = l => (!S.ttF.subj || v3Key(l.course) === S.ttF.subj) && (!S.ttF.kind || (l.kind === "practical" ? "practical" : "theory") === S.ttF.kind);
+const ttLabel = (off = S.wk) => { const a = ttDateObj(0, off), b = ttDateObj(4, off), f = d => d.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" });
+  return off === 0 ? "هذا الأسبوع" : off === 1 ? "الأسبوع الجاي" : off === -1 ? "الأسبوع الفات" : `${f(a)} – ${f(b)}`; };
+const ttRange = (off = S.wk) => { const a = ttDateObj(0, off), b = ttDateObj(4, off); return `${a.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })} – ${b.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })}`; };
+function ttDayList(day, grp, others){
+  const all = S.tt.filter(l => l.day === day && !l.replaces && l.status !== "pending" && ttPass(l)).sort((a, b) => toMin(a.start_time) - toMin(b.start_time));
+  const mine = grp ? all.filter(l => (l.groups || []).includes(grp)) : all;
+  const rest = grp && others ? all.filter(l => !(l.groups || []).includes(grp)) : [];
+  return { mine, rest };
+}
+function ttTotals(grp, others){
+  let n = 0, h = 0, cancelled = 0;
+  TT_DAYS.forEach(([d]) => { const date = ttDate(d); if (holidayOn(date) || onlineDays().includes(d)) return;
+    const { mine, rest } = ttDayList(d, grp, others);
+    [...mine, ...rest].forEach(l => { const ch = changeOf(l.id, date); if (ch && ch.type !== "moved") { cancelled++; return; } n++; h += v3Hours(l); }); });
+  return { n, h, cancelled };
+}
+const ttKindTag = l => `<span class="ttk ${l.kind === "practical" ? "pr" : "th"}">${TI(l.kind === "practical" ? "device-desktop" : "book")}${l.kind === "practical" ? "عملي" : "نظري"}</span>`;
+function ttCard(l, date, mine, compact){
+  const ch = changeOf(l.id, date), st = subjStyle(l.course), off = ch && ch.type !== "moved";
+  const a = tsAt(date, l.start_time), b = tsAt(date, l.end_time), now = Date.now(), live = !off && now >= a && now < b;
+  const badge = !ch ? "" : ch.type === "cancelled" ? `<span class="ttb can">${TI("ban")} ملغاة</span>` : ch.type === "postponed" ? `<span class="ttb post">${TI("hourglass")} مؤجلة</span>` : `<span class="ttb mov">${TI("refresh")} قاعة جديدة</span>`;
+  const room = ch && ch.type === "moved" && ch.new_room ? `<s>${esc(l.room || "")}</s> ${esc(ch.new_room)}` : esc(l.room || "");
+  return `<button class="ttc${mine ? " mine" : " oth"}${off ? " off" : ""}${live ? " live" : ""}${compact ? " cp" : ""}" data-tl="${l.id}|${date}" style="--sc:${st.c}">
+    <span class="tth"><i class="sic">${st.i}</i><b dir="auto">${esc(compact ? shortName(l.course) : arName(l.course))}</b>${live ? `<span class="ttlive">الآن</span>` : ""}</span>
+    <span class="ttm">${ttKindTag(l)}${badge}${!mine ? `<span class="ttg">${TI("users")} ${(l.groups || []).join("،")}</span>` : ""}</span>
+    ${compact ? "" : `<small>${TI("map-pin")} ${room || "—"}${l.teacher ? ` • ${esc(l.teacher)}` : ""}</small>`}
+    ${ch && ch.note && !compact ? `<small class="ttn">${TI("notes")} ${esc(ch.note)}</small>` : ""}
+  </button>`;
+}
+
+// ---------- الصفحة ----------
+pageSchedule = function(){
+  const today = new Date().getDay(), grp = ttGrp(), wk = S.sview === "week";
+  if (S.sday == null || S.sday > 4) S.sday = today <= 4 ? today : 0;
+  if (S.showOthers == null) S.showOthers = false;
+  const subs = [...new Map(S.tt.filter(l => !l.replaces).map(l => [v3Key(l.course), l.course])).entries()].sort((a, b) => arName(a[1]).localeCompare(arName(b[1]), "ar"));
+  const T = grp ? ttTotals(grp, S.showOthers) : null, filt = S.ttF.subj || S.ttF.kind;
+  const nx = S.wk === 0 && !S.peek ? v3NextLec() : null;
+  app.innerHTML = `<header><h1>${TI("calendar-week")}<span class="gt">الجدول الأسبوعي</span></h1><p>${S.peek && S.peek !== S.grp ? `تشوف جدول كروب <b>${S.peek}</b> • كروبك <b>${S.grp}</b>` : S.grp ? `كروبك: <b>${S.grp}</b> • سكشن ${secOf(S.grp)}` : "اختر كروبك لتمييز محاضراتك"}</p></header>
+    <div class="chipsg ttg6">${"ABCDEF".split("").map(g => `<button data-grp="${g}" class="${grp === g ? "on" : ""}${S.peek && S.peek !== S.grp && g === S.grp ? " mine" : ""}">${g}</button>`).join("")}</div>
+    <div id="ttban"></div>
+    ${nx ? ttNextHTML(nx) : ""}
+    <div class="ttbar"><div class="seg vtog"><button data-sv="day" class="${wk ? "" : "on"}">${TI("list-details")} يوم بيوم</button><button data-sv="week" class="${wk ? "on" : ""}">${TI("calendar-week")} الأسبوع كامل</button></div>
+      <button class="ib${filt ? " on" : ""}" id="ttflt" aria-label="فلاتر">${TI("filter")}</button></div>
+    <div class="ttwk"><button id="wkp" aria-label="الأسبوع السابق">›</button><div class="t"><b>${ttLabel()}</b><small>${ttRange()}</small></div><button id="wkn" aria-label="الأسبوع الجاي">‹</button>${S.wk !== 0 ? `<button class="ttnow" id="wk0">${TI("calendar-due")} اليوم</button>` : ""}</div>
+    ${filt ? `<div class="apills">${S.ttF.subj ? `<button data-ttp="subj">${esc(shortName((subs.find(s => s[0] === S.ttF.subj) || [0, ""])[1]))} ✕</button>` : ""}${S.ttF.kind ? `<button data-ttp="kind">${S.ttF.kind === "practical" ? "عملي" : "نظري"} ✕</button>` : ""}</div>` : ""}
+    ${grp ? `<div class="ttsum"><span>${TI("list-details")} <b>${T.n}</b> ${T.n === 1 ? "محاضرة" : "محاضرة"}</span><span>${TI("clock")} <b>${+T.h.toFixed(1)}</b> ساعة</span>${T.cancelled ? `<span class="can">${TI("ban")} ${T.cancelled} ملغاة أو مؤجلة</span>` : ""}
+      <label class="ttoth"><input type="checkbox" id="oth"${S.showOthers ? " checked" : ""}> الكروبات الأخرى</label></div>` : ""}
+    <div id="ttbody"></div>
+    <div class="ttfoot"></div>`;
+  ttBanners();
+  ttDraw();
+  app.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => setGroup(b.dataset.grp));
+  app.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { haptic(); S.sview = b.dataset.sv; try { localStorage.setItem("sview", S.sview); } catch(e){} render(); });
+  document.getElementById("wkp").onclick = () => { S.wk--; haptic(); render(); };
+  document.getElementById("wkn").onclick = () => { S.wk++; haptic(); render(); };
+  const w0 = document.getElementById("wk0"); if (w0) w0.onclick = () => { S.wk = 0; S.sday = today <= 4 ? today : 0; haptic(); render(); };
+  document.getElementById("ttflt").onclick = () => ttFilterSheet(subs);
+  app.querySelectorAll("[data-ttp]").forEach(b => b.onclick = () => { S.ttF[b.dataset.ttp] = ""; render(); });
+  const o = document.getElementById("oth"); if (o) o.onchange = () => { S.showOthers = o.checked; render(); };
+  const nb = document.getElementById("ttnx"); if (nb) nb.onclick = () => { S.wk = 0; S.sview = "day"; S.sday = nx.day; render(); };
+  // أزرار الأسفل: إضافة محاضرة، صورة، تقويم الموبايل
+  const f = app.querySelector(".ttfoot"), btn = [];
+  if (S.admin) btn.push(`<button class="btn sec" id="addLec">${TI("plus")} إضافة محاضرة</button>`);
+  if (grp) btn.push(`<button class="btn sec" id="wkImg">${TI("photo")} الجدول كصورة (${ttLabel()} • كروب ${grp})</button>`);
+  if (S.grp && V4SRV()) btn.push(`<button class="btn sec" id="calSub">${TI("calendar-plus")} جدولي بتقويم الموبايل</button>`);
+  f.innerHTML = btn.join("");
+  const a = document.getElementById("addLec"); if (a) a.onclick = () => lectureForm({ day: S.sday });
+  const im = document.getElementById("wkImg"); if (im) im.onclick = () => { haptic(); ttImageSheet(); };
+  const cs = document.getElementById("calSub"); if (cs) cs.onclick = () => { haptic(); calendarSheet(); };
+};
+function ttBanners(){
+  const box = document.getElementById("ttban"); if (!box) return; let h = "";
+  if (S.peek && S.peek !== S.grp) h += `<div class="peek"><span>${TI("calendar-week")} هذا جدول كروب ${S.peek}</span><div><button id="pkb">رجوع لكروبي</button>${S.pendingGrp === S.peek ? "" : `<button id="pkr" class="on">انتقلت لـ ${S.peek}؟</button>`}</div></div>`;
+  if (S.pendingGrp && S.pendingGrp !== S.grp) h += `<div class="peek pend"><span>${TI("hourglass")} طلب نقلك لكروب ${S.pendingGrp} بانتظار الموافقة</span><div><button id="pkc">إلغاء الطلب</button></div></div>`;
+  box.innerHTML = h;
+  const pb = document.getElementById("pkb"); if (pb) pb.onclick = () => { S.peek = null; haptic(); render(); };
+  const pr = document.getElementById("pkr"); if (pr) pr.onclick = () => grpRequestSheet(S.peek);
+  const pc = document.getElementById("pkc"); if (pc) pc.onclick = async () => { try { await api("grp_cancel"); S.pendingGrp = null; toast("انلغى الطلب"); render(); } catch(e){ toast(e.message); } };
+}
+function ttNextHTML(nx){
+  if (nx.online) return `<button class="ttnext" id="ttnx" style="--sc:var(--gold)"><span class="gi">${TI("device-laptop")}</span><span class="t"><small>${nx.k === 0 ? "اليوم" : nx.k === 1 ? "باجر" : dayName(nx.day)}</small><b>دوام إلكتروني</b></span></button>`;
+  const l = nx.l, st = subjStyle(l.course), ch = changeOf(l.id, nx.date), room = ch && ch.type === "moved" && ch.new_room ? ch.new_room : l.room;
+  return `<button class="ttnext${nx.live ? " live" : ""}" id="ttnx" style="--sc:${st.c}"><span class="gi">${st.i}</span><span class="t"><small>${nx.live ? `<span class="live"></span> الآن • تخلص ${relAr(nx.b)}` : `المحاضرة الجاية • ${relAr(nx.a)}`}</small>
+    <b dir="auto">${esc(arName(l.course))}</b><em>${fmt12(l.start_time)}–${fmt12(l.end_time)} • ${l.kind === "practical" ? "عملي" : "نظري"}${room ? " • " + esc(room) : ""}</em></span>
+    ${nx.live ? `<span class="prog"><i data-pa="${nx.a}" data-pb="${nx.b}" style="width:${Math.min(100, (Date.now() - nx.a) / (nx.b - nx.a) * 100).toFixed(1)}%"></i></span>` : ""}</button>`;
+}
+function ttDraw(){
+  const box = document.getElementById("ttbody"); if (!box) return;
+  const grp = ttGrp();
+  if (!grp && S.sview === "week") { box.innerHTML = `<div class="empty">${TI("users")}<br>اختر كروبك من فوك حتى يطلع أسبوعك</div>`; return; }
+  box.innerHTML = S.sview === "week" ? ttWeekHTML(grp) : ttDayHTML(grp);
+  box.querySelectorAll("[data-tday]").forEach(b => b.onclick = () => { S.sday = +b.dataset.tday; haptic(); ttDraw(); });
+  box.querySelectorAll("[data-wd]").forEach(x => x.onclick = () => { haptic(); S.sview = "day"; S.sday = +x.dataset.wd; try { localStorage.setItem("sview", "day"); } catch(e){} render(); scrollTo(0, 0); });
+  box.querySelectorAll("[data-zoom]").forEach(i => i.onclick = () => openUrl(i.getAttribute("src")));
+  const cl = box.querySelector("#ttclr"); if (cl) cl.onclick = () => { S.ttF = { subj: "", kind: "" }; render(); };
+}
+function ttDayHTML(grp){
+  const today = new Date().getDay(), day = S.sday, date = ttDate(day), isToday = date === isoDate(0);
+  const days = `<div class="ttdays">${TT_DAYS.map(([d, n]) => { const dt = ttDateObj(d), td = ttDate(d) === isoDate(0), hol = holidayOn(ttDate(d)), cnt = grp && !hol && !onlineDays().includes(d) ? ttDayList(d, grp, false).mine.length : 0;
+    return `<button data-tday="${d}" class="${day === d ? "on" : ""}${td ? " td" : ""}${hol ? " hol" : ""}"><b>${n}</b><small>${dt.getDate()}</small><i>${hol ? "🎉" : onlineDays().includes(d) ? TI("device-laptop") : cnt ? "•".repeat(Math.min(cnt, 4)) : ""}</i></button>`; }).join("")}</div>`;
+  const head = `${days}<h2><span>${dayName(day)} <small style="font-weight:400">${ttDateObj(day).toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })}${isToday ? " • اليوم" : ""}</small></span></h2>`;
+  const hol = holidayOn(date);
+  if (hol) return head + `<div class="ttempty hol">🎉<b>عطلة${hol.title ? " — " + esc(hol.title) : ""}</b><small>ماكو محاضرات هذا اليوم</small></div>`;
+  if (onlineDays().includes(day)) return head + `<div class="card pad" style="margin-bottom:8px">${TI("device-laptop")} <b>يوم إلكتروني</b> — الجدول كما هو (اضغط للتكبير) 👇</div>
+    ${S.settings.online_image ? `<div style="margin:0 16px"><img data-zoom src="${esc(S.settings.online_image)}" style="width:100%;border-radius:12px;display:block;cursor:zoom-in" alt="جدول اليوم الإلكتروني"></div>` : ""}`;
+  const { mine, rest } = ttDayList(day, grp, S.showOthers);
+  const anyAll = S.tt.some(l => l.day === day && !l.replaces && (!grp || (l.groups || []).includes(grp)));
+  if (!mine.length && !rest.length) return head + (anyAll && (S.ttF.subj || S.ttF.kind) ? `<div class="ttempty">${TI("filter")}<b>ماكو محاضرات تطابق الفلتر</b><button class="btn sec" id="ttclr" style="margin:8px 0 0;width:auto">مسح الفلاتر</button></div>` : `<div class="ttempty">☕<b>ماكو محاضرات${grp ? " لكروب " + grp : ""} هذا اليوم</b></div>`);
+  const P = PERIODS(), nd = new Date(), nowM = nd.getHours() * 60 + nd.getMinutes();
+  const rows = P.map(p => {
+    const m = mine.filter(l => l.period === p.period), r = rest.filter(l => l.period === p.period);
+    if (!m.length && !r.length && grp) return { p, html: `<div class="ttfree">فراغ ☕</div>`, empty: true };
+    return { p, html: m.map(l => ttCard(l, date, true)).join("") + r.map(l => ttCard(l, date, false)).join("") };
+  });
+  return head + `<div class="card tl">${rows.map(({ p, html }) => { const a = toMin(p.start), b = toMin(p.end), stt = !isToday ? "" : nowM >= b ? "past" : nowM >= a ? "now" : "";
+    const ta = tsAt(date, p.start), tb = tsAt(date, p.end), line = stt === "now" ? `<div class="tl-now" data-na="${ta}" data-nb="${tb}" style="top:${Math.min(100, (Date.now() - ta) / (tb - ta) * 100).toFixed(1)}%"><span>الآن</span></div>` : "";
+    return `<div class="tl-row ${stt}"><div class="tl-time"><b>${fmt12(p.start)}</b><small>${fmt12(p.end)}</small></div><div class="tl-rail"><i></i></div><div class="tl-body ttcol">${html}</div>${line}</div>`; }).join("")}</div>`;
+}
+function ttWeekHTML(grp){
+  const P = PERIODS(), used = new Map();
+  let h = `<div class="ttgrid-w"><div class="ttgrid" style="grid-template-rows:auto repeat(${P.length},minmax(84px,auto))"><div class="c0"></div>`;
+  TT_DAYS.forEach(([d, n], ci) => { const dt = ttDateObj(d), td = ttDate(d) === isoDate(0);
+    h += `<div class="hd${td ? " td" : ""}" style="grid-column:${ci + 2}"><b>${n}</b><small>${dt.toLocaleDateString("ar-IQ", { day: "numeric", month: "numeric" })}</small></div>`; });
+  P.forEach((p, ri) => { h += `<div class="pt" style="grid-row:${ri + 2}"><b>${fmt12(p.start)}</b><small>${fmt12(p.end)}</small></div>`; });
+  let any = false;
+  TT_DAYS.forEach(([d], ci) => {
+    const date = ttDate(d), col = ci + 2, hol = holidayOn(date), td = date === isoDate(0);
+    if (hol || onlineDays().includes(d)) { h += `<div class="onl${hol ? " hol" : ""}" data-wd="${d}" style="grid-column:${col};grid-row:2 / span ${P.length}">${hol ? `🎉<span>عطلة</span>${hol.title ? `<small>${esc(hol.title)}</small>` : ""}` : `${TI("device-laptop")}<span>دوام<br>إلكتروني</span>`}</div>`; return; }
+    const { mine, rest } = ttDayList(d, grp, S.showOthers);
+    P.forEach((p, ri) => {
+      const ls = [...mine.filter(l => l.period === p.period).map(l => [l, true]), ...rest.filter(l => l.period === p.period).map(l => [l, false])];
+      ls.forEach(([l]) => { const st = subjStyle(l.course); used.set(v3Key(l.course), { c: st.c, n: shortName(l.course) }); });
+      if (ls.length) any = true;
+      h += `<div class="cl${td ? " tdc" : ""}" style="grid-column:${col};grid-row:${ri + 2}">${ls.map(([l, m]) => ttCard(l, date, m, true)).join("")}</div>`;
+    });
+  });
+  h += `</div></div>`;
+  if (!any) return h + `<div class="ttempty">${S.ttF.subj || S.ttF.kind ? `${TI("filter")}<b>ماكو محاضرات تطابق الفلتر</b><button class="btn sec" id="ttclr" style="margin:8px 0 0;width:auto">مسح الفلاتر</button>` : `☕<b>ماكو محاضرات لكروب ${grp} بهذا الأسبوع</b>`}</div>`;
+  const leg = [...used.values()].map(u => `<span><i style="--sc:${u.c}"></i>${esc(u.n)}</span>`).join("");
+  return h + (leg ? `<div class="wkleg">${leg}</div>` : "") + `<p class="hint2" style="margin:8px 16px 0">${TI("eye")} اضغط على أي محاضرة حتى تشوف تفاصيلها، أو على اسم اليوم حتى تفتحه</p>`;
+}
+document.addEventListener("click", ev => {
+  const h = ev.target.closest(".ttgrid .hd"); if (h) { const i = [...h.parentNode.querySelectorAll(".hd")].indexOf(h); if (i >= 0) { S.sview = "day"; S.sday = TT_DAYS[i][0]; try { localStorage.setItem("sview", "day"); } catch(e){} render(); scrollTo(0, 0); } return; }
+  const b = ev.target.closest("[data-tl]"); if (!b) return;
+  ev.stopPropagation(); const [id, date] = b.dataset.tl.split("|"); ttDetail(id, date);
+}, true);
+
+// ---------- تفاصيل المحاضرة + إجراءات الإدارة ----------
+function ttDetail(id, date){
+  const l = S.tt.find(x => x.id === id); if (!l) return;
+  const ch = changeOf(l.id, date), st = subjStyle(l.course), dt = new Date(date + "T12:00:00");
+  const status = !ch ? "" : ch.type === "cancelled" ? `<div class="ttst can">${TI("ban")} ملغاة بهذا اليوم${ch.note ? `<small>${esc(ch.note)}</small>` : ""}</div>` : ch.type === "postponed" ? `<div class="ttst post">${TI("hourglass")} مؤجلة بهذا اليوم${ch.note ? `<small>${esc(ch.note)}</small>` : ""}</div>`
+    : `<div class="ttst mov">${TI("refresh")} تغيّرت القاعة إلى ${esc(ch.new_room || "")}${ch.note ? `<small>${esc(ch.note)}</small>` : ""}</div>`;
+  sheet(`<span class="kch" style="--kc:${st.c}">${st.i} ${l.kind === "practical" ? "عملي" : "نظري"}</span>`, `<div class="ttdet" style="--sc:${st.c}">
+    <h3 dir="auto">${esc(arName(l.course))}</h3>${arName(l.course) !== l.course ? `<p class="ttorig" dir="ltr">${esc(l.course)}</p>` : ""}
+    ${status}
+    <div class="evrows" style="--kc:${st.c}">
+      <div>${TI("calendar-week")}<span>اليوم</span><b>${dayName(l.day)} ${dt.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })}</b></div>
+      <div>${TI("clock")}<span>التوقيت</span><b>${fmt12(l.start_time)} – ${fmt12(l.end_time)}</b></div>
+      <div>${TI(l.kind === "practical" ? "device-desktop" : "book")}<span>النوع</span><b>${l.kind === "practical" ? "عملي" : "نظري"}${l.label ? " • " + esc(l.label) : ""}</b></div>
+      <div>${TI("map-pin")}<span>القاعة</span><b dir="auto">${ch && ch.type === "moved" && ch.new_room ? `<s>${esc(l.room || "")}</s> ${esc(ch.new_room)}` : esc(l.room || "—")}</b></div>
+      <div>${TI("user")}<span>المدرّس</span><b dir="auto">${esc(l.teacher || "—")}</b></div>
+      <div>${TI("users")}<span>الكروبات</span><b>${(l.groups || []).join("، ") || "—"}</b></div>
+    </div>
+    ${S.admin ? `<div class="evact adm"><button data-ta="chg">${TI("alert-triangle")} إلغاء/تأجيل/قاعة</button><button data-ta="edit">${TI("pencil")} تعديل</button>${ch && isHigh() ? `<button data-ta="undo">${TI("arrow-back-up")} تراجع عن التغيير</button>` : ""}${isHigh() ? `<button data-ta="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
+  </div>`, (el, close) => {
+    el.querySelectorAll("[data-ta]").forEach(b => b.onclick = async () => { const a = b.dataset.ta; close();
+      if (a === "chg") changeForm(l, date); else if (a === "edit") lectureForm(l);
+      else if (a === "undo") { if (!confirm("إلغاء هذا التغيير؟")) return; try { await api("lecture_change_undo", { id: ch.id }); S.ttc = S.ttc.filter(c => c.id !== ch.id); toast("رجعت المحاضرة ✅"); render(); } catch(e){ toast(e.message); } }
+      else if (a === "del") { if (!confirm(`حذف محاضرة «${arName(l.course)}» من الجدول نهائياً؟`)) return; try { await api("delete", { table: "timetable", id: l.id }); S.tt = S.tt.filter(x => x.id !== l.id); toast("انحذفت"); render(); } catch(e){ toast(e.message); } } });
+  });
+}
+
+// ---------- الفلاتر ----------
+function ttFilterSheet(subs){
+  sheet(`${TI("filter")} فلترة الجدول`, `<label class="flab">المادة</label><select id="tfs" class="inp"><option value="">كل المواد</option>${subs.map(([k, c]) => `<option value="${esc(k)}"${S.ttF.subj === k ? " selected" : ""}>${esc(arName(c))}</option>`).join("")}</select>
+    <label class="flab">النوع</label><div class="seg" style="margin-top:4px">${[["", "الكل"], ["theory", "نظري"], ["practical", "عملي"]].map(x => `<button data-tk="${x[0]}" class="${S.ttF.kind === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div>
+    <label class="tgl"><input type="checkbox" id="tfo"${S.showOthers ? " checked" : ""}> إظهار حصص الكروبات الأخرى</label>
+    <p class="hint2" style="margin:8px 16px 0">العدد والساعات تنحسب حسب اللي ظاهر.</p><button class="btn" id="tgo">${TI("check")} تطبيق</button><button class="btn sec" id="tcl">مسح الفلاتر</button>`, (el, close) => {
+    let k = S.ttF.kind; el.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => { k = b.dataset.tk; el.querySelectorAll("[data-tk]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelector("#tgo").onclick = () => { S.ttF = { subj: el.querySelector("#tfs").value, kind: k }; S.showOthers = el.querySelector("#tfo").checked; close(); render(); };
+    el.querySelector("#tcl").onclick = () => { S.ttF = { subj: "", kind: "" }; close(); render(); };
+  });
+}
+
+// ---------- كشف التداخل عند الإضافة والتعديل ----------
+function ttClashes(row, selfId){
+  const a = toMin(row.start_time), b = toMin(row.end_time), norm = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  return S.tt.filter(l => l.id !== selfId && l.id !== (row.replaces || "") && !l.replaces && l.day === row.day && toMin(l.start_time) < b && a < toMin(l.end_time))
+    .map(l => ({ l, grp: (l.groups || []).filter(g => row.groups.includes(g)), room: row.room && l.room && norm(row.room) === norm(l.room) }))
+    .filter(x => x.grp.length || x.room);
+}
+{ const _lfT = lectureForm; lectureForm = function(l = {}){
+  _lfT(l);
+  const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+  const go = el.querySelector("#lgo"); if (!go) return;
+  el.querySelector("#lgo").insertAdjacentHTML("beforebegin", `<div id="lclash"></div>`);
+  const P = PERIODS();
+  const read = () => { const pr = P.find(p => p.period === +el.querySelector("#lp").value) || P[0];
+    return { day: +el.querySelector("#ld").value, start_time: pr.start, end_time: pr.end, groups: [...el.querySelectorAll("#lg input:checked")].map(x => x.value), room: el.querySelector("#lr").value.trim() }; };
+  const show = () => { const C = ttClashes(read(), l.id); el.querySelector("#lclash").innerHTML = C.length ? `<div class="evwarn" style="margin-top:12px">${TI("alert-triangle")}<span><b>تداخل بالوقت:</b><br>${C.map(c => `${esc(arName(c.l.course))} (${c.grp.length ? "نفس الكروب " + c.grp.join("،") : ""}${c.grp.length && c.room ? " و" : ""}${c.room ? "نفس القاعة " + esc(c.l.room) : ""})`).join("<br>")}</span></div>` : ""; return C; };
+  ["#ld", "#lp", "#lr"].forEach(s => { const x = el.querySelector(s); x && x.addEventListener("input", show); x && x.addEventListener("change", show); });
+  el.querySelectorAll("#lg input").forEach(x => x.addEventListener("change", show));
+  show();
+  const orig = go.onclick;
+  go.onclick = async () => { const C = show(); if (C.length && !confirm(`فيه تداخل ويه ${C.length} محاضرة (${C.map(c => arName(c.l.course)).join("، ")}). تحفظ رغم التداخل؟`)) return; return orig(); };
+}; }
+
+// ---------- صورة الجدول: الأسبوع المختار والكروب والفلاتر ----------
+function ttImageSheet(){
+  const grp = ttGrp(); if (!grp) return toast("اختر كروبك أول");
+  const real = { grp: S.grp, tt: S.tt, sub: S.settings.subtitle };
+  const keep = S.tt.filter(l => !l.replaces && ttPass(l) && (() => { const ch = changeOf(l.id, ttDate(l.day)); return !(ch && ch.type !== "moved"); })());
+  const label = `${ttRange()}${S.ttF.subj || S.ttF.kind ? " • " + [S.ttF.subj ? shortName((S.tt.find(l => v3Key(l.course) === S.ttF.subj) || {}).course) : "", S.ttF.kind ? (S.ttF.kind === "practical" ? "عملي" : "نظري") : ""].filter(Boolean).join(" • ") : ""}`;
+  const _si = scheduleImage;
+  scheduleImage = async function(){ S.grp = grp; S.tt = keep; S.settings.subtitle = label; try { return await _si(); } finally { S.grp = real.grp; S.tt = real.tt; S.settings.subtitle = real.sub; scheduleImage = _si; } };
+  const g0 = S.grp; S.grp = grp; try { scheduleImageSheet(); } finally { S.grp = g0; }
 }
 
 (async () => {
