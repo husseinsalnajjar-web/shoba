@@ -8579,35 +8579,14 @@ function vnDone(){
   const type = (rec.mimeType || chunks[0].type || "audio/webm").split(";")[0], room = S.chatRoom;
   vnPrepare(new Blob(chunks, { type }), dur, type).then(r => { if (!r) return toast("ما كدر يجهّز التسجيل"); if (S.chatRoom === room) vnQueue(r.file, r.dur); });
 }
-// ---------- تحويل أي تسجيل (حتى فيديو الآيفون) لصوت MP3: يطلع صوت بالقناة ويشتغل على كل الموبايلات ----------
-let _lameP = null;
-const vnLame = () => _lameP || (_lameP = new Promise((res, rej) => { if (window.lamejs) return res(); const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"; s.onload = () => window.lamejs ? res() : rej(new Error("lame")); s.onerror = () => { _lameP = null; rej(new Error("lame")); }; document.head.appendChild(s); }));
-async function vnToMp3(blob){
-  const AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!AC || !OAC) throw new Error("noaudio");
-  const buf = await blob.arrayBuffer(), ac = new AC();
-  let ab; try { ab = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf.slice(0), res, rej); if (p && p.then) p.then(res, rej); }); } finally { try { ac.close(); } catch(e){} }
-  if (!ab || !ab.duration) throw new Error("empty");
-  const sr = 24000, oc = new OAC(1, Math.max(1, Math.ceil(ab.duration * sr)), sr), src = oc.createBufferSource();
-  src.buffer = ab; src.connect(oc.destination); src.start(0);
-  const out = await new Promise((res, rej) => { oc.oncomplete = e => res(e.renderedBuffer); const p = oc.startRendering(); if (p && p.then) p.then(res, rej); });
-  await vnLame();
-  const f = out.getChannelData(0), i16 = new Int16Array(f.length);
-  for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; }
-  const enc = new lamejs.Mp3Encoder(1, sr, 48), parts = [];
-  for (let i = 0; i < i16.length; i += 1152) { const b = enc.encodeBuffer(i16.subarray(i, i + 1152)); if (b.length) parts.push(new Uint8Array(b)); }
-  const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
-  return { blob: new Blob(parts, { type: "audio/mpeg" }), dur: Math.round(ab.duration) };
-}
-// يرجّع ملف فويس جاهز؛ إذا التحويل فشل: الصوت الأصلي يمشي، والفيديو ما يمشي
+// ---------- تجهيز الفويس: الملف ينرفع مثل ما هو (فيديو الكاميرا يبقى فيديو بقناة التلي)، وبالتطبيق يطلع صوت بس ----------
 async function vnPrepare(blob, dur, origType){
-  const t = Date.now(); toast("يجهّز الرسالة الصوتية…");
-  try { const r = await vnToMp3(blob); return { file: new File([r.blob], `voice-${t}.mp3`, { type: "audio/mpeg" }), dur: r.dur || dur }; }
-  catch(e){
-    const type = (origType || blob.type || "").split(";")[0];
-    if (!/^audio\//.test(type)) return null;
-    const ext = /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /mpeg|mp3/.test(type) ? "mp3" : /wav/.test(type) ? "wav" : "webm";
-    return { file: new File([blob], `voice-${t}.${ext}`, { type }), dur };
-  }
+  const t = Date.now(), type = (origType || blob.type || "").split(";")[0];
+  const fromName = blob.name && blob.name.includes(".") ? blob.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) : "";
+  const ext = fromName || (/quicktime/.test(type) ? "mov" : /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /mpeg|mp3/.test(type) ? "mp3" : /wav/.test(type) ? "wav" : "webm");
+  const file = new File([blob], `voice-${t}.${ext}`, { type: /^audio\//.test(type) ? type : "audio/mp4" });
+  if (!dur) { try { const a = document.createElement("audio"); a.preload = "metadata"; a.src = URL.createObjectURL(blob); await new Promise(r => { a.onloadedmetadata = r; a.onerror = r; setTimeout(r, 2500); }); dur = isFinite(a.duration) ? Math.round(a.duration) : 0; } catch(e){} }
+  return { file, dur };
 }
 function vnQueue(file, dur){
   if (!S.chatRoom) return;
@@ -8638,9 +8617,8 @@ function vnFallback(e){
 }
 async function vnSendFile(f){
   if (!S.chatRoom) return;
-  if (f.size > 200 * 1024 * 1024) return toast("الملف كبير كلش");
+  if (f.size > 20 * 1024 * 1024) return toast("التسجيل أكبر من 20MB. سجّل مقطع أقصر");
   const room = S.chatRoom, r = await vnPrepare(f, 0, f.type);
-  if (!r) return toast("ما كدر ياخذ الصوت من هذا الملف. جرّب ملف صوت");
   if (S.chatRoom === room) vnQueue(r.file, r.dur);
 }
 // إذا طلع من المحادثة وهو يسجل، نلغي ونطفي المايك
