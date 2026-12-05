@@ -1339,6 +1339,17 @@
   }
   @keyframes sheetPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 
+  /* سجل الطلبات */
+  .rqc{padding:4px 0}.rqi{padding:12px 14px;border-bottom:1px solid var(--line)}.rqi:last-child{border-bottom:none}
+  .rqh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rqh b{font-size:14px}
+  .rqk{font-size:11px;color:var(--hint);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+  .rqs{margin-inline-start:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
+  .rqs .ti{width:13px;height:13px}
+  .rqs.ok{background:#3fb95022;color:#3fb950}.rqs.no{background:#e5484d22;color:var(--danger)}
+  .rqs.w{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}.rqs.cx{background:var(--bg);color:var(--hint);border:1px solid var(--line)}
+  .rqi small{display:block;color:var(--hint);font-size:11.5px;margin-top:6px;line-height:1.6}
+  .rqnm{font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+  .rqn{opacity:.7;font-size:11px}.rqseg{margin-bottom:8px}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -7690,7 +7701,7 @@ pageAdmin = function(){
     <div class="adw">
       <div class="adstats">${stats}</div>
       ${!q ? `<div class="adh" id="adqh"><span>${TI("bell")} تحتاج إجراء${Q.n ? ` <i class="adcnt">${Q.n}</i>` : ""}</span>${loaded ? `<button id="adrf">${TI("refresh")} تحديث</button>` : `<small class="ld">جاري التحميل…</small>`}</div>
-        <div class="adqk"><button data-admore="grp">${TI("refresh")} طلبات نقل الكروب<i class="${Q.nG ? "on" : ""}">${Q.nG}</i></button>${S.admin === "owner" ? `<button data-admore="nm">${TI("user")} طلبات تغيير الاسم<i class="${Q.nN ? "on" : ""}">${Q.nN}</i></button>` : ""}${high ? `<button data-admore="pend">${TI("hourglass")} بانتظار الموافقة<i class="${Q.nP ? "on" : ""}">${Q.nP}</i></button>` : ""}${Q.nR ? `<button data-admore="rep">${TI("flag")} بلاغات الإعلانات<i class="on">${Q.nR}</i></button>` : ""}</div>
+        <div class="adqk"><button data-admore="grp">${TI("refresh")} طلبات نقل الكروب<i class="${Q.nG ? "on" : ""}">${Q.nG}</i></button>${S.admin === "owner" ? `<button data-admore="nm">${TI("user")} طلبات تغيير الاسم<i class="${Q.nN ? "on" : ""}">${Q.nN}</i></button>` : ""}${high ? `<button data-admore="pend">${TI("hourglass")} بانتظار الموافقة<i class="${Q.nP ? "on" : ""}">${Q.nP}</i></button>` : ""}${Q.nR ? `<button data-admore="rep">${TI("flag")} بلاغات الإعلانات<i class="on">${Q.nR}</i></button>` : ""}<button data-admore="log">${TI("clipboard-text")} سجل الطلبات</button></div>
         ${Q.html ? `<div class="card adqs">${Q.html}</div>` : `<div class="adok">${TI("circle-check")}<b>${loaded ? "كل شيء محدّث" : "نتأكد من الطلبات…"}</b><small>${loaded ? "ماكو طلبات كروب أو اسم أو منشورات تنتظرك" : ""}</small></div>`}` : ""}
       <div class="search adsr"><span>${TI("search")}</span><input id="adq" type="search" placeholder="دوّر على إجراء: عطلة، مشرفين، تخزين…" value="${esc(AD.q)}"></div>
       ${create ? `<div class="adh"><span>${TI("plus")} إنشاء ونشر</span></div><div class="adtiles">${create}</div>` : ""}
@@ -7704,7 +7715,7 @@ pageAdmin = function(){
   const rf = document.getElementById("adrf"); if (rf) rf.onclick = () => { haptic(); adLoad(true); };
   app.querySelectorAll("[data-adgo]").forEach(b => b.onclick = () => { haptic(); const k = b.dataset.adgo;
     if (k === "queue") document.getElementById("adqh").scrollIntoView({ behavior: "smooth", block: "start" }); else if (k === "pend") pendingSheet(); else if (k === "stats") statsUsageSheet(); });
-  app.querySelectorAll("[data-admore]").forEach(b => b.onclick = () => { haptic(); ({ grp: grpReqSheet, nm: nameReqSheet, pend: pendingSheet, rep: annReportsSheet })[b.dataset.admore](); });
+  app.querySelectorAll("[data-admore]").forEach(b => b.onclick = () => { haptic(); ({ grp: grpReqSheet, nm: nameReqSheet, pend: pendingSheet, rep: annReportsSheet, log: reqLogSheet })[b.dataset.admore](); });
   app.querySelectorAll("[data-adurl]").forEach(b => b.onclick = () => openUrl(b.dataset.adurl));
   app.querySelectorAll(".adq").forEach(r => r.querySelectorAll("[data-ad]").forEach(b => b.onclick = async () => {
     const ok = b.dataset.ad === "1", k = r.dataset.k, id = r.dataset.id;
@@ -7727,7 +7738,7 @@ pageAdmin = function(){
 // تشغيل الدالة بنفس منطقة القاعدة نزّل وقت التنفيذ من ~1000–1900ms إلى ~460–640ms بنفس الطلب.
 // وكمان نخلي الطلب «بسيط» (بدون apikey وبنص عادي) حتى المتصفح ما يرسل طلب OPTIONS إضافي قبل كل طلب.
 const FN_REGION = "ap-southeast-2";
-const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live)(\?|$)/;
+const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs)(\?|$)/;
 const NET_ERR = "تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية";
 { const _f = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -7840,6 +7851,58 @@ document.addEventListener("click", e => {
 }; }
 // أول مرة: تنبيه صغير إن الأصوات شغالة وشلون تنطفي
 setTimeout(() => { try { if (!UIS.on || localStorage.getItem("sndTip")) return; localStorage.setItem("sndTip", "1"); toast("🔊 أصوات التطبيق شغّالة، تكدر تطفيها من «شكل التطبيق» (زر الشمس/القمر)"); } catch(e){} }, INTRO_MS + 1600);
+
+// ===== سجل الطلبات (نقل الكروب + تغيير الاسم): منو قبل/رفض/لغى، ويتأرشف بقناة المحادثة بعد أسبوع =====
+async function reqsApi(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/reqs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined })
+  });
+  const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+  if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+  return j;
+}
+// بعد كل حسم ناجح نسجّل منو سواه (بالخلفية، ما يأخر الواجهة ولا يطلع خطأ للمستخدم)
+const RQ_MARK = { grp_decide: ["grp", p => p && p.ok ? "approved" : "rejected"], grp_cancel: ["grp", () => "cancelled"],
+  name_decide: ["name", p => p && p.ok ? "approved" : "rejected"], name_cancel: ["name", () => "cancelled"] };
+function rqMark(action, payload){
+  const m = RQ_MARK[action]; if (!m) return;
+  reqsApi("mark", { kind: m[0], status: m[1](payload), tg_id: payload && payload.tg_id }).catch(() => {});
+}
+{ const _api = api; api = async function(action, payload){ const j = await _api(action, payload); rqMark(action, payload); return j; }; }
+{ const _m = mediaApi; mediaApi = async function(action, payload){ const j = await _m(action, payload); rqMark(action, payload); return j; }; }
+
+const RQ_ST = { pending: ["ينتظر", "hourglass", "w"], approved: ["انقبل", "check", "ok"], rejected: ["انرفض", "x", "no"], cancelled: ["لغاه الطالب", "arrow-back-up", "cx"],
+  removed: ["انحذف من القائمة", "trash", "cx"], replaced: ["بدّله بطلب ثاني", "refresh", "cx"], expired: ["انتهت مدته", "clock", "cx"] };
+async function reqLogSheet(){
+  let r; try { r = await reqsApi("log"); } catch(e){ return toast(e.message); }
+  const L = r.rows || []; let f = "all", k = "all";
+  const cnt = s => L.filter(x => (k === "all" || x.kind === k) && (s === "all" || x.status === s || (s === "cx" && ["cancelled", "removed", "replaced", "expired"].includes(x.status)))).length;
+  const row = x => { const st = RQ_ST[x.status] || [x.status, "clock", "cx"];
+    const ch = x.kind === "grp"
+      ? `<span class="mg gp" style="--gc:${GRP_C[x.a] || "var(--hint)"}">كروب ${esc(x.a || "؟")}</span>${TI("chevron-left")}${x.b ? `<span class="mg gp" style="--gc:${GRP_C[x.b] || "var(--hint)"}">كروب ${esc(x.b)}</span>` : `<span class="rqnm">كروب ما معروف</span>`}`
+      : `<span class="rqnm">${esc(x.a || "بدون اسم")}</span>${TI("chevron-left")}<span class="rqnm">${esc(x.b || "؟")}</span>`;
+    const by = x.status === "approved" || x.status === "rejected" ? (x.by_name ? `بواسطة ${esc(x.by_name)}` : "") :
+      x.status === "removed" ? "انشال قبل ما يتسجّل منو حسمه" : x.status === "expired" ? "أسبوع بدون رد" : "";
+    return `<div class="rqi"><div class="rqh"><b>${esc(x.who || "طالب")}</b><span class="rqk">${x.kind === "grp" ? "نقل كروب" : "تغيير اسم"}</span><span class="rqs ${st[2]}">${TI(st[1])}${st[0]}</span></div>
+      <div class="grmove">${ch}</div>
+      <small>${x.uname ? "@" + esc(x.uname) + " • " : ""}انطلب ${agoAr(x.created_at)}${x.closed_at ? " • انحسم " + agoAr(x.closed_at) : ""}${by ? " • " + by : ""}</small></div>`; };
+  const F = [["all", "الكل"], ["pending", "ينتظر"], ["approved", "انقبل"], ["rejected", "انرفض"], ["cx", "لغاه/انتهى"]];
+  sheet(`${TI("clipboard-text")} سجل الطلبات`, `<div id="rql"></div>`, el => {
+    const box = el.querySelector("#rql");
+    const draw = () => {
+      const V = L.filter(x => (k === "all" || x.kind === k) && (f === "all" || x.status === f || (f === "cx" && ["cancelled", "removed", "replaced", "expired"].includes(x.status))));
+      box.innerHTML = `${S.admin === "owner" ? `<div class="seg rqseg">${[["all", "الكل"], ["grp", "نقل كروب"], ["name", "تغيير اسم"]].map(([v, t]) => `<button class="${k === v ? "on" : ""}" data-k="${v}">${t}</button>`).join("")}</div>` : ""}
+        <div class="fchips">${F.map(([v, t]) => `<button class="${f === v ? "on" : ""}" data-f="${v}">${t} <span class="rqn">${cnt(v)}</span></button>`).join("")}</div>
+        <div class="card rqc">${V.length ? V.map(row).join("") : `<div class="empty">ماكو طلبات بهذا التصنيف</div>`}</div>
+        <p class="hint2" style="margin:10px 16px 0">كل طلب يبقى هنا أسبوع، بعدها ينحفظ ملف بقناة المحادثة وينحذف من السيرفر. الطلب اللي يبقى أسبوع بدون رد ينتهي ويوصل الطالب خبر حتى يدزه مرة ثانية.</p>`;
+      box.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { f = b.dataset.f; haptic(); draw(); });
+      box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { k = b.dataset.k; haptic(); draw(); });
+    };
+    draw();
+  });
+}
 
 (async () => {
   const sdk = loadSDK();
