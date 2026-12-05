@@ -34,14 +34,14 @@
 <style>
   :root{--r:16px;--danger:#e5484d}
   html[data-theme=dark]{
-    --bg2:#0C0D10;--bg:#15171C;--bg3:#1E2128;--text:#ECEEF1;--hint:#8C919A;--silver:#C3C8D0;
+    --bg2:#0C0D10;--bg:#15171C;--bg3:#1E2128;--text:#EEF0F3;--hint:#9AA0A9;--silver:#C3C8D0;
     --gold:#D9B66A;--goldg:linear-gradient(135deg,#F5E2A8 0%,#D9B66A 45%,#A97F35 100%);
-    --line:rgba(217,182,106,.24);--line2:rgba(255,255,255,.06);--glow:rgba(217,182,106,.28);
+    --line:rgba(217,182,106,.28);--line2:rgba(255,255,255,.07);--glow:rgba(217,182,106,.28);
     --link:#D9B66A;--btn:#D9B66A;--btn-text:#17120A;--navbg:rgba(21,23,28,.82);--shadow:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}
   html[data-theme=light]{
-    --bg2:#E7E9ED;--bg:#F7F8FA;--bg3:#EDEFF3;--text:#1B1D21;--hint:#6A707A;--silver:#5E646E;
+    --bg2:#E7E9ED;--bg:#F7F8FA;--bg3:#EDEFF3;--text:#16181C;--hint:#5A606A;--silver:#5E646E;
     --gold:#A67C2E;--goldg:linear-gradient(135deg,#D9B566 0%,#B08433 50%,#85621F 100%);
-    --line:rgba(166,124,46,.32);--line2:rgba(0,0,0,.06);--glow:rgba(166,124,46,.22);
+    --line:rgba(166,124,46,.38);--line2:rgba(0,0,0,.075);--glow:rgba(166,124,46,.22);
     --link:#A67C2E;--btn:#A67C2E;--btn-text:#fff;--navbg:rgba(247,248,250,.85);--shadow:0 10px 30px rgba(40,44,52,.16);color-scheme:light}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-family:"IBM Plex Sans Arabic",-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg2);color:var(--text);
@@ -230,55 +230,113 @@
   @media (prefers-reduced-motion:reduce){#app.enter > *,#app.enter .grid > *{animation:none!important}.sk i{animation:none}}
   #app.enter > *{animation:slide .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0ms)}
   #app.enter .grid > *{animation:slide .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + var(--g,0ms))}
-  #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg2);transition:opacity .55s ease,visibility .55s}
-  #splash.hide{opacity:0;visibility:hidden}
-  #sphint{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;font-size:13px;color:var(--hint);background:#ffffff0d;border:1px solid #d4af5f33;padding:7px 14px;border-radius:20px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
-  #sphint.on{opacity:1}
-  #splash .logo{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
-  #splash #spmap{position:absolute;inset:0;width:100%;height:100%;opacity:0;display:none;color:var(--text);overflow:hidden}
-  #splash.full #spmap{display:block;animation:fade .7s 1s forwards}
-  #splash.full .logo{animation:logoOut .6s .95s cubic-bezier(.5,0,.2,1) forwards}
-  @keyframes logoOut{to{opacity:0;transform:translateY(-70px) scale(.6)}}
-  #mz{transform-box:view-box;transform-origin:199.94px 347.43px}
-  #splash.full #mz{animation:spzoom 3s 2s cubic-bezier(.45,0,.3,1) forwards}
-  @keyframes spzoom{35%,55%{transform:translate(-38.77px,27.42px) scale(6)}80%{transform:translate(-19.94px,-27.43px) scale(16)}to{transform:translate(-19.94px,-27.43px) scale(45)}}
-  #spmap path,#spmap circle{vector-effect:non-scaling-stroke}
-  .sp-grid{fill:none;stroke:#d4af5f;stroke-opacity:.08;stroke-width:.6}
-  .sp-nb{fill:none;stroke:currentColor;stroke-opacity:.13;stroke-width:.8}
-  .sp-pv{fill:none;stroke:#d4af5f;stroke-opacity:0;stroke-width:.6;stroke-linejoin:round}
-  #splash.full .sp-pv{animation:pvIn .8s 1.6s forwards} @keyframes pvIn{to{stroke-opacity:.28}}
-  .sp-bab{fill:#d4af5f;fill-opacity:0;stroke:#e8c878;stroke-opacity:0;stroke-width:1.6;stroke-linejoin:round}
-  #splash.full .sp-bab{animation:babIn .7s 2.6s forwards} @keyframes babIn{to{fill-opacity:.13;stroke-opacity:1}}
-  .sp-rv{fill:none;stroke:#5aa9e6;stroke-opacity:0;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
-  #splash.full .sp-rv{animation:rvIn .8s 1.7s forwards} @keyframes rvIn{to{stroke-opacity:.6}}
-  .sp-iq{fill:#d4af5f;fill-opacity:0;stroke:#d4af5f;stroke-width:1.4;stroke-dasharray:1;stroke-dashoffset:1;stroke-linejoin:round}
-  #splash.full .sp-iq{animation:spdraw 1.1s 1.05s ease-out forwards,spfill .8s 1.8s forwards}
-  @keyframes spdraw{to{stroke-dashoffset:0}} @keyframes spfill{to{fill-opacity:.05}}
-  .sp-bg{fill:var(--text);opacity:0} .sp-lbl{font:500 10px "IBM Plex Sans Arabic",sans-serif;fill:var(--hint);opacity:0}
-  #splash.full .sp-bg,#splash.full .sp-bgl{animation:spblip 1.2s 1.45s forwards}
-  @keyframes spblip{25%{opacity:.8}60%{opacity:.8}to{opacity:0}}
-  .sp-bl{font:700 16px "IBM Plex Sans Arabic",sans-serif;fill:#e3c27a;opacity:0}
-  #splash.full .sp-bl{animation:spblip 1.5s 2.85s forwards}
-  #splash.full .sp-hl{animation:fade .5s 4.75s forwards}
-  .sp-near{opacity:0} #splash.full .sp-near{animation:fade .8s 4.2s forwards}
-  .sp-fine{fill:none;stroke:#d4af5f;stroke-opacity:.1;stroke-width:.5}
-  .sp-rng{fill:none;stroke:#d4af5f;stroke-opacity:.35;stroke-width:.8;stroke-dasharray:3 4}
-  .sp-hd{fill:var(--text);opacity:.7}
-  .sp-pin{opacity:0} #splash.full .sp-pin{animation:fade .3s 5s forwards}
-  .sp-dot{fill:#e8c878;filter:drop-shadow(0 0 6px #d4af5f)}
-  .sp-ring{fill:none;stroke:#d4af5f;stroke-width:1.5;transform-box:fill-box;transform-origin:center}
-  #splash.full .sp-ring{animation:spring 1.6s 5s ease-out infinite} #splash.full .sp-ring.r2{animation-delay:5.8s}
-  @keyframes spring{from{transform:scale(1);opacity:.9}to{transform:scale(7);opacity:0}}
-  .sp-t1{font:700 15px "IBM Plex Sans Arabic",sans-serif;fill:#e3c27a;opacity:0} .sp-t2{font:500 10.5px "IBM Plex Sans Arabic",sans-serif;fill:var(--hint);opacity:0}
-  #splash.full .sp-t1{animation:up .6s 5.15s forwards} #splash.full .sp-t2{animation:up .6s 5.3s forwards}
-  @media (prefers-reduced-motion: reduce){#splash.full #mz,#splash.full .sp-ring{animation:none}}
-
-  #splash svg{width:118px;height:118px;overflow:visible}
-  #splash .hx{stroke-dasharray:330;stroke-dashoffset:330;animation:draw 1.1s cubic-bezier(.6,.1,.2,1) forwards}
-  #splash .hx2{opacity:0;animation:fade .6s .5s forwards}
-  #splash .ai{opacity:0;animation:fade .6s .55s forwards}
-  #splash .brand{font-weight:600;font-size:17px;letter-spacing:5px;direction:ltr;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:up .7s .75s forwards}
+  /* ===== مشهد البداية v2: العراق ← بابل ← الكلية ← الرئيسية ===== */
+  #splash{--sg:var(--gold);--sg2:#F3D893;--ink:#EEF0F3;--dim:#9AA0A9;--riv:#5DB4F2;--halo:#07080B;
+    position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);
+    background:radial-gradient(120% 75% at 50% 45%,color-mix(in srgb,var(--sg) 15%,#0B0C10) 0%,#0A0B0E 52%,#050608 100%);
+    transition:opacity .6s ease,visibility .6s,transform .6s cubic-bezier(.4,0,.2,1)}
+  html[data-theme=light] #splash{--sg2:#7A5718;--ink:#17191D;--dim:#555B65;--riv:#2475BC;--halo:#F6F2E9;
+    background:radial-gradient(120% 75% at 50% 45%,color-mix(in srgb,var(--sg) 18%,#FFFCF5) 0%,#F3EFE6 55%,#E4DED1 100%)}
+  #splash.hide{opacity:0;visibility:hidden;transform:scale(1.035)}
+  #splash::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 50%,transparent 55%,color-mix(in srgb,var(--halo) 70%,transparent) 100%);z-index:1;will-change:transform;transform:translateZ(0)}
+  #splash .logo{display:flex;flex-direction:column;align-items:center;gap:14px;position:relative;z-index:3}
+  #splash .logo svg{width:112px;height:112px;overflow:visible}
+  #splash .logo::before{content:"";position:absolute;width:220px;height:220px;left:50%;top:56px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sg) 30%,transparent) 0%,transparent 62%);z-index:-1;pointer-events:none}
+  #splash .hx{stroke-dasharray:330;stroke-dashoffset:330;animation:draw 1s cubic-bezier(.6,.1,.2,1) forwards}
+  #splash .hx2{opacity:0;animation:fade .6s .45s forwards}
+  #splash .ai{opacity:0;animation:fade .6s .5s forwards}
+  #splash .brand{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;animation:up .7s .65s forwards}
+  #splash .brand b{font-size:21px;font-weight:700;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #splash .brand small{font-size:11px;font-weight:600;letter-spacing:4px;direction:ltr;color:var(--dim)}
   @keyframes draw{to{stroke-dashoffset:0}}
+  /* الشريط العلوي: الشعار يطير لفوك ويبقى طول المشهد */
+  #splash .sptop{position:absolute;top:calc(18px + env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:8px;z-index:4;opacity:0;pointer-events:none}
+  #splash .sptop svg{width:26px;height:26px}#splash .sptop b{font-size:14px;font-weight:700;color:var(--sg2)}
+  #splash .spskip,#splash .spsnd{position:absolute;z-index:5;display:flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--sg) 35%,transparent);
+    background:color-mix(in srgb,var(--halo) 82%,transparent);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 13px;cursor:pointer;opacity:0;animation:fade .5s .6s forwards}
+  #splash .spskip{top:calc(14px + env(safe-area-inset-top));left:14px}
+  #splash .spsnd{bottom:calc(24px + env(safe-area-inset-bottom));left:14px;padding:8px}
+  #splash .spsnd svg,#splash .spskip svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #splash .spsnd.on{border-color:var(--sg);color:var(--sg2)}#splash .spsnd .w{display:none}#splash .spsnd.on .w{display:inline}#splash .spsnd.on .x{display:none}
+  #splash button:active{transform:scale(.94)}
+  /* مؤشر المراحل */
+  #splash .spsteps{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:0;font-size:11.5px;font-weight:600;color:var(--dim);opacity:0}
+  #splash .spsteps span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  #splash .spsteps span i{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;transition:none}
+  #splash .spsteps em{display:block;width:26px;height:2px;margin:0 7px;border-radius:2px;background:color-mix(in srgb,var(--dim) 35%,transparent);position:relative;overflow:hidden}
+  #splash .spsteps em::after{content:"";position:absolute;inset:0;background:var(--sg);transform:scaleX(0);transform-origin:right}
+  @keyframes stOn{to{color:var(--sg2)}} @keyframes stDot{to{background:var(--sg);border-color:var(--sg);box-shadow:0 0 10px var(--sg)}} @keyframes stLine{to{transform:scaleX(1)}}
+  /* الخريطة */
+  #splash #spmap{position:absolute;inset:0;width:100%;height:100%;opacity:0;display:none;color:var(--ink);overflow:hidden;z-index:0}
+  #mz{transform-box:view-box;transform-origin:199.94px 347.43px}
+  #spmap path,#spmap circle{vector-effect:non-scaling-stroke}
+  .sp-grid{fill:none;stroke:var(--sg);stroke-opacity:.09;stroke-width:.6}
+  .sp-nb{fill:none;stroke:currentColor;stroke-opacity:.2;stroke-width:.9}
+  .sp-pv{fill:none;stroke:var(--sg);stroke-opacity:0;stroke-width:.7;stroke-linejoin:round}
+  .sp-bab{fill:var(--sg);fill-opacity:0;stroke:var(--sg2);stroke-opacity:0;stroke-width:2.4;stroke-linejoin:round}
+  .sp-rv{fill:none;stroke:var(--riv);stroke-opacity:0;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .sp-iq{fill:var(--sg);fill-opacity:0;stroke:var(--sg);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;stroke-linejoin:round}
+  .sp-bg{fill:var(--ink);opacity:0}
+  .sp-lbl{font:600 11px "IBM Plex Sans Arabic",sans-serif;fill:var(--ink);opacity:0;paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}
+  .sp-bl{font:700 21px "IBM Plex Sans Arabic",sans-serif;fill:var(--sg2);opacity:0;paint-order:stroke;stroke:var(--halo);stroke-width:6px;stroke-linejoin:round}
+  .sp-near{opacity:0}
+  .sp-fine{fill:none;stroke:var(--sg);stroke-opacity:.16;stroke-width:.6}
+  .sp-rng{fill:none;stroke:var(--sg);stroke-opacity:.45;stroke-width:.9;stroke-dasharray:3 4}
+  .sp-hd{fill:var(--ink);opacity:.8}
+  .sp-pin{opacity:0}
+  .sp-dot{fill:var(--sg2);filter:drop-shadow(0 0 8px var(--sg))}
+  .sp-ring{fill:none;stroke:var(--sg);stroke-width:1.6;transform-box:fill-box;transform-origin:center}
+  @keyframes spring{from{transform:scale(1);opacity:.9}to{transform:scale(7);opacity:0}}
+  @keyframes spzoom{
+    0%{transform:none;animation-timing-function:cubic-bezier(.62,0,.3,1)}
+    35%,55%{transform:translate(-38.77px,27.42px) scale(6)}
+    55%{animation-timing-function:cubic-bezier(.55,0,.85,.55)}
+    80%{transform:translate(-19.94px,-27.43px) scale(16);animation-timing-function:cubic-bezier(.15,.45,.3,1)}
+    to{transform:translate(-19.94px,-27.43px) scale(45)}}
+  @keyframes spdraw{to{stroke-dashoffset:0}} @keyframes spfill{to{fill-opacity:.13}} @keyframes pvIn{to{stroke-opacity:.42}} @keyframes rvIn{to{stroke-opacity:.85}}
+  @keyframes babIn{to{fill-opacity:.36;stroke-opacity:1}} @keyframes babDim{from{fill-opacity:.36;stroke-opacity:1}to{fill-opacity:.16;stroke-opacity:1}} @keyframes spblip{20%{opacity:1}75%{opacity:1}to{opacity:0}} @keyframes spblip2{25%{opacity:.9}70%{opacity:.9}to{opacity:0}}
+  @keyframes logoFly{to{opacity:0;transform:translateY(calc(-50vh + 44px)) scale(.24)}}
+  /* بطاقة الكلية */
+  #splash .spcard{position:absolute;left:50%;top:calc(50% + 54px);transform:translateX(-50%);z-index:4;width:min(340px,calc(100% - 40px));display:none;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;
+    border:1px solid color-mix(in srgb,var(--sg) 45%,transparent);background:color-mix(in srgb,var(--halo) 90%,transparent);
+    box-shadow:0 18px 50px -12px color-mix(in srgb,var(--sg) 35%,transparent);opacity:0}
+  #splash .spcard .ic{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--goldg);color:var(--btn-text)}
+  #splash .spcard .ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #splash .spcard .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+  #splash .spcard b{font-size:16.5px;line-height:1.35;color:var(--ink)}#splash .spcard small{font-size:12.5px;color:var(--dim);line-height:1.5}
+  @keyframes cardIn{from{opacity:0;transform:translate(-50%,16px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+  #splash .spwait{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:4;display:none;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+  #splash .spwait i{width:15px;height:15px;border-radius:50%;border:2px solid color-mix(in srgb,var(--sg) 30%,transparent);border-top-color:var(--sg);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #splash.wait .spwait{display:flex;animation:fade .4s both}
+  /* ===== الكاملة ===== */
+  #splash.full #spmap{display:block;animation:fade .9s 1s forwards}
+  #splash.full .logo{animation:logoFly .75s .95s cubic-bezier(.55,0,.25,1) forwards}
+  #splash.full .sptop{animation:fade .5s 1.45s forwards}
+  #splash.full .spsteps{display:flex;animation:fade .5s 1.2s forwards}
+  #splash.full .spsteps .s1{animation:stOn .3s 1.25s forwards}#splash.full .spsteps .s1 i{animation:stDot .3s 1.25s forwards}
+  #splash.full .spsteps .l1::after{animation:stLine 1.5s 1.4s cubic-bezier(.5,0,.5,1) forwards}
+  #splash.full .spsteps .s2{animation:stOn .3s 2.9s forwards}#splash.full .spsteps .s2 i{animation:stDot .3s 2.9s forwards}
+  #splash.full .spsteps .l2::after{animation:stLine 1.6s 3.05s cubic-bezier(.5,0,.5,1) forwards}
+  #splash.full .spsteps .s3{animation:stOn .3s 4.7s forwards}#splash.full .spsteps .s3 i{animation:stDot .3s 4.7s forwards}
+  #splash.full #mz{animation:spzoom 3s 2s forwards}
+  #splash.full .sp-pv{animation:pvIn .8s 1.6s forwards}
+  #splash.full .sp-bab{animation:babIn .7s 2.55s forwards,babDim 1s 3.9s forwards}
+  #splash.full .sp-rv{animation:rvIn .8s 1.7s forwards}
+  #splash.full .sp-iq{animation:spdraw 1.1s 1.05s ease-out forwards,spfill .8s 1.8s forwards}
+  #splash.full .sp-bg,#splash.full .sp-bgl{animation:spblip2 1.3s 1.45s forwards}
+  #splash.full .sp-bl{animation:spblip 1.7s 2.75s forwards}
+  #splash.full .sp-hl{animation:fade .5s 4.6s forwards}
+  #splash.full .sp-near{animation:fade .8s 4.1s forwards}
+  #splash.full .sp-pin{animation:fade .35s 4.95s forwards}
+  #splash.full .sp-ring{animation:spring 1.6s 5s ease-out infinite} #splash.full .sp-ring.r2{animation-delay:5.8s}
+  #splash.full .spcard{display:flex;animation:cardIn .7s 5.1s cubic-bezier(.2,.8,.2,1) forwards}
+  /* ===== القصيرة (وتقليل الحركة): الشعار والكلية بس، وكلشي ظاهر حتى بدون حركة ===== */
+  #splash.short .logo{margin-top:-90px}
+  #splash.short .spcard{display:flex;opacity:1;transform:translateX(-50%);top:calc(50% + 70px);animation:cardIn .55s .8s cubic-bezier(.2,.8,.2,1) both}
+  #splash.short .hx,#splash.off .hx{animation-duration:.6s}
+  #splash.off .spskip{display:none}
+  @media (prefers-reduced-motion:reduce){#splash .hx{stroke-dashoffset:0}#splash .hx2,#splash .ai,#splash .brand,#splash .spskip,#splash .spsnd{opacity:1}#splash.short .spcard{opacity:1}}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
   .stl{display:flex;align-items:center;gap:6px;margin-top:6px}
   .stb{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg3);color:var(--gold);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
@@ -1239,19 +1297,34 @@
   .addz .flab{margin:12px 0 5px}.addz .btn{margin-inline:0;width:100%}.addz .btn:disabled{opacity:.45}
   @media (min-width:760px){ .adw{max-width:1000px;margin:0 auto} .adstats{grid-template-columns:repeat(5,1fr)} .adtiles{grid-template-columns:repeat(3,1fr)} .adhd{max-width:968px;margin-inline:auto} }
 
+  /* ===== استجابة الأزرار والنوافذ ===== */
+  html{touch-action:manipulation}
+  button,.btn,[role=button]{transition:opacity .08s ease,transform .12s ease,background-color .15s ease,border-color .15s ease}
+  button:not(:disabled):active,.btn:not(:disabled):active{opacity:.72}
+  button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .busy{position:relative;pointer-events:none;cursor:progress}
+  .busy::after{content:"";position:absolute;width:15px;height:15px;top:calc(50% - 7.5px);inset-inline-end:12px;border-radius:50%;border:2px solid currentColor;border-inline-start-color:transparent;animation:spin .7s linear infinite;opacity:.9}
+  .btn.busy{opacity:.82}
+  .adb .busy::after,.grbtn .busy::after,.hib.busy::after,.adb .busy svg{inset-inline-end:auto;left:calc(50% - 7.5px)}
+  .adb .busy svg,.grbtn .busy svg{opacity:0}
+  .sheet{padding-bottom:calc(28px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+  .shact{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));z-index:3;margin-top:8px;padding:8px 0 calc(14px + env(safe-area-inset-bottom));
+    background:linear-gradient(to bottom,transparent 0,var(--bg2) 14px);display:flex;flex-direction:column}
+  .shact .btn{margin-top:8px}.shact .btn:first-child{margin-top:4px}
+  @media (min-width:760px){
+    .sheet-bg{align-items:center;justify-content:center;padding:24px}
+    .sheet{width:min(580px,100%);max-height:86vh;border-radius:22px;border:1px solid var(--line);box-shadow:var(--shadow);animation:sheetPop .22s cubic-bezier(.2,.8,.2,1)}
+    .shact{bottom:-28px;padding-bottom:14px}
+  }
+  @keyframes sheetPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><defs><symbol id="i-home-2" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /> <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /> <path d="M10 12h4v4h-4l0 -4" /></symbol><symbol id="i-calendar-week" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M7 14h.013" /> <path d="M10.01 14h.005" /> <path d="M13.01 14h.005" /> <path d="M16.015 14h.005" /> <path d="M13.015 17h.005" /> <path d="M7.01 17h.005" /> <path d="M10.01 17h.005" /></symbol><symbol id="i-calendar-due" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-speakerphone" viewBox="0 0 24 24"><path d="M18 8a3 3 0 0 1 0 6" /> <path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5" /> <path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0" /> <path d="M10 11l0 6" /> <path d="M14 11l0 6" /> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /> <path d="M13.5 6.5l4 4" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /> <path d="M9 17v1a3 3 0 0 0 6 0v-1" /></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4" /> <path d="M9 15l-4.5 4.5" /> <path d="M14.5 4l5.5 5.5" /></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6.5 7h11" /> <path d="M6.5 17h11" /> <path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1" /> <path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1" /></symbol><symbol id="i-books" viewBox="0 0 24 24"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14" /> <path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14" /> <path d="M5 8h4" /> <path d="M9 16h4" /> <path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041" /> <path d="M14 9l4 -1" /> <path d="M16 16l3.923 -.98" /></symbol><symbol id="i-file-type-pdf" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /> <path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /> <path d="M17 18h2" /> <path d="M20 15h-3v6" /> <path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></symbol><symbol id="i-photo" viewBox="0 0 24 24"><path d="M15 8h.01" /> <path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /> <path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /> <path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></symbol><symbol id="i-movie" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" /> <path d="M8 4l0 16" /> <path d="M16 4l0 16" /> <path d="M4 8l4 0" /> <path d="M4 16l4 0" /> <path d="M4 12l16 0" /> <path d="M16 8l4 0" /> <path d="M16 16l4 0" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6 -6" /> <path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464" /> <path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463" /></symbol><symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3" /> <path d="M15 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3" /> <path d="M4 15v-3a8 8 0 0 1 16 0v3" /></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /> <path d="M9 9l1 0" /> <path d="M9 13l6 0" /> <path d="M9 17l6 0" /></symbol><symbol id="i-presentation" viewBox="0 0 24 24"><path d="M3 4l18 0" /> <path d="M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-10" /> <path d="M12 16l0 4" /> <path d="M9 20l6 0" /> <path d="M8 12l3 -3l2 2l3 -3" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 9l5 -5l5 5" /> <path d="M12 4l0 12" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /> <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></symbol><symbol id="i-confetti" viewBox="0 0 24 24"><path d="M4 5h2" /> <path d="M5 4v2" /> <path d="M11.5 4l-.5 2" /> <path d="M18 5h2" /> <path d="M19 4v2" /> <path d="M15 9l-1 1" /> <path d="M18 13l2 -.5" /> <path d="M18 19h2" /> <path d="M19 18v2" /> <path d="M14 16.518l-6.518 -6.518l-4.39 9.58a1 1 0 0 0 1.329 1.329l9.579 -4.39" /></symbol><symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></symbol><symbol id="i-device-laptop" viewBox="0 0 24 24"><path d="M3 19l18 0" /> <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" /></symbol><symbol id="i-eraser" viewBox="0 0 24 24"><path d="M19 20h-10.5l-4.21 -4.3a1 1 0 0 1 0 -1.41l10 -10a1 1 0 0 1 1.41 0l5 5a1 1 0 0 1 0 1.41l-9.2 9.3" /> <path d="M18 13.3l-6.3 -6.3" /></symbol><symbol id="i-school" viewBox="0 0 24 24"><path d="M22 9l-10 -4l-10 4l10 4l10 -4v6" /> <path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4" /></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6l0 13" /> <path d="M12 6l0 13" /> <path d="M21 6l0 13" /></symbol><symbol id="i-device-desktop" viewBox="0 0 24 24"><path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10" /> <path d="M7 20h10" /> <path d="M9 16v4" /> <path d="M15 16v4" /></symbol><symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /> <path d="M12 16h.01" /></symbol><symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4" /> <path d="M5 10h11a4 4 0 1 1 0 8h-1" /></symbol><symbol id="i-brand-telegram" viewBox="0 0 24 24"><path d="M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /> <path d="M5 12l14 0" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12" /> <path d="M6 6l12 12" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol><symbol id="i-book-2" viewBox="0 0 24 24"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" /> <path d="M19 16h-12a2 2 0 0 0 -2 2" /> <path d="M9 8h6" /></symbol><symbol id="i-ruler-2" viewBox="0 0 24 24"><path d="M17 3l4 4l-14 14l-4 -4l14 -14" /> <path d="M16 7l-1.5 -1.5" /> <path d="M13 10l-1.5 -1.5" /> <path d="M10 13l-1.5 -1.5" /> <path d="M7 16l-1.5 -1.5" /></symbol><symbol id="i-calculator" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -14" /> <path d="M8 8a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -1" /> <path d="M8 14l0 .01" /> <path d="M12 14l0 .01" /> <path d="M16 14l0 .01" /> <path d="M8 17l0 .01" /> <path d="M12 17l0 .01" /> <path d="M16 17l0 .01" /></symbol><symbol id="i-robot" viewBox="0 0 24 24"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></symbol><symbol id="i-brain" viewBox="0 0 24 24"><path d="M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8" /> <path d="M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8" /> <path d="M17.5 16a3.5 3.5 0 0 0 0 -7h-.5" /> <path d="M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0" /> <path d="M6.5 16a3.5 3.5 0 0 1 0 -7h.5" /> <path d="M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10" /></symbol><symbol id="i-atom" viewBox="0 0 24 24"><path d="M12 12v.01" /> <path d="M19.071 4.929c-1.562 -1.562 -6 .337 -9.9 4.243c-3.905 3.905 -5.804 8.337 -4.242 9.9c1.562 1.561 6 -.338 9.9 -4.244c3.905 -3.905 5.804 -8.337 4.242 -9.9" /> <path d="M4.929 4.929c-1.562 1.562 .337 6 4.243 9.9c3.905 3.905 8.337 5.804 9.9 4.242c1.561 -1.562 -.338 -6 -4.244 -9.9c-3.905 -3.905 -8.337 -5.804 -9.9 -4.242" /></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3l6 0" /> <path d="M10 9l4 0" /> <path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6" /></symbol><symbol id="i-language" viewBox="0 0 24 24"><path d="M9 6.371c0 4.418 -2.239 6.629 -5 6.629" /> <path d="M4 6.371h7" /> <path d="M5 9c0 2.144 2.252 3.908 6 4" /> <path d="M12 20l4 -9l4 9" /> <path d="M19.1 18h-6.2" /> <path d="M6.694 3l.793 .582" /></symbol><symbol id="i-world" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M3.6 9h16.8" /> <path d="M3.6 15h16.8" /> <path d="M11.5 3a17 17 0 0 0 0 18" /> <path d="M12.5 3a17 17 0 0 1 0 18" /></symbol><symbol id="i-folders" viewBox="0 0 24 24"><path d="M9 3h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /> <path d="M17 16v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2h2" /></symbol><symbol id="i-numbers" viewBox="0 0 24 24"><path d="M8 10v-7l-2 2" /> <path d="M6 16a2 2 0 1 1 4 0c0 .591 -.601 1.46 -1 2l-3 3h4" /> <path d="M15 14a2 2 0 1 0 2 -2a2 2 0 1 0 -2 -2" /> <path d="M6.5 10h3" /></symbol><symbol id="i-dna" viewBox="0 0 24 24"><path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656" /> <path d="M9.172 20.485a4 4 0 1 0 -5.657 -5.657" /> <path d="M14.828 3.515a4 4 0 0 0 5.657 5.657" /></symbol><symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M4 19l16 0" /> <path d="M4 15l4 -6l4 2l4 -5l4 4" /></symbol><symbol id="i-clipboard-text" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /> <path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /> <path d="M9 12h6" /> <path d="M9 16h6" /></symbol><symbol id="i-player-track-next" viewBox="0 0 24 24"><path d="M3 5v14l8 -7l-8 -7" /> <path d="M14 5v14l8 -7l-8 -7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M3 14c.83 .642 2.077 1.017 3.5 1c1.423 .017 2.67 -.358 3.5 -1c.83 -.642 2.077 -1.017 3.5 -1c1.423 -.017 2.67 .358 3.5 1" /> <path d="M8 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2" /> <path d="M12 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2" /> <path d="M3 10h14v5a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -6 -6v-5" /> <path d="M16.746 16.726a3 3 0 1 0 .252 -5.555" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6" /></symbol><symbol id="i-hexagon" viewBox="0 0 24 24"><path d="M19.875 6.27a2.225 2.225 0 0 1 1.125 1.948v7.284c0 .809 -.443 1.555 -1.158 1.948l-6.75 4.27a2.269 2.269 0 0 1 -2.184 0l-6.75 -4.27a2.225 2.225 0 0 1 -1.158 -1.948v-7.285c0 -.809 .443 -1.554 1.158 -1.947l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-.033" /></symbol><symbol id="i-list-details" viewBox="0 0 24 24"><path d="M13 5h8" /> <path d="M13 9h5" /> <path d="M13 15h8" /> <path d="M13 19h5" /> <path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></symbol><symbol id="i-user-check" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></symbol><symbol id="i-cpu" viewBox="0 0 24 24"><path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" /> <path d="M9 9h6v6h-6l0 -6" /> <path d="M3 10h2" /> <path d="M3 14h2" /> <path d="M10 3v2" /> <path d="M14 3v2" /> <path d="M21 10h-2" /> <path d="M21 14h-2" /> <path d="M14 21v-2" /> <path d="M10 21v-2" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245" /></symbol><symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M16 19h6" /> <path d="M19 16v6" /></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2" /> <path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374" /> <path d="M3 3l18 18" /></symbol><symbol id="i-dots-vertical" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-share-3" viewBox="0 0 24 24"><path d="M13 4v4c-6.575 1.028 -9.02 6.788 -10 12c-.037 .206 5.384 -5.962 10 -6v4l8 -7l-8 -7" /></symbol><symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M9 7l6 0" /> <path d="M9 11l6 0" /> <path d="M9 15l4 0" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /> <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></symbol><symbol id="i-checkbox" viewBox="0 0 24 24"><path d="M9 11l3 3l8 -8" /> <path d="M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9" /></symbol><symbol id="i-star-f" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" /></g></symbol></defs></svg>
 <svg width="0" height="0" style="position:absolute" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><defs><symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M9.346 5.353c.21 -.129 .43 -.246 .654 -.353a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3m-1 3h-13a4 4 0 0 0 2 -3v-3a6.996 6.996 0 0 1 1.273 -3.707"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M3 3l18 18"/></symbol><symbol id="i-messages" viewBox="0 0 24 24"><path d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10"/><path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M10 14l11 -11"/><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9z"/><path d="M5 21v-7"/></symbol><symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464"/><path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664"/><path d="M3 3l18 18"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25"/><circle cx="8.5" cy="10.5" r="1"/><circle cx="12.5" cy="7.5" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></symbol><symbol id="i-brightness-half" viewBox="0 0 24 24"><path d="M12 9a3 3 0 0 0 0 6v-6z"/><path d="M6 6h3.5l2.5 -2.5l2.5 2.5h3.5v3.5l2.5 2.5l-2.5 2.5v3.5h-3.5l-2.5 2.5l-2.5 -2.5h-3.5v-3.5l-2.5 -2.5l2.5 -2.5z"/></symbol></defs></svg>
-<div id="splash"><div class="logo"><svg viewBox="0 0 120 120"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5E2A8"/><stop offset=".5" stop-color="#D9B66A"/><stop offset="1" stop-color="#A97F35"/></linearGradient></defs>
-  <polygon class="hx" points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="3" stroke-linejoin="round"/>
-  <polygon class="hx2" points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="url(#sg)" stroke-width="1" opacity=".5"/>
-  <text class="ai" x="60" y="74" text-anchor="middle" font-family="IBM Plex Sans Arabic,Segoe UI,sans-serif" font-weight="700" font-size="40" fill="url(#sg)" letter-spacing="1">AI</text></svg>
-  <div class="brand">AI TECHNOLOGY</div></div>
-<div id="sphint">🔊 المس الشاشة لتشغيل الصوت</div>
-<svg id="spmap" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<div id="splash" role="presentation"><svg id="spmap" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
   <g id="mz">
     <path d="M-200 428.8H560M-200 360.8H560M-200 292.8H560M-200 224.8H560M74.5 -100V740M131.5 -100V740M188.6 -100V740M245.6 -100V740M302.6 -100V740" class="sp-grid"/>
     <path d="M-52.5 347.4L-47.5 336.7L-15.8 350.2L40.1 313.9L51.6 355.3L46.1 360.5L-11.0 377.5L17.5 411.5L8.0 417.3L3.3 428.6L-18.5 433.4L-25.2 445.6L-37.6 456.1L-69.4 450.7L-70.3 445.7L-56.0 391.4L-56.7 378.2L-52.5 368.2L-52.5 347.4ZM301.9 429.6L307.9 444.6L305.3 452.4L314.4 478.0L294.3 478.9L287.2 462.7L261.8 459.4L282.7 426.8L301.9 429.6ZM318.8 431.3L303.1 413.4L302.7 395.3L293.6 395.3L298.3 370.7L283.7 344.9L248.8 326.2L228.9 293.9L235.6 267.3L249.9 255.6L247.7 235.7L229.0 225.6L210.6 185.0L195.0 157.8L200.6 147.2L191.7 108.2L211.2 98.6L215.7 111.4L230.2 127.1L249.7 131.6L260.0 130.6L293.6 105.5L304.3 103.0L312.7 113.0L303.0 129.8L320.7 147.6L327.8 145.9L336.8 171.0L363.8 178.1L383.6 195.1L424.2 201.0L468.7 192.0L471.5 184.0L496.6 177.5L516.8 158.0L535.9 159.0L548.4 152.6L568.6 155.8L600.2 173.0L622.9 176.8L655.6 206.9L676.8 208.1L679.3 236.7L667.7 279.1L659.9 303.8L672.3 308.8L660.1 327.4L669.4 354.6L671.7 376.2L693.2 381.9L695.6 403.8L669.7 434.6L683.8 452.5L695.3 473.0L722.6 488.0L723.3 517.9L737.0 523.4L739.3 539.1L698.3 556.6L687.5 596.2L633.8 585.9L602.7 578.0L570.6 573.7L558.5 531.9L544.8 525.9L522.8 532.0L494.1 548.5L459.3 537.2L430.4 511.1L403.0 501.4L383.9 469.1L362.9 423.8L347.6 429.3L329.4 418.0L318.8 431.3ZM-47.5 336.7L-44.2 331.3L-44.6 317.3L-37.7 298.8L-22.2 285.9L-26.8 272.6L-39.6 270.9L-42.3 244.8L-35.3 230.9L-27.7 223.4L-20.0 216.0L-18.5 197.0L-9.1 203.6L22.3 194.1L37.4 200.6L60.9 200.5L93.7 187.7L109.0 188.3L141.5 183.0L126.9 204.2L111.3 212.6L114.0 237.4L103.2 278.6L40.1 313.9L-15.8 350.2L-47.5 336.7ZM210.6 185.0L196.9 190.7L187.0 182.1L153.7 177.7L141.5 183.0L109.0 188.3L93.7 187.7L60.9 200.5L37.4 200.6L22.3 194.1L-9.1 203.6L-18.5 197.0L-20.0 216.0L-27.7 223.4L-35.3 230.9L-45.8 215.4L-35.0 202.7L-52.3 205.6L-76.3 197.8L-95.9 217.3L-139.1 221.1L-162.2 202.9L-193.0 201.7L-199.5 215.8L-219.3 219.9L-246.8 201.8L-277.9 202.4L-294.8 168.6L-315.6 149.7L-301.8 123.3L-319.9 107.0L-288.2 74.5L-244.3 73.2L-232.3 47.3L-178.0 51.8L-143.7 29.8L-110.4 20.2L-63.3 19.4L-13.5 43.4L27.4 56.5L60.6 51.3L85.1 54.4L118.8 36.6L149.2 35.0L176.7 51.7L181.5 63.6L178.7 80.2L200.0 88.7L211.2 98.6L191.7 108.2L200.6 147.2L195.0 157.8L210.6 185.0ZM-321.4 26.7L-292.3 16.0L-267.8 20.5L-264.4 33.6L-239.5 44.6L-244.7 52.9L-278.6 54.8L-290.7 65.3L-314.5 83.7L-323.4 67.8L-323.1 60.8L-316.4 56.9L-307.5 35.7L-321.4 26.7ZM-69.4 450.7L-37.6 456.1L-25.2 445.6L-18.5 433.4L3.3 428.6L8.0 417.3L17.5 411.5L-11.0 377.5L46.1 360.5L51.6 355.3L85.9 364.5L128.3 388.4L208.8 456.7L261.8 459.4L287.2 462.7L294.3 478.9L314.4 478.0L325.6 507.4L339.7 515.1L344.5 527.1L364.0 541.4L365.7 555.4L362.9 566.7L366.5 578.2L374.7 587.6L378.5 598.8L382.7 607.2L391.3 613.9L399.2 611.5L404.7 624.5L405.8 632.3L416.7 666.8L502.4 683.9L508.2 676.7L521.2 700.8L502.2 768.8L416.7 802.8L334.5 815.8L307.9 831.1L287.5 866.8L274.1 872.5L266.9 861.2L256.0 862.9L228.4 859.4L223.3 856.0L190.3 856.9L182.6 859.9L170.9 851.1L163.3 867.8L166.2 882.1L153.8 893.0L150.0 878.5L141.5 868.2L139.2 854.7L124.5 842.5L109.3 814.0L101.2 786.2L81.5 762.9L68.8 757.3L49.9 724.9L46.6 701.2L47.9 681.1L31.5 643.4L18.2 630.1L2.8 623.1L-6.7 603.6L-5.1 595.9L-13.0 578.3L-21.3 570.7L-32.4 545.4L-49.9 518.0L-64.3 494.7L-78.6 494.8L-74.1 476.1L-72.9 464.3L-69.4 450.7Z" class="sp-nb"/>
@@ -1264,11 +1337,21 @@
   </g>
   <text x="205.0" y="319.1" class="sp-lbl sp-bgl">بغداد</text>
   <text x="180" y="178" text-anchor="middle" class="sp-bl">محافظة بابل</text>
-  <text x="208.7" y="204.3" text-anchor="middle" class="sp-lbl sp-hl">مركز الحلة</text>
+  <text x="208.7" y="204.3" text-anchor="middle" class="sp-lbl sp-hl">الحلة</text>
   <g class="sp-pin"><circle cx="180" cy="320" r="6" class="sp-ring"/><circle cx="180" cy="320" r="6" class="sp-ring r2"/><circle cx="180" cy="320" r="4.5" class="sp-dot"/></g>
-  <text x="180" y="360" text-anchor="middle" class="sp-t1">كلية تكنولوجيا المعلومات</text>
-  <text x="180" y="380" text-anchor="middle" class="sp-t2">جامعة بابل • قسم الذكاء الاصطناعي</text>
-</svg></div>
+</svg>
+<div class="logo"><svg viewBox="0 0 120 120"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5E2A8"/><stop offset=".5" stop-color="#D9B66A"/><stop offset="1" stop-color="#A97F35"/></linearGradient></defs>
+  <polygon class="hx" points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="3" stroke-linejoin="round"/>
+  <polygon class="hx2" points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="url(#sg)" stroke-width="1" opacity=".5"/>
+  <text class="ai" x="60" y="74" text-anchor="middle" font-family="IBM Plex Sans Arabic,Segoe UI,sans-serif" font-weight="700" font-size="40" fill="url(#sg)" letter-spacing="1">AI</text></svg>
+  <div class="brand"><b>ملخصات الشعبة</b><small>AI TECHNOLOGY</small></div></div>
+<div class="sptop"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="7" stroke-linejoin="round"/><text x="60" y="76" text-anchor="middle" font-family="IBM Plex Sans Arabic,sans-serif" font-weight="700" font-size="44" fill="url(#sg)">AI</text></svg><b>ملخصات الشعبة</b></div>
+<button class="spskip" type="button" aria-label="تخطي المقدمة">تخطي<svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button>
+<button class="spsnd" type="button" aria-label="تشغيل صوت المقدمة"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 10l4 4m0-4l-4 4"/></svg></button>
+<div class="spsteps" aria-hidden="true"><span class="s1"><i></i>العراق</span><em class="l1"></em><span class="s2"><i></i>محافظة بابل</span><em class="l2"></em><span class="s3"><i></i>الكلية</span></div>
+<div class="spcard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 9L12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4"/></svg></span><span class="t"><b>كلية تكنولوجيا المعلومات</b><small>جامعة بابل • قسم الذكاء الاصطناعي</small></span></div>
+<div class="spwait"><i></i>نجهّز التطبيق…</div>
+</div>
 <div id="app"><div class="sk" style="border:0;background:none;padding:10px 2px"><i class="s"></i><i class="h"></i></div><div class="sk"><i class="h"></i><i></i><i class="s"></i></div><div class="sk"><i></i><i></i><i class="s"></i></div><div class="sk"><i class="h"></i><i></i></div></div><div id="ptr"><svg class="ti"><use href="#i-refresh"/></svg></div>
 <nav id="nav"></nav>
 
@@ -1330,8 +1413,6 @@ function applyTheme(){
 }
 const T0 = Date.now();
 // ===== الافتتاحية: كاملة أول فتحة باليوم، وسريعة بباقي المرات =====
-const SPLASH_VER = "2";
-const FULL_SPLASH = true; // الافتتاحية الكاملة بكل فتحة (ضغطة على الشاشة تتخطاها)
 let SKIP = false, CHIME = null, chimePlayed = false;
 // الصوت: يتولد داخل التطبيق كملف صوت عادي (يشتغل أحسن بالموبايل من Web Audio)
 function chimeGraph(AC, short){
@@ -1358,26 +1439,43 @@ async function makeChime(){
   for (let i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
   const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" }))); a.preload = "auto"; return a;
 }
+// وضع المقدمة: كاملة (افتراضي) / قصيرة / بدون — يختاره الطالب من «شكل التطبيق»، وتقليل الحركة بالجهاز يخليها قصيرة
+const INTRO = (() => { let m = "full"; try { m = localStorage.getItem("intro") || "full"; } catch(e){}
+  try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){} return m; })();
+const INTRO_MS = { full: 6700, short: 1900, off: 0 }[INTRO] ?? 6700;
+let SPLASH_READY = false;
 function playChime(){
-  if (chimePlayed || !CHIME) return Promise.resolve(false);
+  if (!CHIME) return Promise.resolve(false);
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e){}
-  return CHIME.play().then(() => { chimePlayed = true; document.getElementById("sphint")?.classList.remove("on"); return true; })
-    .catch(() => { document.getElementById("sphint")?.classList.add("on"); return false; });
+  // نكمّل الصوت من نفس لحظة المشهد حتى يبقى متزامن
+  try { CHIME.currentTime = INTRO === "full" ? Math.max(0, Math.min(6, (Date.now() - T0 - 950) / 1000)) : 0; } catch(e){}
+  return CHIME.play().then(() => { chimePlayed = true; return true; }).catch(() => false);
 }
+function splashOut(){ const sp = document.getElementById("splash"); if (!sp || sp.dataset.gone) return; sp.dataset.gone = 1;
+  try { CHIME && !CHIME.paused && setTimeout(() => { try { CHIME.pause(); } catch(e){} }, 900); } catch(e){}
+  sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }
 (function initSplash(){
   const sp = document.getElementById("splash"); if (!sp) return;
-  sp.classList.add("full");
-  const ready = makeChime().then(a => { CHIME = a; }).catch(() => {});
-  setTimeout(() => ready.then(playChime), 950);
-  setTimeout(() => { try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050);
-  sp.addEventListener("pointerdown", () => {
-    if (!chimePlayed && CHIME) { playChime(); return; }   // أول لمسة: تشغّل الصوت إذا كان ممنوع
-    SKIP = true;
-    if (sp.dataset.h) { sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }
-  });
+  sp.classList.add(INTRO);
+  // الصوت ما يشتغل وحده: بس من زر الصوت
+  const snd = sp.querySelector(".spsnd");
+  if (INTRO === "off") snd.remove();
+  else snd.addEventListener("click", ev => { ev.stopPropagation();
+    if (snd.classList.contains("on")) { try { CHIME.pause(); } catch(e){} snd.classList.remove("on"); return; }
+    const go = () => playChime().then(ok => snd.classList.toggle("on", ok));
+    if (CHIME) go(); else makeChime().then(a => { CHIME = a; go(); }).catch(() => {}); });
+  if (INTRO === "full") { setTimeout(() => { if (!CHIME) makeChime().then(a => { CHIME = CHIME || a; }).catch(() => {}); }, 300);
+    setTimeout(() => { if (!sp.dataset.gone) try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050); }
+  // تخطي: زر أو لمسة بأي مكان
+  const skip = () => { SKIP = true; if (SPLASH_READY) splashOut(); else sp.classList.add("wait"); };
+  sp.querySelector(".spskip").addEventListener("click", ev => { ev.stopPropagation(); skip(); });
+  sp.addEventListener("click", ev => { if (!ev.target.closest("button")) skip(); });
+  // إذا البيانات تأخرت بعد ما خلص المشهد: مؤشر تحميل، وبعد 12 ثانية نفتح التطبيق على كل حال (يطلع هيكل التحميل)
+  setTimeout(() => { if (!sp.dataset.gone && !SPLASH_READY) sp.classList.add("wait"); }, Math.max(INTRO_MS, 900) + 200);
+  setTimeout(splashOut, Math.max(INTRO_MS, 1500) + 12000);
 })();
-function hideSplash(){ const sp = document.getElementById("splash"); if (!sp || sp.dataset.h) return; sp.dataset.h = 1;
-  setTimeout(() => { sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }, SKIP ? 0 : Math.max(0, (FULL_SPLASH ? 6400 : 1500) - (Date.now() - T0))); }
+function hideSplash(){ const sp = document.getElementById("splash"); if (!sp || SPLASH_READY) return; SPLASH_READY = true;
+  setTimeout(splashOut, SKIP ? 0 : Math.max(0, INTRO_MS - (Date.now() - T0))); }
 const EMOJIS = ["📘","📐","🧮","💻","🤖","🧠","📊","⚛️","🧪","📖","🔤","🌐","🗂️","🔢","🧬","📈"];
 const COLORS = ["#4f8cff","#9b6bff","#22b07d","#f2994a","#eb5757","#00a3bf","#d6409f","#6e56cf"];
 
@@ -7590,6 +7688,83 @@ pageAdmin = function(){
   }));
   adLoad();
 };
+
+// ===== تحسينات عامة: سرعة الطلبات، استجابة الأزرار، منع التكرار، النوافذ، وخيار المقدمة =====
+
+// ---------- 1) سرعة الطلبات ----------
+// القياس: قاعدة البيانات بسيدني (ap-southeast-2) والدوال كانت تشتغل بأوروبا (أقرب للعراق)، فكل استعلام يعبر القارات.
+// تشغيل الدالة بنفس منطقة القاعدة نزّل وقت التنفيذ من ~1000–1900ms إلى ~460–640ms بنفس الطلب.
+// وكمان نخلي الطلب «بسيط» (بدون apikey وبنص عادي) حتى المتصفح ما يرسل طلب OPTIONS إضافي قبل كل طلب.
+const FN_REGION = "ap-southeast-2";
+const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live)(\?|$)/;
+const NET_ERR = "تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية";
+{ const _f = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    const url = typeof input === "string" ? input : input && input.url;
+    const post = init && String(init.method || "GET").toUpperCase() === "POST";
+    if (!url || !post || typeof input !== "string" || url.indexOf(SUPABASE_URL) !== 0 || !FN_PIN.test(url)) return _f(input, init);
+    const u = new URL(url); if (!u.searchParams.has("forceFunctionRegion")) u.searchParams.set("forceFunctionRegion", FN_REGION);
+    let i2 = init;
+    if (FN_SIMPLE.test(url)) { const h = {}; const src = init.headers instanceof Headers ? Object.fromEntries(init.headers.entries()) : (init.headers || {});
+      for (const k in src) { const kl = k.toLowerCase(); if (kl === "apikey" || kl === "authorization" || kl === "content-type") continue; h[k] = src[k]; }
+      if (typeof init.body === "string") h["Content-Type"] = "text/plain;charset=UTF-8";
+      if (!Object.keys(h).some(k => k.toLowerCase() !== "content-type")) i2 = { ...init, headers: h }; }
+    const fallback = () => _f(input, init);
+    // 502/503 تعني الدالة ما اشتغلت أصلاً، فنعيدها مرة بالمنطقة الافتراضية. غيرها ما نعيد حتى ما يتكرر إرسال.
+    return _f(u.toString(), i2).then(r => [502, 503].includes(r.status) ? fallback() : r)
+      .catch(e => { if (e && e.name === "AbortError") throw e; throw new Error(NET_ERR); });
+  };
+}
+
+// ---------- 2) استجابة الأزرار: حالة تحميل + منع الضغط المكرر ----------
+const BUSY_SEL = ".btn, .sheet button, .adb button, .cal, .cmb, .hwd, .sbst button, .hmprep, .grbtn button, .adt, [data-busy]";
+let LASTBTN = null;
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button, .btn"); if (b) LASTBTN = { el: b, t: Date.now() }; }, true);
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button, .btn"); if (!b) return;
+  if (b.classList.contains("busy")) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  // ضغطتين ورا بعض على نفس زر الحفظ/الإرسال: الثانية تنلغى
+  if (b.matches(".btn:not(.sec)") && b._lastClick && Date.now() - b._lastClick < 450) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  b._lastClick = Date.now(); LASTBTN = { el: b, t: Date.now() };
+}, true);
+{ const _f2 = window.fetch;
+  window.fetch = function(input, init){
+    const p = _f2(input, init), L = LASTBTN;
+    const mine = L && Date.now() - L.t < 700 && L.el.isConnected && L.el.matches(BUSY_SEL) && !L.el.closest("#nav,.spsteps") && init && String(init.method || "GET").toUpperCase() === "POST";
+    if (mine) { const b = L.el; b._busyN = (b._busyN || 0) + 1;
+      if (b._busyN === 1) { b._wasDis = b.disabled; b.classList.add("busy"); b.setAttribute("aria-busy", "true"); }
+      const done = () => { b._busyN--; if (b._busyN <= 0) { b._busyN = 0; b.classList.remove("busy"); b.removeAttribute("aria-busy"); } };
+      p.then(done, done); }
+    return p;
+  };
+}
+// أي خطأ شبكة بالإنكليزي يوصل للطالب بالعربي
+{ const _t = toast; toast = function(m, ...a){ if (typeof m === "string" && /failed to fetch|networkerror|load failed|network request failed/i.test(m)) m = NET_ERR; return _t(m, ...a); }; }
+
+// ---------- 3) النوافذ: مكان ثابت لأزرار الحفظ والإلغاء ----------
+{ const _sh = sheet; sheet = function(title, html, onMount){
+  const close = _sh(title, html, onMount);
+  try { const bgs = document.querySelectorAll(".sheet-bg"), el = bgs[bgs.length - 1] && bgs[bgs.length - 1].querySelector(".sheet");
+    if (el && !el.querySelector(".shact")) {
+      const tail = []; let n = el.lastElementChild;
+      while (n && n.matches(".btn, a.btn") && tail.length < 3) { tail.unshift(n); n = n.previousElementSibling; }
+      if (tail.length && el.children.length > tail.length + 1) { const f = document.createElement("div"); f.className = "shact"; tail[0].before(f); tail.forEach(x => f.appendChild(x)); }
+    } } catch(e){}
+  return close;
+}; }
+
+// ---------- 4) خيار المقدمة بـ «شكل التطبيق» ----------
+{ const _ap = appearanceSheet; appearanceSheet = function(){
+  _ap();
+  const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+  let cur = "full"; try { cur = localStorage.getItem("intro") || "full"; } catch(e){}
+  const hint = el.querySelector(".hint2");
+  const html = `<div class="stsec"><h4>مقدمة فتح التطبيق</h4><div class="seg" style="margin:0">${[["full", "كاملة"], ["short", "قصيرة"], ["off", "بدون"]].map(m => `<button data-intro="${m[0]}" class="${cur === m[0] ? "on" : ""}">${m[1]}</button>`).join("")}</div>
+    <p class="hint2" style="text-align:start;margin:6px 2px 0">الكاملة: العراق ← بابل ← الكلية (حوالي 6 ثواني). القصيرة: الشعار والكلية بس. وتكدر تتخطاها بأي وقت بلمسة.</p></div>`;
+  if (hint) hint.insertAdjacentHTML("beforebegin", html); else el.insertAdjacentHTML("beforeend", html);
+  el.querySelectorAll("[data-intro]").forEach(b => b.onclick = () => { try { localStorage.setItem("intro", b.dataset.intro); } catch(e){} haptic();
+    el.querySelectorAll("[data-intro]").forEach(x => x.classList.toggle("on", x === b)); toast("تنطبق من الفتحة الجاية"); });
+}; }
 
 (async () => {
   const sdk = loadSDK();
