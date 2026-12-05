@@ -1350,6 +1350,80 @@
   .rqi small{display:block;color:var(--hint);font-size:11.5px;margin-top:6px;line-height:1.6}
   .rqnm{font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
   .rqn{opacity:.7;font-size:11px}.rqseg{margin-bottom:8px}
+  /* ===== المحادثات v4 ===== */
+  .cxhd{padding-bottom:6px}
+  .cxsearch{display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:0 12px;height:44px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+  .cxsearch:focus-within{border-color:var(--gold)}
+  .cxsearch>.ti{width:18px;height:18px;color:var(--hint);flex:none}
+  .cxsearch input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;outline:none;height:100%}
+  .cxsearch input::-webkit-search-cancel-button{display:none}
+  .cxsearch button{border:0;background:var(--bg3);color:var(--hint);width:26px;height:26px;border-radius:50%;cursor:pointer;flex:none;font-size:12px}
+  .cxf{padding-top:0}.cxf b{background:var(--goldg);color:var(--btn-text);border-radius:8px;padding:0 6px;font-size:11px;margin-inline-start:3px}
+  .cxf button.on b{background:var(--btn-text);color:var(--gold)}
+  .cxf .ti{width:14px;height:14px;vertical-align:-2px;transform:scaleX(-1)}
+  .cxoff{display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 12%,var(--bg));color:var(--text);font-size:13px;border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
+  .cxoff .ti{width:18px;height:18px;color:var(--danger);flex:none}
+  .cxlist{padding:4px 0}
+  .cxr{display:flex;align-items:center;gap:12px;padding:9px 14px;min-height:68px;cursor:pointer;position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:background .15s}
+  .cxr+.cxr::before{content:"";position:absolute;top:0;inset-inline-start:76px;inset-inline-end:0;border-top:1px solid var(--line)}
+  .cxr:hover,.cxr.press{background:color-mix(in srgb,var(--gold) 7%,transparent)}
+  .cxr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:12px}
+  .cxav{width:50px;height:50px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ac,var(--gold));background:color-mix(in srgb,var(--ac,var(--gold)) 16%,var(--bg));font-size:22px}
+  .cxav .ti{width:24px;height:24px}
+  .cxav.arch{--ac:var(--hint)}
+  .cxm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .cxt{display:flex;align-items:center;gap:5px;min-width:0}
+  .cxt b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .cxt .ti{width:14px;height:14px;color:var(--hint);flex:none}
+  .cxt time{margin-inline-start:auto;font-size:11.5px;color:var(--hint);flex:none;padding-inline-start:6px}
+  .cxr.has .cxt time{color:var(--gold);font-weight:700}
+  .cxg{font-size:10.5px;color:var(--hint);border:1px solid var(--line);border-radius:6px;padding:0 5px;flex:none}
+  .cxs{display:flex;align-items:center;gap:6px;min-width:0}
+  .cxs .pv{flex:1;min-width:0;font-size:13.5px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+  .cxs .pv b{color:var(--text);font-weight:600}.cxs .pv .sub{opacity:.85}
+  .cxr .cun{background:var(--goldg);color:var(--btn-text)}.cxr .cun.mu{background:color-mix(in srgb,var(--hint) 55%,var(--bg));color:var(--bg)}
+  .cxpin{color:var(--hint);display:flex}.cxpin .ti{width:15px;height:15px}
+  .cxsk{padding:6px 16px}.cxsk i{display:block;height:58px;border-radius:14px;margin-bottom:8px;background:linear-gradient(90deg,var(--bg3),var(--bg),var(--bg3));background-size:200% 100%;animation:cxsh 1.2s infinite}
+  @keyframes cxsh{to{background-position:-200% 0}}
+  .cxtip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 16px 0!important}.cxtip .ti{width:15px;height:15px;color:var(--gold)}
+  /* معلومات الكروب */
+  .cxinfo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:4px 16px 12px}
+  .cxinfo .cxav.big{width:76px;height:76px;font-size:34px;margin-bottom:6px}.cxinfo .cxav.big .ti{width:36px;height:36px}
+  .cxinfo b{font-size:18px}.cxinfo small{color:var(--hint);font-size:13px}
+  .cxqa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 16px 12px}
+  .cxqa button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--gold);font:inherit;font-size:11.5px;cursor:pointer;min-height:62px}
+  .cxqa button span{color:var(--text)}.cxqa .ti{width:20px;height:20px}
+  .cxrules ol{margin:0;padding-inline-start:20px;line-height:1.9;font-size:14px}.cxrules p{font-size:13px;color:var(--hint);margin:10px 0 0}
+  /* تنسيق النص داخل الرسالة */
+  .mb code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:color-mix(in srgb,var(--text) 9%,transparent);padding:1px 5px;border-radius:5px;direction:ltr;unicode-bidi:isolate}
+  .mb s{opacity:.75}
+  .mquote{display:block;border-inline-start:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 9%,transparent);padding:4px 9px;border-radius:6px;margin:3px 0}
+  .spl{background:var(--hint);color:transparent;border-radius:4px;cursor:pointer;transition:color .2s,background .2s;-webkit-user-select:none;user-select:none}
+  .spl.on{background:color-mix(in srgb,var(--hint) 18%,transparent);color:inherit;-webkit-user-select:text;user-select:text}
+  /* سحب للرد */
+  .msg{touch-action:pan-y}
+  .msg.swr{box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 50%,transparent)}
+  .msg.swr::after{content:"↩";position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:-30px;color:var(--gold);font-size:18px}
+  .msg.me.swr::after{inset-inline-start:auto;inset-inline-end:-30px}
+  /* شريط التنسيق */
+  .cxfmt{display:flex;gap:6px;padding:0 2px 8px;overflow-x:auto;scrollbar-width:none}.cxfmt[hidden]{display:none}
+  .cxfmt button{flex:none;min-width:40px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+  .cxfmt button code{font-size:12px}
+  /* خلفية المحادثة */
+  body.cxroom{background-image:radial-gradient(color-mix(in srgb,var(--gold) 10%,transparent) 1px,transparent 1.4px);background-size:22px 22px;background-attachment:fixed}
+  body.cxroom .msg:not(.me){box-shadow:0 1px 1.5px rgba(0,0,0,.06)}
+  /* حجم الخط */
+  body.cxfs-s .msg .mb{font-size:13.5px}
+  body.cxfs-l .msg .mb{font-size:17.5px;line-height:1.55}
+  body.cxfs-l .cxs .pv{font-size:14.5px}
+  /* لوحة المفاتيح: الشريط السفلي يختفي حتى ما يغطي */
+  body.kbopen #nav{visibility:hidden}
+  /* تركيز واضح */
+  #composer button:focus-visible,.chead button:focus-visible,.cxqa button:focus-visible,.cxf button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #msgs .msg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.cxr,.spl,.cxsk i{transition:none;animation:none}.msg.flash{animation:none}}
+  @media (min-width:1000px){body.cxroom #msgs{max-width:900px;margin-inline:auto}body.cxroom .ctop,#composer{padding-inline:max(10px,calc(50vw - 450px))}}
+  @media (min-width:760px){#cxl,.cxsearch,.cxf,.cxoff,.cxhd+.cxsearch~.ctools{max-width:760px;margin-inline:auto}#cxl .cxlist{margin-inline:0}.cxf{padding-inline:0}}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -7903,6 +7977,373 @@ async function reqLogSheet(){
     draw();
   });
 }
+
+// ===== المحادثات v4: قائمة مثل تيليكرام (بحث، تثبيت، أرشفة، معاينة آخر رسالة، وقت)، معلومات الكروب، تنسيق النص، سحب للرد، لوحة المفاتيح، العودة لآخر موضع، كاش للعرض بدون نت، طابور الرسائل =====
+document.querySelector("svg defs") && document.querySelector("svg defs").insertAdjacentHTML("beforeend", [
+  ["checks", '<path d="M7 12l5 5l10 -10"/><path d="M2 12l5 5m5 -5l5 -5"/>'],
+  ["info-circle", '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>'],
+].map(([n, p]) => `<symbol id="i-${n}" viewBox="0 0 24 24">${p}</symbol>`).join(""));
+const CX4 = { ping: {}, last: {}, fok: {}, posDone: {}, q: "", f: "all", arch: false, swiped: 0 };
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch(e){ return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
+const CXP = Object.assign({ pin: [], arch: [] }, lsGet("cxPrefs", {}));
+const saveCXP = () => lsSet("cxPrefs", CXP);
+const CXC = lsGet("cxCache", {});      // آخر رسائل كل محادثة: للعرض الفوري وبدون نت
+const CXO = lsGet("cxOutbox", []);     // رسائل نصية ما انرسلت: تبقى حتى بعد إعادة التحميل
+const CXPOS = lsGet("cxPos", {});      // آخر موضع قراءة بكل محادثة
+const saveCXO = () => lsSet("cxOutbox", CXO);
+
+// ---------- اعتراض ردود السيرفر: وقت آخر نشاط + آخر رسالة (إذا السيرفر يرجعها) ----------
+{ const _ca = chatApi; chatApi = async function(action, payload){
+  const r = await _ca.apply(this, arguments);
+  if (action === "rooms" && r) { (r.pings || []).forEach(p => { CX4.ping[p.room] = p.updated_at; }); (r.last || []).forEach(x => { if (x && x.room) CX4.last[x.room] = x; }); }
+  if (action === "fetch" && payload && payload.room && !payload.before && !payload.around && !payload.who) CX4.fok[payload.room] = Date.now();
+  return r; }; }
+
+// ---------- كاش الرسائل ----------
+function cxcSave(room){
+  const L = (CX.msgs[`${room}|*`] || []).filter(m => m.id > 0 && !m._c).slice(-40).map(m => { const { xhr, att, local, prog, ...r } = m; return r; });
+  if (!L.length) return;
+  CXC[room] = { t: Date.now(), L };
+  Object.keys(CXC).sort((a, b) => CXC[b].t - CXC[a].t).slice(12).forEach(k => delete CXC[k]);
+  if (!lsSet("cxCache", CXC)) { Object.keys(CXC).sort((a, b) => CXC[a].t - CXC[b].t).slice(0, 6).forEach(k => delete CXC[k]); lsSet("cxCache", CXC); }
+}
+{ const _fr = fetchRoom; fetchRoom = async function(quiet, before){
+  const room = S.chatRoom, t0 = Date.now();
+  await _fr.apply(this, arguments);
+  if (!room || S.chatRoom !== room || before) return;
+  if ((CX4.fok[room] || 0) >= t0) {
+    let gone = false; eachList(room, L => { for (let i = L.length - 1; i >= 0; i--) if (L[i]._c) { L.splice(i, 1); gone = true; } });
+    if (gone) drawMsgs(false);
+    if (curTopic(room) === "*" && !CX.mode) cxcSave(room);
+  }
+}; }
+
+// ---------- طابور الرسائل اللي ما انرسلت (نص فقط) ----------
+{ const _ds = doSend; doSend = async function(t){
+  if (!t.att && t.id < 0 && !CXO.some(o => o.id === t.id)) { CXO.push({ id: t.id, room: t.room, key: t.key, topic: t.topic, body: t.body, reply_to: t.reply_to, mentions: t.mentions, kind: t.kind, name: t.name, grp: t.grp, created_at: t.created_at }); saveCXO(); }
+  await _ds.apply(this, arguments);
+  const i = CXO.findIndex(o => o.id === t.id);
+  if (i >= 0 && !(t.fail && t.netFail)) { CXO.splice(i, 1); saveCXO(); }
+}; }
+{ const _dt = dropTmp; dropTmp = function(id){ const i = CXO.findIndex(o => o.id === id); if (i >= 0) { CXO.splice(i, 1); saveCXO(); } return _dt.apply(this, arguments); }; }
+function cxRestore(room){
+  const key = curKey(); if (CX.mode) return;
+  CXO.filter(o => o.room === room && o.key === key).forEach(o => {
+    const L = CX.msgs[key] = CX.msgs[key] || [];
+    if (L.some(x => x.id === o.id)) return;
+    L.push({ ...o, mine: true, pending: false, fail: "ما انرسلت قبل. اضغط إعادة حتى تنرسل", netFail: false, reacts: [] });
+  });
+}
+
+// ---------- آخر موضع قراءة ----------
+function cxPosSave(room = S.chatRoom){
+  if (!room || CX.mode) return; const box = document.getElementById("msgs"); if (!box) return;
+  if (nearBottom()) { delete CXPOS[room]; lsSet("cxPos", CXPOS); return; }
+  const top = (document.querySelector(".ctop")?.getBoundingClientRect().bottom || 0) + 4;
+  const el = [...box.querySelectorAll(".msg[data-mid]")].find(x => +x.dataset.mid > 0 && x.getBoundingClientRect().bottom > top);
+  if (!el) return;
+  CXPOS[room] = { id: +el.dataset.mid, off: Math.round(el.getBoundingClientRect().top), t: Date.now() };
+  const ks = Object.keys(CXPOS); if (ks.length > 30) ks.sort((a, b) => CXPOS[a].t - CXPOS[b].t).slice(0, ks.length - 30).forEach(k => delete CXPOS[k]);
+  lsSet("cxPos", CXPOS);
+}
+{ const _lr = leaveRoom; leaveRoom = function(){ cxPosSave(); return _lr.apply(this, arguments); }; }
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.tab === "chat" && S.chatRoom) cxPosSave(); });
+{ const _dm = drawMsgs; drawMsgs = function(stick){
+  const r = _dm.apply(this, arguments), room = S.chatRoom;
+  if ((stick === "first" || stick === true) && room && !CX.mode && !CX4.posDone[room]) {
+    if (stick === "first" && CX4.fok[room]) CX4.posDone[room] = 1;
+    const p = CXPOS[room];
+    if (p && !document.getElementById("nsep") && Date.now() - p.t < 14 * 864e5)
+      requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.querySelector(`#msgs [data-mid="${p.id}"]`); if (el) { scrollTo(0, scrollY + el.getBoundingClientRect().top - p.off); drawDown(); } }));
+  }
+  return r; }; }
+
+// ---------- الدخول للمحادثة: كاش + طابور ----------
+{ const _pc = pageChat; pageChat = function(){
+  const room = S.chatRoom;
+  if (room && authed()) {
+    if (CX4.cur !== room) { CX4.cur = room; CX4.posDone[room] = 0; }
+    const k = `${room}|*`;
+    if (curKey() === k && !(CX.msgs[k] || []).length && CXC[room]) CX.msgs[k] = CXC[room].L.map(m => ({ ...m, _c: 1 }));
+    cxRestore(room);
+  } else CX4.cur = null;
+  return _pc.apply(this, arguments); }; }
+
+// ---------- الاتصال ----------
+{ const _sn = setNet; setNet = function(on){ const was = CX.online; _sn.apply(this, arguments);
+  if (was !== on && S.tab === "chat") { if (on) toast("رجع الاتصال ✅"); if (!S.chatRoom) cxDrawList(); } }; }
+
+// ---------- أدوات الوقت والمعاينة ----------
+function cxTime(d){
+  if (!d) return ""; const x = new Date(d), n = new Date(), t0 = new Date(n); t0.setHours(0, 0, 0, 0);
+  if (x >= t0) return timeAr(x);
+  const k = Math.ceil((t0 - x) / 864e5);
+  if (k <= 1) return "أمس";
+  if (k < 7) return x.toLocaleDateString("ar-IQ", { weekday: "long" });
+  return x.toLocaleDateString("ar-IQ", { day: "numeric", month: "numeric" });
+}
+function cxLastOf(room){
+  const live = (CX.msgs[`${room}|*`] || []).filter(m => m.id > 0), c = CXC[room] && CXC[room].L, srv = CX4.last[room];
+  let m = live[live.length - 1] || (c && c[c.length - 1]) || null;
+  if (srv && (!m || srv.id > m.id)) m = srv;
+  return m;
+}
+function cxPreview(m){
+  if (!m) return "";
+  const who = m.mine ? "أنت" : String(m.name || "").trim().split(/\s+/)[0];
+  const mt = m.media ? m.media.t : m.mt;
+  const what = m.kind === "poll" ? "📊 " + ((m.poll && m.poll.q) || "تصويت") : m.body ? String(m.body).replace(/\s+/g, " ").slice(0, 90) : mt ? (KIND_AR[mt] || "📎 ملف") + (m.media && m.media.name && mt === "file" ? " • " + m.media.name : "") : "";
+  return `${m.kind === "ann" ? "📣 " : ""}${who ? `<b>${esc(who)}:</b> ` : ""}${esc(what)}`;
+}
+const cxActivity = r => { const m = cxLastOf(r.id), a = CX4.ping[r.id] ? +new Date(CX4.ping[r.id]) : 0, b = m ? +new Date(m.created_at) : 0; return Math.max(a, b); };
+const cxDraftOf = room => { const k = Object.keys(DRAFTS).filter(k => k.split("|")[0] === room && DRAFTS[k].text).sort((a, b) => DRAFTS[b].t - DRAFTS[a].t)[0]; return k ? DRAFTS[k].text : ""; };
+const cxArch = id => CXP.arch.includes(id), cxPin = id => CXP.pin.includes(id);
+
+// الأرشيف ما يحسب بعداد الشريط السفلي (مثل تيليكرام)
+{ const _nc = navCounts; navCounts = function(){ const c = _nc();
+  if (S.chat.loaded && c.chat) c.chat = Math.max(0, c.chat - chatRooms().filter(r => cxArch(r.id) && !roomMuted(r.id)).reduce((a, r) => a + unreadN(r.id), 0));
+  return c; }; }
+
+// ---------- قائمة المحادثات ----------
+roomsPage = function(){
+  const dn = Object.values(DRAFTS).filter(d => d.text).length, adm = !!S.chat.admin;
+  app.innerHTML = `<header class="cxhd"><h1>${TI("messages")}<span class="gt">المحادثات</span></h1><p>محادثة شعبتك، ومحادثة لكل مادة بمواضيع</p></header>
+    <div class="cxsearch">${TI("search")}<input id="cxq" type="search" placeholder="دوّر على محادثة…" dir="auto" autocomplete="off" value="${esc(CX4.q)}" aria-label="بحث بالمحادثات"><button id="cxqx" aria-label="مسح البحث"${CX4.q ? "" : " hidden"}>✕</button></div>
+    <div class="fchips cxf" id="cxf" role="tablist"></div>
+    <div id="cxnet"></div>
+    <div class="ctools"><button id="ct-saved">${TI("bookmark")} المحفوظة</button><button id="ct-sched">${TI("clock")} المجدولة${S.chat.sched ? ` <b>${S.chat.sched}</b>` : ""}</button><button id="ct-drafts">${TI("notes")} المسودات${dn ? ` <b>${dn}</b>` : ""}</button>${adm ? `<button id="ct-flags">${TI("flag")} البلاغات${S.chat.flags ? ` <b class="red">${S.chat.flags}</b>` : ""}</button><button id="ct-log">${TI("list-details")} السجل</button>` : ""}</div>
+    <div id="cxl"></div>
+    <p class="cnote" style="font-size:12.5px">${TI("user")} رسائلك تطلع باسمك الثلاثي${S.fname ? ` «${esc(S.fname)}»` : ""}. احترم زملاءك؛ المشرفين يكدرون يحذفون ويقيّدون، وتكدر تبلّغ عن أي رسالة.</p>`;
+  const q = document.getElementById("cxq"), qx = document.getElementById("cxqx");
+  q.oninput = () => { CX4.q = q.value.trim(); qx.hidden = !CX4.q; cxDrawList(); };
+  qx.onclick = () => { q.value = ""; CX4.q = ""; qx.hidden = true; cxDrawList(); q.focus(); };
+  document.getElementById("ct-saved").onclick = savedSheet; document.getElementById("ct-sched").onclick = schedSheet; document.getElementById("ct-drafts").onclick = draftsSheet;
+  const f = document.getElementById("ct-flags"); if (f) f.onclick = flagsSheet; const l = document.getElementById("ct-log"); if (l) l.onclick = () => logSheet();
+  cxDrawList();
+};
+function cxDrawList(){
+  const box = document.getElementById("cxl"); if (!box) return;
+  const R = chatRooms(), q = CX4.q.toLowerCase();
+  const net = document.getElementById("cxnet"); if (net) net.innerHTML = CX.online ? "" : `<div class="cxoff" role="status">${TI("wifi-off")} ماكو اتصال. تشوف آخر نسخة محفوظة، والرسائل تنرسل من يرجع النت</div>`;
+  const unr = R.filter(r => !cxArch(r.id) && unreadN(r.id)).length, nArch = R.filter(r => cxArch(r.id)).length;
+  const fc = document.getElementById("cxf");
+  if (fc) { const F = [["all", "الكل"], ["unread", `غير المقروءة${unr ? ` <b>${unr}</b>` : ""}`], ["sec", "الشعبة"], ["subj", "المواد"]];
+    fc.innerHTML = CX4.arch ? `<button class="on" id="cxab">${TI("chevron-left")} رجوع • المؤرشفة</button>` : F.map(([k, t]) => `<button role="tab" aria-selected="${CX4.f === k}" data-cf="${k}" class="${CX4.f === k ? "on" : ""}">${t}</button>`).join("");
+    fc.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { CX4.f = b.dataset.cf; haptic(); cxDrawList(); });
+    const ab = document.getElementById("cxab"); if (ab) ab.onclick = () => { CX4.arch = false; haptic(); cxDrawList(); scrollTo(0, 0); }; }
+  let L = R.filter(r => (q ? true : CX4.arch ? cxArch(r.id) : !cxArch(r.id)));
+  if (q) L = L.filter(r => (r.name + " " + (r.sub || "")).toLowerCase().includes(q));
+  else if (!CX4.arch) L = L.filter(r => CX4.f === "all" || (CX4.f === "unread" ? unreadN(r.id) || (CX.unread[r.id] && CX.unread[r.id].mention) : CX4.f === "sec" ? /^sec:/.test(r.id) : !/^sec:/.test(r.id)));
+  const pinI = id => { const i = CXP.pin.indexOf(id); return i < 0 ? 99 : i; };
+  L.sort((a, b) => (pinI(a.id) - pinI(b.id)) || (cxActivity(b) - cxActivity(a)) || R.indexOf(a) - R.indexOf(b));
+  const archRow = !q && !CX4.arch && CX4.f === "all" && nArch ? (() => { const n = R.filter(r => cxArch(r.id) && !roomMuted(r.id)).reduce((a, r) => a + unreadN(r.id), 0);
+    return `<div class="cxr cxarch" id="cxarch" role="button" tabindex="0"><div class="cxav arch">${TI("folders")}</div><div class="cxm"><div class="cxt"><b>المؤرشفة</b></div><div class="cxs"><span class="pv">${nArch} محادثة${n ? "" : " • بدون جديد"}</span>${n ? `<span class="cun mu">${n > 98 ? "99+" : n}</span>` : ""}</div></div></div>`; })() : "";
+  const row = r => {
+    const n = unreadN(r.id), mu = roomMuted(r.id), mt = CX.unread[r.id] && CX.unread[r.id].mention, dr = cxDraftOf(r.id), last = cxLastOf(r.id), act = cxActivity(r);
+    const col = r.subj ? (r.subj.color || subjStyle(r.subj.name).c) : "var(--gold)";
+    const pv = dr ? `<span class="drf">مسودة:</span> ${esc(dr.replace(/\s+/g, " ").slice(0, 80))}` : last ? cxPreview(last) : `<span class="sub">${esc(r.sub || "")}</span>`;
+    const lab = `${r.name}${n ? `، ${n} رسالة غير مقروءة` : ""}${mt ? "، فيها منشن إلك" : ""}${mu ? "، مكتومة" : ""}${cxPin(r.id) ? "، مثبتة" : ""}`;
+    return `<div class="cxr${n && !mu ? " has" : ""}" data-room="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(lab)}">
+      <div class="cxav" style="--ac:${esc(col)}">${r.subj ? ic(r.subj.icon) : TI(r.icon)}</div>
+      <div class="cxm"><div class="cxt"><b dir="auto">${esc(r.name)}</b>${mu ? TI("bell-off") : ""}${r.guest ? `<span class="cxg">ضيف</span>` : ""}<time>${act ? esc(cxTime(act)) : ""}</time></div>
+        <div class="cxs"><span class="pv" dir="auto">${pv}</span>${mt ? `<span class="cmt" aria-hidden="true">@</span>` : ""}${n ? `<span class="cun${mu ? " mu" : ""}" aria-hidden="true">${n > 98 ? "99+" : n}</span>` : cxPin(r.id) ? `<span class="cxpin" aria-hidden="true">${TI("pin")}</span>` : ""}</div></div></div>`; };
+  const empty = !S.chat.loaded ? `<div class="cxsk">${"<i></i>".repeat(4)}</div>` : q ? `<div class="empty">ماكو محادثة بهذا الاسم</div>` : CX4.arch ? `<div class="empty">ماكو محادثات مؤرشفة</div>` : CX4.f === "unread" ? `<div class="empty">كلشي مقروء ✨</div>` : `<div class="empty">ماكو محادثات هنا</div>`;
+  box.innerHTML = `${archRow || L.length ? `<div class="card cxlist" role="list">${archRow}${L.map(row).join("")}</div>` : empty}
+    ${!lsGet("cxTip", 0) && S.chat.loaded && !CX4.arch ? `<p class="hint2 cxtip" id="cxtip">${TI("info-circle")} اضغط مطوّلاً على أي محادثة حتى تثبّتها فوق، أو تأرشفها، أو تكتمها، أو تعلّمها مقروءة <button class="lnk" id="cxtipx">فهمت</button></p>` : ""}`;
+  const tx = document.getElementById("cxtipx"); if (tx) tx.onclick = () => { lsSet("cxTip", 1); document.getElementById("cxtip").remove(); };
+  const ar = document.getElementById("cxarch"); if (ar) { ar.onclick = () => { CX4.arch = true; haptic(); cxDrawList(); scrollTo(0, 0); }; ar.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ar.click(); } }; }
+  box.querySelectorAll(".cxr[data-room]").forEach(cxBindRow);
+}
+function cxBindRow(el){
+  const id = el.dataset.room; let t = 0, long = false, x0 = 0, y0 = 0;
+  const cancel = () => { clearTimeout(t); el.classList.remove("press"); };
+  el.addEventListener("pointerdown", e => { if (e.button > 0) return; long = false; x0 = e.clientX; y0 = e.clientY; el.classList.add("press");
+    t = setTimeout(() => { long = true; el.classList.remove("press"); haptic(); cxRoomActions(id); }, 480); });
+  el.addEventListener("pointermove", e => { if (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8) cancel(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, cancel));
+  el.addEventListener("contextmenu", e => { e.preventDefault(); cancel(); if (!long) cxRoomActions(id); long = true; });
+  el.addEventListener("click", e => { if (long) { e.preventDefault(); long = false; return; } openRoom(id); });
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRoom(id); } else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) { e.preventDefault(); cxRoomActions(id); } });
+}
+
+// ---------- إجراءات المحادثة (من القائمة أو من معلومات الكروب) ----------
+async function cxMute(room, minutes){
+  const r = await chatApi("notif", { room, topic: "", level: minutes === false ? "mentions" : "mute", minutes: minutes || 0 });
+  CX.notif = CX.notif.filter(x => x.room !== room).concat((r.notif || []).map(x => ({ ...x, room }))); CX.nroom[room] = r.notif || [];
+  renderNav(); return r;
+}
+async function cxMarkRead(room){
+  const id = +(S.chat.pings[room] || (CX.unread[room] && CX.unread[room].last_id) || 0); if (!id) return;
+  await chatApi("read", { room, id });
+  CX.unread[room] = { ...(CX.unread[room] || {}), n: 0, mention: false }; CHAT_SEEN[room] = Math.max(CHAT_SEEN[room] || 0, id); saveSeen(); renderNav();
+}
+function cxTogglePin(room){
+  if (cxPin(room)) CXP.pin = CXP.pin.filter(x => x !== room);
+  else { if (CXP.pin.length >= 5) { toast("تكدر تثبّت 5 محادثات بالأكثر"); return false; } CXP.pin.push(room); CXP.arch = CXP.arch.filter(x => x !== room); }
+  saveCXP(); return true;
+}
+function cxToggleArch(room){
+  if (cxArch(room)) CXP.arch = CXP.arch.filter(x => x !== room); else { CXP.arch.push(room); CXP.pin = CXP.pin.filter(x => x !== room); }
+  saveCXP(); renderNav();
+}
+function cxRoomActions(room){
+  const r = chatRooms().find(x => x.id === room); if (!r) return;
+  const mu = roomMuted(room), n = unreadN(room), busy = new Set();
+  const it = [["open", "messages", "فتح المحادثة"]];
+  if (n) it.push(["read", "checks", `تعليم كمقروءة (${n})`]);
+  it.push(["pin", cxPin(room) ? "pinned-off" : "pin", cxPin(room) ? "إلغاء التثبيت" : "تثبيت فوق القائمة"]);
+  it.push(["arch", "folders", cxArch(room) ? "إخراج من الأرشيف" : "أرشفة"]);
+  it.push(mu ? ["unmute", "bell", "إلغاء الكتم"] : ["mute", "bell-off", "كتم الإشعارات…"]);
+  sheet(`${r.subj ? ic(r.subj.icon) : TI(r.icon)} ${esc(r.name)}`, `<div class="card">${it.map(i => `<div class="item" data-ra="${i[0]}" role="button" tabindex="0"><div class="badge">${TI(i[1])}</div><div class="t"><b>${i[2]}</b></div></div>`).join("")}</div>
+    <div id="cxmd" hidden><div class="clab">مدة الكتم</div><div class="fchips">${[[60, "ساعة"], [480, "8 ساعات"], [1440, "يوم"], [10080, "أسبوع"], [0, "دائماً"]].map(d => `<button data-md="${d[0]}">${d[1]}</button>`).join("")}</div></div>
+    <p class="hint2" style="margin:10px 16px 0">التثبيت والأرشفة تخصك انت بس وما تأثر على أحد. الكتم يوقف إشعارات البوت والموبايل لهذي المحادثة.</p>`, (el, close) => {
+    const done = msg => { close(); if (msg) toast(msg); if (S.tab === "chat" && !S.chatRoom) cxDrawList(); else if (S.chatRoom) drawRoomChrome(); };
+    const run = async (k, fn) => { if (busy.has(k)) return; busy.add(k); try { await fn(); } catch(e){ toast(e.message || NET_ERR); } finally { busy.delete(k); } };
+    el.querySelectorAll("[data-ra]").forEach(b => { b.onkeydown = e => { if (e.key === "Enter") b.click(); }; b.onclick = () => { const a = b.dataset.ra;
+      if (a === "open") { close(); openRoom(room); }
+      else if (a === "read") run(a, async () => { await cxMarkRead(room); done("انعلّمت مقروءة ✅"); });
+      else if (a === "pin") { if (cxTogglePin(room)) done(cxPin(room) ? "انثبتت فوق 📌" : "انشال التثبيت"); }
+      else if (a === "arch") { cxToggleArch(room); done(cxArch(room) ? "انأرشفت. تلكاها بالمؤرشفة فوق القائمة" : "رجعت للقائمة"); }
+      else if (a === "mute") { const m = el.querySelector("#cxmd"); m.hidden = !m.hidden; }
+      else if (a === "unmute") run(a, async () => { await cxMute(room, false); done("رجعت الإشعارات 🔔"); }); }; });
+    el.querySelectorAll("[data-md]").forEach(b => b.onclick = () => run("m", async () => { await cxMute(room, +b.dataset.md); done("انكتمت 🔕"); }));
+  });
+}
+
+// ---------- معلومات الكروب (الضغط على الاسم أو ⋮) ----------
+roomMenu = function(){
+  const room = S.chatRoom, pm = permOf(room), P = CX.pins[room] || [], r = chatRooms().find(x => x.id === room) || { name: roomName(room), sub: "", icon: "messages" };
+  const col = r.subj ? (r.subj.color || subjStyle(r.subj.name).c) : "var(--gold)", T = (CX.topics[room] || []).filter(t => !t.hidden), mu = roomMuted(room);
+  const desc = /^sec:/.test(room) ? `محادثة شعبة ${room.slice(4)} • كروبات ${SECG[room.slice(4)] || ""}` : r.subj ? `نقاش مادة ${r.subj.name}${T.length > 1 ? ` بـ ${T.length} مواضيع` : ""}` : r.sub || "";
+  const items = [["members", "users", "الأعضاء", pm.mod ? "تقييد، حظر، مشرفين" : "منو يكتب بهذي المحادثة"], ["pins", "pin", `الرسائل المثبتة${P.length ? ` (${P.length})` : ""}`, "إعلانات ومواعيد مهمة"],
+    ["media", "photo", "الصور والفيديو", ""], ["files", "file", "الملفات", "PDF وملفات المحاضرات"], ["links", "link", "الروابط", ""], ["saved", "bookmark", "المحفوظة", ""], ["sched", "clock", "رسائلي المجدولة", ""],
+    ["rules", "shield", "قواعد المحادثة", ""], ["font", "language", "حجم خط المحادثة", ({ s: "صغير", m: "عادي", l: "كبير" })[lsGet("cxFont", "m")]]];
+  if (pm.mod) items.push(["cfg", "adjustments", "صلاحيات المحادثة", "منو يكتب أو يرسل ملفات وروابط، الوضع البطيء"], ["topics", "hash", "المواضيع", "إضافة، تسمية، تسكير، إخفاء"],
+    ["inv", "link-plus", "روابط الدعوة", "روابط تنلغي أو محدودة الاستخدام"], ["flags", "flag", "البلاغات", ""], ["log", "list-details", "سجل الإجراءات", "حذف، تقييد، تثبيت، إعدادات"], ["apoll", "checkbox", "نشر تصويت من التطبيق", ""]);
+  if (r.guest) items.push(["leave", "door-exit", "مغادرة المحادثة", "دخلتها برابط دعوة"]);
+  sheet(`معلومات المحادثة`, `<div class="cxinfo"><div class="cxav big" style="--ac:${esc(col)}">${r.subj ? ic(r.subj.icon) : TI(r.icon)}</div><b dir="auto">${esc(r.name)}</b><small dir="auto">${esc(desc)}</small><small id="cxmc"></small></div>
+    <div class="cxqa"><button data-rm="search">${TI("search")}<span>بحث</span></button><button data-rm="notif">${TI(mu ? "bell-off" : "bell")}<span>${mu ? "مكتومة" : "الإشعارات"}</span></button><button data-rm="pinl">${TI(cxPin(room) ? "pinned-off" : "pin")}<span>${cxPin(room) ? "مثبتة فوق" : "تثبيت فوق"}</span></button><button data-rm="arch">${TI("folders")}<span>${cxArch(room) ? "مؤرشفة" : "أرشفة"}</span></button></div>
+    <div class="card">${items.map(i => `<div class="item${i[0] === "leave" ? " danger" : ""}" data-rm="${i[0]}" role="button" tabindex="0"><div class="badge">${TI(i[1])}</div><div class="t"><b>${i[2]}</b>${i[3] ? `<small>${i[3]}</small>` : ""}</div></div>`).join("")}</div>
+    <p class="hint2" style="margin:10px 16px 0">${pm.mod ? `${TI("shield")} انت مشرف بهذي المحادثة` : `${TI("user")} انت عضو. المشرفين: المالك والممثلين ومشرفي المحادثة`}</p>`, (el, close) => {
+    loadMembers(room).then(L => { const c = el.querySelector("#cxmc"); if (c && L.length) c.textContent = `${L.length} عضو كتبوا بالمحادثة`; });
+    el.querySelectorAll("[data-rm]").forEach(b => { b.onkeydown = e => { if (e.key === "Enter") b.click(); }; b.onclick = async () => { const a = b.dataset.rm;
+      if (a === "pinl") { if (cxTogglePin(room)) { toast(cxPin(room) ? "انثبتت فوق قائمة المحادثات 📌" : "انشال التثبيت"); close(); roomMenu(); } return; }
+      if (a === "arch") { cxToggleArch(room); toast(cxArch(room) ? "انأرشفت" : "رجعت للقائمة"); close(); roomMenu(); return; }
+      close();
+      ({ members: () => (pm.mod ? membersSheet() : cxMembersView()), pins: pinsSheet, media: () => searchSheet("image"), files: () => searchSheet("file"), links: () => searchSheet("link"), search: () => searchSheet(), notif: notifSheet,
+        saved: savedSheet, sched: schedSheet, rules: cxRules, font: cxFontSheet, cfg: cfgSheet, topics: topicsSheet, inv: invitesSheet, flags: flagsSheet, log: () => logSheet(room), apoll: sharePollSheet,
+        leave: async () => { if (!confirm("تطلع من هذي المحادثة؟ تحتاج رابط دعوة جديد حتى ترجع")) return; try { await chatApi("leave", { room }); leaveRoom(); await loadChatRooms(); render(); } catch(e){ toast(e.message); } } }[a] || (() => {}))(); }; });
+  });
+};
+async function cxMembersView(){
+  const room = S.chatRoom; let q = "";
+  const close0 = sheet(`${TI("users")} الأعضاء`, `<div class="srow"><input id="mq" class="inp" placeholder="دوّر باسم…" dir="auto" aria-label="بحث بالأعضاء"></div><div id="ml"><div class="empty">يحمّل…</div></div>
+    <p class="hint2" style="margin:10px 16px 0">القائمة من اللي كتبوا بالمحادثة. ما تطلع أرقام أو معلومات حساب أحد.</p>`, async el => {
+    let L = []; try { CX.members[room] = null; L = await loadMembers(room); } catch(e){}
+    const draw = () => { const M = L.filter(x => !q || String(x.name).toLowerCase().includes(q));
+      el.querySelector("#ml").innerHTML = M.length ? `<div class="card">${M.map(x => `<div class="item cmrow" style="cursor:default"><span class="av" style="background:${nameColor(x.name)}">${esc(String(x.name).trim()[0] || "؟")}</span><div class="t"><b>${esc(x.name)}${x.me ? " (أنا)" : ""}</b><small>${x.last ? "آخر رسالة " + esc(agoAr(x.last)) : ""}</small></div>${grpPill(x.grp)}${x.admin ? `<span class="mg adm">${ROLE_CH[x.role] || "مشرف"}</span>` : ""}</div>`).join("")}</div>`
+        : `<div class="empty">${L.length ? "ماكو أحد بهذا الاسم" : "محد كتب بعد"}</div>`; };
+    el.querySelector("#mq").oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
+    draw();
+  });
+  return close0;
+}
+function cxRules(){
+  sheet(`${TI("shield")} قواعد المحادثة`, `<div class="card pad cxrules"><ol>
+    <li>احترم زملاءك والأساتذة. ماكو سب ولا تنمّر ولا تعليقات على أحد.</li><li>خلي النقاش بموضوع المادة، واستخدم المواضيع إذا موجودة.</li>
+    <li>لا تنشر معلومات خاصة بأحد (رقم، صورة، عنوان) بدون إذنه.</li><li>لا تكرر نفس الرسالة، ولا ترسل روابط مشبوهة.</li>
+    <li>الملفات تبقى بالمحادثة؛ حمّلها إذا تحتاجها.</li></ol>
+    <p>إذا شفت شي مو زين، اضغط على الرسالة ← <b>تبليغ</b>. المشرفين يكدرون يحذفون ويقيّدون، وكل إجراء يتسجّل بسجل الإجراءات.</p></div>`);
+}
+function cxFontApply(){ const v = lsGet("cxFont", "m"); document.body.classList.toggle("cxfs-s", v === "s"); document.body.classList.toggle("cxfs-l", v === "l"); }
+cxFontApply();
+function cxFontSheet(){
+  const cur = lsGet("cxFont", "m");
+  sheet(`${TI("language")} حجم خط المحادثة`, `<div class="seg" role="radiogroup">${[["s", "صغير"], ["m", "عادي"], ["l", "كبير"]].map(([k, t]) => `<button role="radio" aria-checked="${cur === k}" data-fs="${k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="msg cxfsprev" style="margin:14px 16px 0;max-width:none;cursor:default"><div class="mb" dir="auto">هذا شكل الرسائل بالحجم اللي اخترته 👋</div></div>`, el => {
+    el.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { lsSet("cxFont", b.dataset.fs); cxFontApply(); el.querySelectorAll("[data-fs]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); haptic(); });
+  });
+}
+
+// ---------- تنسيق النص: **عريض** __مائل__ ~~مشطوب~~ `كود` ||مخفي|| و > اقتباس ----------
+function cxFmt(html){
+  const seg = []; // نجمع الأسطر اللي تبدي بـ > كاقتباس واحد
+  html.split("<br>").forEach(l => { const q = /^&gt;\s?/.test(l), t = q ? l.replace(/^&gt;\s?/, "") : l, last = seg[seg.length - 1];
+    if (last && last.q === q && q) last.L.push(t); else seg.push({ q, L: [t] }); });
+  const inl = h => h.split(/(<a [^>]*>[\s\S]*?<\/a>|<[^>]+>)/).map((p, i) => i % 2 ? p : p
+    .replace(/`([^`]+?)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+?)\*\*/g, "<b>$1</b>")
+    .replace(/__([^_]+?)__/g, "<i>$1</i>")
+    .replace(/~~([^~]+?)~~/g, "<s>$1</s>")
+    .replace(/\|\|([^|]+?)\|\|/g, '<span class="spl" role="button" tabindex="0" aria-label="نص مخفي، اضغط حتى يبين">$1</span>')).join("");
+  let out = "";
+  seg.forEach((g, i) => { if (g.q) out += `<span class="mquote">${inl(g.L.join("<br>"))}</span>`; else { if (i && !seg[i - 1].q) out += "<br>"; out += inl(g.L.join("<br>")); } });
+  return out;
+}
+{ const _mh = msgHTML; msgHTML = function(){ return _mh.apply(this, arguments).replace(/(<div class="mb" dir="auto">)([\s\S]*?)(<\/div>)/, (m, a, b, c) => a + cxFmt(b) + c); }; }
+
+// نقر قبل تفويض الرسائل: المخفي + منع فتح القائمة بعد السحب
+window.addEventListener("click", e => {
+  const s = e.target.closest && e.target.closest(".spl");
+  if (s && !s.classList.contains("on")) { e.stopPropagation(); e.preventDefault(); s.classList.add("on"); s.removeAttribute("role"); return; }
+  if (CX4.swiped && Date.now() - CX4.swiped < 450 && e.target.closest && e.target.closest("#msgs")) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+
+// ---------- سحب الرسالة للرد (لمس) ----------
+(() => {
+  let el = null, x0 = 0, y0 = 0, dx = 0, on = false;
+  document.addEventListener("touchstart", e => {
+    const m = e.target.closest && e.target.closest("#msgs .msg[data-mid]"); el = null; on = false; dx = 0;
+    if (!m || +m.dataset.mid < 0 || e.touches.length > 1 || e.target.closest(".cpoll,.mmedia.vid,audio,.lcard")) return;
+    if (!permOf(S.chatRoom).write) return;
+    el = m; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!el) return; const x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0;
+    if (!on) { if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) { el = null; return; } if (Math.abs(x) > 12) on = true; else return; }
+    dx = Math.max(-80, Math.min(80, x)); el.style.transform = `translateX(${dx}px)`; el.classList.toggle("swr", Math.abs(dx) > 56);
+  }, { passive: true });
+  const end = () => {
+    if (!el) return; const m = el, ok = on && Math.abs(dx) > 56; el = null;
+    m.style.transition = "transform .18s"; m.style.transform = ""; m.classList.remove("swr"); setTimeout(() => { m.style.transition = ""; }, 200);
+    if (on) CX4.swiped = Date.now();
+    if (ok) { CX.reply = +m.dataset.mid; CX.edit = null; haptic(); drawBars(); const ta = document.getElementById("cmsg"); if (ta) ta.focus(); }
+  };
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();
+
+// ---------- شريط التنسيق عند تحديد نص بمربع الكتابة ----------
+document.addEventListener("selectionchange", () => {
+  const ta = document.getElementById("cmsg"), c = document.getElementById("composer"); if (!ta || !c) return;
+  let bar = document.getElementById("cxfmt");
+  const sel = document.activeElement === ta && ta.selectionEnd > ta.selectionStart;
+  if (!sel) { if (bar) bar.hidden = true; return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "cxfmt"; bar.className = "cxfmt"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "تنسيق النص");
+    bar.innerHTML = [["**", "<b>B</b>", "عريض"], ["__", "<i>I</i>", "مائل"], ["~~", "<s>S</s>", "مشطوب"], ["`", "<code>&lt;/&gt;</code>", "كود"], ["||", "▒", "مخفي"], [">", "❝", "اقتباس"]].map(([m, l, t]) => `<button type="button" data-fm="${esc(m)}" aria-label="${t}" title="${t}">${l}</button>`).join("");
+    const row = c.querySelector(".crow"); (row ? row.parentNode : c).insertBefore(bar, row || null);
+    bar.querySelectorAll("[data-fm]").forEach(b => { b.onmousedown = b.ontouchstart = e => e.preventDefault(); b.onclick = () => {
+      const t = document.getElementById("cmsg"); if (!t) return; const s = t.selectionStart, e2 = t.selectionEnd, mk = b.dataset.fm, v = t.value, mid = v.slice(s, e2);
+      const rep = mk === ">" ? mid.split("\n").map(l => "> " + l).join("\n") : mk + mid + mk;
+      t.value = v.slice(0, s) + rep + v.slice(e2); t.focus(); t.selectionStart = s; t.selectionEnd = s + rep.length; t.dispatchEvent(new Event("input")); haptic(); }; }); }
+  bar.hidden = false;
+});
+
+// ---------- لوحة المفاتيح: مربع الكتابة يبقى فوقها ----------
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const fit = () => { const c = document.getElementById("composer"); if (!c) return;
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)), was = document.body.classList.contains("kbopen"), on = kb > 60;
+    c.style.bottom = on ? kb + "px" : ""; document.body.classList.toggle("kbopen", on);
+    if (on && !was && S.tab === "chat" && S.chatRoom) { const s = document.getElementById("cspace"); if (s) s.style.height = (c.offsetHeight + 10 + kb) + "px"; } };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
+}
+document.addEventListener("focusin", e => {
+  if (e.target && e.target.id === "cmsg" && S.chatRoom) { const nb = nearBottom(); setTimeout(() => { if (nb) scrollTo(0, document.documentElement.scrollHeight); }, 320); }
+});
+
+// خلفية خفيفة داخل المحادثة فقط
+{ const _rd = render; render = function(){ const r = _rd.apply(this, arguments); document.body.classList.toggle("cxroom", S.tab === "chat" && !!S.chatRoom && authed()); return r; }; }
 
 (async () => {
   const sdk = loadSDK();
