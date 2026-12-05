@@ -31,7 +31,7 @@
     if (dark === undefined) dark = !window.matchMedia || window.matchMedia("(prefers-color-scheme: dark)").matches;
     try { var pf = localStorage.getItem("theme"); if (pf === "light" || pf === "dark") dark = pf === "dark"; } catch(e){}
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    try { var ac = localStorage.getItem("accent"); if (ac && ac !== "gold") document.documentElement.dataset.accent = ac; } catch(e){} })();
+    var ac = "teal"; try { ac = localStorage.getItem("accent") || "teal"; } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac; })();
 </script>
 <style>
   :root{--r:16px;--danger:#e5484d}
@@ -233,13 +233,14 @@
   #app.enter > *{animation:slide .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0ms)}
   #app.enter .grid > *{animation:slide .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + var(--g,0ms))}
   /* ===== مشهد البداية v2: العراق ← بابل ← الكلية ← الرئيسية ===== */
-  #splash{--sg:var(--gold);--sg2:#F3D893;--ink:#EEF0F3;--dim:#9AA0A9;--riv:#5DB4F2;--halo:#07080B;
+  #splash{--sg:var(--gold);--sg2:color-mix(in srgb,var(--gold) 62%,#fff);--ink:#EEF0F3;--dim:#9AA0A9;--riv:#5DB4F2;--halo:#07080B;
     position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);
     background:radial-gradient(120% 75% at 50% 45%,color-mix(in srgb,var(--sg) 15%,#0B0C10) 0%,#0A0B0E 52%,#050608 100%);
     transition:opacity .6s ease,visibility .6s,transform .6s cubic-bezier(.4,0,.2,1)}
-  html[data-theme=light] #splash{--sg2:#7A5718;--ink:#17191D;--dim:#555B65;--riv:#2475BC;--halo:#F6F2E9;
+  html[data-theme=light] #splash{--sg2:color-mix(in srgb,var(--gold) 72%,#000);--ink:#17191D;--dim:#555B65;--riv:#2475BC;--halo:#F6F2E9;
     background:radial-gradient(120% 75% at 50% 45%,color-mix(in srgb,var(--sg) 18%,#FFFCF5) 0%,#F3EFE6 55%,#E4DED1 100%)}
   #splash.hide{opacity:0;visibility:hidden;transform:scale(1.035)}
+  #splash #sg stop:nth-child(1){stop-color:color-mix(in srgb,var(--gold) 50%,#fff)}#splash #sg stop:nth-child(2){stop-color:var(--gold)}#splash #sg stop:nth-child(3){stop-color:color-mix(in srgb,var(--gold) 68%,#000)}
   #splash::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 50%,transparent 55%,color-mix(in srgb,var(--halo) 70%,transparent) 100%);z-index:1;will-change:transform;transform:translateZ(0)}
   #splash .logo{display:flex;flex-direction:column;align-items:center;gap:14px;position:relative;z-index:3}
   #splash .logo svg{width:112px;height:112px;overflow:visible}
@@ -3827,8 +3828,8 @@ whatsNew = function(){
 
 
 // ===== تحديث 5: لون التطبيق، قصة أسبوعك، عدّاد الامتحان =====
-const ACCENTS = [["gold", "ذهبي", "#D9B66A"], ["violet", "بنفسجي", "#A98BFF"], ["blue", "أزرق", "#7DB2FF"], ["teal", "فيروزي", "#5FD3C8"], ["rose", "وردي", "#F59AB8"]];
-const accentPref = () => { try { return localStorage.getItem("accent") || "gold"; } catch(e){ return "gold"; } };
+const ACCENTS = [["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["violet", "بنفسجي", "#A98BFF"], ["blue", "أزرق", "#7DB2FF"], ["rose", "وردي", "#F59AB8"]];
+const accentPref = () => { try { return localStorage.getItem("accent") || "teal"; } catch(e){ return "teal"; } }; // اللون التلقائي: فيروزي
 function applyAccent(){ const a = accentPref(); if (a === "gold") delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a; }
 applyAccent();
 function appearanceSheet(){
@@ -3958,7 +3959,7 @@ function storyImage(w, name, range){
 whatsNew = function(){
   const go = t => () => { S.tab = t; S.subject = null; render(); scrollTo(0, 0); };
   const items = [
-    ["palette", "لون التطبيق على كيفك 🎨", "اضغط زر الشمس/القمر فوك: اختار فاتح أو غامق، و5 ألوان (ذهبي، بنفسجي، أزرق، فيروزي، وردي)", () => appearanceSheet()],
+    ["palette", "لون التطبيق على كيفك 🎨", "اضغط زر الشمس/القمر فوك: اختار فاتح أو غامق، و5 ألوان (فيروزي، ذهبي، بنفسجي، أزرق، وردي)", () => appearanceSheet()],
     ["sparkles", "قصة أسبوعك ✨", "مثل الستوري: كم بطاقة راجعت، كم ذاكرت، سلسلتك وأوسمتك، وتكدر تدزها لنفسك صورة", () => storySheet()],
     ["hourglass", "عدّاد الامتحان", "إذا عندك امتحان خلال أسبوع يطلعلك بالرئيسية عدّاد حي بالأيام والساعات والدقايق، وزر «حضّرني»", go("home")],
     ["users", "ندرس سوا", "شغّل المؤقت وشوف كم واحد من الدفعة يذاكر وياك هسه", () => focusSheet()],
