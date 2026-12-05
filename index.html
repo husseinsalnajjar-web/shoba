@@ -1294,6 +1294,11 @@
   .admore{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line2)}.admore button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}.admore .ti{width:13px;height:13px}
   .adok{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin:0 16px;padding:18px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--hint)}.adok>.ti{width:28px;height:28px;color:#3fb950}.adok b{color:var(--text);font-size:14.5px}.adok small{font-size:12px}
   .adsr{margin-top:18px}
+  .adqk{display:flex;flex-wrap:wrap;gap:8px;margin:0 16px 10px}
+  .adqk button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .adqk .ti{width:15px;height:15px;color:var(--gold)}
+  .adqk i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font-size:11px;background:var(--bg3);color:var(--hint)}
+  .adqk i.on{background:#e5484d;color:#fff}
   .adtiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 16px}
   .adt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-align:right;cursor:pointer;min-height:104px}
   .adt .gi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 14%,var(--bg3));color:var(--gold)}.adt .gi .ti{width:20px;height:20px}
@@ -7656,8 +7661,7 @@ function adQueue(){
       <div class="adb"><button data-ad="1" aria-label="نشر">${TI("check")}</button><button data-ad="0" aria-label="رفض">${TI("x")}</button></div></div>`));
   }
   const nG = (AD.grp || []).length, nN = owner ? (AD.nm || []).length : 0, nP = high ? (S.pendingCount || 0) : 0, nR = high && typeof AX !== "undefined" ? AX.reports || 0 : 0;
-  const more = [nG > 4 ? `<button data-admore="grp">كل طلبات الكروب (${nG})</button>` : "", nN > 4 ? `<button data-admore="nm">كل طلبات الاسم (${nN})</button>` : "", nP > 5 ? `<button data-admore="pend">كل المنتظر للموافقة (${nP})</button>` : "",
-    nR ? `<button data-admore="rep">${TI("flag")} بلاغات الإعلانات (${nR})</button>` : ""].join("");
+  const more = (nG > 4 || nN > 4 || nP > 5) ? `<p class="hint2" style="margin:0;text-align:start">${TI("chevron-down")} أكو طلبات أكثر، افتحها من الأزرار فوك.</p>` : "";
   return { n: nG + nN + nP + nR, html: rows.join("") + (more ? `<div class="admore">${more}</div>` : ""), nG, nN, nP, nR };
 }
 
@@ -7686,6 +7690,7 @@ pageAdmin = function(){
     <div class="adw">
       <div class="adstats">${stats}</div>
       ${!q ? `<div class="adh" id="adqh"><span>${TI("bell")} تحتاج إجراء${Q.n ? ` <i class="adcnt">${Q.n}</i>` : ""}</span>${loaded ? `<button id="adrf">${TI("refresh")} تحديث</button>` : `<small class="ld">جاري التحميل…</small>`}</div>
+        <div class="adqk"><button data-admore="grp">${TI("refresh")} طلبات نقل الكروب<i class="${Q.nG ? "on" : ""}">${Q.nG}</i></button>${S.admin === "owner" ? `<button data-admore="nm">${TI("user")} طلبات تغيير الاسم<i class="${Q.nN ? "on" : ""}">${Q.nN}</i></button>` : ""}${high ? `<button data-admore="pend">${TI("hourglass")} بانتظار الموافقة<i class="${Q.nP ? "on" : ""}">${Q.nP}</i></button>` : ""}${Q.nR ? `<button data-admore="rep">${TI("flag")} بلاغات الإعلانات<i class="on">${Q.nR}</i></button>` : ""}</div>
         ${Q.html ? `<div class="card adqs">${Q.html}</div>` : `<div class="adok">${TI("circle-check")}<b>${loaded ? "كل شيء محدّث" : "نتأكد من الطلبات…"}</b><small>${loaded ? "ماكو طلبات كروب أو اسم أو منشورات تنتظرك" : ""}</small></div>`}` : ""}
       <div class="search adsr"><span>${TI("search")}</span><input id="adq" type="search" placeholder="دوّر على إجراء: عطلة، مشرفين، تخزين…" value="${esc(AD.q)}"></div>
       ${create ? `<div class="adh"><span>${TI("plus")} إنشاء ونشر</span></div><div class="adtiles">${create}</div>` : ""}
