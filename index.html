@@ -6603,7 +6603,7 @@ function askNum(title, ph, def){
 }
 
 // ===== الجدول v2: أسابيع بتنقّل، المحاضرة الجاية، يوم/أسبوع، فلاتر بالمادة والنوع، إجمالي المحاضرات والساعات، تفاصيل المحاضرة وإجراءات الإدارة بداخلها، كشف التداخل، صورة الجدول للأسبوع والاختيارات =====
-if (S.wk == null) S.wk = 0;
+S.wk = 0; // الجدول دائماً للأسبوع الحالي (بدون تنقّل بين الأسابيع)
 S.ttF = S.ttF || { subj: "", kind: "" };
 const ttBase = () => { const d = new Date(); d.setHours(12, 0, 0, 0); const wd = d.getDay(); d.setDate(d.getDate() - wd + (wd >= 5 ? 7 : 0)); return d; };
 const ttDateObj = (day, off = S.wk) => { const d = ttBase(); d.setDate(d.getDate() + off * 7 + day); return d; };
@@ -6647,14 +6647,13 @@ pageSchedule = function(){
   if (S.showOthers == null) S.showOthers = false;
   const subs = [...new Map(S.tt.filter(l => !l.replaces).map(l => [v3Key(l.course), l.course])).entries()].sort((a, b) => arName(a[1]).localeCompare(arName(b[1]), "ar"));
   const T = grp ? ttTotals(grp, S.showOthers) : null, filt = S.ttF.subj || S.ttF.kind;
-  const nx = S.wk === 0 && !S.peek ? v3NextLec() : null;
+  const nx = !S.peek ? v3NextLec() : null;
   app.innerHTML = `<header><h1>${TI("calendar-week")}<span class="gt">الجدول الأسبوعي</span></h1><p>${S.peek && S.peek !== S.grp ? `تشوف جدول كروب <b>${S.peek}</b> • كروبك <b>${S.grp}</b>` : S.grp ? `كروبك: <b>${S.grp}</b> • سكشن ${secOf(S.grp)}` : "اختر كروبك لتمييز محاضراتك"}</p></header>
     <div class="chipsg ttg6">${"ABCDEF".split("").map(g => `<button data-grp="${g}" class="${grp === g ? "on" : ""}${S.peek && S.peek !== S.grp && g === S.grp ? " mine" : ""}">${g}</button>`).join("")}</div>
     <div id="ttban"></div>
     ${nx ? ttNextHTML(nx) : ""}
     <div class="ttbar"><div class="seg vtog"><button data-sv="day" class="${wk ? "" : "on"}">${TI("list-details")} يوم بيوم</button><button data-sv="week" class="${wk ? "on" : ""}">${TI("calendar-week")} الأسبوع كامل</button></div>
       <button class="ib${filt ? " on" : ""}" id="ttflt" aria-label="فلاتر">${TI("filter")}</button></div>
-    <div class="ttwk"><button id="wkp" aria-label="الأسبوع السابق">›</button><div class="t"><b>${ttLabel()}</b><small>${ttRange()}</small></div><button id="wkn" aria-label="الأسبوع الجاي">‹</button>${S.wk !== 0 ? `<button class="ttnow" id="wk0">${TI("calendar-due")} اليوم</button>` : ""}</div>
     ${filt ? `<div class="apills">${S.ttF.subj ? `<button data-ttp="subj">${esc(shortName((subs.find(s => s[0] === S.ttF.subj) || [0, ""])[1]))} ✕</button>` : ""}${S.ttF.kind ? `<button data-ttp="kind">${S.ttF.kind === "practical" ? "عملي" : "نظري"} ✕</button>` : ""}</div>` : ""}
     ${grp ? `<div class="ttsum"><span>${TI("list-details")} <b>${T.n}</b> ${T.n === 1 ? "محاضرة" : "محاضرة"}</span><span>${TI("clock")} <b>${+T.h.toFixed(1)}</b> ساعة</span>${T.cancelled ? `<span class="can">${TI("ban")} ${T.cancelled} ملغاة أو مؤجلة</span>` : ""}
       <label class="ttoth"><input type="checkbox" id="oth"${S.showOthers ? " checked" : ""}> الكروبات الأخرى</label></div>` : ""}
@@ -6664,9 +6663,6 @@ pageSchedule = function(){
   ttDraw();
   app.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => setGroup(b.dataset.grp));
   app.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { haptic(); S.sview = b.dataset.sv; try { localStorage.setItem("sview", S.sview); } catch(e){} render(); });
-  document.getElementById("wkp").onclick = () => { S.wk--; haptic(); render(); };
-  document.getElementById("wkn").onclick = () => { S.wk++; haptic(); render(); };
-  const w0 = document.getElementById("wk0"); if (w0) w0.onclick = () => { S.wk = 0; S.sday = today <= 4 ? today : 0; haptic(); render(); };
   document.getElementById("ttflt").onclick = () => ttFilterSheet(subs);
   app.querySelectorAll("[data-ttp]").forEach(b => b.onclick = () => { S.ttF[b.dataset.ttp] = ""; render(); });
   const o = document.getElementById("oth"); if (o) o.onchange = () => { S.showOthers = o.checked; render(); };
@@ -6674,7 +6670,7 @@ pageSchedule = function(){
   // أزرار الأسفل: إضافة محاضرة، صورة، تقويم الموبايل
   const f = app.querySelector(".ttfoot"), btn = [];
   if (S.admin) btn.push(`<button class="btn sec" id="addLec">${TI("plus")} إضافة محاضرة</button>`);
-  if (grp) btn.push(`<button class="btn sec" id="wkImg">${TI("photo")} الجدول كصورة (${ttLabel()} • كروب ${grp})</button>`);
+  if (grp) btn.push(`<button class="btn sec" id="wkImg">${TI("photo")} الجدول كصورة (كروب ${grp})</button>`);
   if (S.grp && V4SRV()) btn.push(`<button class="btn sec" id="calSub">${TI("calendar-plus")} جدولي بتقويم الموبايل</button>`);
   f.innerHTML = btn.join("");
   const a = document.getElementById("addLec"); if (a) a.onclick = () => lectureForm({ day: S.sday });
