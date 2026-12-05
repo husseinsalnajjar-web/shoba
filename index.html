@@ -312,6 +312,12 @@
   #splash .spwait i{width:15px;height:15px;border-radius:50%;border:2px solid color-mix(in srgb,var(--sg) 30%,transparent);border-top-color:var(--sg);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   #splash.wait .spwait{display:flex;animation:fade .4s both}
+  #splash .spneed{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));z-index:5;display:none;font-size:13px;font-weight:600;color:var(--ink);
+    background:color-mix(in srgb,var(--halo) 85%,transparent);border:1px solid color-mix(in srgb,var(--sg) 50%,transparent);border-radius:999px;padding:8px 16px;white-space:nowrap;pointer-events:none}
+  #splash.needsnd .spneed{display:block;animation:fade .4s both}
+  #splash.needsnd .spsnd{border-color:var(--sg);color:var(--sg2);animation:fade .5s .6s forwards,sndPulse 1.4s 1s ease-in-out infinite}
+  @keyframes sndPulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--sg) 22%,transparent)}}
+  #splash.wait .spneed{display:none}
   /* ===== الكاملة ===== */
   #splash.full #spmap{display:block;animation:fade .9s 1s forwards}
   #splash.full .logo{animation:logoFly .75s .95s cubic-bezier(.55,0,.25,1) forwards}
@@ -1361,6 +1367,7 @@
 <div class="spsteps" aria-hidden="true"><span class="s1"><i></i>العراق</span><em class="l1"></em><span class="s2"><i></i>محافظة بابل</span><em class="l2"></em><span class="s3"><i></i>الكلية</span></div>
 <div class="spcard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 9L12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4"/></svg></span><span class="t"><b>كلية تكنولوجيا المعلومات</b><small>جامعة بابل • قسم الذكاء الاصطناعي</small></span></div>
 <div class="spwait"><i></i>نجهّز التطبيق…</div>
+<div class="spneed">🔊 المس الشاشة حتى يشتغل الصوت</div>
 </div>
 <div id="app"><div class="sk" style="border:0;background:none;padding:10px 2px"><i class="s"></i><i class="h"></i></div><div class="sk"><i class="h"></i><i></i><i class="s"></i></div><div class="sk"><i></i><i></i><i class="s"></i></div><div class="sk"><i class="h"></i><i></i></div></div><div id="ptr"><svg class="ti"><use href="#i-refresh"/></svg></div>
 <nav id="nav"></nav>
@@ -1439,9 +1446,9 @@ function chimeGraph(AC, short){
     g.gain.setValueAtTime(v, t + 3.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 6.2);
     o.connect(g); g.connect(lp); o.start(t + 0.2); o.stop(t + 6.4); });
 }
-async function makeChime(){
-  const sr = 22050, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, sr * 6.6, sr);
-  chimeGraph(O, false);
+async function makeChime(short){
+  const sr = 22050, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, sr * (short ? 3.2 : 6.6), sr);
+  chimeGraph(O, !!short);
   const d = (await O.startRendering()).getChannelData(0), buf = new ArrayBuffer(44 + d.length * 2), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   w(0, "RIFF"); v.setUint32(4, 36 + d.length * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -1454,9 +1461,12 @@ const INTRO = (() => { let m = "full"; try { m = localStorage.getItem("intro") |
   try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){} return m; })();
 const INTRO_MS = { full: 6700, short: 1900, off: 0 }[INTRO] ?? 6700;
 let SPLASH_READY = false;
+// الأصوات: شغالة افتراضياً، والطالب يطفيها من «شكل التطبيق». تحترم وضع الصامت بالموبايل (ما تطلع إذا الموبايل صامت).
+const SND_ON = (() => { try { return localStorage.getItem("snd") !== "off"; } catch(e){ return true; } })();
+function audioAmbient(){ try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch(e){} }
 function playChime(){
   if (!CHIME) return Promise.resolve(false);
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e){}
+  audioAmbient();
   // نكمّل الصوت من نفس لحظة المشهد حتى يبقى متزامن
   try { CHIME.currentTime = INTRO === "full" ? Math.max(0, Math.min(6, (Date.now() - T0 - 950) / 1000)) : 0; } catch(e){}
   return CHIME.play().then(() => { chimePlayed = true; return true; }).catch(() => false);
@@ -1467,20 +1477,26 @@ function splashOut(){ const sp = document.getElementById("splash"); if (!sp || s
 (function initSplash(){
   const sp = document.getElementById("splash"); if (!sp) return;
   sp.classList.add(INTRO);
-  // الصوت ما يشتغل وحده: بس من زر الصوت
   const snd = sp.querySelector(".spsnd");
-  if (INTRO === "off") snd.remove();
-  else snd.addEventListener("click", ev => { ev.stopPropagation();
+  const setOn = on => { snd && snd.classList.toggle("on", on); sp.classList.toggle("needsnd", !on && SND_ON && !SKIP && !sp.dataset.gone && !sp.dataset.sndAsked); };
+  let wantSnd = SND_ON && INTRO !== "off";
+  const ready = INTRO === "off" ? Promise.resolve() : makeChime(INTRO === "short").then(a => { CHIME = a; }).catch(() => {});
+  // يحاول يشغّل وحده. إذا المتصفح منعه (يحتاج لمسة) يطلع تنبيه، وأول لمسة تشغّله بدل ما تتخطى
+  if (wantSnd) setTimeout(() => ready.then(() => { if (sp.dataset.gone) return; playChime().then(ok => { setOn(ok); if (!ok) { sp.classList.add("needsnd"); } }); }), INTRO === "full" ? 950 : 150);
+  if (INTRO === "off" && snd) snd.remove();
+  else if (snd) snd.addEventListener("click", ev => { ev.stopPropagation(); sp.dataset.sndAsked = 1; sp.classList.remove("needsnd");
     if (snd.classList.contains("on")) { try { CHIME.pause(); } catch(e){} snd.classList.remove("on"); return; }
+    if (typeof uiSndUnlock === "function") uiSndUnlock();
     const go = () => playChime().then(ok => snd.classList.toggle("on", ok));
-    if (CHIME) go(); else makeChime().then(a => { CHIME = a; go(); }).catch(() => {}); });
-  if (INTRO === "full") { setTimeout(() => { if (!CHIME) makeChime().then(a => { CHIME = CHIME || a; }).catch(() => {}); }, 300);
-    setTimeout(() => { if (!sp.dataset.gone) try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050); }
-  // تخطي: زر أو لمسة بأي مكان
+    if (CHIME) go(); else ready.then(go); });
+  if (INTRO === "full") setTimeout(() => { if (!sp.dataset.gone) try { window.Telegram.WebApp.HapticFeedback.impactOccurred("soft"); } catch(e){} }, 5050);
   const skip = () => { SKIP = true; if (SPLASH_READY) splashOut(); else sp.classList.add("wait"); };
   sp.querySelector(".spskip").addEventListener("click", ev => { ev.stopPropagation(); skip(); });
-  sp.addEventListener("click", ev => { if (!ev.target.closest("button")) skip(); });
-  // إذا البيانات تأخرت بعد ما خلص المشهد: مؤشر تحميل، وبعد 12 ثانية نفتح التطبيق على كل حال (يطلع هيكل التحميل)
+  sp.addEventListener("click", ev => {
+    if (ev.target.closest("button")) return;
+    // أول لمسة وقت يكون الصوت ممنوع: تفتح الصوت بس (ما تتخطى)
+    if (sp.classList.contains("needsnd") && CHIME && !chimePlayed) { sp.dataset.sndAsked = 1; sp.classList.remove("needsnd"); if (typeof uiSndUnlock === "function") uiSndUnlock(); playChime().then(ok => setOn(ok)); return; }
+    skip(); });
   setTimeout(() => { if (!sp.dataset.gone && !SPLASH_READY) sp.classList.add("wait"); }, Math.max(INTRO_MS, 900) + 200);
   setTimeout(splashOut, Math.max(INTRO_MS, 1500) + 12000);
 })();
@@ -7775,6 +7791,50 @@ document.addEventListener("click", e => {
   el.querySelectorAll("[data-intro]").forEach(b => b.onclick = () => { try { localStorage.setItem("intro", b.dataset.intro); } catch(e){} haptic();
     el.querySelectorAll("[data-intro]").forEach(x => x.classList.toggle("on", x === b)); toast("تنطبق من الفتحة الجاية"); });
 }; }
+
+// ---------- 5) أصوات ناعمة للأزرار ----------
+// صوت قصير وهادئ عند الضغط (يتولد بالجهاز، بدون ملفات). يحترم وضع الصامت، ويتطفى من «شكل التطبيق».
+const UIS = { on: SND_ON, ctx: null, t: -1 };
+function uiSndUnlock(){
+  try { audioAmbient();
+    if (!UIS.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; UIS.ctx = new AC({ latencyHint: "interactive" }); }
+    if (UIS.ctx.state !== "running") return UIS.ctx.resume().catch(() => {});
+  } catch(e){} return null;
+}
+const UI_TONES = { tick: [[1650, 1150, .026, .028]], pop: [[540, 820, .05, .05]], tab: [[980, 760, .03, .032]], ok: [[880, 880, .08, .035], [1320, 1320, .12, .03, .075]] };
+function uiTone(kind){
+  if (!UIS.on) return; const c = UIS.ctx; if (!c) return;
+  if (c.state !== "running") { const p = uiSndUnlock(); if (p && p.then) p.then(() => uiTone(kind)); return; }
+  const now = c.currentTime; if (now - UIS.t < .035) return; UIS.t = now;
+  (UI_TONES[kind] || UI_TONES.tick).forEach(([f0, f1, dur, vol, delay = 0]) => {
+    const o = c.createOscillator(), g = c.createGain(), t = now + delay + .004;
+    o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .03);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .06); });
+}
+// أول لمسة بأي مكان تفتح الصوت (المتصفح يشترط لمسة)، والصوت يطلع مع الضغطة الحقيقية بس (مو وقت التمرير)
+["pointerdown", "touchend"].forEach(ev => document.addEventListener(ev, () => { if (UIS.on) uiSndUnlock(); }, { capture: true, passive: true }));
+document.addEventListener("click", e => {
+  if (!UIS.on || !e.isTrusted) return;
+  const b = e.target.closest && e.target.closest("button, .btn, .item, .subj, .sbs, .hmlec, .hmcont, .hmf, .ttc, .evc, .anc, [data-tab], [role=button], label.tgl, .chipsg > *");
+  if (!b || b.disabled || b.closest("#splash")) return;
+  uiTone(b.closest("#nav") ? "tab" : b.matches(".btn:not(.sec)") ? "pop" : "tick");
+}, true);
+// رسالة نجاح = نغمتين ناعمات
+{ const _t2 = toast; toast = function(m, ...a){ try { if (typeof m === "string" && /✅|^تم|انحفظ|انشر|انقبل|عاشت/.test(m)) setTimeout(() => uiTone("ok"), 30); } catch(e){} return _t2(m, ...a); }; }
+// تشغيل/إيقاف الأصوات من «شكل التطبيق»
+{ const _ap2 = appearanceSheet; appearanceSheet = function(){
+  _ap2();
+  const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+  const at = el.querySelector("[data-intro]")?.closest(".stsec");
+  const html = `<div class="stsec"><h4>أصوات التطبيق</h4><div class="seg" style="margin:0"><button data-snd="on" class="${UIS.on ? "on" : ""}">🔊 شغّالة</button><button data-snd="off" class="${UIS.on ? "" : "on"}">🔇 مطفية</button></div>
+    <p class="hint2" style="text-align:start;margin:6px 2px 0">صوت المقدمة، وصوت خفيف عند الضغط والحفظ. إذا الموبايل على الصامت ما يطلع صوت.</p></div>`;
+  if (at) at.insertAdjacentHTML("beforebegin", html); else (el.querySelector(".hint2") || el.lastElementChild).insertAdjacentHTML("beforebegin", html);
+  el.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => { UIS.on = b.dataset.snd === "on"; try { localStorage.setItem("snd", UIS.on ? "on" : "off"); } catch(e){}
+    el.querySelectorAll("[data-snd]").forEach(x => x.classList.toggle("on", x === b)); if (UIS.on) { uiSndUnlock(); setTimeout(() => uiTone("ok"), 60); } haptic(); });
+}; }
+// أول مرة: تنبيه صغير إن الأصوات شغالة وشلون تنطفي
+setTimeout(() => { try { if (!UIS.on || localStorage.getItem("sndTip")) return; localStorage.setItem("sndTip", "1"); toast("🔊 أصوات التطبيق شغّالة، تكدر تطفيها من «شكل التطبيق» (زر الشمس/القمر)"); } catch(e){} }, INTRO_MS + 1600);
 
 (async () => {
   const sdk = loadSDK();
