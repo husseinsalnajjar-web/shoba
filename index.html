@@ -930,6 +930,72 @@
   .exfe .it.err{outline:2px solid var(--danger)}.exfe .it small{color:var(--danger);font-size:10.5px}.exfe .it .ap{position:absolute;left:4px;right:4px;bottom:4px;height:4px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}.exfe .it .ap b{display:block;height:100%;background:var(--goldg)}
   .apv{margin:0 12px;border:1px dashed var(--gold);border-radius:18px;overflow:hidden}
   @media (min-width:760px){ #annlist{max-width:760px;margin:0 auto} .atools,.achips,.aadm,.apills{max-width:760px;margin-inline:auto} }
+  /* ===== المواعيد v2 ===== */
+  .evtop{display:flex;gap:8px;align-items:center;padding:0 16px}.evtop .seg{flex:1;margin:0}.evtop .ib{width:42px;height:42px;border-radius:13px}.evtop .ib .ti{width:19px;height:19px}
+  .evv button .ti{width:16px;height:16px}
+  .evbell{display:flex;align-items:center;gap:6px;margin:8px 16px 0;border:0;background:none;color:var(--hint);font:inherit;font-size:12.5px;cursor:pointer;padding:0}.evbell .ti{width:15px;height:15px;color:var(--gold)}
+  .evbell.warn{color:var(--danger)}.evbell.warn .ti{color:var(--danger)}.sk1{display:inline-block;width:160px;height:12px;border-radius:6px;background:var(--bg3)}
+  .achips button.red{color:var(--danger);border-color:#e5484d66}.achips button.red.on{background:#e5484d;color:#fff}
+  .evadd{display:flex;gap:8px;padding:10px 16px 0}.evadd .btn{flex:1;font-size:14px}.evadd .btn .ti{width:17px;height:17px}
+  .evh.red{color:var(--danger)}.evh .ti{width:17px;height:17px;vertical-align:-3px}
+  .evc{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line2);border-inline-start:4px solid var(--kc);cursor:pointer}
+  .evc:last-child{border-bottom:none}.evc .t{flex:1;min-width:0}
+  .evc .t>b{display:block;font-size:15px;line-height:1.45;margin:3px 0 2px}.evc .t>small{color:var(--hint);font-size:12px;display:block}
+  .evk{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .kch{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--kc);background:color-mix(in srgb,var(--kc) 15%,transparent);border-radius:8px;padding:2px 8px}.kch .ti{width:13px;height:13px}
+  .evs{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--hint);background:var(--bg3);border-radius:8px;padding:2px 7px}.evs .ti{width:12px;height:12px}
+  .evs.mine{color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+  .evm{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#F2994A;background:#f2994a1c;border-radius:8px;padding:2px 7px}.evm .ti{width:12px;height:12px}
+  .evx{display:flex;align-items:center;gap:5px;color:var(--danger);font-size:12.5px;margin-top:4px}.evx .ti{width:14px;height:14px}
+  .evx.big{margin:8px 16px;padding:10px 12px;border-radius:12px;background:#e5484d14;font-weight:700;flex-wrap:wrap}.evx.big small{flex-basis:100%;font-weight:400}
+  .evc.cnl .t>b{text-decoration:line-through;opacity:.6}.evc.cnl{opacity:.8}
+  .evc.late{background:#e5484d0d}.evc.dn .t>b{text-decoration:line-through;opacity:.6}.evc.dn .count{opacity:.6}
+  .evc.urg .count{animation:pulse 1.6s infinite}
+  .count.late{border-color:#e5484d;background:#e5484d18}.count.late b,.count.can b{color:var(--danger)}.count.okd{border-color:#3fb95066;background:#3fb95014}.count.okd b{color:#3fb950}
+  .evp{display:block;height:5px;border-radius:3px;background:var(--bg3);overflow:hidden;margin-top:7px}.evp i{display:block;height:100%;background:var(--kc,var(--gold));border-radius:3px;transition:width .3s}
+  .evpt{font-size:11px;color:var(--hint)}
+  .evc .crow2{margin-top:8px}
+  .evcal{margin:12px 12px 0;border:1px solid var(--line);border-radius:18px;background:var(--bg);padding:10px}
+  .evch{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.evch b{font-size:15px}
+  .evch button{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--bg3);color:var(--gold);font-size:22px;cursor:pointer;line-height:1}
+  .evwd,.evgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.evwd span{font-size:11px;color:var(--hint);padding:3px 0}
+  .evgrid button{position:relative;aspect-ratio:1;border:1px solid transparent;border-radius:11px;background:var(--bg3);color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+  .evgrid button b{font-size:13.5px;font-weight:600}.evgrid .td{border-color:var(--gold)}.evgrid .td b{color:var(--gold)}.evgrid .on{background:var(--goldg)}.evgrid .on b{color:var(--btn-text)}
+  .evgrid .lt::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--danger)}
+  .dots{display:flex;gap:2px;height:6px;align-items:center}.dots i{width:6px;height:6px;border-radius:50%}.dots em{font-size:8.5px;font-style:normal;color:var(--hint)}
+  .evleg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:10px;font-size:11px;color:var(--hint)}.evleg span{display:flex;align-items:center;gap:4px}.evleg i{width:8px;height:8px;border-radius:50%}
+  .sheet h3 .kch{font-size:13px;vertical-align:2px}
+  .evdet h3{margin:0 16px 6px;font-size:18px;line-height:1.5}
+  .evtg{display:flex;flex-wrap:wrap;gap:6px;margin:0 16px 8px}.evtg .evs{font-size:12px;padding:3px 9px}
+  .evrows{margin:4px 16px 8px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .evrows>div{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line2);font-size:13.5px}.evrows>div:last-child{border-bottom:0}
+  .evrows .ti{width:17px;height:17px;color:var(--kc);flex:none}.evrows span{color:var(--hint);min-width:84px}.evrows b{flex:1}
+  .evhist{margin:0 16px 8px;padding:9px 12px;border-radius:12px;background:#f2994a12;font-size:12.5px}.evhist>b{display:flex;gap:5px;align-items:center;color:#F2994A;margin-bottom:4px}.evhist .ti{width:14px;height:14px}
+  .evhist div{padding:3px 0;border-top:1px dashed var(--line2)}.evhist small{display:block;color:var(--hint);font-size:11px}
+  .evnote{margin:0 16px 8px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+  .evdet .exf{margin:0 16px 8px}
+  .evst{margin:0 16px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
+  .evsth{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}.evsth .ti{width:15px;height:15px;vertical-align:-3px;color:var(--kc)}.evsth span{font-weight:800;color:var(--kc)}
+  .evsr{display:flex!important;align-items:center;gap:8px;margin:7px 0 0!important;font-size:13.5px;color:var(--text)!important}.evsr input{width:19px;height:19px;accent-color:var(--kc);flex:none}
+  .evsr.d span{text-decoration:line-through;opacity:.6}.evsr span{flex:1}.evsr button{border:0;background:none;color:var(--hint);cursor:pointer}
+  .evsa{display:flex;gap:6px;margin-top:8px}.evsa .inp{margin:0;width:100%}.evsa button{width:42px;border:1px solid var(--line);border-radius:12px;background:var(--bg3);color:var(--gold);cursor:pointer}.evsa .ti{width:17px;height:17px}
+  .evrem{margin:0 16px 10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--gold) 9%,var(--bg))}
+  .evremh{display:flex;gap:8px;align-items:flex-start;font-size:13px}.evremh>.ti{width:18px;height:18px;color:var(--gold);flex:none;margin-top:2px}.evremh small{display:block;color:var(--hint);font-size:11.5px}
+  .evrem .fchips{padding:8px 0 0}
+  .evonce{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.evonce span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:var(--bg);border-radius:999px;padding:3px 4px 3px 9px}.evonce .ti{width:12px;height:12px}
+  .evonce button{border:0;background:var(--bg3);color:var(--text);width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:11px}
+  .evact{display:flex;flex-wrap:wrap;gap:6px;margin:0 16px 8px}.evact button{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .evact .ti{width:16px;height:16px;color:var(--gold)}.evact button.on{border-color:#3fb950;color:#3fb950}.evact button.on .ti{color:#3fb950}
+  .evact.adm{padding-top:8px;border-top:1px solid var(--line2)}.evact .danger{color:var(--danger)}.evact .danger .ti{color:var(--danger)}
+  .fsec{margin:0 10px 10px;padding:10px 0 12px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}.fsec>b{display:block;margin:0 16px 4px;font-size:13.5px;color:var(--gold)}
+  .kpick{display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px 4px}.kpick button{display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  .kpick .ti{width:15px;height:15px;color:var(--kc)}.kpick button.on{background:var(--kc);color:#fff;border-color:transparent}.kpick button.on .ti{color:#fff}
+  .evwarn{margin:8px 16px 0;padding:8px 10px;border-radius:10px;background:#f2994a1c;color:#F2994A;font-size:12.5px;display:flex;gap:6px}.evwarn .ti{width:16px;height:16px;flex:none}
+  .it2{display:flex;justify-content:space-between;align-items:center;margin:0 16px 4px;padding:6px 10px;border-radius:10px;background:var(--bg3);font-size:13px}.it2 button{border:0;background:none;color:var(--hint);cursor:pointer}
+  .evpriv{display:flex;align-items:center;gap:6px;margin:0 16px 6px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--gold) 12%,var(--bg));color:var(--gold);font-size:12.5px;font-weight:600}.evpriv .ti{width:15px;height:15px}
+  .evreach{margin:0 16px 10px;padding:9px 12px;border-radius:12px;background:#3fb95014;color:#3fb950;font-size:12.5px;display:flex;gap:6px}.evreach.bad{background:#e5484d14;color:var(--danger)}.evreach .ti{width:16px;height:16px;flex:none}
+  .evpr{margin-bottom:10px}.evpr .apr .t b{display:flex;align-items:center;gap:5px}.evpr .apr .ti{width:16px;height:16px;color:var(--gold)}.evpm{padding-bottom:6px}.evpc{display:block;margin:0 16px;color:var(--gold);font-size:12px}
+  @media (min-width:760px){ #evbox,.evtop,.evadd,.evbell{max-width:760px;margin-inline:auto} .evcal{max-width:520px;margin-inline:auto} }
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -6043,6 +6109,436 @@ document.addEventListener("click", ev => {
   const el = ev.target.closest(".ann"); if (!el || ev.target.closest("button,a,[data-af],[data-cm],[data-aed],[data-del]")) return;
   const t = el.querySelector("b"); const a = t && annAll().find(x => x.title === t.textContent.trim()); if (a) annOpen(a.id);
 });
+
+// ===== المواعيد v2: أنواع بألوان ثابتة، قائمة وتقويم شهري، فلاتر، بطاقة مختصرة وتفاصيل، خطوات الواجب، تذكيرات يختارها الطالب، مواعيد خاصة، تعارض ويه الجدول، تكرار، إلغاء وتغيير وقت بإشعار =====
+const EV_FN = `${SUPABASE_URL}/functions/v1/events`;
+async function evApi(action, payload){
+  let r;
+  try { r = await fetch(EV_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) }); }
+  catch(e){ throw new Error("ماكو اتصال، تأكد من النت وحاول مرة ثانية"); }
+  const j = await r.json().catch(() => ({ error: "خطأ بالاتصال بالسيرفر" }));
+  if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+  return j;
+}
+const EK = { quiz: ["كوز", "target", "#F2994A"], exam: ["امتحان", "calendar-due", "#EB5757"], midterm: ["امتحان فصلي", "school", "#E85DB0"], final: ["امتحان نهائي", "flame", "#C0392B"],
+  homework: ["واجب", "clipboard-text", "#4C8DFF"], project: ["مشروع", "folders", "#22B8A7"], presentation: ["عرض", "presentation", "#9B6BFF"], other: ["موعد آخر", "calendar-week", "#8C919A"] };
+const ekOf = k => EK[k] || EK.exam;
+const isTaskK = k => k === "homework" || k === "project" || k === "presentation";
+const EV = { st: null, loading: false, view: "list", q: "all", kind: "", subj: "", grp: "", scope: "all", month: null, day: null };
+const evMine = () => ((EV.st && EV.st.mine) || []).map(m => ({ ...m, id: "my:" + m.id, rid: m.id, exam_at: m.at, mine: true }));
+const evProg = id => ((EV.st && EV.st.progress) || []).find(p => p.exam_id === id) || null;
+const evDone = e => e.mine ? !!e.done : HWD.has(e.id);
+const evAll = () => [...myExams(), ...evMine()];
+const evOverdue = e => isTaskK(e.kind) && !e.cancelled_at && new Date(e.exam_at) <= Date.now() && !evDone(e);
+const evSteps = e => { const base = Array.isArray(e.steps) ? e.steps : [], p = e.mine ? { done_steps: e.done_steps, extra: null } : evProg(e.id) || {}, ex = Array.isArray(p.extra) ? p.extra : [];
+  const ds = new Set(p.done_steps || []); return [...base.map((t, i) => ({ t, d: ds.has(i), i })), ...ex.map((x, j) => ({ t: x.t, d: x.d, x: j }))]; };
+const evPct = e => { const s = evSteps(e); return s.length ? Math.round(s.filter(x => x.d).length / s.length * 100) : null; };
+async function evLoad(force){
+  if (!authed() || EV.loading || (EV.st && !force)) return; EV.loading = true;
+  try { EV.st = await evApi("state"); } catch(e){ EV.err = e.message; } finally { EV.loading = false; }
+  if (S.tab === "exams" && !S.subject) evDraw();
+}
+calUrl = function(e){ const s = new Date(e.exam_at), f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), sub = subjOf(e.subject_id), st = e.start_at && new Date(e.start_at) < s ? new Date(e.start_at) : null;
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(ekOf(e.kind)[0] + ": " + e.title + (sub ? " — " + sub.name : ""))
+    + "&dates=" + f(st || s) + "/" + f(st ? s : new Date(s.getTime() + 36e5)) + "&details=" + encodeURIComponent((e.note || "") + (e.url ? "\n" + e.url : "")) + (e.location ? "&location=" + encodeURIComponent(e.location) : ""); };
+
+// ---------- البطاقة المختصرة ----------
+function evCount(e){
+  const ms = new Date(e.exam_at) - Date.now(), mid = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }, days = Math.round((mid(e.exam_at) - mid(new Date())) / 864e5), hrs = Math.ceil(ms / 36e5);
+  if (e.cancelled_at) return `<div class="count can"><b>✕</b><small>ملغي</small></div>`;
+  if (evDone(e) && isTaskK(e.kind)) return `<div class="count okd"><b>✓</b><small>مكتمل</small></div>`;
+  if (ms <= 0) return evOverdue(e) ? `<div class="count late"><b>!</b><small>متأخر</small></div>` : `<div class="count"><b>✓</b><small>انتهى</small></div>`;
+  const tier = ms < 864e5 ? "urgent" : days <= 3 ? "soon" : "";
+  return `<div class="count ${tier}">${ms < 36e5 ? `<b>${Math.max(1, Math.ceil(ms / 6e4))}</b><small>دقيقة</small>` : ms < 864e5 ? `<b>${hrs}</b><small>${hrs >= 3 && hrs <= 10 ? "ساعات" : "ساعة"}</small>` : days === 1 ? `<b style="font-size:15px">باجر</b>` : `<b>${days}</b><small>${days <= 10 ? "أيام" : "يوم"}</small>`}</div>`;
+}
+function evCard(e){
+  const [kn, ki, kc] = ekOf(e.kind), s = subjOf(e.subject_id), passed = new Date(e.exam_at) <= Date.now(), done = evDone(e), late = evOverdue(e), pct = evPct(e);
+  const H = Array.isArray(e.history) ? e.history : [], moved = !e.cancelled_at && H.some(h => h.type === "time");
+  const scope = e.mine ? `<span class="evs mine">${TI("lock")} خاص بك</span>` : `<span class="evs">${TI("users")} ${esc(grpTag(e) || "الكل")}</span>`;
+  const n = e.mine ? 0 : S.cmc["exam:" + e.id] || 0;
+  const prep = !e.mine && !isTaskK(e.kind) && e.subject_id && !passed && !e.cancelled_at && (S.posts || []).some(p => p.subject_id === e.subject_id && p.section === "doctor");
+  return `<div class="evc${e.cancelled_at ? " cnl" : ""}${late ? " late" : ""}${done && isTaskK(e.kind) ? " dn" : ""}${!passed && new Date(e.exam_at) - Date.now() < 864e5 && !e.cancelled_at ? " urg" : ""}" data-ev="${esc(e.id)}" style="--kc:${kc}">
+    ${evCount(e)}<div class="t"><div class="evk"><span class="kch">${TI(ki)} ${kn}</span>${scope}${moved ? `<span class="evm">${TI("refresh")} تغيّر الموعد</span>` : ""}${e.status === "pending" ? `<span class="evm">${TI("hourglass")} ينتظر الموافقة</span>` : ""}</div>
+      <b dir="auto">${esc(e.title)}</b><small>${s ? `<i class="sdot" style="background:${esc(s.color || subjStyle(s.name).c)}"></i>${esc(s.name)} • ` : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
+      ${e.cancelled_at ? `<span class="evx">${TI("ban")} انلغى${e.cancel_reason ? ": " + esc(e.cancel_reason) : ""}</span>` : ""}
+      ${pct !== null && !e.cancelled_at ? `<span class="evp"><i style="width:${pct}%"></i></span><small class="evpt">${pct}% من الخطوات</small>` : ""}
+      ${e.cancelled_at ? "" : `<span class="crow2">${!passed ? `<button class="cal" data-evcal="${esc(e.id)}">${TI("calendar-plus")} أضف للتقويم</button>` : ""}${prep ? `<button class="cal prep" data-evprep="${e.id}">${TI("brain")} حضّرني</button>` : ""}${isTaskK(e.kind) ? `<button class="cal hwd${done ? " on" : ""}" data-evdone="${esc(e.id)}">${TI(done ? "check" : "checkbox")} ${done ? "سلّمته" : "خلصته؟"}</button>` : ""}${!e.mine && !(e.comments_off && !n) ? `<button class="cmb${e.comments_off ? " off" : ""}" data-cm="exam|${e.id}">${TI("messages")} ${n ? `(${n})` : e.comments_off ? "مطفية" : "علّق"}</button>` : ""}</span>`}
+    </div></div>`;
+}
+
+// ---------- الفلاتر ----------
+const evWeekEnd = () => { const d = new Date(); d.setHours(23, 59, 59, 999); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); return d; };
+function evFiltered(){
+  const now = Date.now(), t0 = new Date(); t0.setHours(0, 0, 0, 0); const t1 = new Date(t0); t1.setDate(t1.getDate() + 1);
+  const mEnd = new Date(t0.getFullYear(), t0.getMonth() + 1, 1);
+  return evAll().filter(e => {
+    if (EV.kind && (EV.kind === "exams" ? isTaskK(e.kind) : EV.kind === "tasks" ? !isTaskK(e.kind) : (e.kind || "exam") !== EV.kind)) return false;
+    if (EV.subj && e.subject_id !== EV.subj) return false;
+    if (EV.grp && e.groups && e.groups.length && !e.groups.includes(EV.grp)) return false;
+    if (EV.scope === "mine" && !e.mine) return false; if (EV.scope === "pub" && e.mine) return false;
+    const at = new Date(e.exam_at).getTime();
+    if (EV.q === "today") return at >= +t0 && at < +t1;
+    if (EV.q === "week") return at >= now - 36e5 && at <= +evWeekEnd();
+    if (EV.q === "month") return at >= +t0 && at < +mEnd;
+    if (EV.q === "late") return evOverdue(e);
+    if (EV.q === "done") return isTaskK(e.kind) && evDone(e);
+    return true;
+  }).sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at));
+}
+pageExams = function(){
+  const all = evAll(), lateN = all.filter(evOverdue).length, adv = EV.kind || EV.subj || EV.grp || EV.scope !== "all";
+  const Q = [["all", "الكل"], ["today", "اليوم"], ["week", "هذا الأسبوع"], ["month", "هذا الشهر"], ["late", `متأخرة${lateN ? " " + lateN : ""}`], ["done", "مكتملة"]];
+  const P = EV.st && EV.st.prefs, rs = EV.st && EV.st.reachable;
+  const bell = !EV.st ? "" : !(rs.tg || rs.push) ? `${TI("alert-triangle")} التذكيرات ما توصلك: فعّل البوت أو إشعارات الموبايل` : P && !P.exam_on && !P.hw_on ? `${TI("bell-off")} التذكيرات مطفية`
+    : `${TI("bell")} ${!P || (P.exam_mode === "digest" && P.hw_mode === "digest") ? "تذكير يومي الساعة 6 المسا" : "تذكير قبل الموعد حسب اختيارك"}`;
+  app.innerHTML = `<header><h1>${TI("calendar-due")}<span class="gt">المواعيد</span></h1><p>الامتحانات والواجبات حسب الأقرب</p></header>
+    <div class="evtop"><div class="seg evv"><button data-vw="list" class="${EV.view === "list" ? "on" : ""}">${TI("list-details")} قائمة</button><button data-vw="cal" class="${EV.view === "cal" ? "on" : ""}">${TI("calendar-week")} تقويم</button></div>
+      <button class="ib${adv ? " on" : ""}" id="evf" aria-label="فلاتر">${TI("filter")}</button><button class="ib" id="evb" aria-label="التذكيرات">${TI("bell")}</button></div>
+    <button class="evbell${EV.st && !(rs.tg || rs.push) ? " warn" : ""}" id="evb2">${bell || `<span class="sk1"></span>`}</button>
+    ${EV.view === "list" ? `<div class="fchips achips">${Q.map(q => `<button data-q="${q[0]}" class="${EV.q === q[0] ? "on" : ""}${q[0] === "late" && lateN ? " red" : ""}">${q[1]}</button>`).join("")}</div>` : ""}
+    ${adv ? `<div class="apills">${EV.kind ? `<button data-evp="kind">${EV.kind === "exams" ? "الامتحانات" : EV.kind === "tasks" ? "المهام" : ekOf(EV.kind)[0]} ✕</button>` : ""}${EV.subj ? `<button data-evp="subj">${esc((subjOf(EV.subj) || {}).name || "مادة")} ✕</button>` : ""}${EV.grp ? `<button data-evp="grp">كروب ${EV.grp} ✕</button>` : ""}${EV.scope !== "all" ? `<button data-evp="scope">${EV.scope === "mine" ? "الخاصة بي" : "المنشورة"} ✕</button>` : ""}</div>` : ""}
+    <div class="evadd">${S.admin ? `<button class="btn" id="addExam" style="margin:0">${TI("plus")} موعد للكروبات</button>` : ""}<button class="btn sec" id="addMine" style="margin:0">${TI("lock")} موعد خاص بيه</button></div>
+    <div id="evbox"></div>`;
+  app.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { EV.view = b.dataset.vw; haptic(); render(); });
+  app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { EV.q = b.dataset.q; app.querySelectorAll("[data-q]").forEach(x => x.classList.toggle("on", x === b)); haptic(); evDraw(); });
+  app.querySelectorAll("[data-evp]").forEach(b => b.onclick = () => { EV[b.dataset.evp] = b.dataset.evp === "scope" ? "all" : ""; render(); });
+  document.getElementById("evf").onclick = evFilterSheet; document.getElementById("evb").onclick = evPrefsSheet; document.getElementById("evb2").onclick = evPrefsSheet;
+  const ae = document.getElementById("addExam"); if (ae) ae.onclick = () => examForm();
+  document.getElementById("addMine").onclick = () => evMineForm();
+  evDraw(); evLoad();
+};
+function evDraw(){
+  const box = document.getElementById("evbox"); if (!box) return;
+  if (EV.view === "cal") return evCalDraw(box);
+  const L = evFiltered(), now = Date.now();
+  let html = "";
+  if (EV.q === "all") {
+    const late = L.filter(evOverdue), up = L.filter(e => new Date(e.exam_at) > now), past = L.filter(e => new Date(e.exam_at) <= now && !evOverdue(e)).reverse();
+    if (late.length) html += `<h2 class="evh red">${TI("alert-triangle")} متأخرة وما خلصت (${late.length})</h2><div class="card">${late.map(evCard).join("")}</div>`;
+    html += `<h2>القادمة</h2>${up.length ? `<div class="card">${up.map(evCard).join("")}</div>` : `<div class="empty">لا توجد مواعيد قادمة 🎉</div>`}`;
+    if (past.length) html += `<h2>السابقة</h2><div class="card">${past.slice(0, 20).map(evCard).join("")}</div>`;
+  } else html += L.length ? `<div class="card" style="margin-top:10px">${(EV.q === "late" || EV.q === "done" ? L.reverse() : L).map(evCard).join("")}</div>`
+    : `<div class="empty">${EV.q === "late" ? "ماكو شي متأخر، عاشت إيدك 👏" : EV.q === "done" ? "ما أشّرت أي واجب إنه خلص بعد" : "ماكو مواعيد بهالفترة 🎉"}</div>`;
+  if (EV.loading && !EV.st) html += `<p class="hint2" style="text-align:center;margin:10px 0">${TI("refresh")} يحمّل مواعيدك الخاصة…</p>`;
+  if (EV.err && !EV.st) html += `<p class="hint2" style="text-align:center;margin:10px 0;color:var(--danger)">${TI("wifi-off")} ما كدرنا نجيب مواعيدك الخاصة وإعدادات التذكير <button class="lnk" id="evrt">إعادة</button></p>`;
+  box.innerHTML = html;
+  const rt = document.getElementById("evrt"); if (rt) rt.onclick = () => { EV.err = null; evLoad(true); };
+}
+
+// ---------- التقويم الشهري ----------
+function evCalDraw(box){
+  const m = EV.month || (EV.month = new Date(new Date().getFullYear(), new Date().getMonth(), 1)), y = m.getFullYear(), mo = m.getMonth();
+  const first = new Date(y, mo, 1), lead = (first.getDay() + 1) % 7, nDays = new Date(y, mo + 1, 0).getDate();
+  const items = evFiltered(), by = {}; items.forEach(e => { const d = new Date(e.exam_at); if (d.getFullYear() === y && d.getMonth() === mo) (by[d.getDate()] = by[d.getDate()] || []).push(e); });
+  const today = new Date(), sel = EV.day && EV.day.getFullYear() === y && EV.day.getMonth() === mo ? EV.day.getDate() : null;
+  const cells = []; for (let i = 0; i < lead; i++) cells.push(`<span></span>`);
+  for (let d = 1; d <= nDays; d++) { const L = by[d] || [], isT = today.getFullYear() === y && today.getMonth() === mo && today.getDate() === d;
+    cells.push(`<button data-cd="${d}" class="${isT ? "td" : ""}${sel === d ? " on" : ""}${L.some(evOverdue) ? " lt" : ""}"><b>${d}</b><span class="dots">${L.slice(0, 3).map(e => `<i style="background:${e.cancelled_at ? "var(--hint)" : ekOf(e.kind)[2]}"></i>`).join("")}${L.length > 3 ? `<em>+${L.length - 3}</em>` : ""}</span></button>`); }
+  const dayL = sel ? (by[sel] || []) : [];
+  box.innerHTML = `<div class="evcal"><div class="evch"><button id="cmp" aria-label="الشهر السابق">›</button><b>${first.toLocaleDateString("ar-IQ", { month: "long", year: "numeric" })}</b><button id="cmn" aria-label="الشهر الجاي">‹</button></div>
+    <div class="evwd">${["سبت", "أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"].map(x => `<span>${x}</span>`).join("")}</div><div class="evgrid">${cells.join("")}</div>
+    <div class="evleg">${Object.entries(EK).map(([k, v]) => `<span><i style="background:${v[2]}"></i>${v[0]}</span>`).join("")}</div></div>
+    ${sel ? `<h2>${new Date(y, mo, sel).toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" })}</h2>${dayL.length ? `<div class="card">${dayL.map(evCard).join("")}</div>` : `<div class="empty">ماكو مواعيد بهذا اليوم</div>`}`
+      : `<p class="hint2" style="text-align:center;margin:12px 0">اضغط على أي يوم حتى تشوف مواعيده</p>`}`;
+  box.querySelector("#cmp").onclick = () => { EV.month = new Date(y, mo - 1, 1); EV.day = null; evDraw(); };
+  box.querySelector("#cmn").onclick = () => { EV.month = new Date(y, mo + 1, 1); EV.day = null; evDraw(); };
+  box.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { EV.day = new Date(y, mo, +b.dataset.cd); haptic(); evDraw(); });
+  let x0 = null; const g = box.querySelector(".evgrid");
+  g.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  g.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 60) { EV.month = new Date(y, mo + (dx > 0 ? 1 : -1), 1); EV.day = null; evDraw(); } x0 = null; });
+}
+
+// ---------- النقر ----------
+document.addEventListener("click", ev => {
+  const g = s => ev.target.closest(s); let x;
+  if ((x = g("[data-evcal]"))) { ev.stopPropagation(); ev.preventDefault(); const e = evAll().find(y => String(y.id) === x.dataset.evcal); if (e) openUrl(calUrl(e)); return; }
+  if ((x = g("[data-evdone]"))) { ev.stopPropagation(); ev.preventDefault(); evToggleDone(x.dataset.evdone, x); return; }
+  if ((x = g("[data-evprep]"))) { ev.stopPropagation(); ev.preventDefault(); prepSheet(x.dataset.evprep); return; }
+  if (g("#evbox,.evdet") && g("button,a,audio,input,textarea,select,.exf,[data-xf]")) return;
+  if ((x = g("#evbox [data-ev]"))) evOpen(x.dataset.ev);
+}, true);
+async function evToggleDone(id, btn){
+  const e = evAll().find(y => String(y.id) === id); if (!e) return;
+  const on = !evDone(e); haptic();
+  if (on && btn) { const r = btn.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top); }
+  if (e.mine) { const m = EV.st.mine.find(y => y.id === e.rid); if (m) m.done = on; try { await evApi("my_save", { ev: { ...m, done: on } }); } catch(er){ toast(er.message); m.done = !on; } }
+  else { on ? HWD.add(id) : HWD.delete(id); saveHwd(); const p = evProg(id) || { exam_id: id }; p.done = on;
+    if (EV.st) { EV.st.progress = (EV.st.progress || []).filter(x => x.exam_id !== id).concat([p]); }
+    evApi("progress", { exam_id: id, done: on, done_steps: p.done_steps || [], extra: p.extra || null }).catch(() => {}); }
+  toast(on ? "عاشت إيدك ✅ ينشال من التذكيرات" : "رجع للمهام اللي باقية"); render();
+  const d = document.querySelector(".evdet"); if (d) evOpen(id, true);
+}
+
+// ---------- تفاصيل الموعد ----------
+function evOpen(id, keep){
+  const e = evAll().find(y => String(y.id) === String(id)); if (!e) return;
+  if (!keep) document.querySelectorAll(".sheet-bg").forEach(s => s.remove()); else document.querySelectorAll(".sheet-bg").forEach(s => s.remove());
+  const [kn, ki, kc] = ekOf(e.kind), s = subjOf(e.subject_id), H = Array.isArray(e.history) ? e.history : [], steps = evSteps(e), pct = evPct(e);
+  const onceL = ((EV.st && EV.st.once) || []).filter(o => o.ref === String(e.id));
+  const P = EV.st && EV.st.prefs, task = isTaskK(e.kind);
+  const remTxt = e.mine ? `قبل ${(e.remind && e.remind.length ? e.remind : [60]).map(durAr).join(" و")}` : !P || (task ? P.hw_mode : P.exam_mode) === "digest" ? "بالتذكير اليومي الساعة 6 المسا (قبلها بيوم)" : `قبل ${((task ? P.hw_mins : P.exam_mins) || [1440]).map(durAr).join(" و")}`;
+  const off = !e.mine && P && !(task ? P.hw_on : P.exam_on);
+  sheet(`<span class="kch" style="--kc:${kc}">${TI(ki)} ${kn}</span>`, `<div class="evdet" style="--kc:${kc}">
+    <h3 dir="auto">${esc(e.title)}</h3>
+    <div class="evtg">${e.mine ? `<span class="evs mine">${TI("lock")} خاص بك، محد يشوفه غيرك</span>` : `<span class="evs">${TI("users")} منشور لـ ${esc(grpTag(e) || "كل الكروبات")}</span>`}${s ? `<span class="evs" style="color:${esc(s.color || subjStyle(s.name).c)}">${ic(s.icon)} ${esc(s.name)}</span>` : ""}</div>
+    ${e.cancelled_at ? `<div class="evx big">${TI("ban")} هذا الموعد انلغى${e.cancel_reason ? `<small>السبب: ${esc(e.cancel_reason)}</small>` : ""}</div>` : ""}
+    <div class="evrows">
+      ${e.start_at ? `<div>${TI("player-play")}<span>يبدأ</span><b>${fmtDT(e.start_at)}</b></div>` : ""}
+      <div>${TI(task ? "flag" : "clock")}<span>${task ? "آخر موعد للتسليم" : "الموعد"}</span><b>${fmtDT(e.exam_at)}</b></div>
+      ${e.location ? `<div>${TI("map-pin")}<span>المكان</span><b dir="auto">${esc(e.location)}</b></div>` : ""}
+      ${e.repeat ? `<div>${TI("refresh")}<span>يتكرر</span><b>${{ weekly: "كل أسبوع", biweekly: "كل أسبوعين", monthly: "كل شهر" }[e.repeat] || ""}</b></div>` : ""}
+    </div>
+    ${H.length ? `<div class="evhist"><b>${TI("refresh")} سجل التغييرات</b>${H.slice().reverse().map(h => `<div>${h.type === "cancel" ? "انلغى" : h.type === "restore" ? "رجع" : `تغيّر من <s>${fmtDT(h.from)}</s> إلى ${fmtDT(h.to)}`}${h.reason ? ` • ${esc(h.reason)}` : ""}<small>${agoAr(h.at)}</small></div>`).join("")}</div>` : ""}
+    ${e.note ? `<div class="evnote" dir="auto">${linkify(e.note).replace(/\n/g, "<br>")}</div>` : ""}
+    ${!e.mine ? examFilesHTML(e) : ""}
+    ${task || steps.length ? `<div class="evst"><div class="evsth"><b>${TI("list-details")} الخطوات</b>${pct !== null ? `<span>${pct}%</span>` : ""}</div>${pct !== null ? `<span class="evp"><i style="width:${pct}%"></i></span>` : ""}
+      ${steps.map((x, k) => `<label class="evsr${x.d ? " d" : ""}"><input type="checkbox" data-sk="${k}"${x.d ? " checked" : ""}><span dir="auto">${esc(x.t)}</span>${x.x !== undefined ? `<button data-sx="${x.x}" aria-label="شيل">✕</button>` : ""}</label>`).join("")}
+      ${e.mine ? "" : `<div class="evsa"><input id="evsn" class="inp" maxlength="120" placeholder="أضف خطوة خاصة بيك…" dir="auto"><button id="evsadd">${TI("plus")}</button></div>`}</div>` : ""}
+    ${e.cancelled_at || new Date(e.exam_at) <= Date.now() ? "" : `<div class="evrem"><div class="evremh">${TI(off ? "bell-off" : "bell")}<div><b>${off ? "تذكيرات هذا النوع مطفية" : "راح نذكّرك " + remTxt}</b><small>${e.mine ? "تكدر تغيّرها من تعديل الموعد" : "تغيّرها من زر الجرس بالأعلى"}</small></div></div>
+      <div class="fchips"><button data-sn="60">ذكّرني بعد ساعة</button><button data-sn="tm">ذكّرني باچر 9 الصبح</button><button data-sn="pre">قبلها بـ…</button></div>
+      ${onceL.length ? `<div class="evonce">${onceL.map(o => `<span>${TI("clock")} ${fmtDT(o.at)}<button data-od="${o.id}" aria-label="شيل">✕</button></span>`).join("")}</div>` : ""}</div>`}
+    <div class="evact">${!e.cancelled_at && new Date(e.exam_at) > Date.now() ? `<button data-evcal="${esc(e.id)}">${TI("calendar-plus")} أضف للتقويم</button>` : ""}${task && !e.cancelled_at ? `<button data-evdone="${esc(e.id)}" class="${evDone(e) ? "on" : ""}">${TI(evDone(e) ? "check" : "checkbox")} ${evDone(e) ? "سلّمته" : "خلصته؟"}</button>` : ""}
+      ${!e.mine && !e.comments_off ? `<button data-cm="exam|${e.id}">${TI("messages")} التعليقات${S.cmc["exam:" + e.id] ? ` (${S.cmc["exam:" + e.id]})` : ""}</button>` : ""}${e.url ? `<button data-evu>${TI("link")} فتح الرابط</button>` : ""}</div>
+    ${e.mine ? `<div class="evact adm"><button data-me="edit">${TI("pencil")} تعديل</button><button data-me="del" class="danger">${TI("trash")} حذف</button></div>`
+      : S.admin ? `<div class="evact adm"><button data-ae="edit">${TI("pencil")} تعديل أو تغيير الوقت</button>${e.cancelled_at ? `<button data-ae="restore">${TI("check")} رجّع الموعد</button>` : `<button data-ae="cancel" class="danger">${TI("ban")} إلغاء الموعد</button>`}${isHigh() ? `<button data-ae="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
+  </div>`, (el, close) => {
+    const save = async st => { const p = evProg(e.id) || { exam_id: e.id }; Object.assign(p, st); if (EV.st) EV.st.progress = (EV.st.progress || []).filter(x => x.exam_id !== e.id).concat([p]);
+      try { await evApi("progress", { exam_id: e.id, done: evDone(e), done_steps: p.done_steps || [], extra: p.extra || [] }); } catch(er){ toast("ما انحفظت الخطوة: " + er.message); } };
+    el.querySelectorAll("[data-sk]").forEach(c => c.onchange = async () => { const x = steps[+c.dataset.sk]; x.d = c.checked; haptic();
+      if (e.mine) { const m = EV.st.mine.find(y => y.id === e.rid); m.done_steps = steps.filter(z => z.d && z.i !== undefined).map(z => z.i); evApi("my_save", { ev: { ...m } }).catch(er => toast(er.message)); }
+      else { const p = evProg(e.id) || {}; await save({ done_steps: steps.filter(z => z.d && z.i !== undefined).map(z => z.i), extra: steps.filter(z => z.x !== undefined).map(z => ({ t: z.t, d: z.d })) }); }
+      close(); evOpen(e.id, true); render(); });
+    el.querySelectorAll("[data-sx]").forEach(b => b.onclick = async ev2 => { ev2.preventDefault(); const p = evProg(e.id) || {}; const ex = (p.extra || []).filter((_, j) => j !== +b.dataset.sx); await save({ extra: ex }); close(); evOpen(e.id, true); render(); });
+    const sa = el.querySelector("#evsadd"); if (sa) sa.onclick = async () => { const t = el.querySelector("#evsn").value.trim(); if (!t) return; const p = evProg(e.id) || {}; await save({ extra: [...(p.extra || []), { t, d: false }] }); close(); evOpen(e.id, true); render(); };
+    el.querySelectorAll("[data-sn]").forEach(b => b.onclick = async () => {
+      let at; if (b.dataset.sn === "60") at = new Date(Date.now() + 36e5); else if (b.dataset.sn === "tm") { at = new Date(); at.setDate(at.getDate() + 1); at.setHours(9, 0, 0, 0); }
+      else { const h = await askNum("قبل الموعد بكم ساعة؟", "مثلاً 2 أو 0.5", 2); if (!h) return; at = new Date(new Date(e.exam_at) - h * 36e5); }
+      if (+at <= Date.now()) return toast("هذا الوقت فات"); if (+at >= +new Date(e.exam_at)) return toast("هذا بعد الموعد نفسه");
+      try { const r = await evApi("once_add", { ref: String(e.id), title: `${kn}: ${e.title} — ${fmtDT(e.exam_at)}`, at: at.toISOString() }); EV.st.once.push(r.once); toast(`راح نذكّرك ${fmtDT(at)} ⏰`); close(); evOpen(e.id, true); }
+      catch(er){ toast("ما انحفظ التذكير: " + er.message); } });
+    el.querySelectorAll("[data-od]").forEach(b => b.onclick = async () => { try { await evApi("once_del", { id: +b.dataset.od }); EV.st.once = EV.st.once.filter(o => o.id !== +b.dataset.od); close(); evOpen(e.id, true); } catch(er){ toast(er.message); } });
+    const u = el.querySelector("[data-evu]"); if (u) u.onclick = () => openUrl(e.url);
+    el.querySelectorAll("[data-me]").forEach(b => b.onclick = async () => { const m = EV.st.mine.find(y => y.id === e.rid); close();
+      if (b.dataset.me === "edit") evMineForm(m);
+      else { const scope = m.series_id ? await evScope("حذف") : "one"; if (!scope) return; if (scope === "one" && !confirm("تحذف هذا الموعد؟")) return;
+        try { await evApi("my_del", { id: m.id, scope }); EV.st = null; await evLoad(true); render(); toast("انحذف"); } catch(er){ toast(er.message); } } });
+    el.querySelectorAll("[data-ae]").forEach(b => b.onclick = () => { const a = b.dataset.ae; close();
+      if (a === "edit") examForm(e); else if (a === "cancel") evCancelSheet(e); else if (a === "restore") evRestore(e);
+      else if (a === "del") { if (!confirm("حذف الموعد نهائياً؟ (الأفضل «إلغاء» حتى يشوف الطلاب السبب)")) return; api("delete", { table: "exams", id: e.id }).then(() => { S.exams = S.exams.filter(x => x.id !== e.id); toast("انحذف"); render(); }).catch(er => toast(er.message)); } });
+  });
+}
+function evScope(verb){
+  return new Promise(res => { let done = false; const close = sheet(`${TI("refresh")} موعد يتكرر`, `<p class="hint2" style="margin:0 16px 10px">هذا الموعد جزء من سلسلة. شنو ت${verb === "حذف" ? "حذف" : "عدّل"}؟</p><div class="card">
+    <div class="item" data-s="one"><div class="badge">${TI("calendar-due")}</div><div class="t"><b>هذا الموعد بس</b></div></div><div class="item" data-s="rest"><div class="badge">${TI("calendar-week")}</div><div class="t"><b>هذا وكل اللي بعده</b></div></div></div>`, (el, c) => {
+    el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { done = true; c(); res(b.dataset.s); }); });
+    const bgEl = [...document.querySelectorAll(".sheet-bg")].pop(); new MutationObserver((_, o) => { if (!document.body.contains(bgEl)) { o.disconnect(); if (!done) res(null); } }).observe(document.body, { childList: true }); });
+}
+
+// ---------- الإلغاء والإرجاع (يوصل إشعار للكروبات المتأثرة) ----------
+function evCancelSheet(e){
+  sheet(`${TI("ban")} إلغاء الموعد`, `<div class="mprev">${esc(e.title)}<small>${fmtDT(e.exam_at)}</small></div><label class="flab">السبب (يطلع للطلاب، اختياري)</label><input id="cr" class="inp" maxlength="200" dir="auto" placeholder="مثلاً: الدكتور مسافر">
+    <label class="tgl"><input type="checkbox" id="cn" checked> إرسال إشعار للكروبات المتأثرة</label><p class="hint2" style="margin:8px 16px 0">الموعد يبقى ظاهر ومشطوب عليه، وتكدر ترجّعه بعدين.</p><button class="btn" id="cgo" style="background:var(--danger)">${TI("ban")} إلغاء الموعد</button>`, (el, close) => {
+    el.querySelector("#cgo").onclick = async () => { const reason = el.querySelector("#cr").value.trim(), H = [...(Array.isArray(e.history) ? e.history : []), { type: "cancel", from: e.exam_at, reason: reason || null, at: new Date().toISOString(), by: whoAmI(), notified: !el.querySelector("#cn").checked }];
+      try { const { data } = await api("save", { table: "exams", row: { id: e.id, cancelled_at: new Date().toISOString(), cancel_reason: reason || null, history: H } }); evPut(data);
+        if (el.querySelector("#cn").checked) evApi("notify_change", { id: e.id }).catch(() => {}); close(); toast(data.status === "pending" ? "انرسل للمالك للموافقة ⏳" : "انلغى ✅ ووصل إشعار للكروبات"); render(); } catch(er){ toast(er.message); } };
+  });
+}
+async function evRestore(e){
+  if (!confirm("ترجّع هذا الموعد؟ يوصل إشعار للكروبات.")) return;
+  const H = [...(Array.isArray(e.history) ? e.history : []), { type: "restore", at: new Date().toISOString(), by: whoAmI(), notified: false }];
+  try { const { data } = await api("save", { table: "exams", row: { id: e.id, cancelled_at: null, cancel_reason: null, history: H } }); evPut(data); evApi("notify_change", { id: e.id }).catch(() => {}); toast("رجع الموعد ✅"); render(); } catch(er){ toast(er.message); }
+}
+function evPut(data){ if (data.status === "pending") S.exams = S.exams.filter(x => x.id !== data.id); else { const i = S.exams.findIndex(x => x.id === data.id); if (i >= 0) S.exams[i] = data; else S.exams.push(data); } S.exams.sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at)); }
+{ const _apiE = api; api = async function(action, p){ const r = await _apiE.apply(this, arguments);
+  if (action === "approve" && p && p.table === "exams") evApi("notify_change", { id: p.id, pending: true }).catch(() => {}); return r; }; }
+
+// ---------- التعارض ويه الجدول ----------
+function evConflicts(atISO, groups, startISO){
+  const out = [], chk = iso => { if (!iso) return; const d = new Date(iso), day = d.getDay(), min = d.getHours() * 60 + d.getMinutes(), date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    (S.tt || []).filter(l => l.status !== "pending" && !l.replaces && l.day === day && toMin(l.start_time) <= min && min < toMin(l.end_time) && (!groups || !groups.length || (l.groups || []).some(g => groups.includes(g)))
+      && !(S.ttc || []).some(c => c.lecture_id === l.id && c.date === date && c.type === "cancelled")).forEach(l => out.push({ l, iso })); };
+  chk(atISO); if (startISO && startISO !== atISO) chk(startISO);
+  return out;
+}
+function evConfirmConflicts(C){
+  return new Promise(res => { let done = false;
+    sheet(`${TI("alert-triangle")} تعارض ويه الجدول`, `<p class="hint2" style="margin:0 16px 10px">الوقت اللي اخترته يصادف محاضرات:</p><div class="card">${C.map(c => `<div class="item" style="cursor:default"><div class="badge" style="color:#F2994A">${TI("alert-triangle")}</div><div class="t"><b>${esc(c.l.course)}</b><small>${fmt12(c.l.start_time)}–${fmt12(c.l.end_time)} • كروب ${(c.l.groups || []).join("، ")}${c.l.room ? " • " + esc(c.l.room) : ""}</small></div></div>`).join("")}</div>
+      <button class="btn" id="cy">احفظ رغم التعارض</button><button class="btn sec" id="cnx">رجوع وتغيير الوقت</button>`, (el, close) => {
+      el.querySelector("#cy").onclick = () => { done = true; close(); res(true); }; el.querySelector("#cnx").onclick = () => { done = true; close(); res(false); }; });
+    const bgEl = [...document.querySelectorAll(".sheet-bg")].pop(); new MutationObserver((_, o) => { if (!document.body.contains(bgEl)) { o.disconnect(); if (!done) res(false); } }).observe(document.body, { childList: true }); });
+}
+
+// ---------- نموذج الموعد للكروبات (أقسام قصيرة + معاينة + تكرار + سبب التعديل) ----------
+examForm = function(e = {}){
+  const edit = !!e.id, kept = Array.isArray(e.files) ? e.files.slice() : [], fresh = [], steps = Array.isArray(e.steps) ? e.steps.slice() : [];
+  const loc = d => d ? localDT(d) : "", g0 = e.groups && e.groups.length ? e.groups : "ABCDEF".split(""), k0 = e.kind || "exam";
+  sheet(edit ? `${TI("pencil")} تعديل الموعد` : `${TI("calendar-plus")} موعد جديد`, `
+    <div class="fsec"><b>1. النوع والمادة</b>
+      <div class="kpick">${Object.entries(EK).map(([k, v]) => `<button type="button" data-k="${k}" class="${k0 === k ? "on" : ""}" style="--kc:${v[2]}">${TI(v[1])}${v[0]}</button>`).join("")}</div>
+      <label>المادة</label><select class="f" id="es"><option value="">— عام —</option>${subjOptions(e.subject_id)}</select></div>
+    <div class="fsec"><b>2. لمن؟</b><div class="egq"><button type="button" data-eg="all">الكل</button><button type="button" data-eg="1">شعبة 1</button><button type="button" data-eg="2">شعبة 2</button><button type="button" data-eg="3">شعبة 3</button></div>
+      <div class="chipsg egg">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}" class="${g0.includes(g) ? "on" : ""}">${g}</button>`).join("")}</div><small class="egh" style="color:var(--hint);display:block;margin:4px 16px 0"></small></div>
+    <div class="fsec"><b>3. العنوان والوقت</b>
+      <label>العنوان</label><input class="f" id="et" value="${esc(e.title || "")}" dir="auto" placeholder="مثال: كوز الفصل الثاني">
+      <label id="edl">الموعد</label><input class="f" id="ed" type="datetime-local" value="${loc(e.exam_at)}">
+      <label class="tgl"><input type="checkbox" id="esb"${e.start_at ? " checked" : ""}> وقت بدء منفصل (للواجب والمشروع)</label><input class="f" id="ess" type="datetime-local" value="${loc(e.start_at)}" style="display:${e.start_at ? "" : "none"}">
+      <label>المكان (اختياري)</label><input class="f" id="el" value="${esc(e.location || "")}" dir="auto">
+      <div id="econf"></div>
+      ${edit ? `<div id="ewhy" style="display:none"><label>سبب تغيير الوقت (يطلع للطلاب)</label><input class="f" id="ery" dir="auto" maxlength="200"><label class="tgl"><input type="checkbox" id="erN" checked> إشعار الكروبات المتأثرة بالتغيير</label></div>` : ""}</div>
+    <div class="fsec"><b>4. التفاصيل</b>
+      <label>ملاحظات (اختياري)</label><textarea class="f" id="en" dir="auto">${esc(e.note || "")}</textarea>
+      <label>صور أو ملفات (اختياري)</label><div class="exfe" id="exfe"></div><button type="button" class="exfadd" id="exfadd">${TI("photo")} أضف صورة أو ملف</button>
+      <input type="file" id="exfin" accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx" multiple hidden>
+      <div id="estw"><label>خطوات فرعية (اختياري، للواجب والمشروع)</label><div id="est"></div><div class="evsa" style="margin:0 16px"><input class="f" id="estn" style="margin:0" maxlength="120" placeholder="مثلاً: اجمع المصادر" dir="auto"><button type="button" id="estadd">${TI("plus")}</button></div></div></div>
+    <div class="fsec"><b>5. التعليقات${edit ? "" : " والتكرار"}</b>
+      <label class="tgl"><input type="checkbox" id="ecm"${e.comments_off ? "" : " checked"}> السماح بالتعليقات</label>
+      <label class="tgl"><input type="checkbox" id="eca"${e.comments_all ? " checked" : ""}> التعليقات تطلع لكل الشعب</label>
+      ${edit ? "" : `<label>يتكرر؟</label><div class="srow two"><select class="f" id="erp" style="margin:0"><option value="">لا</option><option value="weekly">كل أسبوع</option><option value="biweekly">كل أسبوعين</option><option value="monthly">كل شهر</option></select><select class="f" id="erc" style="margin:0" disabled>${[2, 3, 4, 6, 8, 10, 12, 15].map(n => `<option value="${n}"${n === 4 ? " selected" : ""}>${n} مرات</option>`).join("")}</select></div>`}</div>
+    <p class="hint2" id="est2" style="margin:8px 16px 0"></p>
+    <div class="abtns"><button class="btn sec" id="epv">${TI("eye")} معاينة</button><button class="btn" id="ego">${edit ? "حفظ التعديل" : "نشر"}</button></div>`, (el, close) => {
+    const $ = s => el.querySelector(s); let kind = k0;
+    const gb = () => [...el.querySelectorAll("[data-g]")], picked = () => gb().filter(b => b.classList.contains("on")).map(b => b.dataset.g);
+    const hint = () => { const p = picked(); el.querySelector(".egh").textContent = p.length === 6 ? "يطلع لكل الكروبات" : p.length ? "يطلع بس لـ: " + grpTag({ groups: p }) : "اختار كروب واحد على الأقل"; conf(); };
+    gb().forEach(b => b.onclick = () => { b.classList.toggle("on"); haptic(); hint(); });
+    el.querySelectorAll("[data-eg]").forEach(b => b.onclick = () => { const v = b.dataset.eg; gb().forEach(x => x.classList.toggle("on", v === "all" || secOf(x.dataset.g) === +v)); haptic(); hint(); });
+    const kui = () => { $("#edl").textContent = isTaskK(kind) ? "آخر موعد للتسليم" : "الموعد"; $("#estw").style.display = isTaskK(kind) || steps.length ? "" : "none"; };
+    el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { kind = b.dataset.k; el.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b)); haptic(); kui(); });
+    $("#esb").onchange = () => { $("#ess").style.display = $("#esb").checked ? "" : "none"; conf(); };
+    const conf = () => { const d = $("#ed").value, C = d ? evConflicts(new Date(d).toISOString(), picked(), $("#esb").checked && $("#ess").value ? new Date($("#ess").value).toISOString() : null) : [];
+      $("#econf").innerHTML = C.length ? `<div class="evwarn">${TI("alert-triangle")} يتعارض ويه: ${C.map(c => `${esc(c.l.course)} (${fmt12(c.l.start_time)}، كروب ${(c.l.groups || []).join("،")})`).join("، ")}</div>` : "";
+      const w = $("#ewhy"); if (w) w.style.display = d && e.exam_at && Math.abs(new Date(d) - new Date(e.exam_at)) > 6e4 ? "" : "none"; };
+    ["#ed", "#ess"].forEach(s => $(s).addEventListener("change", conf));
+    const rp = $("#erp"); if (rp) rp.onchange = () => { $("#erc").disabled = !rp.value; };
+    const drawSteps = () => { $("#est").innerHTML = steps.map((t, i) => `<div class="it2"><span dir="auto">${i + 1}. ${esc(t)}</span><button type="button" data-rs="${i}">✕</button></div>`).join("");
+      el.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => { steps.splice(+b.dataset.rs, 1); drawSteps(); }); };
+    $("#estadd").onclick = () => { const t = $("#estn").value.trim(); if (!t) return; steps.push(t); $("#estn").value = ""; drawSteps(); };
+    const draw = () => { $("#exfe").innerHTML = [...kept.map((f, i) => ["k", i, f.k === "image" ? f.url : null, f.t]), ...fresh.map((f, i) => ["n", i, f.prev, f.file.name, f.err])]
+      .map(([w, i, src, name, err]) => `<div class="it${err ? " err" : ""}">${src ? `<img src="${esc(src)}" alt="">` : esc(String(name || "ملف").slice(0, 28))}${err ? `<small>${TI("alert-triangle")} فشل</small>` : ""}<button type="button" data-rm="${w}${i}">✕</button></div>`).join("");
+      el.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const w = b.dataset.rm[0], i = +b.dataset.rm.slice(1); (w === "k" ? kept : fresh).splice(i, 1); draw(); }); };
+    const inp = $("#exfin"); $("#exfadd").onclick = () => inp.click();
+    inp.onchange = () => { [...inp.files].slice(0, 6).forEach(f => fresh.push({ file: f, prev: /^image\//.test(f.type) ? URL.createObjectURL(f) : null })); inp.value = ""; draw(); };
+    let auto = isHigh() || !!S.trusted;
+    const status = () => { $("#est2").innerHTML = auto || S.admin === "owner" ? `${TI("check")} ينتشر مباشرة` : `${TI("hourglass")} ينرسل للمالك وينتظر موافقته${edit ? "، والإشعار يوصل بعد الموافقة" : ""}`; };
+    if (S.admin && !isHigh() && S.trusted == null) mediaApi("me").then(r => { S.trusted = !!r.trusted; auto = S.trusted; status(); }).catch(() => {});
+    kui(); drawSteps(); draw(); hint(); status();
+    const row = () => { const d = $("#ed").value; return { kind, subject_id: $("#es").value || null, title: $("#et").value.trim(), exam_at: d ? new Date(d).toISOString() : null,
+      start_at: $("#esb").checked && $("#ess").value ? new Date($("#ess").value).toISOString() : null, location: $("#el").value.trim() || null, note: $("#en").value.trim() || null,
+      groups: picked().length === 6 ? null : picked(), steps: steps.length ? steps : null, comments_off: !$("#ecm").checked, comments_all: $("#eca").checked }; };
+    $("#epv").onclick = () => { const r = row(); if (!r.title || !r.exam_at) return toast("اكتب العنوان والوقت أول");
+      sheet(`${TI("eye")} معاينة`, `<p class="hint2" style="margin:0 16px 8px">هيچ يطلع للطلاب:</p><div class="card">${evCard({ ...e, ...r, id: "preview", files: kept })}</div>`); };
+    const go = $("#ego");
+    go.onclick = async () => {
+      const r = row(); if (!picked().length) return toast("اختار الكروبات"); if (!r.title || !r.exam_at) return toast("اكتب العنوان والتاريخ");
+      if (r.start_at && new Date(r.start_at) >= new Date(r.exam_at)) return toast("وقت البدء لازم يكون قبل الموعد النهائي");
+      const C = evConflicts(r.exam_at, r.groups, r.start_at); if (C.length && !(await evConfirmConflicts(C))) return;
+      let scope = "one"; if (edit && e.series_id) { scope = await evScope("تعديل"); if (!scope) return; }
+      go.disabled = true;
+      try {
+        const files = kept.slice();
+        for (const f of fresh) { if (f.done) { files.push(f.done); continue; } go.textContent = "جاري رفع المرفقات…"; f.err = false;
+          try { f.done = await uploadExamFile(f.file, `📅 ${r.title}`); files.push(f.done); } catch(er){ f.err = true; draw(); throw new Error(`فشل رفع «${f.file.name}». اضغط حفظ مرة ثانية أو شيله`); } }
+        r.files = files.length ? files : null;
+        go.textContent = edit ? "جاري الحفظ…" : "جاري النشر…";
+        const moved = edit && Math.abs(new Date(r.exam_at) - new Date(e.exam_at)) > 6e4, notify = moved && $("#erN") && $("#erN").checked;
+        if (moved) r.history = [...(Array.isArray(e.history) ? e.history : []), { type: "time", from: e.exam_at, to: r.exam_at, reason: ($("#ery").value || "").trim() || null, at: new Date().toISOString(), by: whoAmI(), notified: !notify }];
+        let first = null;
+        if (edit) {
+          const list = scope === "rest" ? S.exams.filter(x => x.series_id === e.series_id && new Date(x.exam_at) >= new Date(e.exam_at)) : [e], shift = new Date(r.exam_at) - new Date(e.exam_at);
+          for (const x of list) { const rr = x.id === e.id ? { ...r, id: e.id } : { ...r, id: x.id, exam_at: new Date(+new Date(x.exam_at) + shift).toISOString(), start_at: r.start_at ? new Date(+new Date(x.start_at || r.start_at) + shift).toISOString() : null, history: x.history || null, files: x.files || r.files };
+            const { data } = await api("save", { table: "exams", row: rr }); evPut(data); if (!first) first = data; if (notify && data.status === "approved") evApi("notify_change", { id: data.id }).catch(() => {}); }
+        } else {
+          const rep = $("#erp") ? $("#erp").value : "", n = rep ? +$("#erc").value : 1, sid = rep && crypto.randomUUID ? crypto.randomUUID() : null;
+          for (let i = 0; i < n; i++) { const d = new Date(r.exam_at); if (rep === "monthly") d.setMonth(d.getMonth() + i); else d.setDate(d.getDate() + i * (rep === "biweekly" ? 14 : 7)); const sh = +d - +new Date(r.exam_at);
+            const { data } = await api("save", { table: "exams", row: { ...r, exam_at: d.toISOString(), start_at: r.start_at ? new Date(+new Date(r.start_at) + sh).toISOString() : null, series_id: sid, repeat: rep || null } });
+            evPut(data); if (!first) first = data; go.textContent = n > 1 ? `جاري النشر (${i + 1}/${n})…` : go.textContent; }
+        }
+        const newKs = cmKeys(files.filter(f => !kept.includes(f)));
+        if (newKs.length) mediaCaption(newKs, `${ekOf(kind)[0]}: ${r.title}${subjOf(r.subject_id) ? "\n📚 " + subjOf(r.subject_id).name : ""}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
+        close(); toast(first && first.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : notify ? "انحفظ ✅ ووصل إشعار بالوقت الجديد" : "تم الحفظ ✅"); render();
+      } catch(er){ toast(er.message); go.disabled = false; go.textContent = edit ? "حفظ التعديل" : "نشر"; }
+    };
+  });
+};
+
+// ---------- الموعد الخاص بالطالب ----------
+function evMineForm(m = {}){
+  if (!authed()) return codeLoginSheet();
+  const edit = !!m.id, steps = Array.isArray(m.steps) ? m.steps.slice() : [], R = m.remind && m.remind.length ? m.remind.slice() : [60];
+  sheet(`${TI("lock")} ${edit ? "تعديل موعدك الخاص" : "موعد خاص بيك"}`, `<div class="evpriv">${TI("lock")} يطلع إلك بس، محد بالشعبة أو الكروب يشوفه</div>
+    <div class="kpick">${Object.entries(EK).map(([k, v]) => `<button type="button" data-k="${k}" class="${(m.kind || "other") === k ? "on" : ""}" style="--kc:${v[2]}">${TI(v[1])}${v[0]}</button>`).join("")}</div>
+    <label>العنوان</label><input class="f" id="mt" dir="auto" value="${esc(m.title || "")}" placeholder="مثلاً: مراجعة الفصل الثالث">
+    <label>المادة (اختياري)</label><select class="f" id="ms"><option value="">— بدون —</option>${subjOptions(m.subject_id)}</select>
+    <label>الوقت</label><input class="f" id="md" type="datetime-local" value="${m.at ? localDT(m.at) : localDT(new Date(Date.now() + 864e5))}">
+    <label class="tgl"><input type="checkbox" id="msb"${m.start_at ? " checked" : ""}> وقت بدء منفصل</label><input class="f" id="mss" type="datetime-local" value="${m.start_at ? localDT(m.start_at) : ""}" style="display:${m.start_at ? "" : "none"}">
+    <label>المكان (اختياري)</label><input class="f" id="ml" dir="auto" value="${esc(m.location || "")}">
+    <label>ملاحظات</label><textarea class="f" id="mn" dir="auto">${esc(m.note || "")}</textarea>
+    <label>خطوات (اختياري)</label><div id="mst"></div><div class="evsa" style="margin:0 16px"><input class="f" id="mstn" style="margin:0" maxlength="120" dir="auto" placeholder="خطوة…"><button type="button" id="mstadd">${TI("plus")}</button></div>
+    <label>ذكّرني قبلها بـ</label><div class="fchips">${[[15, "ربع ساعة"], [60, "ساعة"], [180, "3 ساعات"], [1440, "يوم"], [2880, "يومين"]].map(([v, t]) => `<button type="button" data-r="${v}" class="${R.includes(v) ? "on" : ""}">${t}</button>`).join("")}</div>
+    ${edit ? "" : `<label>يتكرر؟</label><div class="srow two"><select class="f" id="mrp" style="margin:0"><option value="">لا</option><option value="weekly">كل أسبوع</option><option value="biweekly">كل أسبوعين</option><option value="monthly">كل شهر</option></select><select class="f" id="mrc" style="margin:0" disabled>${[2, 3, 4, 6, 8, 12].map(n => `<option value="${n}"${n === 4 ? " selected" : ""}>${n} مرات</option>`).join("")}</select></div>`}
+    <button class="btn" id="mgo">${TI("lock")} ${edit ? "حفظ" : "حفظ لي بس"}</button>`, (el, close) => {
+    const $ = s => el.querySelector(s); let kind = m.kind || "other";
+    el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { kind = b.dataset.k; el.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const v = +b.dataset.r, i = R.indexOf(v); i >= 0 ? R.splice(i, 1) : R.push(v); b.classList.toggle("on", R.includes(v)); });
+    $("#msb").onchange = () => { $("#mss").style.display = $("#msb").checked ? "" : "none"; };
+    const rp = $("#mrp"); if (rp) rp.onchange = () => { $("#mrc").disabled = !rp.value; };
+    const ds = () => { $("#mst").innerHTML = steps.map((t, i) => `<div class="it2"><span dir="auto">${i + 1}. ${esc(t)}</span><button type="button" data-rs="${i}">✕</button></div>`).join(""); el.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => { steps.splice(+b.dataset.rs, 1); ds(); }); };
+    $("#mstadd").onclick = () => { const t = $("#mstn").value.trim(); if (t) { steps.push(t); $("#mstn").value = ""; ds(); } }; ds();
+    $("#mgo").onclick = async () => { const t = $("#mt").value.trim(), d = $("#md").value; if (!t || !d) return toast("اكتب العنوان والوقت");
+      let scope = "one"; if (edit && m.series_id) { scope = await evScope("تعديل"); if (!scope) return; }
+      const b = $("#mgo"); b.disabled = true;
+      try { await evApi("my_save", { ev: { id: m.id, title: t, kind, subject_id: $("#ms").value || null, at: new Date(d).toISOString(), start_at: $("#msb").checked && $("#mss").value ? new Date($("#mss").value).toISOString() : null,
+          location: $("#ml").value, note: $("#mn").value, steps, remind: R.length ? R : [60], done: m.done, done_steps: m.done_steps || [] }, scope, repeat: rp ? rp.value : null, count: $("#mrc") ? +$("#mrc").value : 1 });
+        close(); toast("انحفظ بمواعيدك الخاصة 🔒"); EV.st = null; await evLoad(true); render(); } catch(e){ toast(e.message); b.disabled = false; } };
+  });
+}
+
+// ---------- الفلاتر والتذكيرات ----------
+function evFilterSheet(){
+  const subs = [...new Set(evAll().map(e => e.subject_id).filter(Boolean))].map(subjOf).filter(Boolean);
+  sheet(`${TI("filter")} فلترة المواعيد`, `<label class="flab">النوع</label><select id="fk" class="inp"><option value="">كل الأنواع</option><option value="exams"${EV.kind === "exams" ? " selected" : ""}>كل الامتحانات</option><option value="tasks"${EV.kind === "tasks" ? " selected" : ""}>كل الواجبات والمشاريع</option>${Object.entries(EK).map(([k, v]) => `<option value="${k}"${EV.kind === k ? " selected" : ""}>${v[0]}</option>`).join("")}</select>
+    <label class="flab">المادة</label><select id="fs" class="inp"><option value="">كل المواد</option>${subs.map(s => `<option value="${s.id}"${EV.subj === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+    ${S.admin ? `<label class="flab">الكروب</label><select id="fg" class="inp"><option value="">كل الكروبات</option>${"ABCDEF".split("").map(g => `<option${EV.grp === g ? " selected" : ""}>${g}</option>`).join("")}</select>` : ""}
+    <label class="flab">يطلع</label><div class="seg" style="margin-top:4px">${[["all", "الكل"], ["pub", "المنشورة"], ["mine", "الخاصة بي"]].map(x => `<button data-sc="${x[0]}" class="${EV.scope === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div>
+    <button class="btn" id="fgo">${TI("check")} تطبيق</button><button class="btn sec" id="fcl">مسح الفلاتر</button>`, (el, close) => {
+    let sc = EV.scope; el.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { sc = b.dataset.sc; el.querySelectorAll("[data-sc]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelector("#fgo").onclick = () => { EV.kind = el.querySelector("#fk").value; EV.subj = el.querySelector("#fs").value; EV.grp = el.querySelector("#fg") ? el.querySelector("#fg").value : ""; EV.scope = sc; close(); render(); };
+    el.querySelector("#fcl").onclick = () => { Object.assign(EV, { kind: "", subj: "", grp: "", scope: "all", q: "all" }); close(); render(); };
+  });
+}
+function evPrefsSheet(){
+  if (!authed()) return codeLoginSheet();
+  if (!EV.st) { toast(EV.err ? "ما وصلنا للإعدادات: " + EV.err : "يحمّل…"); EV.err = null; return evLoad(true); }
+  const p = { exam_on: true, hw_on: true, exam_mode: "digest", hw_mode: "digest", exam_mins: [1440], hw_mins: [1440], ...(EV.st.prefs || {}) }, rs = EV.st.reachable;
+  const OPT = [[1440, "قبل يوم"], [360, "قبل 6 ساعات"], [180, "قبل 3 ساعات"], [60, "قبل ساعة"]];
+  const part = (k, title, ic2) => `<div class="card evpr"><div class="apr"><div class="t"><b>${TI(ic2)} ${title}</b><small>${k === "exam" ? "كوز، امتحان، فصلي، نهائي" : "واجب، مشروع، عرض"}</small></div><button class="sw ${p[k + "_on"] ? "on" : ""}" data-on="${k}" aria-label="${title}"></button></div>
+    <div class="evpm" data-box="${k}" style="display:${p[k + "_on"] ? "" : "none"}"><div class="seg" style="margin:8px 12px 6px"><button data-md="${k}|digest" class="${p[k + "_mode"] === "digest" ? "on" : ""}">ملخص يومي 6 المسا</button><button data-md="${k}|custom" class="${p[k + "_mode"] === "custom" ? "on" : ""}">قبل الموعد بـ…</button></div>
+    <div class="fchips" data-mins="${k}" style="display:${p[k + "_mode"] === "custom" ? "" : "none"}">${OPT.map(([v, t]) => `<button data-mn="${k}|${v}" class="${p[k + "_mins"].includes(v) ? "on" : ""}">${t}</button>`).join("")}<button data-mn="${k}|x">${TI("plus")} مدة ثانية</button></div>
+    <small class="evpc" data-cust="${k}">${p[k + "_mins"].filter(v => !OPT.some(o => o[0] === v)).map(v => `قبل ${durAr(v)}`).join("، ")}</small></div></div>`;
+  sheet(`${TI("bell")} تذكيرات المواعيد`, `<div class="evreach${rs.tg || rs.push ? "" : " bad"}">${rs.tg || rs.push ? `${TI("check")} التذكير يوصلك على: ${[rs.tg ? "بوت التلي" : "", rs.push ? "إشعارات الموبايل" : ""].filter(Boolean).join(" و")}` : `${TI("alert-triangle")} ماكو طريق يوصلك بيه التذكير. افتح البوت واضغط Start، أو فعّل إشعارات الموبايل من الرئيسية.`}</div>
+    ${part("exam", "الامتحانات", "calendar-due")}${part("hw", "الواجبات والمشاريع", "clipboard-text")}
+    <p class="hint2" style="margin:10px 16px 0">الواجب اللي تأشّره «خلصته» ما يوصلك تذكيره. ولأي موعد تكدر تضغط عليه وتختار «ذكّرني بعد ساعة» أو «باچر».</p><button class="btn" id="pgo">${TI("check")} حفظ</button>`, (el, close) => {
+    el.querySelectorAll("[data-on]").forEach(b => b.onclick = () => { const k = b.dataset.on; p[k + "_on"] = !p[k + "_on"]; b.classList.toggle("on", p[k + "_on"]); el.querySelector(`[data-box="${k}"]`).style.display = p[k + "_on"] ? "" : "none"; });
+    el.querySelectorAll("[data-md]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.md.split("|"); p[k + "_mode"] = v; el.querySelectorAll(`[data-md^="${k}|"]`).forEach(x => x.classList.toggle("on", x === b)); el.querySelector(`[data-mins="${k}"]`).style.display = v === "custom" ? "" : "none"; });
+    el.querySelectorAll("[data-mn]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.mn.split("|"), L = p[k + "_mins"];
+      if (v === "x") { askNum("قبل الموعد بكم ساعة؟", "مثلاً 12 أو 48", 12).then(h => { if (!h) return; const m = Math.round(h * 60); if (!L.includes(m)) L.push(m); el.querySelector(`[data-cust="${k}"]`).textContent = L.filter(x => !OPT.some(o => o[0] === x)).map(x => `قبل ${durAr(x)}`).join("، "); }); return; }
+      const i = L.indexOf(+v); i >= 0 ? L.splice(i, 1) : L.push(+v); b.classList.toggle("on", L.includes(+v)); });
+    el.querySelector("#pgo").onclick = async () => { if (p.exam_mode === "custom" && !p.exam_mins.length || p.hw_mode === "custom" && !p.hw_mins.length) return toast("اختار وقت واحد على الأقل");
+      const b = el.querySelector("#pgo"); b.disabled = true;
+      try { const r = await evApi("prefs", p); EV.st.prefs = r.prefs; close(); toast("انحفظت إعدادات التذكير ✅"); render(); } catch(e){ toast("ما انحفظت: " + e.message); b.disabled = false; } };
+  });
+}
+// «خلصته» للواجب من أي مكان بالتطبيق (الرئيسية مثلاً) يتسجل بالسيرفر حتى ما يوصل تذكيره
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-hwd]"); if (!b) return; const id = b.dataset.hwd;
+  setTimeout(() => evApi("progress", { exam_id: id, done: HWD.has(id), done_steps: (evProg(id) || {}).done_steps || [], extra: (evProg(id) || {}).extra || null }).catch(() => {}), 50); });
+
+function askNum(title, ph, def){
+  return new Promise(res => { let done = false;
+    sheet(`${TI("clock")} ${title}`, `<input id="anv" class="inp" type="number" inputmode="decimal" min="0.1" step="0.5" value="${def}" placeholder="${ph}"><button class="btn" id="ango">تمام</button>`, (el, close) => {
+      const i = el.querySelector("#anv"); setTimeout(() => i.focus(), 200);
+      el.querySelector("#ango").onclick = () => { const v = +i.value; if (!(v > 0) || v > 336) return toast("اكتب عدد ساعات صحيح (لحد 336)"); done = true; close(); res(v); }; });
+    const bgEl = [...document.querySelectorAll(".sheet-bg")].pop(); new MutationObserver((_, o) => { if (!document.body.contains(bgEl)) { o.disconnect(); if (!done) res(null); } }).observe(document.body, { childList: true }); });
+}
 
 (async () => {
   const sdk = loadSDK();
