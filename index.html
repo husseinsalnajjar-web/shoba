@@ -1472,6 +1472,38 @@
   body.cxroom #composer .crow #csend{width:46px;height:46px;box-shadow:0 2px 6px color-mix(in srgb,var(--gold) 35%,transparent)}
   body.cxroom .cdown{border:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
   @media (min-width:760px){body.cxroom #msgs .msg{max-width:min(68%,560px)}}
+  /* ===== الرسائل الصوتية ===== */
+  .vnote{display:flex;align-items:center;gap:10px;min-width:220px;padding:4px 2px 2px;cursor:default}
+  .vplay{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--goldg);color:var(--btn-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .vplay .ti{width:20px;height:20px}
+  .vmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .vwave{display:flex;align-items:center;gap:2px;height:26px;cursor:pointer;direction:ltr}
+  .vwave i{flex:1;min-width:2px;max-width:4px;border-radius:2px;background:color-mix(in srgb,var(--hint) 55%,transparent);transition:background .1s}
+  .vwave i.vf{background:var(--gold)}
+  .msg.me .vwave i{background:color-mix(in srgb,var(--gold) 35%,transparent)}.msg.me .vwave i.vf{background:var(--gold)}
+  .vinfo{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--hint)}
+  .vinfo .vdur{font-variant-numeric:tabular-nums;color:var(--text);opacity:.8}
+  .vrate{margin-inline-start:auto;border:1px solid var(--line);background:none;color:var(--gold);font:inherit;font-size:11px;font-weight:700;border-radius:8px;padding:1px 6px;cursor:pointer}
+  .vnote.on .vplay{box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 22%,transparent)}
+  /* زر المايك: يبين بدال الإرسال لما المربع فارغ */
+  #cmic{display:none}
+  .crow.vempty #csend{display:none}
+  .crow.vempty #cmic{display:flex}
+  #composer .crow #cmic{width:46px;height:46px;border:0;border-radius:50%;background:var(--goldg);color:var(--btn-text);align-items:center;justify-content:center;cursor:pointer;flex:none}
+  #composer .crow #cmic .ti{width:22px;height:22px;transform:none}
+  /* شريط التسجيل */
+  #composer.recording .crow,#composer.recording .cxfmt{visibility:hidden}
+  .vrec{position:absolute;inset-inline:10px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;height:48px}
+  .vrec .vrm{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:23px;background:var(--bg2,var(--bg));border:1px solid var(--line);font-size:13px;color:var(--hint)}
+  .vrec .vrm b{color:var(--text);font-variant-numeric:tabular-nums;font-size:15px}
+  .vrec .vrm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vdot{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none;animation:vpulse 1s infinite}
+  @keyframes vpulse{50%{opacity:.25}}
+  .vrx,.vrs{width:46px;height:46px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .vrx{background:none;color:var(--danger)}.vrs{background:var(--goldg);color:var(--btn-text)}
+  .vrx .ti,.vrs .ti{width:21px;height:21px}.vrs .ti{transform:scaleX(-1)}
+  #composer{position:fixed}
+  @media (prefers-reduced-motion:reduce){.vdot{animation:none}}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -8428,6 +8460,133 @@ async function cxLoadLast(){
   } catch(e){}
 }
 { const _lcr = loadChatRooms; loadChatRooms = async function(){ const r = await _lcr.apply(this, arguments); cxLoadLast(); return r; }; }
+
+// ===== الرسائل الصوتية (فويس) مثل تيليكرام: زر مايك، تسجيل بعدّاد، مشغّل بموجة وسرعة =====
+// تنرفع بنفس طريق الملفات (ملف صوتي) فما تحتاج أي تغيير بالسيرفر. ماكو مكالمات.
+document.querySelector("svg defs") && document.querySelector("svg defs").insertAdjacentHTML("beforeend", [
+  ["microphone", '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>'],
+  ["player-pause", '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'],
+].map(([n, p]) => `<symbol id="i-${n}" viewBox="0 0 24 24">${p}</symbol>`).join(""));
+
+const VN = { dur: {}, rec: null, chunks: [], t0: 0, tick: 0, stream: null, cancel: false, audio: null, cur: null, rate: 1 };
+const isVoice = md => md && md.t === "audio" && /^voice-/.test(md.name || "");
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function vnMime(){
+  if (!window.MediaRecorder) return null;
+  for (const t of ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"]) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch(e){} }
+  return "";
+}
+function vnBars(seed, n = 34){ let x = Math.abs(seed | 0) % 2147483647 || 7; const out = []; for (let i = 0; i < n; i++) { x = x * 16807 % 2147483647; out.push(25 + (x % 75)); } return out; }
+
+// ---------- العرض داخل الفقاعة ----------
+{ const _mb = mediaBlock; mediaBlock = function(m){
+  const md = m.media; if (!isVoice(md)) return _mb.apply(this, arguments);
+  const src = m.local || (md.k ? fileUrl(md.k) : ""), bars = vnBars(m.id > 0 ? m.id : (md.size || 99));
+  return `<div class="vnote" data-vn="${esc(src)}" data-vid="${m.id}" data-d="${md.d || VN.dur[md.name] || 0}"><button class="vplay" aria-label="تشغيل الرسالة الصوتية">${TI("player-play")}</button>
+    <div class="vmid"><div class="vwave" aria-hidden="true">${bars.map(h => `<i style="height:${h}%"></i>`).join("")}</div><div class="vinfo"><span class="vdur">${mmss(md.d || VN.dur[md.name])}</span>${md.size ? `<span>${fmtSize(md.size)}</span>` : ""}<button class="vrate" aria-label="سرعة التشغيل">${VN.rate}x</button></div></div></div>`;
+}; }
+function vnUi(el, playing){
+  const b = el.querySelector(".vplay"); if (b) { b.innerHTML = TI(playing ? "player-pause" : "player-play"); b.setAttribute("aria-label", playing ? "إيقاف" : "تشغيل الرسالة الصوتية"); }
+  el.classList.toggle("on", playing);
+}
+function vnProgress(){
+  const a = VN.audio, el = VN.cur && document.querySelector(`.vnote[data-vid="${VN.cur}"]`); if (!a || !el) return;
+  const d = isFinite(a.duration) && a.duration ? a.duration : +el.dataset.d || 0, p = d ? Math.min(1, a.currentTime / d) : 0;
+  const I = el.querySelectorAll(".vwave i"), k = Math.round(p * I.length); I.forEach((x, i) => x.classList.toggle("vf", i < k));
+  const t = el.querySelector(".vdur"); if (t) t.textContent = a.paused && !a.currentTime ? mmss(d) : mmss(a.currentTime);
+}
+function vnPlay(el){
+  const id = el.dataset.vid, src = el.dataset.vn; if (!src) return;
+  if (VN.cur === id && VN.audio) { if (VN.audio.paused) VN.audio.play().catch(() => toast("ما كدر يشغّل الصوت")); else VN.audio.pause(); return; }
+  if (VN.audio) { VN.audio.pause(); const old = document.querySelector(`.vnote[data-vid="${VN.cur}"]`); if (old) { vnUi(old, false); old.querySelectorAll(".vwave i").forEach(x => x.classList.remove("vf")); } }
+  const a = VN.audio = new Audio(src); VN.cur = id; a.playbackRate = VN.rate; a.preload = "auto";
+  a.onplay = () => { const e = document.querySelector(`.vnote[data-vid="${id}"]`); if (e) vnUi(e, true); };
+  a.onpause = () => { const e = document.querySelector(`.vnote[data-vid="${id}"]`); if (e) vnUi(e, false); };
+  a.ontimeupdate = vnProgress;
+  a.onended = () => { const e = document.querySelector(`.vnote[data-vid="${id}"]`); a.currentTime = 0; if (e) { vnUi(e, false); vnProgress(); }
+    // مثل تيليكرام: يشغّل الفويس اللي بعده تلقائياً
+    const all = [...document.querySelectorAll("#msgs .vnote")], i = all.findIndex(x => x.dataset.vid === id); if (i >= 0 && all[i + 1]) vnPlay(all[i + 1]); };
+  a.onerror = () => toast("ما كدر يشغّل الرسالة الصوتية، تأكد من النت");
+  a.play().catch(() => toast("اضغط مرة ثانية حتى يشتغل الصوت"));
+}
+window.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest(".vnote"); if (!t || !t.closest("#msgs")) return;
+  e.stopPropagation(); e.preventDefault();
+  if (e.target.closest(".vrate")) { VN.rate = VN.rate === 1 ? 1.5 : VN.rate === 1.5 ? 2 : 1; if (VN.audio) VN.audio.playbackRate = VN.rate; document.querySelectorAll(".vrate").forEach(b => b.textContent = VN.rate + "x"); haptic(); return; }
+  const w = e.target.closest(".vwave");
+  if (w && VN.cur === t.dataset.vid && VN.audio && isFinite(VN.audio.duration)) { const r = w.getBoundingClientRect(); let p = (r.right - e.clientX) / r.width; if (getComputedStyle(w).direction === "ltr") p = 1 - p; VN.audio.currentTime = Math.max(0, Math.min(1, p)) * VN.audio.duration; vnProgress(); return; }
+  vnPlay(t);
+}, true);
+// بعد إعادة الرسم نرجّع حالة الفويس اللي يشتغل
+{ const _dm3 = drawMsgs; drawMsgs = function(){ const r = _dm3.apply(this, arguments); if (VN.cur && VN.audio) { const el = document.querySelector(`.vnote[data-vid="${VN.cur}"]`); if (el) { vnUi(el, !VN.audio.paused); vnProgress(); } } return r; }; }
+// الطابور والمعاينة: اسم واضح للفويس
+KIND_AR.voice = "🎤 رسالة صوتية";
+{ const _cp = cxPreview; cxPreview = function(m){ if (m && m.media && isVoice(m.media) && !m.body) return `${m.mine ? "<b>أنت:</b> " : m.name ? `<b>${esc(String(m.name).trim().split(/\s+/)[0])}:</b> ` : ""}🎤 رسالة صوتية ${mmss(m.media.d)}`; return _cp.apply(this, arguments); }; }
+
+// ---------- زر المايك بمربع الكتابة ----------
+function vnSync(){
+  const c = document.getElementById("composer"), row = c && c.querySelector(".crow"); if (!row) return;
+  let mic = row.querySelector("#cmic");
+  const pm = permOf(S.chatRoom), can = pm.files && pm.write && vnMime() !== null;
+  if (!mic && can) { mic = document.createElement("button"); mic.id = "cmic"; mic.type = "button"; mic.setAttribute("aria-label", "تسجيل رسالة صوتية"); mic.innerHTML = TI("microphone"); row.appendChild(mic); mic.onclick = vnStart; }
+  const ta = row.querySelector("#cmsg"), empty = !!ta && !ta.value.trim() && !CX.att.length && !CX.edit;
+  row.classList.toggle("vempty", !!mic && can && empty);
+}
+{ const _db = drawBars; drawBars = function(){ const r = _db.apply(this, arguments); vnSync(); return r; }; }
+document.addEventListener("input", e => { if (e.target && e.target.id === "cmsg") vnSync(); });
+
+// ---------- التسجيل ----------
+async function vnStart(){
+  if (VN.rec) return;
+  const mime = vnMime();
+  if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("جهازك أو المتصفح ما يدعم تسجيل الصوت هنا. تكدر ترسل ملف صوتي من 📎");
+  if (CX.slowUntil[S.chatRoom] > Date.now()) return toast("الوضع البطيء شغّال، انتظر شوية");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch(e){ return toast(e && e.name === "NotAllowedError" ? "لازم تسمح للتطبيق يستخدم المايك (من إعدادات التلي أو المتصفح)" : "ما كدر يفتح المايك"); }
+  let rec; try { rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 48000 }) : new MediaRecorder(stream); } catch(e){ stream.getTracks().forEach(t => t.stop()); return toast("ما كدر يبدي التسجيل"); }
+  Object.assign(VN, { rec, stream, chunks: [], t0: Date.now(), cancel: false });
+  if (VN.audio) VN.audio.pause();
+  rec.ondataavailable = e => { if (e.data && e.data.size) VN.chunks.push(e.data); };
+  rec.onstop = vnDone;
+  rec.start(250); haptic(); vnBar();
+  VN.tick = setInterval(() => { const s = (Date.now() - VN.t0) / 1000, t = document.getElementById("vrt"); if (t) t.textContent = mmss(s); if (s >= 300) vnStop(false); }, 250);
+}
+function vnBar(){
+  const c = document.getElementById("composer"); if (!c) return;
+  let b = document.getElementById("vrec"); if (!b) { b = document.createElement("div"); b.id = "vrec"; b.className = "vrec"; c.appendChild(b); }
+  b.innerHTML = `<button id="vrx" class="vrx" aria-label="إلغاء التسجيل">${TI("trash")}</button><div class="vrm" role="status"><i class="vdot"></i><b id="vrt">0:00</b><span>يسجّل… اضغط إرسال من تخلص</span></div><button id="vrs" class="vrs" aria-label="إرسال الرسالة الصوتية">${TI("send")}</button>`;
+  b.querySelector("#vrx").onclick = () => vnStop(true);
+  b.querySelector("#vrs").onclick = () => vnStop(false);
+  c.classList.add("recording");
+}
+function vnStop(cancel){
+  if (!VN.rec) return; VN.cancel = cancel; clearInterval(VN.tick);
+  try { VN.rec.state !== "inactive" ? VN.rec.stop() : vnDone(); } catch(e){ vnDone(); }
+}
+function vnClean(){
+  try { VN.stream && VN.stream.getTracks().forEach(t => t.stop()); } catch(e){}
+  VN.rec = null; VN.stream = null; const b = document.getElementById("vrec"); if (b) b.remove();
+  const c = document.getElementById("composer"); if (c) c.classList.remove("recording");
+}
+function vnDone(){
+  const rec = VN.rec, dur = Math.round((Date.now() - VN.t0) / 1000), cancel = VN.cancel, chunks = VN.chunks.slice();
+  vnClean(); if (!rec) return;
+  if (cancel) { toast("انلغى التسجيل"); return; }
+  if (dur < 1 || !chunks.length) { toast("التسجيل قصير كلش"); return; }
+  const type = (rec.mimeType || chunks[0].type || "audio/webm").split(";")[0], ext = /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
+  const file = new File([new Blob(chunks, { type })], `voice-${Date.now()}.${ext}`, { type });
+  VN.dur[file.name] = dur;
+  if (file.size > 20 * 1024 * 1024) { toast("الرسالة الصوتية أكبر من 20MB"); return; }
+  if (!S.chatRoom) return;
+  CX.att = [{ file, kind: "audio", w: 0, h: 0, d: dur, url: URL.createObjectURL(file), name: file.name, size: file.size }];
+  const ta = document.getElementById("cmsg"), keep = ta ? ta.value : "";
+  if (ta) ta.value = ""; // الفويس ينرسل وحده؛ النص المكتوب يبقى بالمسودة
+  sendMsg().finally(() => { const t = document.getElementById("cmsg"); if (t && keep && !t.value) { t.value = keep; t.dispatchEvent(new Event("input")); } });
+}
+// إذا طلع من المحادثة وهو يسجل، نلغي ونطفي المايك
+{ const _lr2 = leaveRoom; leaveRoom = function(){ if (VN.rec) vnStop(true); if (VN.audio) VN.audio.pause(); return _lr2.apply(this, arguments); }; }
+document.addEventListener("visibilitychange", () => { if (document.hidden && VN.rec) vnStop(false); });
 
 (async () => {
   const sdk = loadSDK();
