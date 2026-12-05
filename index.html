@@ -8576,14 +8576,45 @@ function vnDone(){
   vnClean(); if (!rec) return;
   if (cancel) { toast("انلغى التسجيل"); return; }
   if (dur < 1 || !chunks.length) { toast("التسجيل قصير كلش"); return; }
-  const type = (rec.mimeType || chunks[0].type || "audio/webm").split(";")[0], ext = /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : "webm";
-  const file = new File([new Blob(chunks, { type })], `voice-${Date.now()}.${ext}`, { type });
-  VN.dur[file.name] = dur;
-  if (file.size > 20 * 1024 * 1024) { toast("الرسالة الصوتية أكبر من 20MB"); return; }
+  const type = (rec.mimeType || chunks[0].type || "audio/webm").split(";")[0], room = S.chatRoom;
+  vnPrepare(new Blob(chunks, { type }), dur, type).then(r => { if (!r) return toast("ما كدر يجهّز التسجيل"); if (S.chatRoom === room) vnQueue(r.file, r.dur); });
+}
+// ---------- تحويل أي تسجيل (حتى فيديو الآيفون) لصوت MP3: يطلع صوت بالقناة ويشتغل على كل الموبايلات ----------
+let _lameP = null;
+const vnLame = () => _lameP || (_lameP = new Promise((res, rej) => { if (window.lamejs) return res(); const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"; s.onload = () => window.lamejs ? res() : rej(new Error("lame")); s.onerror = () => { _lameP = null; rej(new Error("lame")); }; document.head.appendChild(s); }));
+async function vnToMp3(blob){
+  const AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!AC || !OAC) throw new Error("noaudio");
+  const buf = await blob.arrayBuffer(), ac = new AC();
+  let ab; try { ab = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf.slice(0), res, rej); if (p && p.then) p.then(res, rej); }); } finally { try { ac.close(); } catch(e){} }
+  if (!ab || !ab.duration) throw new Error("empty");
+  const sr = 24000, oc = new OAC(1, Math.max(1, Math.ceil(ab.duration * sr)), sr), src = oc.createBufferSource();
+  src.buffer = ab; src.connect(oc.destination); src.start(0);
+  const out = await new Promise((res, rej) => { oc.oncomplete = e => res(e.renderedBuffer); const p = oc.startRendering(); if (p && p.then) p.then(res, rej); });
+  await vnLame();
+  const f = out.getChannelData(0), i16 = new Int16Array(f.length);
+  for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; }
+  const enc = new lamejs.Mp3Encoder(1, sr, 48), parts = [];
+  for (let i = 0; i < i16.length; i += 1152) { const b = enc.encodeBuffer(i16.subarray(i, i + 1152)); if (b.length) parts.push(new Uint8Array(b)); }
+  const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
+  return { blob: new Blob(parts, { type: "audio/mpeg" }), dur: Math.round(ab.duration) };
+}
+// يرجّع ملف فويس جاهز؛ إذا التحويل فشل: الصوت الأصلي يمشي، والفيديو ما يمشي
+async function vnPrepare(blob, dur, origType){
+  const t = Date.now(); toast("يجهّز الرسالة الصوتية…");
+  try { const r = await vnToMp3(blob); return { file: new File([r.blob], `voice-${t}.mp3`, { type: "audio/mpeg" }), dur: r.dur || dur }; }
+  catch(e){
+    const type = (origType || blob.type || "").split(";")[0];
+    if (!/^audio\//.test(type)) return null;
+    const ext = /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /mpeg|mp3/.test(type) ? "mp3" : /wav/.test(type) ? "wav" : "webm";
+    return { file: new File([blob], `voice-${t}.${ext}`, { type }), dur };
+  }
+}
+function vnQueue(file, dur){
   if (!S.chatRoom) return;
+  if (file.size > 20 * 1024 * 1024) return toast("الرسالة الصوتية أكبر من 20MB");
+  VN.dur[file.name] = dur;
   CX.att = [{ file, kind: "audio", w: 0, h: 0, d: dur, url: URL.createObjectURL(file), name: file.name, size: file.size }];
-  const ta = document.getElementById("cmsg"), keep = ta ? ta.value : "";
-  if (ta) ta.value = ""; // الفويس ينرسل وحده؛ النص المكتوب يبقى بالمسودة
+  const ta = document.getElementById("cmsg"), keep = ta ? ta.value : ""; if (ta) ta.value = "";
   sendMsg().finally(() => { const t = document.getElementById("cmsg"); if (t && keep && !t.value) { t.value = keep; t.dispatchEvent(new Event("input")); } });
 }
 // ---------- إذا المايك ما انفتح: نوضح السبب، ونعرض التسجيل بمسجّل الموبايل ----------
@@ -8594,11 +8625,11 @@ function vnFallback(e){
     : /NotFound|Overconstrained/.test(n) ? "ما لكيت مايك بهذا الجهاز."
     : "هذي النسخة من التلي ما تسمح للتطبيقات تسجّل صوت مباشرة.";
   sheet(`${TI("microphone")} المايك ما انفتح`, `<div class="card pad" style="font-size:14px;line-height:1.8">${why}</div>
-    <div class="card"><div class="item" id="vfrec" role="button" tabindex="0"><div class="badge">${TI("microphone")}</div><div class="t"><b>سجّل بمسجّل الموبايل</b><small>يفتح مسجّل الصوت مالتك، ومن تخلص ينرسل كرسالة صوتية</small></div></div>
+    <div class="card"><div class="item" id="vfrec" role="button" tabindex="0"><div class="badge">${TI("microphone")}</div><div class="t"><b>${ios ? "سجّل بالكاميرا (ناخذ الصوت بس)" : "سجّل بمسجّل الموبايل"}</b><small>${ios ? "الآيفون يفتح الكاميرا؛ سجّل وغطّيها إذا تحب، وينرسل الصوت بس" : "يفتح مسجّل الصوت مالتك، ومن تخلص ينرسل كرسالة صوتية"}</small></div></div>
     <div class="item" id="vffile" role="button" tabindex="0"><div class="badge">${TI("file")}</div><div class="t"><b>أرسل تسجيل صوتي جاهز</b><small>اختار ملف صوت من موبايلك</small></div></div>
     <div class="item" id="vfretry" role="button" tabindex="0"><div class="badge">${TI("refresh")}</div><div class="t"><b>جرّب المايك مرة ثانية</b></div></div></div>
     <p class="hint2" style="margin:10px 16px 0">رمز المشكلة: ${esc(n)}</p>`, (el, close) => {
-    const pick = cap => { close(); const i = document.createElement("input"); i.type = "file"; i.accept = "audio/*"; if (cap) i.setAttribute("capture", ""); i.style.display = "none"; document.body.appendChild(i);
+    const pick = cap => { close(); const i = document.createElement("input"); i.type = "file"; i.accept = cap && ios ? "video/*" : "audio/*,video/*"; if (cap) i.setAttribute("capture", ""); i.style.display = "none"; document.body.appendChild(i);
       i.onchange = () => { const f = i.files && i.files[0]; i.remove(); if (f) vnSendFile(f); }; i.click(); };
     el.querySelector("#vfrec").onclick = () => pick(true);
     el.querySelector("#vffile").onclick = () => pick(false);
@@ -8607,14 +8638,10 @@ function vnFallback(e){
 }
 async function vnSendFile(f){
   if (!S.chatRoom) return;
-  if (f.size > 20 * 1024 * 1024) return toast("الملف أكبر من 20MB");
-  const type = f.type && /^audio\//.test(f.type) ? f.type : "audio/mp4", ext = ((f.name || "").split(".").pop() || "m4a").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "m4a";
-  const file = new File([f], `voice-${Date.now()}.${ext}`, { type });
-  let d = 0; try { const a = document.createElement("audio"); a.preload = "metadata"; a.src = URL.createObjectURL(file); await new Promise(r => { a.onloadedmetadata = r; a.onerror = r; setTimeout(r, 2500); }); d = isFinite(a.duration) ? Math.round(a.duration) : 0; } catch(e){}
-  VN.dur[file.name] = d;
-  CX.att = [{ file, kind: "audio", w: 0, h: 0, d, url: URL.createObjectURL(file), name: file.name, size: file.size }];
-  const ta = document.getElementById("cmsg"), keep = ta ? ta.value : ""; if (ta) ta.value = "";
-  sendMsg().finally(() => { const t = document.getElementById("cmsg"); if (t && keep && !t.value) { t.value = keep; t.dispatchEvent(new Event("input")); } });
+  if (f.size > 200 * 1024 * 1024) return toast("الملف كبير كلش");
+  const room = S.chatRoom, r = await vnPrepare(f, 0, f.type);
+  if (!r) return toast("ما كدر ياخذ الصوت من هذا الملف. جرّب ملف صوت");
+  if (S.chatRoom === room) vnQueue(r.file, r.dur);
 }
 // إذا طلع من المحادثة وهو يسجل، نلغي ونطفي المايك
 { const _lr2 = leaveRoom; leaveRoom = function(){ if (VN.rec) vnStop(true); if (VN.audio) VN.audio.pause(); return _lr2.apply(this, arguments); }; }
