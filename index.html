@@ -8583,7 +8583,7 @@ function vnDone(){
 async function vnPrepare(blob, dur, origType){
   const t = Date.now(), type = (origType || blob.type || "").split(";")[0];
   const fromName = blob.name && blob.name.includes(".") ? blob.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) : "";
-  const ext = fromName || (/quicktime/.test(type) ? "mov" : /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /mpeg|mp3/.test(type) ? "mp3" : /wav/.test(type) ? "wav" : "webm");
+  const ext = fromName || (/quicktime/.test(type) ? "mov" : /^video\/mp4/.test(type) ? "mp4" : /^video\/webm/.test(type) ? "webm" : /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /mpeg|mp3/.test(type) ? "mp3" : /wav/.test(type) ? "wav" : "webm");
   const file = new File([blob], `voice-${t}.${ext}`, { type: /^audio\//.test(type) ? type : "audio/mp4" });
   if (!dur) { try { const a = document.createElement("audio"); a.preload = "metadata"; a.src = URL.createObjectURL(blob); await new Promise(r => { a.onloadedmetadata = r; a.onerror = r; setTimeout(r, 2500); }); dur = isFinite(a.duration) ? Math.round(a.duration) : 0; } catch(e){} }
   return { file, dur };
@@ -8615,11 +8615,59 @@ function vnFallback(e){
     el.querySelector("#vfretry").onclick = () => { close(); vnStart(); };
   });
 }
+const VN_MAX = 20 * 1024 * 1024;
 async function vnSendFile(f){
   if (!S.chatRoom) return;
-  if (f.size > 20 * 1024 * 1024) return toast("التسجيل أكبر من 20MB. سجّل مقطع أقصر");
-  const room = S.chatRoom, r = await vnPrepare(f, 0, f.type);
+  const room = S.chatRoom; let src = f;
+  if (f.size > VN_MAX) {
+    if (!/^video\//.test(f.type || "") && !/\.(mov|mp4|m4v|webm)$/i.test(f.name || "")) return toast("الملف أكبر من 20MB");
+    let out; try { out = await vnShrink(f); } catch(e){ return toast("ما كدر يصغّر الفيديو" + (e && e.name && e.name !== "Error" ? ` (${e.name})` : "") + ". سجّل مقطع أقصر"); }
+    if (!out) return;
+    if (out.size > VN_MAX) return toast("حتى بعد التصغير بعده أكبر من 20MB. سجّل مقطع أقصر");
+    src = out;
+  }
+  const r = await vnPrepare(src, src.dur || 0, src.type);
   if (S.chatRoom === room) vnQueue(r.file, r.dur);
+}
+// تصغير جودة الفيديو (صورة صغيرة، صوت واضح) حتى يدخل بحد 20MB. يشتغل بنفس طول المقطع وبدون صوت للسماعة.
+function vnShrink(file){
+  return new Promise((res, rej) => {
+    const E = n => Object.assign(new Error(n), { name: n });
+    if (!window.MediaRecorder) return rej(E("NoRecorder"));
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return rej(E("NoAudio"));
+    const v = document.createElement("video"); v.src = URL.createObjectURL(file); v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
+    let done = false, rec = null, ac = null;
+    const finish = () => { try { v.pause(); } catch(e){} try { rec && rec.state !== "inactive" && rec.stop(); } catch(e){} };
+    sheet(`${TI("movie")} نصغّر الفيديو`, `<div class="card pad" style="font-size:14px;line-height:1.8"><p id="vxt" style="margin:0 0 10px">التسجيل حجمه ${fmtSize(file.size)} وأكبر من الحد (20MB). راح نصغّر جودة الصورة ونخلي الصوت واضح.<br>ياخذ نفس طول المقطع، وما تسمع شي. اضغط «ابدأ» وخلي التطبيق مفتوح.</p><div class="dlp" style="position:static"><i id="vxp" style="width:0"></i></div></div>
+      <button class="btn" id="vxgo">${TI("player-play")} ابدأ</button>`, (el, cl) => {
+      const go = el.querySelector("#vxgo"), bar = el.querySelector("#vxp"), txt = el.querySelector("#vxt");
+      el.closest(".sheet-bg").addEventListener("click", e => { if ((e.target === e.currentTarget || e.target.closest("[data-x]")) && !done) { done = true; finish(); try { ac && ac.close(); } catch(_){} res(null); } });
+      go.onclick = async () => { go.disabled = true; go.textContent = "يصغّر…";
+        try {
+          ac = new AC(); if (ac.resume) await ac.resume();
+          if (v.readyState < 1) await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j(E("Decode")); setTimeout(r, 4000); });
+          if (v.duration > 600) throw E("TooLong");
+          const W = v.videoWidth || 320, H = v.videoHeight || 240, k = Math.min(1, 360 / Math.max(W, H));
+          const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.round(W * k / 2) * 2); cv.height = Math.max(2, Math.round(H * k / 2) * 2);
+          const cx = cv.getContext("2d"); if (!cv.captureStream) throw E("NoCanvasStream");
+          const a = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); a.connect(dst);
+          const stream = new MediaStream([...cv.captureStream(15).getVideoTracks(), ...dst.stream.getAudioTracks()]);
+          const mime = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch(e){ return false; } }) || "";
+          rec = new MediaRecorder(stream, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 180000, audioBitsPerSecond: 48000 }));
+          const ch = [];
+          rec.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data); };
+          rec.onstop = () => { if (done) return; done = true; try { ac.close(); } catch(e){} cl();
+            const type = (rec.mimeType || mime || "video/mp4").split(";")[0], b = new Blob(ch, { type });
+            if (!ch.length) return rej(E("Empty"));
+            const out = new File([b], "shrunk." + (/webm/.test(type) ? "webm" : "mp4"), { type }); out.dur = Math.round(v.duration || 0); res(out); };
+          const draw = () => { if (done || v.ended) return; try { cx.drawImage(v, 0, 0, cv.width, cv.height); } catch(e){} requestAnimationFrame(draw); };
+          v.onended = finish;
+          v.ontimeupdate = () => { const d = v.duration || 0; if (d && isFinite(d)) { bar.style.width = Math.min(100, v.currentTime / d * 100) + "%"; txt.textContent = `يصغّر الفيديو… ${mmss(v.currentTime)} من ${mmss(d)}. خلي التطبيق مفتوح`; } };
+          rec.start(500); await v.play(); draw();
+        } catch(e){ if (!done) { done = true; try { ac && ac.close(); } catch(_){} cl(); rej(e); } }
+      };
+    });
+  });
 }
 // إذا طلع من المحادثة وهو يسجل، نلغي ونطفي المايك
 { const _lr2 = leaveRoom; leaveRoom = function(){ if (VN.rec) vnStop(true); if (VN.audio) VN.audio.pause(); return _lr2.apply(this, arguments); }; }
