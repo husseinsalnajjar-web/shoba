@@ -1058,6 +1058,74 @@
   .ttst.can{background:#e5484d1a;color:#e5484d}.ttst.post{background:#f2994a1a;color:#F2994A}.ttst.mov{background:#3fb9501a;color:#2ea043}
   @media (min-width:760px){ .ttgrid-w,.ttdays,.ttwk,.ttbar,.ttsum,.ttnext,#ttbody>.card,.ttempty,.ttfoot{max-width:1000px;margin-inline:auto} .ttnext{width:calc(100% - 32px)} .ttgrid{min-width:0} #ttbody .wkleg{max-width:1000px;margin-inline:auto} }
 
+  /* المواد v2 */
+  .sbtop{display:flex;align-items:center;gap:8px;margin:0 16px}.sbtop .search{flex:1;margin:0;position:relative}
+  .sbtop .ib{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);display:grid;place-items:center;cursor:pointer;flex:none}
+  .sbtop .ib.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}.sbtop .ib .ti{width:20px;height:20px}
+  .sbx{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:var(--bg3);color:var(--hint);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;cursor:pointer}.sbx .ti{width:14px;height:14px}
+  .sbjp>.seg{margin-top:10px}
+  .sbcont{margin:12px 16px 0;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--sc) 35%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--sc) 14%,var(--bg)),var(--bg))}
+  .sbcont>small{display:flex;align-items:center;gap:5px;color:var(--hint);font-size:12px}.sbcont>small .ti{width:14px;height:14px;color:var(--sc)}
+  .sbcm{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;border:0;background:transparent;color:var(--text);font:inherit;text-align:right;cursor:pointer;padding:0}
+  .sbcm .gi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 22%,transparent);color:var(--sc);flex:none}.sbcm .gi .ti{width:21px;height:21px}
+  .sbcm .t{flex:1;min-width:0;display:flex;flex-direction:column}.sbcm b{font-size:15px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .sbcm em{font-style:normal;color:var(--hint);font-size:12px}.sbcm>.ti{width:18px;height:18px;color:var(--hint);flex:none}
+  .sbrec{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.sbrec button{flex:none;max-width:180px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sbsug{padding:4px}.sbsi{display:flex;flex-direction:column;gap:2px;width:100%;text-align:right;border:0;border-bottom:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;padding:10px 12px;cursor:pointer}.sbsi:last-child{border-bottom:0}
+  .sbsi b{font-size:14px;display:flex;align-items:center;gap:5px}.sbsi b .ti{width:16px;height:16px;color:var(--gold)}.sbsi small{color:var(--hint);font-size:12px}
+  .sbgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 16px}
+  .sbs{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:right;min-height:150px;padding:14px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--c) 13%,var(--bg)) 0%,var(--bg) 70%);color:var(--text);font:inherit;cursor:pointer;overflow:hidden;transition:transform .15s}
+  .sbs:active{transform:scale(.98)}
+  .sbs::after{content:"";position:absolute;inset:auto -30px -40px auto;width:110px;height:110px;border-radius:50%;background:var(--c);opacity:.07}
+  .sbs .sbi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--c) 18%,var(--bg3));color:var(--c);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);margin-bottom:6px}.sbs .sbi .ti{width:22px;height:22px}
+  .sbs .new{position:absolute;top:12px;left:12px}
+  .sbs b{font-size:14.5px;line-height:1.35}.sbs small{color:var(--hint);font-size:11.5px}
+  .sbs em{font-style:normal;font-size:11.5px;color:var(--hint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;margin-top:auto}.sbs em .ti{width:12px;height:12px;vertical-align:-2px}
+  .sbpr{width:100%;display:flex;flex-direction:column;gap:2px}.sbpr .mbar{margin-top:4px}.sbpr .mbar>i{background:var(--c)}.sbpr small{font-size:11px}
+  .sbchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px}.sbchips button{display:flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 12%,var(--bg));color:var(--text);border-radius:12px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}.sbchips .ti{width:15px;height:15px;color:var(--c)}
+  .sbempty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:10px 16px;padding:30px 16px;border:1px dashed var(--line);border-radius:16px;color:var(--hint)}
+  .sbempty>.ti{width:30px;height:30px;color:var(--gold)}.sbempty b{color:var(--text);font-size:14.5px}.sbempty small{font-size:12.5px;line-height:1.6}.sbempty .btn{width:auto;margin:6px 0 0}
+  .sbskel{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px 16px}.sbskel i{height:140px;border-radius:var(--r);background:linear-gradient(90deg,var(--bg) 0,var(--bg3) 50%,var(--bg) 100%);background-size:200% 100%;animation:sbsk 1.2s infinite linear}
+  @keyframes sbsk{to{background-position:-200% 0}}
+  .sbhero .sbhp{display:flex;flex-direction:column;gap:4px;margin-top:10px}.sbhero .sbhp .mbar>i{background:var(--c)}.sbhero .sbhp small{color:var(--hint);font-size:12px}
+  .sbpath{display:flex;align-items:center;gap:10px;margin:12px 16px 0;padding:11px 12px;border-radius:16px;border:1px solid var(--line);background:var(--bg)}
+  .sbpath .gi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);flex:none}.sbpath .gi .ti{width:20px;height:20px}
+  .sbpath .t{flex:1;min-width:0;display:flex;flex-direction:column}.sbpath small{color:var(--hint);font-size:12px}.sbpath b{font-size:14px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sbpath .btn{width:auto;margin:0;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:4px;flex:none}.sbpath .btn .ti{width:15px;height:15px}
+  .sbseg{margin-top:14px}
+  .sbsrcnote{display:flex;align-items:center;gap:6px;margin:8px 16px 4px;font-size:12px;color:var(--hint)}.sbsrcnote .ti{width:15px;height:15px;flex:none}.sbsrcnote.dr .ti{color:var(--gold)}.sbsrcnote.st .ti{color:#3fb950}
+  .sbwk{margin:8px 0 0}
+  .sbwh{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-align:right;cursor:pointer}
+  .sbwh>span:first-child{flex:1;display:flex;flex-direction:column}.sbwh b{font-size:14px}.sbwh small{color:var(--hint);font-size:11.5px}
+  .sbwh .n{font-size:12px;color:var(--hint);display:flex;align-items:center;gap:4px}.sbwh>.ti{width:18px;height:18px;color:var(--hint);transition:transform .2s;flex:none}
+  .sbwk.open .sbwh>.ti{transform:rotate(180deg)}.sbwk.open .sbwh{border-color:color-mix(in srgb,var(--gold) 40%,var(--line))}
+  .sbwk .card{margin-top:6px}.dotn{width:8px;height:8px;border-radius:50%;background:#e5484d;display:inline-block}
+  .sbstu{margin:6px 16px 0;padding:8px 10px;border-radius:12px;border:1px dashed color-mix(in srgb,#3fb950 45%,var(--line));background:color-mix(in srgb,#3fb950 6%,transparent)}
+  .sbstu small{display:flex;align-items:center;gap:4px;color:#2ea043;font-size:11.5px;font-weight:600;margin-bottom:4px}.sbstu small .ti{width:13px;height:13px}
+  .sbstu button{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:5px 2px;cursor:pointer;text-align:right}.sbstu em{font-style:normal;color:var(--hint);font-size:11px;flex:none}
+  .item.sbsrc-st{box-shadow:inset -3px 0 0 color-mix(in srgb,#3fb950 70%,transparent)}
+  .tag.sbok{background:#3fb9501f;color:#2ea043}.tag.sblt{background:#f2994a1f;color:#F2994A}.tag.sbok .ti,.tag.sblt .ti{width:12px;height:12px;vertical-align:-2px}
+  .sbpv h3{margin:6px 16px 8px;font-size:18px;line-height:1.45}
+  .sbsrcb{display:inline-flex;align-items:center;gap:4px;margin:0 16px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:8px}.sbsrcb .ti{width:13px;height:13px}
+  .sbsrcb.dr{background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold)}.sbsrcb.st{background:#3fb9501f;color:#2ea043}
+  .sbthumb{position:relative;margin:0 16px 10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--sc) 8%,var(--bg3));min-height:90px;max-height:260px;display:flex;align-items:center;justify-content:center}
+  .sbthumb img{width:100%;max-height:260px;object-fit:cover;object-position:top;display:block}
+  .sbthumb .ph{display:none;flex-direction:column;align-items:center;gap:6px;color:var(--sc);padding:22px}.sbthumb .ph .ti{width:34px;height:34px}.sbthumb .ph small{color:var(--hint);font-size:12px}
+  .sbthumb.none img{display:none}.sbthumb.none .ph{display:flex}
+  .sblnk{border:0;background:transparent;color:var(--link);font:inherit;font-size:12px;cursor:pointer;padding:0 4px;text-decoration:underline}
+  .sbnote{margin:0 16px 8px;font-size:13px;line-height:1.7;color:var(--text);background:var(--bg3);border-radius:12px;padding:9px 11px}.sbnote.mine{background:color-mix(in srgb,var(--gold) 10%,var(--bg3))}.sbnote .ti{width:14px;height:14px;vertical-align:-2px}
+  .sbpv .xlinks{margin:0 16px 8px}
+  .sbst{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 16px 0}
+  .sbst button{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:9px;font:inherit;font-size:13px;cursor:pointer}.sbst .ti{width:16px;height:16px}
+  .sbst .on.ok{border-color:#3fb950;color:#2ea043;background:#3fb95014}.sbst .on.lt{border-color:#F2994A;color:#F2994A;background:#f2994a14}
+  .sbgo .btn{display:flex;align-items:center;justify-content:center;gap:6px}.sbgo .btn .ti{width:17px;height:17px}
+  .sbmini{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 16px 4px}
+  .sbmini button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:var(--hint);font:inherit;font-size:11.5px;cursor:pointer;padding:6px 0}.sbmini .ti{width:19px;height:19px;color:var(--text)}.sbmini .on .ti{color:var(--gold)}
+  .asksrc{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:6px}.asksrc button{display:inline-flex;align-items:center;gap:4px;max-width:220px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:9px;padding:3px 8px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.asksrc .ti{width:12px;height:12px;flex:none}.asksrc i{font-style:normal}
+  @media (min-width:760px){ .sbjp,.sbcont,.sbpath{max-width:1000px;margin-inline:auto} .sbgrid{grid-template-columns:repeat(3,1fr)} .sbwh{max-width:968px;margin-inline:auto;display:flex} .sbwk .card,.sbstu,.sbsrcnote{max-width:968px;margin-inline:auto} }
+  @media (min-width:1100px){ .sbgrid{grid-template-columns:repeat(4,1fr)} }
+  @media (min-width:760px){ .sbpg{max-width:1000px;margin:0 auto} .sbpg .sbwh{max-width:none;width:calc(100% - 32px)} .sbpg .sbwk .card,.sbpg .sbstu,.sbpg .sbsrcnote,.sbpg .sbpath{max-width:none} }
+
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -6825,6 +6893,256 @@ function ttImageSheet(){
   scheduleImage = async function(){ S.grp = grp; S.tt = keep; S.settings.subtitle = label; try { return await _si(); } finally { S.grp = real.grp; S.tt = real.tt; S.settings.subtitle = real.sub; scheduleImage = _si; } };
   const g0 = S.grp; S.grp = grp; try { scheduleImageSheet(); } finally { S.grp = g0; }
 }
+
+// ===== المواد v2: بحث وفلاتر، تابع من حيث توقفت، مراجعة مقترحة، بطاقات مواد أغنى، أقسام أسبوعية قابلة للطي، مسار المادة، معاينة الملف وحالته =====
+// التقدّم كله من بيانات الطالب الفعلية على جهازه (نفس مكان حفظ نتائج الاختبارات والبطاقات SP)، ماكو أرقام تقديرية.
+document.querySelector("svg defs") && document.querySelector("svg defs").insertAdjacentHTML("beforeend", [
+  ["chevron-down", '<path d="M6 9l6 6l6 -6"/>'],
+  ["circle-check", '<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2l4 -4"/>'],
+  ["history", '<path d="M12 8v4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>'],
+  ["route", '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h3.5"/>'],
+].map(([n, p]) => `<symbol id="i-${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</symbol>`).join(""));
+
+SP.rev = SP.rev || {};
+const SB = { q: "", f: { subj: "", type: "", src: "", fav: false, tr: false }, col: {}, scroll: {} };
+const SB_LAST = (() => { try { return JSON.parse(localStorage.getItem("lastOpen") || "[]"); } catch(e){ return []; } })();
+const sbSaveLast = () => { try { localStorage.setItem("lastOpen", JSON.stringify(SB_LAST.slice(0, 12))); } catch(e){} };
+function sbRecord(pid){ const i = SB_LAST.findIndex(x => x.id === pid); if (i >= 0) SB_LAST.splice(i, 1); SB_LAST.unshift({ id: pid, t: Date.now() }); sbSaveLast(); }
+const sbRev = pid => (SP.rev[pid] || {}).s || "";
+function sbSetRev(pid, s){ if (!s || sbRev(pid) === s) delete SP.rev[pid]; else SP.rev[pid] = { s, t: Date.now() }; saveSP(); haptic(); }
+const SB_TYPE = { pdf: "PDF", image: "صورة", video: "فيديو", link: "رابط", audio: "صوت", doc: "Word", ppt: "عرض تقديمي" };
+const sbType = p => SB_TYPE[p.type] || "ملف";
+const sbSrc = p => p.section === "student" ? "ملخص طالب" : "محتوى الدكتور";
+const sbTrOf = p => p.translated_from ? "مترجم" : (S.posts || []).some(x => x.translated_from === p.id) ? "إله نسخة مترجمة" : "";
+const sbCol = s => (s && (s.color || subjStyle(s.name).c)) || "var(--gold)";
+const sbDrive = p => ((String(p.url || "").match(/\/d\/([\w-]{20,})/) || String(p.url || "").match(/[?&]id=([\w-]{20,})/) || [])[1] || "");
+const sbAgo = t => { const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? "اليوم" : d === 1 ? "أمس" : d < 7 ? `قبل ${d} أيام` : fmtDate(t); };
+// أسبوع الرفع (يبدأ الأحد) والترقيم من أول ملف بالكورس
+const sbWk = t => { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d; };
+const sbWkKey = t => isoDate(Math.round((sbWk(t) - sbWk(Date.now())) / 864e5));
+function sbWeekNo(t, sem){
+  const ps = S.posts.filter(p => (subjOf(p.subject_id) || {}).semester === sem); if (!ps.length) return 1;
+  const first = sbWk(Math.min(...ps.map(p => +new Date(p.created_at))));
+  return Math.round((sbWk(t) - first) / (7 * 864e5)) + 1;
+}
+// تقدّم المادة: يظهر فقط إذا الطالب سوّى شي فعلاً (راجع ملف، حل اختبار، حفظ بطاقات)
+function sbProg(sid){
+  const doc = S.posts.filter(p => p.subject_id === sid && p.section === "doctor"); if (!doc.length) return null;
+  const all = S.posts.filter(p => p.subject_id === sid);
+  const touched = all.some(p => SP.rev[p.id] || SP.quiz[p.id] || (SP.cards[p.id] || []).length);
+  if (!touched) return null;
+  const done = doc.filter(p => sbRev(p.id) === "done").length;
+  return { done, tot: doc.length, pc: Math.round(done * 100 / doc.length), m: typeof mastery === "function" && Object.values(SP.quiz).length ? mastery(sid) : null };
+}
+const sbNext = sid => S.posts.filter(p => p.subject_id === sid && p.section === "doctor").sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).find(p => sbRev(p.id) !== "done");
+
+// ---------- شارات حالة الملف بكل مكان + تمييز المصدر ----------
+{ const _phSB = postHTML; postHTML = function(p, s){
+  let h = _phSB(p, s); const r = sbRev(p.id);
+  const tags = `${r === "done" ? `<span class="tag sbok">${TI("circle-check")} تمت مراجعته</span>` : r === "later" ? `<span class="tag sblt">${TI("clock")} أكمل لاحقاً</span>` : ""}`;
+  h = h.replace(`<div class="item`, `<div class="item sbsrc-${p.section === "student" ? "st" : "dr"}`);
+  if (tags) h = h.replace("</b>", tags + "</b>");
+  return h;
+}; }
+
+// ---------- معاينة الملف قبل فتحه ----------
+function sbOpen(p){ sbRecord(p.id); api("view", { post_id: p.id }).catch(() => {}); openUrl(p.url); }
+function sbPreview(pid){
+  const p = S.posts.find(x => x.id === pid); if (!p) return;
+  const s = subjOf(p.subject_id), c = sbCol(s), st = typeof studyOf === "function" ? studyOf(p.id) : null, nq = st ? (st.quiz || []).length : 0;
+  const tr = sbTrOf(p), trP = !p.translated_from && S.posts.find(x => x.translated_from === p.id), orig = p.translated_from && S.posts.find(x => x.id === p.translated_from);
+  const dr = sbDrive(p), r = sbRev(p.id), isImg = p.type === "image";
+  const prevBox = isImg && !dr && /^https?:/.test(p.url || "") && !/t\.me\//.test(p.url) ? `<img src="${esc(p.url)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')">`
+    : dr ? `<img src="https://drive.google.com/thumbnail?id=${dr}&sz=w800" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')">` : "";
+  const host = (() => { try { return new URL(p.url).hostname.replace(/^www\./, ""); } catch(e){ return ""; } })();
+  const dl = dr ? `https://drive.google.com/uc?export=download&id=${dr}` : "";
+  sheet(`<span class="kch" style="--kc:${c}">${s ? ic(s.icon) : ""} ${esc(s ? s.name : "")}</span>`, `<div class="sbpv" style="--sc:${c}">
+    <div class="sbpvh"><span class="sbsrcb ${p.section === "student" ? "st" : "dr"}">${TI(p.section === "student" ? "pencil" : "school")} ${sbSrc(p)}${p.source === "classroom" ? " • Classroom" : ""}${p.section === "student" && p.created_by && p.source !== "ai_translate" ? " • @" + esc(p.created_by) : ""}</span>
+      <h3 dir="auto">${esc(p.title)}</h3></div>
+    ${prevBox ? `<div class="sbthumb">${prevBox}<span class="ph">${TI(ICON[p.type] || "file-text")}<small>ما تتوفر معاينة لهذا الملف</small></span></div>` : `<div class="sbthumb none"><span class="ph">${TI(ICON[p.type] || "file-text")}<small>${esc(sbType(p))}${host ? " • " + esc(host) : ""}</small></span></div>`}
+    <div class="evrows" style="--kc:${c}">
+      <div>${TI(ICON[p.type] || "file-text")}<span>النوع</span><b>${sbType(p)}</b></div>
+      <div>${TI("calendar-due")}<span>انضاف</span><b>${fmtDate(p.created_at)} • ${sbAgo(p.created_at)}</b></div>
+      <div>${TI("world")}<span>الترجمة</span><b>${tr || "بدون ترجمة"}${trP ? ` <button class="sblnk" data-sbp="${trP.id}">افتح المترجمة</button>` : ""}${orig ? ` <button class="sblnk" data-sbp="${orig.id}">الأصلي</button>` : ""}</b></div>
+      ${nq ? `<div>${TI("checkbox")}<span>أسئلة مرتبطة</span><b>${nq} سؤال${SP.quiz[p.id] ? ` • أفضل نتيجة ${Math.round(SP.quiz[p.id].best * 100 / SP.quiz[p.id].total)}%` : ""}</b></div>` : ""}
+    </div>
+    ${p.note ? `<p class="sbnote" dir="auto">${esc(p.note)}</p>` : ""}${NOTES[p.id] ? `<p class="sbnote mine" dir="auto">${TI("notes")} ${esc(NOTES[p.id])}</p>` : ""}
+    ${typeof xlinksHTML === "function" ? xlinksHTML(p) : ""}
+    <div class="sbst"><button data-sr="done" class="${r === "done" ? "on ok" : ""}">${TI("circle-check")} تمت مراجعته</button><button data-sr="later" class="${r === "later" ? "on lt" : ""}">${TI("clock")} أكمل لاحقاً</button></div>
+    <div class="sbgo"><button class="btn" data-sbo>${TI(p.type === "link" ? "link" : "file-text")} ${p.type === "link" ? "فتح الرابط" : "فتح الملف"}</button>
+      ${st ? `<button class="btn sec" data-sbs>${TI("sparkles")} ادرس${nq ? ` • ${nq} سؤال` : ""}</button>` : ""}
+      ${pdfId(p) ? `<button class="btn sec" data-sbpdf>${TI("file-type-pdf")} تحويل لـ PDF</button>` : ""}
+      ${dl ? `<button class="btn sec" data-sbdl>${TI("download")} تنزيل</button>` : ""}</div>
+    <div class="sbmini"><button data-sbf class="${FAVS.has(p.id) ? "on" : ""}">${TI(FAVS.has(p.id) ? "star-f" : "star")} ${FAVS.has(p.id) ? "بالمفضلة" : "مفضلة"}</button><button data-sbsh>${TI("share-3")} مشاركة</button><button data-sbn>${TI("notes")} ملاحظة</button><button data-sbm>${TI("dots-vertical")} خيارات</button></div>
+  </div>`, (el, close) => {
+    const q = x => el.querySelector(x);
+    q("[data-sbo]").onclick = () => { close(); sbOpen(p); };
+    const sb = q("[data-sbs]"); if (sb) sb.onclick = () => { close(); studySheet(p.id); };
+    const pf = q("[data-sbpdf]"); if (pf) pf.onclick = () => { sbRecord(p.id); openUrl(PDF_APP + "?id=" + encodeURIComponent(pdfId(p))); };
+    const d = q("[data-sbdl]"); if (d) d.onclick = () => { sbRecord(p.id); openUrl(dl); };
+    el.querySelectorAll("[data-sr]").forEach(b => b.onclick = () => { sbSetRev(p.id, b.dataset.sr); close(); render(); sbPreview(p.id); toast(sbRev(p.id) === "done" ? "انحسبت مراجَعة ✅" : sbRev(p.id) === "later" ? "انضافت لـ«أكمل لاحقاً»" : "انشالت الحالة"); });
+    q("[data-sbf]").onclick = () => { close(); toggleFav(p.id); };
+    q("[data-sbsh]").onclick = () => { close(); sharePost(p.id); };
+    q("[data-sbn]").onclick = () => { close(); noteSheet(p.id); };
+    q("[data-sbm]").onclick = () => { close(); postMenu(p.id); };
+    el.querySelectorAll("[data-sbp]").forEach(b => b.onclick = () => { close(); sbPreview(b.dataset.sbp); });
+  });
+}
+// الضغط على أي ملف يفتح المعاينة أول (الأزرار الصغيرة تبقى مثل ما هي)
+document.addEventListener("click", e => {
+  const it = e.target.closest(".item[data-pid]"); if (!it || !app.contains(it)) return;
+  if (e.target.closest("button,a,input,[data-del],[data-fav],[data-more],[data-pdf],[data-study],[data-xl],[data-vote]")) return;
+  e.stopPropagation(); e.preventDefault(); sbPreview(it.dataset.pid);
+}, true);
+document.addEventListener("click", e => { const b = e.target.closest("[data-sbprev]"); if (!b) return; e.stopPropagation(); sbPreview(b.dataset.sbprev); }, true);
+// فتح الدراسة يحسب «آخر ملف درسته»
+{ const _ssSB = studySheet; studySheet = function(pid, tab){ sbRecord(pid); return _ssSB(pid, tab); }; }
+
+// ---------- صفحة المواد ----------
+const sbFiltOn = () => !!(SB.f.subj || SB.f.type || SB.f.src || SB.f.fav || SB.f.tr);
+function sbMatch(p){
+  const s = subjOf(p.subject_id); if (!s || s.semester !== S.semester) return false;
+  const f = SB.f, q = SB.q.trim().toLowerCase();
+  if (f.subj && p.subject_id !== f.subj) return false; if (f.type && (p.type || "link") !== f.type) return false;
+  if (f.src && p.section !== f.src) return false; if (f.fav && !FAVS.has(p.id)) return false; if (f.tr && !sbTrOf(p)) return false;
+  if (q && !(p.title + " " + (p.note || "") + " " + s.name + " " + (S.study && S.study[p.id] ? S.study[p.id].title : "")).toLowerCase().includes(q)) return false;
+  return true;
+}
+pageSubjects = function(){
+  const subs = S.subjects.filter(x => x.semester === S.semester), q = SB.q.trim(), active = q || sbFiltOn();
+  const tot = subs.reduce((n, x) => n + S.posts.filter(p => p.subject_id === x.id).length, 0);
+  const loading = !S.subjects.length && !S.posts.length && !S.offline && !S.loadedOnce;
+  let body = "";
+  if (loading) body = `<div class="sbskel">${"<i></i>".repeat(4)}</div>`;
+  else if (active) {
+    const ms = q && !sbFiltOn() ? subs.filter(s => s.name.toLowerCase().includes(q.toLowerCase())) : [];
+    const res = S.posts.filter(sbMatch);
+    body = `${ms.length ? `<h2><span>${TI("books")} مواد</span></h2><div class="sbchips">${ms.map(s => `<button data-subj="${s.id}" style="--c:${esc(sbCol(s))}">${ic(s.icon)} ${esc(s.name)}</button>`).join("")}</div>` : ""}
+      <h2><span>${TI("search")} ${res.length} ملف</span></h2>
+      ${res.length ? `<div class="card">${res.map(p => postHTML(p, true)).join("")}</div>`
+        : `<div class="sbempty">${TI("search")}<b>ماكو نتائج${q ? ` لـ «${esc(q)}»` : ""}</b><small>جرّب كلمة ثانية أو شيل الفلاتر${S.semester === 1 ? "، أو دوّر بالكورس الثاني" : "، أو دوّر بالكورس الأول"}</small>${sbFiltOn() ? `<button class="btn sec" data-sbclr>مسح الفلاتر</button>` : ""}</div>`}`;
+  } else {
+    const last = SB_LAST.map(x => ({ ...x, p: S.posts.find(p => p.id === x.id) })).filter(x => x.p);
+    const later = S.posts.filter(p => sbRev(p.id) === "later").slice(0, 3);
+    const openedNoQuiz = last.filter(x => S.study && S.study[x.id] && !SP.quiz[x.id] && sbRev(x.id) !== "done").slice(0, 2).map(x => x.p);
+    const wrongN = Object.keys(SP.wrong || {}).length;
+    const sugg = [...later.map(p => ({ p, why: "علّمته «أكمل لاحقاً»" })), ...openedNoQuiz.filter(p => !later.includes(p)).map(p => ({ p, why: `فتحته وما حليت اختباره (${(S.study[p.id].quiz || []).length} سؤال)`, quiz: 1 }))].slice(0, 3);
+    body = `${last.length ? `<div class="sbcont" style="--sc:${esc(sbCol(subjOf(last[0].p.subject_id)))}"><small>${TI("history")} تابع من حيث توقفت • ${agoAr(last[0].t)}</small>
+        <button class="sbcm" data-sbprev="${last[0].p.id}"><span class="gi">${TI(ICON[last[0].p.type] || "file-text")}</span><span class="t"><b dir="auto">${esc(last[0].p.title)}</b><em>${esc(subjOf(last[0].p.subject_id)?.name || "")} • ${sbSrc(last[0].p)}</em></span>${TI("chevron-left")}</button>
+        ${last.length > 1 ? `<div class="sbrec">${last.slice(1, 4).map(x => `<button data-sbprev="${x.p.id}" dir="auto">${esc(x.p.title)}</button>`).join("")}</div>` : ""}</div>` : ""}
+      ${sugg.length || wrongN ? `<h2><span>${TI("target")} مراجعة قصيرة مقترحة</span></h2><div class="card sbsug">${sugg.map(x => `<button class="sbsi" ${x.quiz ? `data-sbq="${x.p.id}"` : `data-sbprev="${x.p.id}"`}><b dir="auto">${esc(x.p.title)}</b><small>${esc(x.why)}</small></button>`).join("")}
+        ${wrongN ? `<button class="sbsi" data-sbw><b>${TI("refresh")} أسئلة غلطت بيها (${wrongN})</b><small>عيدها حتى تثبت</small></button>` : ""}</div>` : ""}
+      ${subs.length ? `<h2><span>${TI("books")} مواد الكورس</span></h2><div class="sbgrid">${subs.map(x => {
+        const sp = S.posts.filter(p => p.subject_id === x.id), nd = sp.filter(p => p.section === "doctor").length, ns = sp.length - nd, nn = sp.filter(isNewPost).length;
+        const lf = sp.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0], pr = sbProg(x.id);
+        return `<button class="sbs" data-subj="${x.id}" style="--c:${esc(sbCol(x))}"><span class="sbi">${ic(x.icon)}</span>${nn ? `<span class="new">${nn} جديد</span>` : ""}
+          <b dir="auto">${esc(x.name)}</b><small>${nd} للدكتور • ${ns} ملخص</small>
+          ${lf ? `<em dir="auto">${TI("clock")} ${sbAgo(lf.created_at)}: ${esc(lf.title)}</em>` : `<em>ماكو ملفات بعد</em>`}
+          ${pr ? `<span class="sbpr"><i class="mbar"><i style="width:${pr.pc}%"></i></i><small>راجعت ${pr.done} من ${pr.tot}</small></span>` : ""}</button>`; }).join("")}</div>`
+        : `<div class="sbempty">${TI("books")}<b>لا توجد مواد في هذا الكورس بعد</b>${S.admin ? "<small>أضفها من لوحة التحكم ⚙️</small>" : ""}</div>`}
+      ${typeof dailyBlock === "function" ? `<div id="dblk">${dailyBlock()}</div>` : ""}`;
+  }
+  app.innerHTML = `<header><h1>${TI("books")}<span class="gt">المواد</span></h1><p>${subs.length} مادة • ${tot} ملف بالكورس ${S.semester === 1 ? "الأول" : "الثاني"}</p></header>
+    <div class="sbjp"><div class="sbtop"><div class="search"><span>${TI("search")}</span><input id="sbq" type="search" placeholder="ابحث عن مادة أو محاضرة…" value="${esc(SB.q)}">${SB.q ? `<button class="sbx" id="sbqx" aria-label="مسح">${TI("x")}</button>` : ""}</div>
+      <button class="ib${sbFiltOn() ? " on" : ""}" id="sbf" aria-label="فلاتر">${TI("filter")}</button></div>
+    <div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
+    ${sbFiltOn() ? `<div class="apills">${sbPills()}</div>` : ""}
+    ${body}</div>`;
+  const inp = document.getElementById("sbq");
+  inp.addEventListener("input", () => { SB.q = inp.value; render(); const n = document.getElementById("sbq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  const x = document.getElementById("sbqx"); if (x) x.onclick = () => { SB.q = ""; render(); };
+  app.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { S.semester = +b.dataset.sem; if (SB.f.subj && (subjOf(SB.f.subj) || {}).semester !== S.semester) SB.f.subj = ""; haptic(); render(); });
+  document.getElementById("sbf").onclick = sbFilterSheet;
+  app.querySelectorAll("[data-sbpill]").forEach(b => b.onclick = () => { const k = b.dataset.sbpill; SB.f[k] = typeof SB.f[k] === "boolean" ? false : ""; render(); });
+  app.querySelectorAll("[data-sbclr]").forEach(b => b.onclick = () => { SB.f = { subj: "", type: "", src: "", fav: false, tr: false }; render(); });
+  app.querySelectorAll("[data-sbq]").forEach(b => b.onclick = () => studySheet(b.dataset.sbq, "quiz"));
+  const w = app.querySelector("[data-sbw]"); if (w && typeof mistakesSheet === "function") w.onclick = () => mistakesSheet();
+  if (typeof bindDaily === "function") bindDaily();
+};
+function sbPills(){
+  const f = SB.f, out = [];
+  if (f.subj) out.push(["subj", subjOf(f.subj)?.name || "مادة"]); if (f.type) out.push(["type", SB_TYPE[f.type] || f.type]);
+  if (f.src) out.push(["src", f.src === "doctor" ? "الدكتور" : "ملخصات الطلاب"]); if (f.fav) out.push(["fav", "المفضلة"]); if (f.tr) out.push(["tr", "مترجم"]);
+  return out.map(([k, l]) => `<button data-sbpill="${k}">${esc(l)} ✕</button>`).join("");
+}
+function sbFilterSheet(){
+  const subs = S.subjects.filter(x => x.semester === S.semester), f = { ...SB.f };
+  const types = [...new Set(S.posts.filter(p => subs.some(s => s.id === p.subject_id)).map(p => p.type || "link"))];
+  const seg = (k, opts) => `<div class="seg" style="margin-top:4px">${opts.map(([v, l]) => `<button data-fk="${k}" data-fv="${v}" class="${f[k] === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  sheet(`${TI("filter")} فلترة الملفات`, `<label class="flab">الفصل</label><div class="seg" style="margin-top:4px"><button data-fsem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-fsem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
+    <label class="flab">المادة</label><select id="fsj" class="inp"><option value="">كل المواد</option>${subs.map(s => `<option value="${s.id}"${f.subj === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+    <label class="flab">المصدر</label>${seg("src", [["", "الكل"], ["doctor", "الدكتور"], ["student", "ملخصات الطلاب"]])}
+    <label class="flab">نوع الملف</label><select id="fty" class="inp"><option value="">كل الأنواع</option>${types.map(t => `<option value="${t}"${f.type === t ? " selected" : ""}>${SB_TYPE[t] || t}</option>`).join("")}</select>
+    <label class="tgl"><input type="checkbox" id="ffv"${f.fav ? " checked" : ""}> المفضلة بس</label>
+    <label class="tgl"><input type="checkbox" id="ftr"${f.tr ? " checked" : ""}> المحتوى المترجم بس</label>
+    <button class="btn" id="fgo">${TI("check")} عرض النتائج</button><button class="btn sec" id="fcl">مسح الفلاتر</button>`, (el, close) => {
+    el.querySelectorAll("[data-fk]").forEach(b => b.onclick = () => { f[b.dataset.fk] = b.dataset.fv; el.querySelectorAll(`[data-fk="${b.dataset.fk}"]`).forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelectorAll("[data-fsem]").forEach(b => b.onclick = () => { if (+b.dataset.fsem !== S.semester) { S.semester = +b.dataset.fsem; SB.f.subj = ""; close(); render(); sbFilterSheet(); } });
+    el.querySelector("#fgo").onclick = () => { SB.f = { ...f, subj: el.querySelector("#fsj").value, type: el.querySelector("#fty").value, fav: el.querySelector("#ffv").checked, tr: el.querySelector("#ftr").checked }; close(); render(); };
+    el.querySelector("#fcl").onclick = () => { SB.f = { subj: "", type: "", src: "", fav: false, tr: false }; close(); render(); };
+  });
+}
+
+// ---------- صفحة المادة: أقسام أسبوعية، مسار، أدوات الدراسة ----------
+pageSubject = function(){
+  const s = subjOf(S.subject); if (!s) { S.subject = null; return render(); }
+  const c = sbCol(s), all = S.posts.filter(p => p.subject_id === s.id);
+  const list = all.filter(p => p.section === S.section).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const nd = all.filter(p => p.section === "doctor").length, ns = all.length - nd;
+  const nnd = all.filter(p => p.section === "doctor" && isNewPost(p)).length, nns = all.filter(p => p.section === "student" && isNewPost(p)).length;
+  const exams = myExams().filter(e => e.subject_id === s.id && new Date(e.exam_at) > Date.now());
+  const st = typeof subjStudies === "function" ? subjStudies(s.id) : [], nq = st.reduce((a, p) => a + (S.study[p.id].quiz || []).length, 0);
+  const pr = sbProg(s.id), nx = sbNext(s.id), docs = all.filter(p => p.section === "doctor").sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const fresh = all.filter(isNewPost).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  // تجميع حسب أسبوع الرفع
+  const groups = []; list.forEach(p => { const k = sbWkKey(p.created_at); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, t: p.created_at, items: [] }); g.items.push(p); });
+  const stuBy = {}; if (S.section === "doctor") all.filter(p => p.section === "student").forEach(p => { (stuBy[sbWkKey(p.created_at)] = stuBy[sbWkKey(p.created_at)] || []).push(p); });
+  const colKey = k => s.id + "|" + S.section + "|" + k;
+  const isOpen = (k, i) => SB.col[colKey(k)] != null ? SB.col[colKey(k)] : (groups.length <= 3 || i < 2);
+  const wkRange = t => { const a = sbWk(t), b = new Date(a); b.setDate(b.getDate() + 6); return `${a.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })} – ${b.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })}`; };
+  app.innerHTML = `<div class="sbpg">
+    ${inTG ? "" : `<button class="btn sec" id="back" style="width:auto;margin:12px 16px 0;padding:6px 12px">${TI("chevron-left")} رجوع</button>`}
+    <div class="hero sbhero" style="--c:${esc(c)}">
+      <div class="e">${ic(s.icon)}</div><h3>${esc(s.name)}</h3>
+      <p>${s.teacher ? esc(s.teacher) + " • " : ""}${s.semester === 1 ? "الكورس الأول" : "الكورس الثاني"} • ${nd} للدكتور • ${ns} ملخص</p>
+      ${pr ? `<div class="sbhp"><i class="mbar big"><i style="width:${pr.pc}%"></i></i><small>راجعت ${pr.done} من ${pr.tot}${pr.m != null ? ` • إتقان الاختبارات ${pr.m}%` : ""}</small></div>` : ""}</div>
+    ${exams.length ? `<h2><span>${TI("hourglass")} امتحانات قادمة</span></h2><div class="card">${exams.map(examHTML).join("")}</div>` : ""}
+    ${docs.length ? `<div class="sbpath"><span class="gi">${TI("route")}</span><div class="t">${nx ? `<small>${pr ? "الخطوة الجاية" : "ابدأ من هنا"} • محاضرة ${docs.indexOf(nx) + 1} من ${docs.length}</small><b dir="auto">${esc(nx.title)}</b>`
+        : `<small>خلصت مراجعة كل محاضرات الدكتور 🎉</small><b>${st.length ? "جرّب الاختبار الشامل حتى تثبت" : "ارجع لأي محاضرة متى ما تحتاج"}</b>`}</div>
+      ${nx ? `<button class="btn" data-sbprev="${nx.id}">${TI("player-play")} افتح</button>` : st.length ? `<button class="btn" data-mock="${s.id}">${TI("checkbox")} اختبار</button>` : ""}</div>` : ""}
+    ${st.length ? `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>أدوات الدراسة</b><small>${st.length} محاضرة جاهزة • ${nq} سؤال • الأجوبة من ملفات هالمادة</small></div></div>
+      <div class="strow"><button data-mock="${s.id}">${TI("checkbox")} اختبار شامل</button><button data-askall="${s.id}">${TI("robot")} اسأل المساعد</button></div></div>` : ""}
+    ${Object.keys(S.study || {}).length && typeof quizRow === "function" ? quizRow() : ""}
+    ${fresh.length ? `<h2><span>${TI("sparkles")} جديد من آخر زيارة (${fresh.length})</span></h2><div class="card">${fresh.slice(0, 4).map(p => postHTML(p, false)).join("")}</div>` : ""}
+    <div class="seg sbseg"><button data-sec="doctor" class="${S.section === "doctor" ? "on" : ""}">${TI("school")} الدكتور (${nd})${nnd ? `<span class="new">${nnd}</span>` : ""}</button>
+      <button data-sec="student" class="${S.section === "student" ? "on" : ""}">${TI("pencil")} ملخصات الطلاب (${ns})${nns ? `<span class="new">${nns}</span>` : ""}</button></div>
+    <p class="sbsrcnote ${S.section === "student" ? "st" : "dr"}">${S.section === "doctor" ? `${TI("school")} محاضرات وملفات رسمية من الدكتور، مرتبة حسب أسبوع النشر` : `${TI("pencil")} ملخصات كتبها طلاب، مو بديل عن محاضرة الدكتور — راجعها ويه الأصل`}</p>
+    ${list.length ? groups.map((g, i) => { const o = isOpen(g.k, i), su = stuBy[g.k] || [];
+      return `<section class="sbwk${o ? " open" : ""}"><button class="sbwh" data-sbwk="${esc(g.k)}"><span><b>الأسبوع ${sbWeekNo(g.t, s.semester)}</b><small>${wkRange(g.t)}</small></span>
+        <span class="n">${g.items.length} ${S.section === "doctor" ? "ملف" : "ملخص"}${su.length ? ` • ${su.length} ملخص طالب` : ""}${g.items.some(isNewPost) ? ` <i class="dotn"></i>` : ""}</span>${TI("chevron-down")}</button>
+        ${o ? `<div class="card">${g.items.map(p => postHTML(p, false)).join("")}</div>${su.length ? `<div class="sbstu"><small>${TI("pencil")} ملخصات الطلاب لهالأسبوع</small>${su.map(p => `<button data-sbprev="${p.id}"><span dir="auto">${esc(p.title)}</span>${p.created_by && p.source !== "ai_translate" ? `<em>@${esc(p.created_by)}</em>` : ""}</button>`).join("")}</div>` : ""}` : ""}</section>`; }).join("")
+      : `<div class="sbempty">${TI(S.section === "doctor" ? "school" : "pencil")}<b>${S.section === "doctor" ? "الدكتور بعد ما نزّل ملفات" : "ماكو ملخصات طلاب بعد"}</b><small>${S.section === "student" && nd ? "تكدر تشوف محاضرات الدكتور من الزر فوك" : "أول ما ينزل شي يطلعلك هنا"}</small></div>`}
+    ${S.admin ? `<button class="btn" id="addHere">＋ إضافة ملف هنا</button>` : ""}</div>`;
+  app.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { S.section = b.dataset.sec; haptic(); render(); });
+  app.querySelectorAll("[data-sbwk]").forEach(b => b.onclick = () => { const k = colKey(b.dataset.sbwk), i = groups.findIndex(g => g.k === b.dataset.sbwk); SB.col[k] = !isOpen(b.dataset.sbwk, i); haptic(); render(); });
+  const bk = document.getElementById("back"); if (bk) bk.onclick = () => { S.subject = null; render(); };
+  const ah = document.getElementById("addHere"); if (ah) ah.onclick = () => postForm({ subject_id: s.id, section: S.section });
+};
+
+// ---------- المساعد: يبين يجاوب من ياتي ملفات ----------
+{ const _arSB = askRun; askRun = function(body, pids){
+  _arSB(body, pids);
+  const ps = pids.map(id => S.posts.find(p => p.id === id)).filter(Boolean), h = body.querySelector(".ask .hint2"); if (!h) return;
+  h.innerHTML = `يجاوب من محتوى ${ps.length === 1 ? "هالمحاضرة" : `${ps.length} محاضرات`} بس، وإذا المعلومة مو موجودة بيها المفروض يگلك. ممكن يغلط، فتأكد من الملف${ps.length ? `<span class="asksrc">${ps.slice(0, 8).map(p => `<button data-sbprev="${p.id}" dir="auto">${TI("file-text")} ${esc((S.study && S.study[p.id] && S.study[p.id].title) || p.title)}</button>`).join("")}${ps.length > 8 ? `<i>+${ps.length - 8}</i>` : ""}</span>` : ""}`;
+}; }
+
+// ---------- رجوع لنفس موضع القائمة ----------
+document.addEventListener("click", e => { if (e.target.closest("[data-subj]") && !S.subject) SB.scroll[S.tab] = scrollY; }, true);
+{ const _rSB = render; let prev = null; render = function(){ const was = prev; const r = _rSB.apply(this, arguments); prev = S.subject;
+  if (was && !S.subject && SB.scroll[S.tab] != null) { const y = SB.scroll[S.tab]; requestAnimationFrame(() => scrollTo(0, y)); }
+  else if (!was && S.subject) scrollTo(0, 0);
+  return r; }; }
+{ const iv = setInterval(() => { if (S.posts && S.posts.length) { S.loadedOnce = true; clearInterval(iv); } }, 500); }
 
 (async () => {
   const sdk = loadSDK();
