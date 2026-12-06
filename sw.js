@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "ملخصات الشعبة", {
+  e.waitUntil(self.registration.showNotification(d.title || "البوصلة", {
     body: d.body || "", icon: "icon-192.png", dir: "rtl", lang: "ar", image: d.image, data: { url: d.url || "./" },
   }));
 });
