@@ -1564,6 +1564,7 @@ try { const u = new URL(location.href), t = u.searchParams.get("t");
   if (t) { localStorage.setItem("wt", t); u.searchParams.delete("t"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
   WEBTOK = localStorage.getItem("wt"); } catch(e){}
 const isHigh = () => S.admin === "owner" || S.admin === "rep";
+const canDelC = () => !!S.admin; // الحذف: المالك والممثلين والمشرفين (المواد بس للمالك والممثلين)
 const ROLE_AR = { owner: "المالك", rep: "ممثل", admin: "مشرف" };
 const authed = () => inTG || !!WEBTOK;
 const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } };
@@ -1732,7 +1733,7 @@ function postMenu(id){
   sheet(esc(p.title), `<button class="btn" id="pm1">${TI("share-3")} مشاركة</button>
     <button class="btn sec" id="pm2">${TI("notes")} ${NOTES[id] ? "تعديل ملاحظتي" : "إضافة ملاحظة"}</button>
     <button class="btn sec" id="pm3">${TI(FAVS.has(id) ? "star-f" : "star")} ${FAVS.has(id) ? "شيل من ملفاتي" : "أضف لملفاتي"}</button>
-    ${isHigh() ? `<button class="btn sec" id="pm4" style="color:var(--danger)">${TI("trash")} حذف الملف</button>` : ""}`, (el, close) => {
+    ${canDelC() ? `<button class="btn sec" id="pm4" style="color:var(--danger)">${TI("trash")} حذف الملف</button>` : ""}`, (el, close) => {
     el.querySelector("#pm1").onclick = () => { close(); sharePost(id); };
     el.querySelector("#pm2").onclick = () => { close(); noteSheet(id); };
     el.querySelector("#pm3").onclick = () => { close(); toggleFav(id); };
@@ -1965,11 +1966,11 @@ function examHTML(e){
     <div class="count ${tier}">${cnt}</div>
     <div class="t"><b>${e.kind === "homework" ? TI("clipboard-text") + " " : ""}${esc(e.title)}</b><small>${s ? `<i class="sdot" style="background:${esc(s.color || subjStyle(s.name).c)}"></i>` + esc(s.name) + " • " : ""}${fmtDT(e.exam_at)}${e.location ? " • " + esc(e.location) : ""}</small>
       ${grpTag(e) ? `<span class="egt">${TI("users")} ${esc(grpTag(e))}</span>` : ""}${e.note ? `<span class="note">${esc(e.note)}</span>` : ""}${passed ? "" : `<span class="ubar ${tier}"><i style="width:${fill.toFixed(0)}%"></i></span><button class="cal" data-cal="${e.id}">${TI("calendar-plus")} أضف للتقويم</button>`}</div>
-    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">${TI("pencil")}</button>` : ""}${isHigh() ? `<button class="del" data-del="exams:${e.id}">${TI("trash")}</button>` : ""}
+    ${S.admin ? `<button class="edit" data-edit-exam="${e.id}">${TI("pencil")}</button>` : ""}${canDelC() ? `<button class="del" data-del="exams:${e.id}">${TI("trash")}</button>` : ""}
   </div>`;
 }
 function annHTML(a){
-  return `<div class="ann">${isHigh() ? `<button class="del" style="float:left" data-del="announcements:${a.id}">${TI("trash")}</button>` : ""}
+  return `<div class="ann">${canDelC() ? `<button class="del" style="float:left" data-del="announcements:${a.id}">${TI("trash")}</button>` : ""}
     <b>${a.pinned ? TI("pin") : ""}${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ""}
     <small>${fmtDate(a.created_at)}${a.created_by ? " • @" + esc(a.created_by) : ""}</small></div>`;
 }
@@ -2006,7 +2007,7 @@ function slotHTML(c){
   const s = subjOf(c.subject_id);
   return `<div class="exam"><div class="count"><b style="font-size:14px">${esc(c.start_time)}</b><small>${esc(c.end_time || "")}</small></div>
     <div class="t"><b>${s ? esc(s.icon) + " " + esc(s.name) : esc(c.title || "")}</b><small>${[c.kind, c.room, s && s.teacher].filter(Boolean).map(esc).join(" • ")}</small></div>
-    ${isHigh() ? `<button class="del" data-del="schedule:${c.id}">${TI("trash")}</button>` : ""}</div>`;
+    ${canDelC() ? `<button class="del" data-del="schedule:${c.id}">${TI("trash")}</button>` : ""}</div>`;
 }
 function todayHTML(){
   const list = S.schedule.filter(c => c.day === new Date().getDay());
@@ -2251,7 +2252,7 @@ function lectureCard(l, date, mine){
     <b><i class="sic">${st.i}</i>${esc(l.course)}<span class="tag ${l.kind === "practical" ? "pr" : "th"}">${l.kind === "practical" ? TI("device-desktop") + "عملي" : TI("book") + "نظري"}</span>${badge}</b>
     <small>${esc(l.label || "")} • ${room}</small><small>${esc(l.teacher || "")}</small>
     ${ch && ch.note ? `<small style="color:#c26a12">📝 ${esc(ch.note)}</small>` : ""}
-    ${S.admin ? `<div class="lec-act"><button data-lchg="${l.id}|${date}">${TI("alert-triangle")} إلغاء/تأجيل</button><button data-ledit="${l.id}">${TI("pencil")} تعديل</button>${isHigh() ? `<button data-del="timetable:${l.id}">${TI("trash")}</button>` : ""}${ch && isHigh() ? `<button data-lundo="${ch.id}">${TI("arrow-back-up")} إلغاء التغيير</button>` : ""}</div>` : ""}
+    ${S.admin ? `<div class="lec-act"><button data-lchg="${l.id}|${date}">${TI("alert-triangle")} إلغاء/تأجيل</button><button data-ledit="${l.id}">${TI("pencil")} تعديل</button>${canDelC() ? `<button data-del="timetable:${l.id}">${TI("trash")}</button>` : ""}${ch && canDelC() ? `<button data-lundo="${ch.id}">${TI("arrow-back-up")} إلغاء التغيير</button>` : ""}</div>` : ""}
   </div>`;
 }
 function dayHTML(day, grp, others){
@@ -6409,7 +6410,7 @@ function annMenu(id){
   if (!S.admin) it.push(["rep", "flag", "إبلاغ عن محتوى غير مناسب"]);
   if (S.admin) it.push(["edit", "pencil", "تعديل"]);
   if (S.admin && (AX.meta[id] || {}).notified === false && a.status === "approved") it.push(["notify", "bell", "إرسال إشعار للمستهدفين"]);
-  if (isHigh()) it.push(["del", "trash", "حذف الإعلان"]);
+  if (canDelC()) it.push(["del", "trash", "حذف الإعلان"]);
   sheet(esc(a.title), `<div class="card">${it.map(i => `<div class="item${i[0] === "del" ? " danger" : ""}" data-x="${i[0]}"><div class="badge">${TI(i[1])}</div><div class="t"><b>${i[2]}</b></div></div>`).join("")}</div>`, (el, close) => {
     el.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => { const x = b.dataset.x; close();
       if (x === "open") annOpen(id); else if (x === "save") annSave(id); else if (x === "share") annShare(id); else if (x === "copy") copyTxt(annLink(id).tg);
@@ -6853,7 +6854,7 @@ function evOpen(id, keep){
     <div class="evact">${!e.cancelled_at && new Date(e.exam_at) > Date.now() ? `<button data-evcal="${esc(e.id)}">${TI("calendar-plus")} أضف للتقويم</button>` : ""}${task && !e.cancelled_at ? `<button data-evdone="${esc(e.id)}" class="${evDone(e) ? "on" : ""}">${TI(evDone(e) ? "check" : "checkbox")} ${evDone(e) ? "سلّمته" : "خلصته؟"}</button>` : ""}
       ${!e.mine && !e.comments_off ? `<button data-cm="exam|${e.id}">${TI("messages")} التعليقات${S.cmc["exam:" + e.id] ? ` (${S.cmc["exam:" + e.id]})` : ""}</button>` : ""}${e.url ? `<button data-evu>${TI("link")} فتح الرابط</button>` : ""}</div>
     ${e.mine ? `<div class="evact adm"><button data-me="edit">${TI("pencil")} تعديل</button><button data-me="del" class="danger">${TI("trash")} حذف</button></div>`
-      : S.admin ? `<div class="evact adm"><button data-ae="edit">${TI("pencil")} تعديل أو تغيير الوقت</button>${e.cancelled_at ? `<button data-ae="restore">${TI("check")} رجّع الموعد</button>` : `<button data-ae="cancel" class="danger">${TI("ban")} إلغاء الموعد</button>`}${isHigh() ? `<button data-ae="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
+      : S.admin ? `<div class="evact adm"><button data-ae="edit">${TI("pencil")} تعديل أو تغيير الوقت</button>${e.cancelled_at ? `<button data-ae="restore">${TI("check")} رجّع الموعد</button>` : `<button data-ae="cancel" class="danger">${TI("ban")} إلغاء الموعد</button>`}${canDelC() ? `<button data-ae="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
   </div>`, (el, close) => {
     const save = async st => { const p = evProg(e.id) || { exam_id: e.id }; Object.assign(p, st); if (EV.st) EV.st.progress = (EV.st.progress || []).filter(x => x.exam_id !== e.id).concat([p]);
       try { await evApi("progress", { exam_id: e.id, done: evDone(e), done_steps: p.done_steps || [], extra: p.extra || [] }); } catch(er){ toast("ما انحفظت الخطوة: " + er.message); } };
@@ -7261,7 +7262,7 @@ function ttDetail(id, date){
       <div>${TI("user")}<span>المدرّس</span><b dir="auto">${esc(l.teacher || "—")}</b></div>
       <div>${TI("users")}<span>الكروبات</span><b>${(l.groups || []).join("، ") || "—"}</b></div>
     </div>
-    ${S.admin ? `<div class="evact adm"><button data-ta="chg">${TI("alert-triangle")} إلغاء/تأجيل/قاعة</button><button data-ta="edit">${TI("pencil")} تعديل</button>${ch && isHigh() ? `<button data-ta="undo">${TI("arrow-back-up")} تراجع عن التغيير</button>` : ""}${isHigh() ? `<button data-ta="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
+    ${S.admin ? `<div class="evact adm"><button data-ta="chg">${TI("alert-triangle")} إلغاء/تأجيل/قاعة</button><button data-ta="edit">${TI("pencil")} تعديل</button>${ch && isHigh() ? `<button data-ta="undo">${TI("arrow-back-up")} تراجع عن التغيير</button>` : ""}${canDelC() ? `<button data-ta="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
   </div>`, (el, close) => {
     el.querySelectorAll("[data-ta]").forEach(b => b.onclick = async () => { const a = b.dataset.ta; close();
       if (a === "chg") changeForm(l, date); else if (a === "edit") lectureForm(l);
@@ -8734,6 +8735,10 @@ const verPdfUrl = id => PDF_APP + "?id=" + encodeURIComponent(id);
   return r;
 }; }
 
+// حذف المحتوى للمشرفين (role=admin) يمر من دالة reqs؛ المالك والممثلين يبقون على api مثل قبل
+{ const _apD = api; api = async function(action, payload){
+  if (action === "delete" && S.admin === "admin" && payload && payload.table !== "subjects") return reqsApi("content_del", payload);
+  return _apD.apply(this, arguments); }; }
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
