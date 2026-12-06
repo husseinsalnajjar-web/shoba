@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ملخصات الشعبة</title>
+<title>البوصلة</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e0f12">
 <link rel="preconnect" href="https://htkuiwkklrzgopyycary.supabase.co" crossorigin>
@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ملخصات AI">
+<meta name="apple-mobile-web-app-title" content="البوصلة">
 <script>
   // ===== الإعدادات =====
   const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
@@ -1545,8 +1545,8 @@
   <polygon class="hx" points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="3" stroke-linejoin="round"/>
   <polygon class="hx2" points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="url(#sg)" stroke-width="1" opacity=".5"/>
   <text class="ai" x="60" y="74" text-anchor="middle" font-family="IBM Plex Sans Arabic,Segoe UI,sans-serif" font-weight="700" font-size="40" fill="url(#sg)" letter-spacing="1">AI</text></svg>
-  <div class="brand"><b>ملخصات الشعبة</b><small>AI TECHNOLOGY</small></div></div>
-<div class="sptop"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="7" stroke-linejoin="round"/><text x="60" y="76" text-anchor="middle" font-family="IBM Plex Sans Arabic,sans-serif" font-weight="700" font-size="44" fill="url(#sg)">AI</text></svg><b>ملخصات الشعبة</b></div>
+  <div class="brand"><b>البوصلة</b><small>AI TECHNOLOGY</small></div></div>
+<div class="sptop"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="7" stroke-linejoin="round"/><text x="60" y="76" text-anchor="middle" font-family="IBM Plex Sans Arabic,sans-serif" font-weight="700" font-size="44" fill="url(#sg)">AI</text></svg><b>البوصلة</b></div>
 <button class="spskip" type="button" aria-label="تخطي المقدمة">تخطي<svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button>
 <button class="spsnd" type="button" aria-label="تشغيل صوت المقدمة"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 10l4 4m0-4l-4 4"/></svg></button>
 <div class="spsteps" aria-hidden="true"><span class="s1"><i></i>العراق</span><em class="l1"></em><span class="s2"><i></i>محافظة بابل</span><em class="l2"></em><span class="s3"><i></i>الكلية</span></div>
@@ -2157,7 +2157,7 @@ function pageHome(){
       ${S.settings.channel ? `<button class="btn sec" id="ch">${TI("brand-telegram")} الذهاب إلى القناة</button>` : ""}
       ${repsBlock()}`;
   }
-  app.innerHTML = `<header><button class="thm" id="thm" aria-label="تغيير الشكل">${TI(THEME_ICON[themePref()])}</button><p class="kicker">${esc(S.settings.title || "ملخصات الشعبة")}</p><h1><span class="gt">${greet()}</span></h1><p>${esc(S.settings.subtitle || "")}</p></header>
+  app.innerHTML = `<header><button class="thm" id="thm" aria-label="تغيير الشكل">${TI(THEME_ICON[themePref()])}</button><p class="kicker">${esc(S.settings.title || "البوصلة")}</p><h1><span class="gt">${greet()}</span></h1><p>${esc(S.settings.subtitle || "")}</p></header>
     <div class="search"><span>${TI("search")}</span><input id="q" type="search" placeholder="ابحث عن ملف أو مادة…" value="${esc(S.query)}"></div>${body}`;
   const input = document.getElementById("q");
   input.addEventListener("input", () => { S.query = input.value; render(); const n = document.getElementById("q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
@@ -3653,10 +3653,10 @@ function checkBadges(){
 }; }
 const BOT_LINK = "https://t.me/IT_AI_AB_bot";
 function shareApp(){
-  const text = "تطبيق ملخصات الشعبة 📚 محاضرات الدكاترة وملخصاتها، جدول كروبك، تذكير قبل الامتحانات، وغيرها. افتحه من هنا 👇";
+  const text = "تطبيق البوصلة 📚 محاضرات الدكاترة وملخصاتها، جدول كروبك، تذكير قبل الامتحانات، وغيرها. افتحه من هنا 👇";
   haptic();
   if (inTG) { try { tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(BOT_LINK)}&text=${encodeURIComponent(text)}`); return; } catch(e){} }
-  if (navigator.share) { navigator.share({ title: "ملخصات الشعبة", text, url: BOT_LINK }).catch(() => {}); return; }
+  if (navigator.share) { navigator.share({ title: "البوصلة", text, url: BOT_LINK }).catch(() => {}); return; }
   try { navigator.clipboard.writeText(text + "\n" + BOT_LINK); toast("انسخ الرابط ✅"); } catch(e){ openUrl(BOT_LINK); }
 }
 { const _ph2 = pageHome; pageHome = function(){
@@ -3737,7 +3737,7 @@ async function scheduleImage(){
     const w = x.measureText(u.n).width + 46; if (lx - w < left) { lx = right; ly += 46; }
     rr(lx - 22, ly - 20, 22, 22, 6); x.fillStyle = u.c; x.fill(); x.fillStyle = "#C3C8D0"; x.fillText(u.n, lx - 32, ly); lx -= w + 22;
   }
-  x.textAlign = "center"; x.fillStyle = "rgba(217,182,106,.75)"; x.font = `600 26px ${FONT}`; x.fillText(S.settings.title || "ملخصات الشعبة", W / 2, H - 70);
+  x.textAlign = "center"; x.fillStyle = "rgba(217,182,106,.75)"; x.font = `600 26px ${FONT}`; x.fillText(S.settings.title || "البوصلة", W / 2, H - 70);
   return { png: c.toDataURL("image/png"), jpg: c.toDataURL("image/jpeg", .9) };
 }
 function scheduleImageSheet(){
@@ -3753,7 +3753,7 @@ function scheduleImageSheet(){
     const b = box.querySelector("#simgSend");
     if (b) b.onclick = async () => {
       b.disabled = true; b.textContent = "جاري الإرسال…";
-      try { const r = await api("send_image", { b64: jpg, caption: `📅 جدولك الأسبوعي — كروب ${S.grp}\nمن تطبيق ${S.settings.title || "ملخصات الشعبة"}` });
+      try { const r = await api("send_image", { b64: jpg, caption: `📅 جدولك الأسبوعي — كروب ${S.grp}\nمن تطبيق ${S.settings.title || "البوصلة"}` });
         if (r.ok) { haptic(); toast("وصلتك بالبوت ✅"); b.textContent = "✓ وصلت"; }
         else { toast("افتح البوت واضغط Start، وبعدها جرّب مرة ثانية"); b.disabled = false; b.innerHTML = `${TI("send")} دزّها إلي بالبوت`; openUrl(BOT_LINK); } }
       catch(e){ toast(e.message); b.disabled = false; b.innerHTML = `${TI("send")} دزّها إلي بالبوت`; }
@@ -4127,7 +4127,7 @@ function storySheet(){
   ov.querySelector('[data-sn="next"]').onclick = () => go(i + 1); ov.querySelector('[data-sn="prev"]').onclick = () => go(i - 1);
   const sh = ov.querySelector("[data-sshare]");
   if (sh) sh.onclick = async () => { sh.disabled = true; sh.textContent = "جاري…";
-    try { const img = storyImage(w, name, range); const r = await api("send_image", { b64: img, caption: `✨ أسبوعي بتطبيق ${S.settings.title || "ملخصات الشعبة"}` });
+    try { const img = storyImage(w, name, range); const r = await api("send_image", { b64: img, caption: `✨ أسبوعي بتطبيق ${S.settings.title || "البوصلة"}` });
       if (r.ok) { toast("وصلتك بالبوت ✅"); sh.textContent = "✓ وصلت"; confetti(innerWidth / 2, innerHeight / 2); } else { toast("افتح البوت واضغط Start وجرّب مرة ثانية"); sh.disabled = false; sh.innerHTML = `${TI("photo")} دزّها إلي صورة`; } }
     catch(e){ toast(e.message); sh.disabled = false; sh.innerHTML = `${TI("photo")} دزّها إلي صورة`; } };
   go(0);
@@ -4147,7 +4147,7 @@ function storyImage(w, name, range){
     x.textAlign = "right"; x.font = `400 76px ${F}`; x.fillStyle = "#fff"; x.fillText(r[0], W - 170, y + 40);
     x.font = `700 88px ${F}`; x.fillStyle = acc; x.fillText(r[1], W - 300, y + 40);
     x.textAlign = "left"; x.font = `400 40px ${F}`; x.fillStyle = "#C3C8D0"; x.fillText(r[2], 180, y + 30); x.textAlign = "center"; });
-  x.fillStyle = acc; x.globalAlpha = .8; x.font = `600 34px ${F}`; x.fillText(S.settings.title || "ملخصات الشعبة", W / 2, H - 110); x.globalAlpha = 1;
+  x.fillStyle = acc; x.globalAlpha = .8; x.font = `600 34px ${F}`; x.fillText(S.settings.title || "البوصلة", W / 2, H - 110); x.globalAlpha = 1;
   return c.toDataURL("image/jpeg", .9);
 }
 // الدخول: شريحة بلمحة اليوم (الخميس-السبت أو إذا ما شافها هالأسبوع) + زر بـ «تقدّمي»
@@ -6146,9 +6146,9 @@ async function invitesSheet(){
     const draw = () => { el.querySelector("#il").innerHTML = L.length ? `<div class="card">${L.map(v => { const dead = v.revoked || (v.expires_at && new Date(v.expires_at) < Date.now()) || (v.max_uses && v.uses >= v.max_uses);
       return `<div class="item ivr${dead ? " dead" : ""}" data-c="${v.code}" style="cursor:default"><div class="badge">${TI("link")}</div><div class="t"><b dir="ltr">…join_${v.code}</b><small>${v.uses}${v.max_uses ? "/" + v.max_uses : ""} استخدام • ${v.revoked ? "ملغي" : v.expires_at ? (dead ? "منتهي" : "لحد " + esc(dtAr(v.expires_at))) : "ما ينتهي"}</small></div>${dead ? "" : `<button class="ib" data-cp aria-label="نسخ">${TI("copy")}</button><button class="ib danger" data-rv aria-label="إلغاء">${TI("x")}</button>`}</div>`; }).join("")}</div>` : `<div class="empty">ماكو روابط بعد</div>`;
       el.querySelectorAll(".ivr").forEach(r => { const c = r.dataset.c;
-        const cp = r.querySelector("[data-cp]"); if (cp) cp.onclick = () => copyTxt(`ادخل محادثة «${roomName(room)}» بتطبيق ملخصات الشعبة:\n${link(c)}\nمن المتصفح: ${web(c)}`);
+        const cp = r.querySelector("[data-cp]"); if (cp) cp.onclick = () => copyTxt(`ادخل محادثة «${roomName(room)}» بتطبيق البوصلة:\n${link(c)}\nمن المتصفح: ${web(c)}`);
         const rv = r.querySelector("[data-rv]"); if (rv) rv.onclick = async () => { if (!confirm("تلغي هذا الرابط؟")) return; try { await chatApi("invite_revoke", { code: c }); L.find(x => x.code === c).revoked = true; draw(); } catch(e){ toast(e.message); } }; }); };
-    el.querySelector("#ign").onclick = async () => { try { const r = await chatApi("invite_new", { room, max: +el.querySelector("#imx").value, hours: +el.querySelector("#ihr").value }); L = (await chatApi("invites", { room })).list; draw(); copyTxt(`ادخل محادثة «${roomName(room)}» بتطبيق ملخصات الشعبة:\n${link(r.code)}\nمن المتصفح: ${web(r.code)}`); } catch(e){ toast(e.message); } };
+    el.querySelector("#ign").onclick = async () => { try { const r = await chatApi("invite_new", { room, max: +el.querySelector("#imx").value, hours: +el.querySelector("#ihr").value }); L = (await chatApi("invites", { room })).list; draw(); copyTxt(`ادخل محادثة «${roomName(room)}» بتطبيق البوصلة:\n${link(r.code)}\nمن المتصفح: ${web(r.code)}`); } catch(e){ toast(e.message); } };
     draw();
   });
 }
