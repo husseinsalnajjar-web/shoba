@@ -6827,7 +6827,7 @@ async function evToggleDone(id, btn){
 function evOpen(id, keep){
   const e = evAll().find(y => String(y.id) === String(id)); if (!e) return;
   if (!keep) document.querySelectorAll(".sheet-bg").forEach(s => s.remove()); else document.querySelectorAll(".sheet-bg").forEach(s => s.remove());
-  const [kn, ki, kc] = ekOf(e.kind), s = subjOf(e.subject_id), H = Array.isArray(e.history) ? e.history : [], steps = evSteps(e), pct = evPct(e);
+  const [kn, ki, kc] = ekOf(e.kind), s = subjOf(e.subject_id), H = (Array.isArray(e.history) ? e.history : []).filter(h => h.type !== "new"), steps = evSteps(e), pct = evPct(e);
   const onceL = ((EV.st && EV.st.once) || []).filter(o => o.ref === String(e.id));
   const P = EV.st && EV.st.prefs, task = isTaskK(e.kind);
   const remTxt = e.mine ? `قبل ${(e.remind && e.remind.length ? e.remind : [60]).map(durAr).join(" و")}` : !P || (task ? P.hw_mode : P.exam_mode) === "digest" ? "بالتذكير اليومي الساعة 6 المسا (قبلها بيوم)" : `قبل ${((task ? P.hw_mins : P.exam_mins) || [1440]).map(durAr).join(" و")}`;
@@ -6947,6 +6947,7 @@ examForm = function(e = {}){
     <div class="fsec"><b>5. التعليقات${edit ? "" : " والتكرار"}</b>
       <label class="tgl"><input type="checkbox" id="ecm"${e.comments_off ? "" : " checked"}> السماح بالتعليقات</label>
       <label class="tgl"><input type="checkbox" id="eca"${e.comments_all ? " checked" : ""}> التعليقات تطلع لكل الشعب</label>
+      ${edit ? "" : `<label class="tgl"><input type="checkbox" id="ebot"> ${TI("send")} دزه للطلاب بالبوت هسه (إشعار موعد جديد)</label>`}
       ${edit ? "" : `<label>يتكرر؟</label><div class="srow two"><select class="f" id="erp" style="margin:0"><option value="">لا</option><option value="weekly">كل أسبوع</option><option value="biweekly">كل أسبوعين</option><option value="monthly">كل شهر</option></select><select class="f" id="erc" style="margin:0" disabled>${[2, 3, 4, 6, 8, 10, 12, 15].map(n => `<option value="${n}"${n === 4 ? " selected" : ""}>${n} مرات</option>`).join("")}</select></div>`}</div>
     <p class="hint2" id="est2" style="margin:8px 16px 0"></p>
     <div class="abtns"><button class="btn sec" id="epv">${TI("eye")} معاينة</button><button class="btn" id="ego">${edit ? "حفظ التعديل" : "نشر"}</button></div>`, (el, close) => {
@@ -7003,12 +7004,15 @@ examForm = function(e = {}){
         } else {
           const rep = $("#erp") ? $("#erp").value : "", n = rep ? +$("#erc").value : 1, sid = rep && crypto.randomUUID ? crypto.randomUUID() : null;
           for (let i = 0; i < n; i++) { const d = new Date(r.exam_at); if (rep === "monthly") d.setMonth(d.getMonth() + i); else d.setDate(d.getDate() + i * (rep === "biweekly" ? 14 : 7)); const sh = +d - +new Date(r.exam_at);
-            const { data } = await api("save", { table: "exams", row: { ...r, exam_at: d.toISOString(), start_at: r.start_at ? new Date(+new Date(r.start_at) + sh).toISOString() : null, series_id: sid, repeat: rep || null } });
-            evPut(data); if (!first) first = data; go.textContent = n > 1 ? `جاري النشر (${i + 1}/${n})…` : go.textContent; }
+            const bot = i === 0 && $("#ebot") && $("#ebot").checked;
+            const { data } = await api("save", { table: "exams", row: { ...r, exam_at: d.toISOString(), start_at: r.start_at ? new Date(+new Date(r.start_at) + sh).toISOString() : null, series_id: sid, repeat: rep || null,
+              ...(bot ? { history: [{ type: "new", at: new Date().toISOString(), by: whoAmI(), notified: false }] } : {}) } });
+            evPut(data); if (!first) first = data; if (bot && data.status === "approved") evApi("notify_change", { id: data.id }).catch(() => {}); go.textContent = n > 1 ? `جاري النشر (${i + 1}/${n})…` : go.textContent; }
         }
         const newKs = cmKeys(files.filter(f => !kept.includes(f)));
         if (newKs.length) mediaCaption(newKs, `${ekOf(kind)[0]}: ${r.title}${subjOf(r.subject_id) ? "\n📚 " + subjOf(r.subject_id).name : ""}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
-        close(); toast(first && first.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : notify ? "انحفظ ✅ ووصل إشعار بالوقت الجديد" : "تم الحفظ ✅"); render();
+        const sentBot = !edit && $("#ebot") && $("#ebot").checked;
+        close(); toast(first && first.status === "pending" ? (sentBot ? "أُرسل للمالك للموافقة ⏳ والإشعار ينرسل بعد الموافقة" : "أُرسل للمالك للموافقة ⏳") : notify ? "انحفظ ✅ ووصل إشعار بالوقت الجديد" : sentBot ? "انحفظ ✅ وانرسل للطلاب بالبوت 📣" : "تم الحفظ ✅"); render();
       } catch(er){ toast(er.message); go.disabled = false; go.textContent = edit ? "حفظ التعديل" : "نشر"; }
     };
   });
