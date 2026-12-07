@@ -1525,6 +1525,7 @@
   #wgate .wg-h b{display:block;font-size:20px}#wgate .wg-h small{color:var(--hint)}
   #wgate .chipsg button{font-size:18px;padding:10px 16px}
   #wgate .wg-s{display:block;text-align:center;color:var(--hint);min-height:18px;margin:6px 0}
+  .hminst>.card{margin-top:0!important;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -7705,9 +7706,10 @@ pageHome = function(){
     const favs = S.posts.filter(p => FAVS.has(p.id));
     const latest = S.posts.filter(p => p.id !== cont.id).slice(0, 6);
     const tops = (S.top || []).map(t => ({ p: S.posts.find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 5);
-    const inst = installCard(), needLogin = !inTG && !WEBTOK;
-    const setup = [needLogin ? inst : "", remindCard(), pushCard()].filter(Boolean).join("");
-    const main = `${hmToday(dl)}${cont.html}${hmStudy()}
+    // بالموقع (مو بالتلي): خيار التثبيت يطلع أول شي بالرئيسية
+    const inst = installCard(), instTop = webInstallCard();
+    const setup = [!inTG && WEBTOK ? inst : "", remindCard(), pushCard()].filter(Boolean).join("");
+    const main = `${instTop}${hmToday(dl)}${cont.html}${hmStudy()}
       ${nextEv.length ? `<div class="hmh"><span>${TI("calendar-due")} بعدها بالمواعيد</span><button data-hmtab="exams">الكل ${TI("chevron-left")}</button></div><div class="hmevl">${nextEv.map(e => typeof evCard === "function" ? evCard(e) : examHTML(e)).join("")}</div>` : ""}
       ${setup ? `<div class="hmsetup">${setup}</div>` : ""}`;
     const side = `${pol.act}${hmFeed()}
@@ -7726,7 +7728,7 @@ pageHome = function(){
         <button id="hmgrp2">${TI("users")}<span><b>الكروب</b><small>${S.grp ? `كروب ${esc(S.grp)}` : "ما مختار"}</small></span></button>
         <button id="shareApp">${TI("share-3")}<span><b>شارك التطبيق</b><small>دز الرابط لكروب شعبتك</small></span></button>
         ${S.settings.channel ? `<button id="ch">${TI("brand-telegram")}<span><b>قناة الشعبة</b><small>على تيليكرام</small></span></button>` : ""}
-        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${needLogin ? "" : inst}`)}`;
+        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${inTG ? inst : ""}`)}`;
     body = `<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
   }
   app.innerHTML = header + search + `<div class="hm">${body}</div>`;
@@ -8849,6 +8851,21 @@ function webGate(){
     } catch(e){ toast(e.message); go.disabled = false; go.textContent = "دخول"; }
   };
 }
+// خيار التثبيت المباشر: بالموقع (مو بالتلي) يطلع أول شي بالرئيسية، ويختفي إذا التطبيق مثبّت
+function webInstallCard(){
+  if (inTG || standalone()) return "";
+  return `<div class="hminst"><div class="card pad" style="display:flex;gap:12px;align-items:center"><div class="badge">${TI("download")}</div>
+    <div class="t"><b>ثبّت التطبيق على جهازك</b><small>أيقونة على شاشتك تفتح مباشرة، بدون متصفح</small></div><button class="btn" id="winst" style="width:auto;margin:0;padding:9px 14px">تثبيت</button></div></div>`;
+}
+async function webInstall(){
+  if (installEvt) { installEvt.prompt(); const c = await installEvt.userChoice.catch(() => ({})); installEvt = null; if (c.outcome === "accepted") { toast("تم التثبيت ✅"); render(); } return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  sheet("📲 تثبيت التطبيق", `<ol style="margin:0 16px;padding-inline-start:20px;line-height:2">${ios
+    ? `<li>افتح الرابط من <b>Safari</b></li><li>اضغط زر المشاركة ${TI("upload")} أسفل الشاشة</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li>`
+    : `<li>افتح قائمة المتصفح ⋮ (فوق)</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li>`}</ol><button class="btn" data-x>تمام</button>`);
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#winst")) { e.preventDefault(); webInstall(); } });
+window.addEventListener("appinstalled", () => { try { render(); } catch(e){} });
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
