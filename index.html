@@ -7908,7 +7908,7 @@ pageAdmin = function(){
 // تشغيل الدالة بنفس منطقة القاعدة نزّل وقت التنفيذ من ~1000–1900ms إلى ~460–640ms بنفس الطلب.
 // وكمان نخلي الطلب «بسيط» (بدون apikey وبنص عادي) حتى المتصفح ما يرسل طلب OPTIONS إضافي قبل كل طلب.
 const FN_REGION = "ap-southeast-2";
-const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs|chatlast)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs|chatlast)(\?|$)/;
+const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs|chatlast|edu)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs|chatlast|edu)(\?|$)/;
 const NET_ERR = "تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية";
 { const _f = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -8739,6 +8739,25 @@ const verPdfUrl = id => PDF_APP + "?id=" + encodeURIComponent(id);
 { const _apD = api; api = async function(action, payload){
   if (action === "delete" && S.admin === "admin" && payload && payload.table !== "subjects") return reqsApi("content_del", payload);
   return _apD.apply(this, arguments); }; }
+// تأكيد الايميل الجامعي: زر رسالة البوت يفتح التطبيق بـ ?edu=yes|notyet|wrong ونسجل الجواب
+(function eduConfirm(){
+  let k = null; try { k = new URLSearchParams(location.search).get("edu"); } catch(e){}
+  if (!k || !/^(yes|notyet|wrong)$/.test(k)) return;
+  try { history.replaceState(null, "", location.pathname); } catch(e){}
+  const go = async (n) => {
+    if (!(tg && tg.initData) && !WEBTOK) { if (n < 30) setTimeout(() => go(n + 1), 300); return; }
+    let msg;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+        body: JSON.stringify({ action: "answer", payload: { a: k }, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+      const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+      msg = j.error ? "ما انحفظ جوابك: " + j.error : (k === "wrong" ? "انحفظ جوابك ✅\nوصل للمالك وراح يتواصل وياك." : "انحفظ جوابك ✅ شكراً\n" + j.label);
+    } catch(e){ msg = "ما انحفظ جوابك، تأكد من الإنترنت وارجع اضغط الزر."; }
+    try { if (tg && tg.showAlert) { tg.showAlert(msg); return; } } catch(e){}
+    toast(msg);
+  };
+  setTimeout(() => go(0), 600);
+})();
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
