@@ -8739,27 +8739,68 @@ const verPdfUrl = id => PDF_APP + "?id=" + encodeURIComponent(id);
 { const _apD = api; api = async function(action, payload){
   if (action === "delete" && S.admin === "admin" && payload && payload.table !== "subjects") return reqsApi("content_del", payload);
   return _apD.apply(this, arguments); }; }
-// تأكيد الايميل الجامعي: زر رسالة البوت يفتح التطبيق بـ ?edu=yes|notyet|wrong ونسجل الجواب
+// تأكيد الايميل الجامعي: زر رسالة البوت يفتح التطبيق بـ ?edu=yes|notyet|wrong ونسجل الجواب،
+// وبعدها تطلع نافذة "تم التصويت" وتبين إذا اسمه أو كروبه ناقص حتى يكمله بنفس المكان
 (function eduConfirm(){
   let k = null; try { k = new URLSearchParams(location.search).get("edu"); } catch(e){}
-  if (!k || !/^(yes|notyet|wrong)$/.test(k)) return;
+  if (!k || !/^(yes|notyet|wrong|fix)$/.test(k)) return;
+  window.__eduFlow = true;
   try { history.replaceState(null, "", location.pathname); } catch(e){}
   const go = async (n) => {
     if (!(tg && tg.initData) && !WEBTOK) { if (n < 30) setTimeout(() => go(n + 1), 300); return; }
-    let msg, ok = false;
+    let j;
     try {
       const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-        body: JSON.stringify({ action: "answer", payload: { a: k }, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
-      const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
-      ok = !j.error;
-      msg = j.error ? "ما انحفظ جوابك: " + j.error : (k === "wrong" ? "انحفظ تصويتك ✅\nوصل للمالك وراح يتواصل وياك." : "انحفظ تصويتك ✅ شكراً\n" + j.label);
-    } catch(e){ msg = "ما انحفظ جوابك، تأكد من الإنترنت وارجع اضغط الزر."; }
-    // بعد التصويت نسكّر التطبيق ونرجعه للمحادثة، وهناك يبين إنه صوّت
-    try { if (tg && tg.showAlert) { tg.showAlert(msg, () => { if (ok) try { tg.close(); } catch(e){} }); return; } } catch(e){}
-    toast(msg);
+        body: JSON.stringify({ action: k === "fix" ? "mydata" : "answer", payload: { a: k }, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+      j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+    } catch(e){ j = { error: "تأكد من الإنترنت وارجع اضغط الزر" }; }
+    eduDone(k, j);
   };
   setTimeout(() => go(0), 600);
 })();
+function eduDone(k, j){
+  document.querySelectorAll(".sheet-bg").forEach(x => x.remove());
+  if (j.error) { sheet(k === "fix" ? "⚠️ ما گدرنا نجيب بياناتك" : "⚠️ ما انحفظ تصويتك", `<p style="margin:0 16px 14px">${esc(j.error)}</p><button class="btn" data-x>تمام</button>`); return; }
+  haptic();
+  const needName = !j.nameOk, needGrp = !(j.grp || S.grp);
+  const hasName = !!(j.app || "").trim();
+  const row = (t, v, ok) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)"><span style="color:var(--hint)">${t}</span><b style="text-align:left">${ok ? "✅ " : "⚠️ "}${esc(v || "ناقص")}</b></div>`;
+  const fix = k === "fix";
+  sheet(fix ? "✍️ بياناتك" : "🗳️ تم التصويت ✅", `
+    ${fix ? (j.label ? `<p style="margin:0 16px 10px;text-align:center;color:var(--hint)">🗳️ صوّتت: ${esc(j.label)}</p>` : "") : `<div class="card pad" style="margin:0 16px 12px;text-align:center"><b style="font-size:16px">انحفظ تصويتك، شكراً</b><small style="display:block;color:var(--hint);margin-top:6px">جوابك: ${esc(j.label)}</small>
+      ${k === "wrong" ? `<small style="display:block;color:var(--hint);margin-top:6px">وصل للمالك وراح يتواصل وياك.</small>` : ""}</div>`}
+    <div style="margin:0 16px 6px"><b>بياناتك</b>
+      ${row("اسمك بالتطبيق", j.app, !needName)}
+      ${row("اسمك بالجامعة", j.file, true)}
+      ${row("الكروب", j.grp || S.grp, !needGrp)}</div>
+    ${needName || needGrp ? `<p style="margin:12px 16px 4px;color:var(--text)"><b>✍️ كمّل بياناتك</b> <small style="color:var(--hint)">اكتب الناقص هنا مباشرة</small></p>` : `<p style="margin:12px 16px 4px;text-align:center;color:var(--hint)">بياناتك كاملة 👌</p>`}
+    ${needName ? `<label>اسمك الثلاثي</label><input class="f" id="edn" dir="auto" maxlength="60" autocomplete="name" value="${esc(j.suggest || j.app || "")}">
+      <p class="hint2" style="margin:6px 16px 0">${hasName ? "اسمك بالتطبيق ناقص أو مختلف عن اسمك بالجامعة. صحّحه وراح يتغيّر بعد موافقة المالك." : "اكتب اسمك الثلاثي مثل ما بالجامعة."}</p>` : ""}
+    ${needGrp ? `<label>كروبك</label><div class="chipsg" id="edg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-g="${g}" style="font-size:18px;padding:10px 16px">${g}</button>`).join("")}</div>` : ""}
+    ${needName || needGrp ? `<button class="btn" id="eds">حفظ</button>` : ""}
+    ${inTG ? `<button class="btn sec" id="edb">رجوع للمحادثة</button>` : `<button class="btn sec" data-x>تمام</button>`}`, (el, close) => {
+    let g = null;
+    el.querySelectorAll("#edg [data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; el.querySelectorAll("#edg [data-g]").forEach(x => x.classList.toggle("on", x === b)); haptic(); });
+    const back = el.querySelector("#edb"); if (back) back.onclick = () => { close(); try { tg.close(); } catch(e){} };
+    const sv = el.querySelector("#eds"); if (sv) sv.onclick = async () => {
+      let n = null;
+      if (needName) { n = cleanName(el.querySelector("#edn").value); if (!validName(n)) { toast("اكتب اسمك الثلاثي كاملاً"); return; } }
+      if (needGrp && !g) { toast("اختار كروبك"); return; }
+      sv.disabled = true;
+      try {
+        if (needGrp) await setGroup(g);
+        if (needName) {
+          if (hasName) { await mediaApi("name_req", { name: n }); toast("وصل طلب تعديل اسمك للمالك ✅"); }
+          else { saveName(n); await api("set_group", { grp: g || S.grp || j.grp, full_name: n }); S.nameKnown = true; toast("تم حفظ اسمك ✅"); }
+        } else toast("تم الحفظ ✅");
+        haptic(); close(); render();
+      } catch(e){ toast(e.message); sv.disabled = false; }
+    };
+  });
+}
+// لا تطلع نافذة الترحيب أو الاسم فوك نافذة التصويت
+{ const _ws = welcomeSheet; welcomeSheet = function(){ if (window.__eduFlow) return; return _ws.apply(this, arguments); }; }
+{ const _ns = nameSheet; nameSheet = function(){ if (window.__eduFlow) return; return _ns.apply(this, arguments); }; }
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
