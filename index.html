@@ -1519,6 +1519,12 @@
   .vercard.ppt{border-color:color-mix(in srgb,#F2994A 45%,var(--line))}
   .vercard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .verconv{width:100%;margin:10px 0 0!important}
+  #wgate{position:fixed;inset:0;z-index:9000;background:var(--bg);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 0 40px}
+  #wgate .wg-box{width:100%;max-width:440px}
+  #wgate .wg-h{text-align:center;margin:10px 16px 18px}#wgate .wg-h>:first-child{font-size:44px;width:48px;height:48px;color:var(--gold);display:block;margin:0 auto 6px}
+  #wgate .wg-h b{display:block;font-size:20px}#wgate .wg-h small{color:var(--hint)}
+  #wgate .chipsg button{font-size:18px;padding:10px 16px}
+  #wgate .wg-s{display:block;text-align:center;color:var(--hint);min-height:18px;margin:6px 0}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -8805,6 +8811,44 @@ function eduDone(k, j){
 // لا تطلع نافذة الترحيب أو الاسم فوك نافذة التصويت
 { const _ws = welcomeSheet; welcomeSheet = function(){ if (window.__eduFlow) return; return _ws.apply(this, arguments); }; }
 { const _ns = nameSheet; nameSheet = function(){ if (window.__eduFlow) return; return _ns.apply(this, arguments); }; }
+// بوابة الموقع: اللي يدخل من المتصفح (مو من التلي) لازم يسجل يوزره واسمه الثلاثي وكروبه حتى يدخل
+function webGate(){
+  if (document.getElementById("wgate")) return;
+  document.querySelectorAll(".sheet-bg").forEach(x => x.remove());
+  const d = document.createElement("div"); d.id = "wgate";
+  d.innerHTML = `<div class="wg-box">
+    <div class="wg-h">${TI("school")}<b>أهلاً بيك بالبوصلة</b><small>سجّل بياناتك مرة وحدة حتى تدخل من المتصفح</small></div>
+    <label>يوزرك بالتلي</label><input class="f" id="wgu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="33" placeholder="@username">
+    <label>اسمك الثلاثي (مثل ما بالجامعة)</label><input class="f" id="wgn" dir="auto" autocomplete="name" maxlength="60" placeholder="مثال: علي حسين كاظم">
+    <label>كروبك</label><div class="chipsg" id="wgg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}">${g}</button>`).join("")}</div>
+    <small class="wg-s" id="wgs"></small>
+    <input id="wghp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0">
+    <button class="btn" id="wggo">دخول</button>
+    <button class="btn sec" id="wgcode">${TI("key")} عندي رمز دخول من التلي</button>
+    <button class="btn sec" id="wgtg">${TI("brand-telegram")} افتح بالتلي (أسهل)</button>
+  </div>`;
+  document.body.appendChild(d);
+  let g = null; const $ = q => d.querySelector(q);
+  d.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; d.querySelectorAll("[data-g]").forEach(x => x.classList.toggle("on", x === b)); $("#wgs").textContent = "شعبة " + secOf(g); });
+  $("#wgcode").onclick = () => codeLoginSheet();
+  $("#wgtg").onclick = () => openUrl("https://t.me/IT_AI_AB_bot/app");
+  const go = $("#wggo");
+  go.onclick = async () => {
+    const u = $("#wgu").value.trim().replace(/^@/, ""), n = cleanName($("#wgn").value);
+    if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) return toast("اكتب يوزرك بالإنگليزي (4 حروف أو أكثر)");
+    if (!validName(n)) return toast("اكتب اسمك الثلاثي بالعربي");
+    if (!g) return toast("اختار كروبك");
+    go.disabled = true; go.textContent = "جاري التسجيل…";
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/webreg`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+        body: JSON.stringify({ action: "register", username: u, name: n, grp: g, hp: $("#wghp").value }) });
+      const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" }));
+      if (!r.ok || j.error) throw new Error(j.error || "ما گدرنا نسجلك");
+      localStorage.setItem("wt", j.token); localStorage.setItem("grp", g); saveName(n);
+      toast("أهلاً بيك ✅"); setTimeout(() => location.reload(), 500);
+    } catch(e){ toast(e.message); go.disabled = false; go.textContent = "دخول"; }
+  };
+}
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
@@ -8815,6 +8859,7 @@ function eduDone(k, j){
   }
   render(); hideSplash();
   await sdk; setTimeout(() => { if (authed()) { loadChatRooms(); startRealtime(); } }, 1200); applyTheme(); try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
+  if (!inTG && !WEBTOK) { webGate(); return; }
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   render();
   if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
