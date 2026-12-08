@@ -11594,6 +11594,21 @@ function notifGateWatch(){
     if (ngNeed() && ngFree()) { clearInterval(t); notifGate(); }
   }, 1000);
 }
+// ===== قائمة الطلاب للمالك: حسابات الموقع المربوطة بالبوت تاخذ يوزرها الصحيح من فهرس قناة المحادثات =====
+async function eduCall(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+{ const _api = api; api = async function(action, payload){
+  const r = await _api(action, payload);
+  if (action === "users_list" && r && Array.isArray(r.users) && r.users.some(u => +u.tg_id < -1e13)) {
+    try { const L = (await eduCall("links")).links || {};
+      r.users.forEach(u => { const k = L[String(u.tg_id)]; if (!k) return; if (k.username) u.username = k.username; if (u.full_name) u.full_name += " 🔗"; });
+    } catch(e){}
+  }
+  return r;
+}; }
 (async () => {
   const sdk = loadSDK();
   hydrateTabCaches();
