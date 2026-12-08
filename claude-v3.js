@@ -265,7 +265,7 @@
     if (e.key === "Escape" && sh) { const x = sh.querySelector("[data-x]"); if (x) { x.click(); e.preventDefault(); } return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); if (typeof openGlobalSearch === "function") openGlobalSearch(); return; }
     // لا نشتغل إذا أكو أي نافذة أو طبقة فوق الشاشة (بوابة التسجيل، وضع التركيز، أي dialog)
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || sh || document.querySelector('#wgate,#zenOv,[aria-modal="true"],dialog[open]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || sh || document.querySelector('#wgate,#zenOv,#tourLayer,[aria-modal="true"],dialog[open]')) return;
     if (e.key === "/") { e.preventDefault(); if (typeof openGlobalSearch === "function") openGlobalSearch(); return; }
     if (e.key === "?") { e.preventDefault(); keysSheet(); return; }
     if (e.key === "g" || e.key === "G" || e.key === "ل") { e.preventDefault(); openGpa(); return; }
@@ -275,6 +275,46 @@
     }
   });
   window.openKeyboardHelp = keysSheet;
+
+  // ───────── «شنو الجديد بالتطبيق»: كل إضافات البوصلة 3.0 وشلون تستخدمها ─────────
+  // (الطالب القديم تطلعله الجولة على الجديد بس مرة وحدة؛ هنا يرجعلها بأي وقت مع شرح أطول وزر يفتح كل أداة)
+  const isPC = () => !!(window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches);
+  const call = (name, ...a) => () => { const f = window[name]; if (typeof f === "function") f(...a); };
+  const NEW3 = [
+    ["📝", "ورقتي السريعة", "زر «ورقتي» فوق بكل الصفحات: اكتب مهمة واضغط +، أشّر عليها لما تخلصها، واكتب ملاحظاتك بالمربع اللي تحت وتنحفظ وحدها. كلها بجهازك بس.", call("openScratchpad")],
+    ["🔍", "بحث شامل بفلاتر وتظليل", "زر «بحث» فوق: اكتب أي كلمة، والنتائج تطلع من المواد والمحاضرات والمصطلحات والامتحانات والإعلانات والمحادثات، وتگدر تفلترها حسب النوع، والكلمة تطلع متظللة.", call("openGlobalSearch")],
+    ["📑", "ملخص المادة بصفحة + PDF", "اختار المادة وتطلعلك كل محاضراتها بصفحة وحدة: الزبدة والنقاط والمصطلحات والأسئلة. «اختبر نفسك» يخفي الأجوبة حتى تراجع، و«حفظ PDF» يطبعها.", call("openMasterCheatSheet", "")],
+    ["🃏", "بطاقات 3D مع نطق", "اضغط البطاقة (أو اسحبها) حتى تنقلب وتشوف الجواب، وبعدين اختار «حفظتها» أو «أعدها لاحقاً». المصطلحات الإنجليزية بيها 🔊 تسمع نطقها، وتگدر تفلتر حسب المادة أو غير المحفوظة.", call("openFlashArena", "")],
+    ["🔥", "خطة الإنقاذ قبل الامتحان", "اختار المادة، ويحسبلك جاهزيتك من المحاضرات اللي أشّرتها «راجعته» والبطاقات اللي حفظتها، ويوزّع المحاضرات الباقية على الأيام لحد الامتحان.", call("openExamPlanner", "", "")],
+    ["🧘", "وضع التركيز", "مؤقت مذاكرة بملء الشاشة: اختار 15 أو 25 أو 45 دقيقة، وحدد شنو تذاكر (مادة أو مهمة من ورقتي)، واضغط ابدأ. زر ☀️ يخلي الشاشة ما تطفى.", call("openFocusZen")],
+    ["🎓", "حاسبة المعدل + شگد أحتاج بالنهائي", "حط درجة كل مادة من 100 وعدد وحداتها ويطلع معدلك وتقديرك. ومن «شگد أحتاج بالنهائي» تكتب سعيك وهدفك ويگلك كم تحتاج بالنهائي. تقديرية للمساعدة، مو نتيجة رسمية.", () => openGpa()],
+    ["📋", "غياباتي (نظام بولونيا)", "اضغط + بالمادة كل ما تغيب محاضرة. ينحسب بالساعات: أي غياب = تنبيه، ساعات أسبوعين = إنذار نهائي، وأكثر = رسوب بالمادة. للمساعدة بس، والمرجع سجل السكرتارية ورئاسة القسم.", () => openAtt()],
+    ["🔠", "حجم الخط", "من الإعدادات ← «المظهر و OLED» اختار حجم خط القراءة: صغير أو عادي أو كبير.", call("appearanceSheet")],
+  ];
+  if (typeof whatsNew === "function") {
+    const _wn = whatsNew;
+    whatsNew = function () {
+      const out = _wn.apply(this, arguments);
+      try {
+        const bg = [...document.querySelectorAll(".sheet-bg")].pop(), sh = bg && bg.querySelector(".sheet"), old = sh && sh.querySelector(".card");
+        if (!old || sh.querySelector("#wn3")) return out;
+        const hero = sh.querySelector(".wnhero");
+        if (hero) hero.innerHTML = `<b>البوصلة 3.0 ✨</b><small>أدوات جديدة للدراسة والتنظيم. اضغط أي وحدة حتى تجربها</small>`;
+        const items = NEW3.concat(isPC() ? [["⌨️", "اختصارات الكيبورد (للحاسبة)", "Ctrl+K أو / للبحث، G للمعدل، A للغيابات، 1 إلى 9 للأقسام، Esc يسد النافذة، و ? لكل الاختصارات.", keysSheet]] : []);
+        old.insertAdjacentHTML("beforebegin", `<div class="wn3h">الجديد بالبوصلة 3.0</div>
+          <div class="card" id="wn3">${items.map((it, i) => `<div class="wn" data-wn3="${i}" role="button" tabindex="0"><div class="badge wn3i">${it[0]}</div><div class="t"><b>${_esc(it[1])}</b><small>${_esc(it[2])}</small></div><span class="chev">${typeof TI === "function" ? TI("chevron-left") : "‹"}</span></div>`).join("")}</div>
+          ${typeof window.openAppTour === "function" ? `<button type="button" class="btn sec wn3tour" id="wn3tour">🧭 شوف الجديد بجولة على الشاشة</button>` : ""}
+          <div class="wn3h">تحديثات سابقة</div>`);
+        const closeAll = () => document.querySelectorAll(".sheet-bg").forEach((x) => x.remove());
+        sh.querySelectorAll("[data-wn3]").forEach((r) => {
+          const go = () => { closeAll(); _hap(); try { items[+r.dataset.wn3][3](); } catch (e) {} };
+          r.onclick = go; r.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+        });
+        const tb = sh.querySelector("#wn3tour"); if (tb) tb.onclick = () => { closeAll(); window.openAppTour(true, "new"); };
+      } catch (e) {}
+      return out;
+    };
+  }
 
   // ───────── اختصارات أيقونة التطبيق: ?tab=schedule أو ?tool=gpa ─────────
   try {
@@ -287,7 +327,7 @@
       let n = 0;
       const go = () => {
         if (++n > 300) return;
-        if (document.getElementById("wgate") || document.querySelector(".sheet-bg") || !document.querySelector("nav button")) { setTimeout(go, 600); return; }
+        if (document.querySelector("#wgate,.sheet-bg,#tourLayer,#zenOv") || !document.querySelector("nav button")) { setTimeout(go, 600); return; }
         if (okTab && S.tab !== tab && typeof switchTab === "function") { try { switchTab(tab); } catch (e) {} }
         if (fn) {
           fn();

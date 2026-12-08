@@ -98,4 +98,9 @@
 .cv3keys div{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:14px;background:var(--sf2,var(--bg3))}
 .cv3keys kbd{font:inherit;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--hair,var(--line));direction:ltr}
 
+/* «شنو الجديد بالتطبيق»: قسم البوصلة 3.0 */
+.wn3h{font-size:12.5px;font-weight:700;color:var(--hint);margin:16px 18px 6px}
+.wn .badge.wn3i{font-size:19px;line-height:1}
+.sheet .btn.wn3tour{display:block;margin:10px 16px 0!important;width:calc(100% - 32px)!important}
+
 @media (prefers-reduced-motion:reduce){.cv3a.shake{animation:none}.cv3tile,.cv3a .ctr button{transition:none}}
