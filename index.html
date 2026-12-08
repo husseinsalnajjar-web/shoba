@@ -1888,38 +1888,6 @@
   .pulse-c small{font-size:10.5px;color:var(--hint)}
   .pulse-bar{width:100%;height:4px;border-radius:99px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden;margin-top:3px}
   .pulse-bar i{display:block;height:100%;border-radius:99px;background:var(--pc,var(--gold));box-shadow:0 0 8px var(--pc,var(--gold))}
-  /* استوديو أصوات التركيز (Web Audio 0KB) وموجة Dynamic Island الحية */
-  .weq{display:inline-flex;align-items:flex-end;gap:2px;height:13px;flex:none}
-  .weq i{width:2.5px;border-radius:99px;background:var(--gold);display:block;animation:weqAnim .9s ease-in-out infinite}
-  .weq i:nth-child(1){height:5px;animation-delay:0s}
-  .weq i:nth-child(2){height:12px;animation-delay:.18s}
-  .weq i:nth-child(3){height:8px;animation-delay:.36s}
-  .weq i:nth-child(4){height:11px;animation-delay:.54s}
-  @keyframes weqAnim{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
-  #wowIsland.audio{border-color:color-mix(in srgb,#38bdf8 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,#38bdf8 20%,var(--bg)),color-mix(in srgb,var(--bg) 92%,transparent))}
-  #wowIsland.audio .weq i{background:#38bdf8}
-  .snd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 16px 8px}
-  .snd-card{
-    display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:20px;cursor:pointer;
-    border:1.5px solid color-mix(in srgb,var(--gold) 18%,rgba(255,255,255,.08));
-    background:var(--bg);color:var(--text);font:inherit;text-align:center;
-    transition:transform .15s,border-color .2s,background .2s;
-  }
-  .snd-card:active{transform:scale(.95)}
-  .snd-card .se{font-size:26px;line-height:1}
-  .snd-card b{font-size:13px;font-weight:800}
-  .snd-card small{font-size:11px;color:var(--hint)}
-  .snd-card.on{
-    border-color:var(--gold);
-    background:linear-gradient(155deg,color-mix(in srgb,var(--gold) 22%,var(--bg)),var(--bg));
-    box-shadow:0 10px 24px -12px var(--glow);
-  }
-  .snd-ctrl{margin:8px 16px 0;padding:14px;border-radius:20px;border:1px solid var(--line2);background:var(--bg)}
-  .snd-ctrl label{margin:0 0 8px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--hint)}
-  .snd-ctrl input[type=range]{width:100%;accent-color:var(--gold)}
-  .snd-tms{display:flex;gap:6px;margin-top:10px}
-  .snd-tms button{flex:1;padding:8px 4px;border-radius:12px;border:1px solid var(--line2);background:var(--bg3);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-  .snd-tms button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
   .oled-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:11px 13px;border-radius:16px;border:1px solid var(--line2);background:var(--bg)}
   .oled-row b{display:block;font-size:13.5px}.oled-row small{color:var(--hint);font-size:11.5px}
   /* ===== جولة الحسم: تحدي 60 ثانية + الإشعار الحيّ الفوري + بطاقة الإنجاز HD ===== */
@@ -9658,7 +9626,7 @@ function openGlobalSearch(){
         let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
           <div class="gs-acts">
             <button type="button" data-ga="blitz"><span>⚡</span> تحدّي 60 ثانية</button>
-            <button type="button" data-ga="sound">${TI("headphones")} أصوات التركيز</button>
+            <button type="button" data-ga="sched">${TI("calendar-week")} جدول اليوم</button>
             <button type="button" data-ga="card">${TI("share-3")} بطاقة إنجازي HD</button>
             <button type="button" data-ga="accent">${TI("palette")} المظهر و OLED</button>
           </div>`;
@@ -9671,7 +9639,7 @@ function openGlobalSearch(){
         out.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => {
           const a = b.dataset.ga; close(); haptic();
           if (a === "blitz") openBlitzGame();
-          else if (a === "sound") openSoundStudio();
+          else if (a === "sched") switchTab("schedule");
           else if (a === "card") openCompassCard();
           else if (a === "accent" && typeof appearanceSheet === "function") appearanceSheet();
         });
@@ -9759,13 +9727,8 @@ function openGlobalSearch(){
       .sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at))[0];
     const unread = typeof navCounts === "function" ? (navCounts().chat || 0) : 0;
     const annN = typeof navCounts === "function" ? (navCounts().ann || 0) : 0;
-    let cls = "", text = "✨ البوصلة • كل شي محدث وجاهز", act = openGlobalSearch, isAudio = false;
-    if (AMBIENT.mode) {
-      isAudio = true; cls = "audio";
-      const left = AMBIENT.endAt ? " • " + Math.max(1, Math.ceil((AMBIENT.endAt - now) / 60e3)) + " د" : "";
-      text = `${AMBIENT_NAMES[AMBIENT.mode] || "صوت التركيز"}${left}`;
-      act = openSoundStudio;
-    } else if (nx && !nx.online && nx.live) {
+    let cls = "", text = "✨ البوصلة • كل شي محدث وجاهز", act = openGlobalSearch;
+    if (nx && !nx.online && nx.live) {
       cls = "live";
       text = `🔴 محاضرة الآن: ${arName(nx.l.course)}${nx.l.room ? " • " + nx.l.room : ""}`;
       act = () => switchTab("schedule");
@@ -9788,93 +9751,10 @@ function openGlobalSearch(){
       act = () => switchTab("ann");
     }
     el.className = cls;
-    el.innerHTML = `${isAudio ? `<span class="weq"><i></i><i></i><i></i><i></i></span>` : `<i class="wd"></i>`}<span>${esc(text)}</span>${TI("chevron-left")}`;
+    el.innerHTML = `<i class="wd"></i><span>${esc(text)}</span>${TI("chevron-left")}`;
     el.onclick = () => { haptic(); act(); };
   }
-  // ===== 1) استوديو أصوات التركيز (Web Audio 0KB — يعمل حتى بدون إنترنت!) =====
-  const AMBIENT_NAMES = { rain: "🌧️ مطر هادئ", brown: "🌊 ضوضاء عميقة", calm: "✨ همس مكتبة" };
-  const AMBIENT = { ctx: null, gain: null, nodes: [], mode: null, vol: 0.45, mins: 0, endAt: 0, timer: 0 };
-  function ambientStop(){
-    AMBIENT.nodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch(e){} });
-    AMBIENT.nodes = []; AMBIENT.mode = null; AMBIENT.endAt = 0; clearInterval(AMBIENT.timer); AMBIENT.timer = 0;
-    try { updateWowIsland(); injectHomePulse(); } catch(e){}
-  }
-  function ambientStart(mode){
-    if (AMBIENT.mode === mode) { ambientStop(); return; }
-    ambientStop();
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return toast("المتصفح لا يدعم الصوت");
-    if (!AMBIENT.ctx) AMBIENT.ctx = new AC();
-    const ctx = AMBIENT.ctx; if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    const master = ctx.createGain(); master.gain.value = AMBIENT.vol; master.connect(ctx.destination);
-    AMBIENT.gain = master;
-    const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), ch = buf.getChannelData(0);
-    if (mode === "rain") {
-      let b0 = 0, b1 = 0, b2 = 0;
-      for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; ch[i] = (b0 + b1 + b2 + w * 0.015) * 0.45; }
-      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 0.55;
-      src.connect(bp); bp.connect(master); src.start();
-      AMBIENT.nodes.push(src, bp, master);
-    } else if (mode === "brown") {
-      let last = 0;
-      for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; ch[i] = last * 3.2; }
-      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 340;
-      src.connect(lp); lp.connect(master); src.start();
-      AMBIENT.nodes.push(src, lp, master);
-    } else {
-      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; lp.connect(master);
-      [[110, "sine", 0.14], [164.81, "sine", 0.09], [220, "triangle", 0.05]].forEach(([f, tp, v]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tp; o.frequency.value = f; g.gain.value = v;
-        o.connect(g); g.connect(lp); o.start(); AMBIENT.nodes.push(o, g);
-      });
-      AMBIENT.nodes.push(lp, master);
-    }
-    AMBIENT.mode = mode;
-    if (AMBIENT.mins > 0) {
-      AMBIENT.endAt = Date.now() + AMBIENT.mins * 60e3;
-      AMBIENT.timer = setInterval(() => {
-        if (Date.now() >= AMBIENT.endAt) { ambientStop(); toast("انتهى مؤقت التركيز! أحسنت 🎉"); haptic(); }
-        else updateWowIsland();
-      }, 15000);
-    }
-    try { updateWowIsland(); injectHomePulse(); } catch(e){}
-  }
-  function openSoundStudio(){
-    haptic();
-    sheet(`${TI("headphones")} أصوات التركيز للدراسة`, `<p class="hint2" style="margin:0 16px 8px;text-align:center">أصوات هادئة تعمل بالخلفية أثناء قراءة المحاضرات والبطاقات — بدون إنترنت!</p>
-      <div class="snd-grid">
-        <button type="button" class="snd-card${AMBIENT.mode === "rain" ? " on" : ""}" data-sm="rain"><span class="se">🌧️</span><b>مطر هادئ</b><small>استرخاء وتركيز</small></button>
-        <button type="button" class="snd-card${AMBIENT.mode === "brown" ? " on" : ""}" data-sm="brown"><span class="se">🌊</span><b>ضوضاء بنّية</b><small>عزل الضجيج</small></button>
-        <button type="button" class="snd-card${AMBIENT.mode === "calm" ? " on" : ""}" data-sm="calm"><span class="se">✨</span><b>همس مكتبة</b><small>أجواء هادئة</small></button>
-      </div>
-      <div class="snd-ctrl">
-        <label><span>مستوى الصوت</span><b id="svl">${Math.round(AMBIENT.vol * 100)}%</b></label>
-        <input type="range" id="svol" min="5" max="100" value="${Math.round(AMBIENT.vol * 100)}">
-        <label style="margin-top:12px"><span>مؤقت إيقاف تلقائي</span></label>
-        <div class="snd-tms">${[[0, "مفتوح"], [15, "15 د"], [25, "25 د"], [45, "45 د"]].map(([m, l]) => `<button type="button" data-stm="${m}" class="${AMBIENT.mins === m ? "on" : ""}">${l}</button>`).join("")}</div>
-      </div>
-      ${AMBIENT.mode ? `<button class="btn sec" id="sstop" style="margin-top:12px">إيقاف الصوت</button>` : ""}`, (el, close) => {
-      const refreshUI = () => {
-        el.querySelectorAll("[data-sm]").forEach(b => b.classList.toggle("on", b.dataset.sm === AMBIENT.mode));
-        const st = el.querySelector("#sstop"); if (st) st.style.display = AMBIENT.mode ? "flex" : "none";
-      };
-      el.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => { haptic(); ambientStart(b.dataset.sm); refreshUI(); });
-      el.querySelector("#svol").oninput = e => {
-        AMBIENT.vol = (+e.target.value) / 100;
-        el.querySelector("#svl").textContent = e.target.value + "%";
-        if (AMBIENT.gain) AMBIENT.gain.gain.value = AMBIENT.vol;
-      };
-      el.querySelectorAll("[data-stm]").forEach(b => b.onclick = () => {
-        haptic(); AMBIENT.mins = +b.dataset.stm;
-        el.querySelectorAll("[data-stm]").forEach(x => x.classList.toggle("on", x === b));
-        if (AMBIENT.mode) { const cur = AMBIENT.mode; ambientStop(); ambientStart(cur); }
-      });
-      const st = el.querySelector("#sstop"); if (st) st.onclick = () => { haptic(); ambientStop(); close(); };
-    });
-  }
-  window.openSoundStudio = openSoundStudio;
-  // ===== 2) وضع AMOLED الأسود الفاحم (OLED) داخل «شكل التطبيق» =====
+  // ===== 1) وضع AMOLED الأسود الفاحم (OLED) داخل «شكل التطبيق» =====
   function applyOled(){
     let on = false; try { on = localStorage.getItem("oled") === "1"; } catch(e){}
     if (on) document.documentElement.dataset.oled = "1"; else delete document.documentElement.dataset.oled;
@@ -9890,15 +9770,10 @@ function openGlobalSearch(){
     const sw = el.querySelector("#oledSw");
     if (sw) sw.onclick = () => { on = !on; try { localStorage.setItem("oled", on ? "1" : "0"); } catch(e){} applyOled(); sw.classList.toggle("on", on); haptic(); };
   }; }
-  // ===== 3) شريط نبض الطالب الحي بأعلى الرئيسية + توحيد زر البحث =====
+  // ===== 2) شريط نبض الطالب الحي بأعلى الرئيسية + توحيد زر البحث =====
   function injectHomePulse(){
     if (S.tab !== "home" || S.subject || (S.query && S.query.trim())) return;
     const hd = app.querySelector("header.hmhd"); if (!hd) return;
-    const hia = hd.querySelector(".hia");
-    if (hia && !hia.querySelector("#hmsnd")) {
-      hia.insertAdjacentHTML("afterbegin", `<button class="hib${AMBIENT.mode ? " on" : ""}" id="hmsnd" aria-label="أصوات التركيز">${TI("headphones")}</button>`);
-      hia.querySelector("#hmsnd").onclick = openSoundStudio;
-    }
     const hs = hd.querySelector("#hmsrch");
     if (hs) hs.onclick = () => openGlobalSearch();
     let old = app.querySelector(".pulse-row"); if (old) old.remove();
@@ -9906,15 +9781,17 @@ function openGlobalSearch(){
     const docs = (S.posts || []).filter(p => p.section === "doctor");
     const doneN = typeof sbRev === "function" ? docs.filter(p => sbRev(p.id) === "done").length : 0;
     const pct = docs.length ? Math.round((doneN / docs.length) * 100) : 0;
+    const todayDay = new Date().getDay();
+    const todayLecs = S.grp ? (S.tt || []).filter(l => l.day === todayDay && (l.groups || []).includes(S.grp)).length : 0;
     const row = `<div class="pulse-row">
-      <button type="button" class="pulse-c" id="plStr" style="--pc:#f59e0b"><span class="pt">${TI("flame")} سلسلتك</span><b>${st ? st + " يوم" : "ابدأ اليوم"}</b><small>نشاطك الدراسي</small></button>
+      <button type="button" class="pulse-c" id="plStr" style="--pc:#f59e0b"><span class="pt">${TI("flame")} سلسلتك</span><b>${st ? st + " يوم" : "ابدأ اليوم"}</b><small>بطاقة إنجازي</small></button>
       <button type="button" class="pulse-c" id="plPrg" style="--pc:var(--gold)"><span class="pt">${TI("books")} مراجعتك</span><b>${pct}%</b><span class="pulse-bar"><i style="width:${pct}%"></i></span></button>
-      <button type="button" class="pulse-c" id="plSnd" style="--pc:#38bdf8"><span class="pt">${TI("headphones")} التركيز</span><b>${AMBIENT.mode ? "شغّال ♫" : "أصوات"}</b><small>${AMBIENT.mode ? "اضغط للتحكم" : "مطر وهدوء"}</small></button>
+      <button type="button" class="pulse-c" id="plDay" style="--pc:#38bdf8"><span class="pt">${TI("calendar-week")} جدول اليوم</span><b>${todayLecs ? todayLecs + " محاضرات" : "راحة"}</b><small>اضغط للجدول</small></button>
     </div>`;
     hd.insertAdjacentHTML("afterend", row);
     const p1 = app.querySelector("#plStr"); if (p1) p1.onclick = () => { haptic(); openCompassCard(); };
     const p2 = app.querySelector("#plPrg"); if (p2) p2.onclick = () => switchTab("subjects");
-    const p3 = app.querySelector("#plSnd"); if (p3) p3.onclick = openSoundStudio;
+    const p3 = app.querySelector("#plDay"); if (p3) p3.onclick = () => switchTab("schedule");
     // بانر تحدّي 60 ثانية السريع (يظهر إذا أكو أسئلة دراسة محمّلة بالرام)
     const oldBlz = app.querySelector(".blitz-ban"); if (oldBlz) oldBlz.remove();
     const qPool = blitzQuestions("");
@@ -9927,12 +9804,13 @@ function openGlobalSearch(){
     }
   }
   window._refreshPulse = injectHomePulse;
-  // ===== 4) تحدّي الـ 60 ثانية السريع (Arcade Study Blitz — 0ms من الرام + أصوات Web Audio) =====
+  // ===== 3) تحدّي الـ 60 ثانية السريع (Arcade Study Blitz — 0ms من الرام + أصوات Web Audio) =====
+  let _blzCtx = null;
   function blitzTone(ok, combo){
     try {
       if (localStorage.getItem("snd") === "off") return;
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const ctx = AMBIENT.ctx || (AMBIENT.ctx = new AC());
+      const ctx = _blzCtx || (_blzCtx = new AC());
       if (ctx.state === "suspended") ctx.resume().catch(() => {});
       const o = ctx.createOscillator(), g = ctx.createGain(), now = ctx.currentTime;
       o.type = ok ? "triangle" : "sawtooth";
