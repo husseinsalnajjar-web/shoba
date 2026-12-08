@@ -2758,6 +2758,12 @@
     background:rgba(15,23,42,.92);color:#fff;border:1px solid var(--gold);font-size:11.8px;font-weight:800;white-space:nowrap;
     box-shadow:0 10px 24px rgba(0,0,0,.4);pointer-events:none;animation:fadeIn .2s ease}
 
+  /* إضافات Claude للخريطة: طريق بين المحاضرات، «أنت هنا»، وزر ملصقات QR */
+  .map-hero.map-hop{background:linear-gradient(135deg,color-mix(in srgb,#10B981 18%,var(--sf,var(--bg))),color-mix(in srgb,#10B981 6%,var(--sf,var(--bg))));border-color:color-mix(in srgb,#10B981 45%,transparent)}
+  .map-here{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,#3B82F6 14%,var(--sf,var(--bg)));border:1px solid color-mix(in srgb,#3B82F6 40%,transparent)}
+  .map-here>span{font-size:22px}.map-here div{flex:1;min-width:0}.map-here b{display:block;font-size:14px}.map-here small{color:var(--hint);font-size:12px}
+  .map-here button{flex:none;width:36px;height:36px;border-radius:10px;border:0;background:var(--sf2,rgba(0,0,0,.06));color:var(--text);font-size:16px}
+  .map-qrbtn{width:100%;margin:0 0 10px;min-height:44px;border-radius:14px;border:1px dashed var(--gold);background:transparent;color:var(--text);font:inherit;font-weight:700}
   /* شارة النقل الفوري للخريطة داخل بطاقات الجدول */
   .tt-map-go{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:2px 8px;border-radius:999px;
     font-size:10.5px;font-weight:800;background:color-mix(in srgb,var(--gold) 18%,var(--sf2));color:var(--gold);
@@ -12459,8 +12465,31 @@ function openGlobalSearch(){
     return adj;
   })();
 
+  // تعديلات المالك والممثلين: تنحفظ بالسيرفر وتوصل لكل الطلاب (فوقها تعديلات الطالب الشخصية إن وجدت)
+  const MAP_SHARED_KEY = "shoba_campus_map_shared";
+  let MAP_SHARED = (() => { try { const o = JSON.parse(localStorage.getItem(MAP_SHARED_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch(e){ return {}; } })();
+  let MAP_SYNC_AT = 0;
+  async function mapEdu(action, payload){
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "تعذّر الاتصال"); return j;
+  }
+  function mapSetShared(ov){
+    const next = ov && typeof ov === "object" ? ov : {};
+    const changed = JSON.stringify(next) !== JSON.stringify(MAP_SHARED);
+    MAP_SHARED = next; try { localStorage.setItem(MAP_SHARED_KEY, JSON.stringify(next)); } catch(e){}
+    return changed;
+  }
+  async function mapSyncShared(force){
+    if (!force && Date.now() - MAP_SYNC_AT < 60e3) return; MAP_SYNC_AT = Date.now();
+    try { const j = await mapEdu("map_get"); if (mapSetShared(j.ov) && S.tab === "map" && !S.subject && !document.querySelector(".sheet-bg,#mapFullOv")) render(); } catch(e){}
+  }
+  function mapClearPersonal(id){ try { const cur = JSON.parse(localStorage.getItem(MAP_STORE_KEY) || "{}") || {}; delete cur[id]; localStorage.setItem(MAP_STORE_KEY, JSON.stringify(cur)); } catch(e){} }
+
   function mapLoadRooms(){
     const base = JSON.parse(JSON.stringify(MAP_DEFAULT_ROOMS));
+    ["ground", "first"].forEach(fl => base[fl].forEach(r => { const ov = MAP_SHARED[r.id]; if (!ov) return;
+      ["title", "sub", "status", "color", "notes"].forEach(k => { if (typeof ov[k] === "string") r[k] = ov[k]; }); r.shared = ov.at || true; }));
     try {
       const saved = JSON.parse(localStorage.getItem(MAP_STORE_KEY) || "null");
       if (saved && typeof saved === "object") {
@@ -12859,7 +12888,65 @@ function openGlobalSearch(){
   }
   window.openRoomOnMap = openRoomOnMap;
 
+  // «من محاضرة لمحاضرة»: إذا محاضرتك هسه (أو خلصت قبل شوية) بقاعة والجاية بقاعة ثانية، نعرض الطريق بيناتهن
+  function mapHop(all){
+    if (!S.grp || !Array.isArray(S.tt)) return null;
+    const now = Date.now(), day = new Date().getDay(), date = isoDate(0);
+    if (typeof onlineDays === "function" && onlineDays().includes(day)) return null;
+    const ls = S.tt.filter(l => l && l.day === day && (l.groups || []).includes(S.grp) && l.status !== "rejected" && !l.replaces)
+      .map(l => { const ch = changeOf(l.id, date); if (ch && ch.type !== "moved") return null; return { l, room: ch && ch.new_room ? ch.new_room : l.room, a: tsAt(date, l.start_time), b: tsAt(date, l.end_time) }; })
+      .filter(x => x && x.room && x.b > x.a).sort((x, y) => x.a - y.a);
+    for (let i = 0; i < ls.length - 1; i++) {
+      const A = ls[i], B = ls[i + 1];
+      if (!((now >= A.a && now < A.b) || (now >= A.b && now < B.a && now - A.b < 45 * 6e4))) continue;
+      const fa = matchMapRoom(A.room, all), fb = matchMapRoom(B.room, all);
+      if (!fa || !fb || fa === fb) return null;
+      return { from: all.find(r => r.id === fa), to: all.find(r => r.id === fb), A, B, gap: Math.max(0, Math.round((B.a - Math.max(now, A.b)) / 6e4)) };
+    }
+    return null;
+  }
+
+  // «أنت هنا»: من ملصق QR على باب القاعة (startapp=mh_ID) أو رابط ?here=ID
+  function mapHere(id){
+    const rooms = mapLoadRooms(), all = [...rooms.ground, ...rooms.first], rm = all.find(r => r.id === id);
+    if (!rm) { toast("هالملصق قديم أو القاعة مو موجودة بالخريطة"); return; }
+    MAP_ST.hereId = rm.id; MAP_ST.startNode = rm.wp; MAP_ST.targetId = null; MAP_ST.query = "";
+    MAP_ST.floor = rm.id.startsWith("f_") ? "first" : "ground";
+    S.subject = null; if (S.tab === "map") render(); else switchTab("map");
+    toast(`📍 أنت يم ${rm.title || "القاعة"} — اختار وين تريد تروح`);
+  }
+  window.mapHere = mapHere;
+
+  // ملصقات QR للأبواب: صفحة جاهزة للطباعة توصل للمالك أو الممثل عن طريق البوت
+  function mapLoadQr(){ return window.qrcode ? Promise.resolve(window.qrcode) : new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "qr.js"; sc.onload = () => window.qrcode ? ok(window.qrcode) : bad(new Error("qr")); sc.onerror = () => bad(new Error("ما گدرت أحمّل مولّد الرموز")); document.head.append(sc); }); }
+  function mapQrSvg(QR, text){
+    const q = QR(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(); let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  async function mapQrPoster(all, btn){
+    const was = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "يجهّز الملصقات…"; }
+    try {
+      const QR = await mapLoadQr();
+      const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const list = all.filter(r => r && r.id).sort((a, b) => (a.id[0] === b.id[0] ? 0 : a.id[0] === "g" ? -1 : 1) || String(a.title || "").localeCompare(String(b.title || ""), "ar", { numeric: true }));
+      const cards = list.map(r => { const url = `${APP_TG_LINK}?startapp=mh_${r.id}`, fl = r.id.startsWith("f_") ? "الطابق الأول" : "الطابق الأرضي";
+        return `<section class="c"><div class="t"><span class="fl">${fl}</span><b dir="auto">${h(r.title || "مكتب")}</b></div>${mapQrSvg(QR, url)}<p>📍 امسح الرمز بكاميرا موبايلك<br>تعرف وين إنت، والبوصلة توصلك لأي قاعة</p><small dir="ltr">${h(url)}</small></section>`; }).join("");
+      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملصقات QR — خريطة البوصلة</title><style>
+@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;color:#0f172a;background:#fff}
+.hd{padding:14px 6mm 6px}.hd h1{margin:0 0 4px;font-size:22px}.hd p{margin:0;color:#475569;font-size:13px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6mm;padding:6mm}.c{border:2px dashed #94a3b8;border-radius:5mm;padding:6mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
+.t{display:flex;flex-direction:column;align-items:center;gap:2mm;margin-bottom:3mm}.t b{font-size:22px;line-height:1.2}.fl{font-size:12px;background:#e2e8f0;border-radius:99px;padding:1mm 3mm}
+.c svg{width:52mm;height:52mm;display:block;margin:0 auto}.c p{margin:3mm 0 1mm;font-size:13px;line-height:1.6}.c small{font-size:8px;color:#64748b;word-break:break-all}
+@media print{.hd{display:none}.g{padding:0}}</style></head><body><div class="hd"><h1>ملصقات QR لأبواب القاعات</h1><p>${list.length} ملصق • اطبع على A4 (ستة بالصفحة) وقص على الخط المنقط، والصق كل ملصق على باب قاعته.</p></div><main class="g">${cards}</main></body></html>`;
+      try { await mapEdu("map_doc", { html, name: "ملصقات-QR-الخريطة" }); toast("📨 وصلك ملف الملصقات بالبوت، افتحه بالحاسبة واطبعه"); }
+      catch(e){ try { const w = window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank"); if (!w) throw e; toast("🖨️ انفتحت صفحة الملصقات، اطبعها من المتصفح"); } catch(x){ toast("❌ " + e.message); } }
+    } catch(e){ toast("❌ " + (e.message || "صار خطأ")); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = was; } }
+  }
+
   function pageMap(){
+    mapSyncShared();
     let roomsData = mapLoadRooms();
     let allRooms = () => [...roomsData.ground, ...roomsData.first];
     const findRoom = id => allRooms().find(r => r.id === id) || null;
@@ -12874,6 +12961,8 @@ function openGlobalSearch(){
     if (nxRoomObj && !MAP_ST.targetId) {
       MAP_ST.floor = nxRoomObj.id.startsWith("f_") ? "first" : "ground";
     }
+    const hop = mapHop(allRooms());
+    const hopRt = hop ? mapShortestPath(hop.from.wp, hop.to, allRooms()) : null;
 
     const startChoices = [
       { id:"g_ent_main", lbl:"🚪 المدخل الرئيسي (الطابق الأرضي)" },
@@ -12894,6 +12983,16 @@ function openGlobalSearch(){
           </div>
           ${nxRoomObj ? `<button type="button" class="mh-go" id="mpGoNext">🧭 وجّهني</button>` : ""}
         </div>` : ""}
+        ${hop && hopRt ? `<div class="map-hero map-hop">
+          <span class="mi">🚶</span>
+          <div class="mh-t">
+            <b>${mapBdi(hop.from.title || "قاعتك")} ← ${mapBdi(hop.to.title || "الجاية")}</b>
+            <small>${esc(arName(hop.B.l.course))} تبدي ${fmt12(hop.B.l.start_time)} • مشي ~${Math.max(1, Math.round(hopRt.secs / 60))} د${hop.gap > 0 ? ` • عندك ${hop.gap} د` : ""}${hopRt.crossFloor ? " • تبدّل طابق" : ""}</small>
+          </div>
+          <button type="button" class="mh-go" id="mpHop">🚶 وصّلني</button>
+        </div>` : ""}
+        ${MAP_ST.hereId && findRoom(MAP_ST.hereId) ? `<div class="map-here"><span>📍</span><div><b>أنت هسه يم ${mapBdi(findRoom(MAP_ST.hereId).title || "هاي القاعة")}</b><small>اضغط على أي قاعة بالخريطة أو دوّر عليها، والبوصلة تمشّيك منا</small></div><button type="button" id="mpHereX" aria-label="إلغاء">✕</button></div>` : ""}
+        ${typeof isHigh === "function" && isHigh() ? `<button type="button" class="map-qrbtn" id="mpQR">🖨️ ملصقات QR لأبواب القاعات</button>` : ""}
 
         <div class="map-toprow">
           <div class="map-floors" role="tablist" aria-label="اختيار الطابق">
@@ -13189,7 +13288,7 @@ function openGlobalSearch(){
       const flLbl = rm.id.startsWith("f_") ? "الطابق الأول" : "الطابق الأرضي";
       const rt = routeObj || mapShortestPath(MAP_ST.startNode, rm, allRooms());
       let link = "";
-      try { const u = new URL(location.href); u.searchParams.set("tab", "map"); u.searchParams.set("room", rm.id); link = u.toString(); } catch(e){}
+      link = `${APP_TG_LINK}?startapp=mr_${rm.id}`; // يفتح البوصلة داخل تيليكرام على القاعة مباشرة
       const text = `📍 ${rm.title || "قاعة"} — ${flLbl}`
         + (rt ? `\n🧭 المسار (~${rt.secs} ث • ${rt.meters}م):\n${rt.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}` : "")
         + (link ? `\n🔗 ${link}` : "");
@@ -13284,7 +13383,7 @@ function openGlobalSearch(){
       if (navBox) {
         if (activeRoute) {
           const optsHTML = startChoices.map(c => `<option value="${esc(c.id)}"${c.id === MAP_ST.startNode ? " selected" : ""}>${esc(c.lbl)}</option>`).join("")
-            + (startChoices.some(c => c.id === MAP_ST.startNode) ? "" : `<option value="${esc(MAP_ST.startNode)}" selected>📍 ${esc(MAP_NODES[MAP_ST.startNode]?.lbl || "موقعي الحالي")}</option>`);
+            + (startChoices.some(c => c.id === MAP_ST.startNode) ? "" : `<option value="${esc(MAP_ST.startNode)}" selected>📍 ${esc(MAP_ST.hereId && findRoom(MAP_ST.hereId) && findRoom(MAP_ST.hereId).wp === MAP_ST.startNode ? "أنت يم " + (findRoom(MAP_ST.hereId).title || "القاعة") : (MAP_NODES[MAP_ST.startNode]?.lbl || "موقعي الحالي"))}</option>`);
           navBox.innerHTML = `<div class="map-navbox">
             <div class="map-nav-hd">
               <b>🧭 المسار إلى: ${mapBdi(activeRoute.target.title || "الغرفة")}</b>
@@ -13430,7 +13529,8 @@ function openGlobalSearch(){
           </div>`).join("") : `<div style="font-size:12px;color:var(--hint);padding:6px 0">ماكو محاضرات مربوطة بهاي القاعة بجدولك الحالي.</div>`}
         </div>
         <details class="mi-ed">
-          <summary>✏️ تعديل اسم أو ملاحظات القاعة (حفظ محلي)</summary>
+          <summary>${isHigh() ? "✏️ تعديل القاعة لكل الطلاب" : "✏️ تعديل اسم أو ملاحظات القاعة (حفظ محلي)"}</summary>
+          ${isHigh() ? `<p style="margin:6px 0 0;font-size:12px;color:var(--hint)">إنت مالك أو ممثل: اللي تكتبه هنا يوصل لكل الطلاب.${rm.shared ? " هاي القاعة معدّلة من قبل." : ""}</p>` : ""}
           <div class="mi-f">
             <div><label>اسم القاعة / التدريسي</label><input id="miEdT" value="${esc(rm.title || "")}" placeholder="مثال: د. أحمد أو Lab 1 SW"></div>
             <div><label>وصف مختصر / السعة</label><input id="miEdS" value="${esc(rm.sub || "")}" placeholder="مثال: 25 حاسبة"></div>
@@ -13443,8 +13543,8 @@ function openGlobalSearch(){
             <div><label>لون القاعة</label><div class="mi-swatches" id="miSw">${MAP_SWATCHES.map(c => `<button type="button" class="mi-sw${pickedColor === c.hex ? " on" : ""}" data-hex="${esc(c.hex)}" title="${esc(c.name)}" style="background:${c.hex || "var(--goldg)"}"></button>`).join("")}</div></div>
             <div><label>ملاحظات إضافية</label><textarea id="miEdN" rows="2" placeholder="أي تفاصيل تفيدك…">${esc(rm.notes || "")}</textarea></div>
             <div class="mi-acts" style="margin:4px 0 0">
-              <button type="button" class="mi-btn pri" id="miSave">💾 حفظ التعديل</button>
-              <button type="button" class="mi-btn" id="miReset">↺ استعادة الكل</button>
+              <button type="button" class="mi-btn pri" id="miSave">${isHigh() ? "💾 حفظ للكل" : "💾 حفظ التعديل"}</button>
+              <button type="button" class="mi-btn" id="miReset">${isHigh() ? "↺ رجّع هالقاعة للأصل" : "↺ استعادة الكل"}</button>
             </div>
           </div>
         </details>
@@ -13460,7 +13560,7 @@ function openGlobalSearch(){
           pickedColor = b.dataset.hex;
           el.querySelectorAll(".mi-sw").forEach(x => x.classList.toggle("on", x === b));
         });
-        el.querySelector("#miSave").onclick = () => {
+        el.querySelector("#miSave").onclick = async () => {
           const patch = {
             title: el.querySelector("#miEdT").value.trim(),
             sub: el.querySelector("#miEdS").value.trim(),
@@ -13468,12 +13568,23 @@ function openGlobalSearch(){
             color: pickedColor,
             notes: el.querySelector("#miEdN").value.trim()
           };
+          if (isHigh()) {
+            const b = el.querySelector("#miSave"); b.disabled = true; b.textContent = "يحفظ…";
+            try { const j = await mapEdu("map_set", { id: rid, patch }); mapSetShared(j.ov); mapClearPersonal(rid); roomsData = mapLoadRooms(); toast("✅ انحفظ، وراح يشوفه كل الطلاب"); close(); drawAll("none"); }
+            catch(e){ toast("❌ " + e.message); b.disabled = false; b.textContent = "💾 حفظ للكل"; }
+            return;
+          }
           Object.assign(rm, patch);
           mapSaveOverride(rid, patch);
           toast("✅ تم حفظ تعديل القاعة");
           close(); drawAll("none");
         };
-        el.querySelector("#miReset").onclick = () => {
+        el.querySelector("#miReset").onclick = async () => {
+          if (isHigh()) {
+            try { const j = await mapEdu("map_set", { id: rid, patch: null }); mapSetShared(j.ov); mapClearPersonal(rid); roomsData = mapLoadRooms(); toast("↺ رجعت القاعة مثل الأصل للكل"); close(); drawAll("none"); }
+            catch(e){ toast("❌ " + e.message); }
+            return;
+          }
           try { localStorage.removeItem(MAP_STORE_KEY); } catch(e){}
           roomsData = mapLoadRooms();
           schedIdx = mapBuildScheduleIndex(roomsData);
@@ -13588,6 +13699,12 @@ function openGlobalSearch(){
 
     const goNextBtn = document.getElementById("mpGoNext");
     if (goNextBtn && nxRoomObj) goNextBtn.onclick = () => navigateToRoom(nxRoomObj.id);
+    const hopBtn = document.getElementById("mpHop");
+    if (hopBtn && hop) hopBtn.onclick = () => { MAP_ST.startNode = hop.from.wp; MAP_ST.hereId = hop.from.id; navigateToRoom(hop.to.id); };
+    const hereX = document.getElementById("mpHereX");
+    if (hereX) hereX.onclick = () => { haptic(); MAP_ST.hereId = null; MAP_ST.startNode = "g_ent_main"; render(); };
+    const qrBtn = document.getElementById("mpQR");
+    if (qrBtn) qrBtn.onclick = () => mapQrPoster(allRooms(), qrBtn);
 
     const mq = document.getElementById("mapQ");
     mq.oninput = () => {
@@ -13731,7 +13848,17 @@ function openGlobalSearch(){
     if (urlRm) {
       setTimeout(() => { openRoomOnMap(urlRm); }, 450);
     }
+    const urlHere = usp.get("here");
+    if (urlHere) setTimeout(() => mapHere(urlHere), 600);
   } catch(e){}
+  // روابط تيليكرام: startapp=mr_ID يفتح القاعة، وstartapp=mh_ID (ملصق الباب) يحدد «أنت هنا»
+  { let n = 0; const tryTgStart = () => {
+      let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
+      if (!sp && !tg && n++ < 30) return setTimeout(tryTgStart, 200);
+      if (/^mr_[gf]_[a-z0-9_]+$/.test(sp)) setTimeout(() => openRoomOnMap(sp.slice(3)), 700);
+      else if (/^mh_[gf]_[a-z0-9_]+$/.test(sp)) setTimeout(() => mapHere(sp.slice(3)), 700);
+    }; tryTgStart(); }
+  setTimeout(() => mapSyncShared(true), 2500);
 
   { const _rnHub = renderNav; renderNav = function(){
       const out = _rnHub.apply(this, arguments);
