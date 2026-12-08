@@ -2231,6 +2231,109 @@
     nav button,#navInd{transition:none!important}
     ::view-transition-old(root),::view-transition-new(root){animation:none!important}
   }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     البوصلة 3.0 (gemini/v2) — سرعة GPU حقيقية، OLED نقي، بلا تداخل،
+     ورقتي السريعة، بحث بفلاتر وتظليل، وتحكم بحجم الخط
+     ═════════════════════════════════════════════════════════════════════ */
+  html[data-fs="sm"]{font-size:14.5px}
+  html[data-fs="lg"]{font-size:17.5px}
+
+  /* 1) تحرير GPU: إلغاء تمويه الخلفية المتحرك وفلتر الضوضاء SVG وbackdrop-filter عن البطاقات المتدحرجة */
+  html[data-theme=dark]{--sf-card:#131627;--sf-card2:#181C30}
+  html[data-theme=light]{--sf-card:#FFFFFF;--sf-card2:#F7F8FC}
+  body::before{inset:0!important;filter:none!important;animation:none!important;opacity:.46!important}
+  html[data-theme=light] body::before{opacity:.38!important}
+  body::after{display:none!important;content:none!important;background-image:none!important}
+  #wgate::before{filter:none!important;animation:none!important;inset:0!important}
+  .card,.subj,.sk,.hmsetup{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--sf-card)!important}
+  .subj::before{filter:none!important;background:radial-gradient(circle,var(--c,var(--gold)) 0%,transparent 70%)!important;opacity:.26!important}
+
+  /* 2) وضع OLED أسود فاحم حقيقي 100% بدون ضباب بنفسجي */
+  html[data-theme=dark][data-oled="1"]{
+    --bg2:#000000;--bg:#090A0F;--bg3:#12141D;
+    --sf:#0B0C11;--sf-card:#0B0C11;--sf-card2:#12141B;
+    --sf2:rgba(255,255,255,.045);--hair:rgba(255,255,255,.09);
+    --navbg:rgba(8,9,13,.92)}
+  html[data-theme=dark][data-oled="1"] body{background:#000000!important}
+  html[data-theme=dark][data-oled="1"] body::before,
+  html[data-theme=dark][data-oled="1"] body::after{display:none!important}
+  html[data-theme=dark][data-oled="1"] .hmday{background:linear-gradient(155deg,color-mix(in srgb,var(--gold) 13%,#0B0C11),#06070A)!important}
+
+  /* 3) تسريع انتقال الصفحات: إنهاء التضارب بين stagger وView Transitions (560ms -> 180ms) */
+  #app.enter > *,#app.enter > :nth-child(n),#app.enter .hmtools button,#app.enter .hmtools button:nth-child(n){animation:v2In .18s cubic-bezier(.2,.9,.25,1) both!important;animation-delay:0s!important}
+  ::view-transition-old(root){animation:vtOut .13s ease-in both!important}
+  ::view-transition-new(root){animation:vtIn .2s cubic-bezier(.2,.9,.25,1) both!important}
+
+  /* 4) إصلاحات بصرية: تبويبات Segmented متناغمة، شارات التنقل بلا قصّ، وتباين رسائل المحادثة */
+  .seg button.on{background:var(--goldg)!important;color:var(--btn-text)!important;box-shadow:0 6px 18px -6px var(--glow)!important}
+  nav button,nav.n7 button,nav.n8 button{overflow:visible!important}
+  nav button .nbg{z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  html[data-theme=dark] .msg.me{
+    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 26%,var(--bg3)),color-mix(in srgb,var(--a2,var(--gold)) 18%,var(--bg3)))!important;
+    color:var(--text)!important;border:1px solid color-mix(in srgb,var(--gold) 36%,transparent)!important}
+  html[data-theme=light] .msg.me{
+    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 16%,#fff),color-mix(in srgb,var(--a2,var(--gold)) 11%,#fff))!important;
+    color:var(--text)!important;border:1px solid color-mix(in srgb,var(--gold) 32%,transparent)!important}
+  .msg.me .mt{color:var(--hint)!important;opacity:.92}
+  .msg.me .rq{background:rgba(0,0,0,.14)!important;border-inline-start:3px solid var(--gold)!important;color:var(--text)!important}
+  html[data-theme=light] .msg.me .rq{background:rgba(14,17,36,.06)!important}
+
+  /* 5) الشريط العلوي الموحّد (#topDock) — يلغي تداخل زر البحث العائم مع البطاقات نهائياً */
+  #gsearchBtn,.gsearch-btn{display:none!important}
+  #topDock{max-width:min(calc(100% - 20px),520px);margin:10px auto -12px;padding:4px;border-radius:999px;
+    display:flex;align-items:center;gap:4px;position:relative;z-index:20;
+    background:var(--navbg);border:1px solid var(--hair);
+    -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);
+    box-shadow:var(--e1)}
+  body.inchat #topDock{display:none!important}
+  #topDock #wowIsland{margin:0!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+    width:auto!important;background:transparent!important;border:none!important;box-shadow:none!important;
+    padding:6px 8px!important;gap:6px!important;justify-content:flex-start!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  #topDock #wowIsland span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .dk-btn{flex:none;height:34px;min-width:34px;padding:0 9px;border-radius:999px;border:1px solid var(--hair);
+    background:var(--sf2);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    font-size:11.5px;font-weight:700;cursor:pointer;position:relative;transition:transform .16s ease,background .18s ease}
+  .dk-btn:active{transform:scale(.92)}
+  .dk-btn .ti{width:17px;height:17px;color:var(--gold)}
+  .dk-btn.pri{background:var(--goldg);color:var(--btn-text);border-color:transparent;box-shadow:0 6px 16px -6px var(--glow)}
+  .dk-btn.pri .ti{color:var(--btn-text)}
+  .dk-bdg{position:absolute;top:-4px;left:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;
+    background:#ef4444;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  @media (min-width:1100px){#topDock{max-width:760px}}
+
+  /* 6) بحث 2.0: فلاتر الفئات + تظليل الكلمات + آخر عمليات البحث */
+  .gs-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 8px;scrollbar-width:none}
+  .gs-tabs::-webkit-scrollbar{display:none}
+  .gs-tabs button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--hair);background:var(--sf2);
+    color:var(--hint);font-size:12px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+  .gs-tabs button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .gs-tabs button em{font-style:normal;opacity:.78;margin-inline-start:3px;font-size:11px}
+  mark.gs-hl{background:color-mix(in srgb,var(--gold) 28%,transparent);color:var(--text);padding:0 3px;border-radius:5px;font-weight:700}
+  .gs-recq{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 8px}
+  .gs-recq button{padding:5px 11px;border-radius:999px;border:1px solid var(--hair);background:var(--sf2);
+    color:var(--text);font-size:12px;cursor:pointer}
+  .gs-recq button.clr{color:var(--hint);border-style:dashed}
+
+  /* 7) ورقتي السريعة (قائمة مهام + ملاحظات فورية) */
+  .pad-wrap{padding:4px 16px 12px}
+  .pad-add{display:flex;gap:8px;margin-bottom:10px}
+  .pad-add input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);font-size:14px}
+  .pad-add button{flex:none;width:42px;height:42px;border-radius:999px;border:none;background:var(--goldg);color:var(--btn-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .pad-list{display:grid;gap:7px;margin-bottom:12px}
+  .pad-it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--sf-card);border:1px solid var(--hair)}
+  .pad-it.dn{opacity:.62}
+  .pad-it.dn span{text-decoration:line-through;color:var(--hint)}
+  .pad-chk{flex:none;width:22px;height:22px;border-radius:8px;border:1.8px solid var(--gold);background:transparent;color:var(--btn-text);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .pad-it.dn .pad-chk{background:var(--goldg);border-color:transparent}
+  .pad-it span{flex:1;min-width:0;font-size:13.5px;line-height:1.45;word-break:break-word}
+  .pad-del{flex:none;width:28px;height:28px;border-radius:999px;border:none;background:transparent;color:var(--hint);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .pad-note{width:100%;min-height:104px;padding:12px 14px;border-radius:18px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);font-size:13.5px;line-height:1.6;resize:vertical}
+  .pad-foot{display:flex;gap:8px;margin-top:10px}
+  .pad-foot .btn{flex:1;margin:0!important;padding:10px 12px!important;font-size:13px!important}
+  .pad-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--hint);margin:0 2px 8px}
 </style>
 </head>
 <body>
@@ -7217,11 +7320,16 @@ async function annOpen(id, toComments, keep){
   if (!v) { v = document.createElement("div"); v.className = "annv"; document.body.appendChild(v); document.body.classList.add("annlock"); haptic(); }
   v.dataset.id = id;
   const top = keep ? v.querySelector(".avb")?.scrollTop || 0 : 0;
-  v.innerHTML = `<div class="avh"><button id="avx" aria-label="رجوع">${TI("chevron-left")}</button><b>الإعلان</b><button id="avcp" aria-label="نسخ">${TI("copy")}</button><button id="avs" aria-label="مشاركة">${TI("share-3")}</button><button id="avm" aria-label="خيارات">${TI("dots-vertical")}</button></div>
+  v.innerHTML = `<div class="avh"><button id="avx" aria-label="رجوع">${TI("chevron-left")}</button><b>الإعلان</b><button id="avpad" aria-label="حفظ بورقتي">${TI("notes")}</button><button id="avcp" aria-label="نسخ">${TI("copy")}</button><button id="avs" aria-label="مشاركة">${TI("share-3")}</button><button id="avm" aria-label="خيارات">${TI("dots-vertical")}</button></div>
     <div class="avb">${annCard(a, true)}<div class="acms" id="acms"><div class="clab">${TI("messages")} النقاش</div><div class="sk"><i class="s"></i><i></i></div></div></div><div class="avc" id="avc"></div>`;
   bindPolls(v);
   const close = () => { v.remove(); document.body.classList.remove("annlock"); if (S.tab === "ann") annDrawList(); };
   v.querySelector("#avx").onclick = close;
+  v.querySelector("#avpad").onclick = () => {
+    const label = [a.title, a.body ? String(a.body).slice(0, 90) : ""].filter(Boolean).join(" — ");
+    if (typeof addScratchTask === "function") { addScratchTask("📢 " + label); toast("انحفظ الإعلان بورقتك السريعة 📝"); }
+    haptic();
+  };
   v.querySelector("#avcp").onclick = () => { const txt = [a.title, a.body].filter(Boolean).join("\n\n"); navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => toast("اننسخ نص الإعلان ✅")).catch(() => toast("تعذّر النسخ")) : toast("تعذّر النسخ"); haptic(); };
   v.querySelector("#avs").onclick = () => annShare(id); v.querySelector("#avm").onclick = () => annMenu(id);
   if (top) v.querySelector(".avb").scrollTop = top;
@@ -8384,7 +8492,7 @@ function hmToday(dl){
   if (nx && nx.online) lec = `<div class="hmlec onl" style="--sc:var(--gold)"><span class="gi">${TI("device-laptop")}</span><span class="t"><small>${nx.k === 0 ? "اليوم" : nx.k === 1 ? "باجر" : dayName(nx.day)}</small><b>دوام إلكتروني</b><em>الجدول بصورة من تبويب الجدول</em></span><button class="hmgo" data-hmsched="${nx.day}">${TI("chevron-left")}</button></div>`;
   else if (nx) { const l = nx.l, st = subjStyle(l.course), ch = changeOf(l.id, nx.date), room = ch && ch.type === "moved" && ch.new_room ? ch.new_room : l.room;
     lec = `<button class="hmlec${nx.live ? " live" : ""}" data-tl="${l.id}|${nx.date}" style="--sc:${st.c}"><span class="gi">${st.i}</span><span class="t">
-      <small>${nx.live ? `<span class="live"></span> الآن • تخلص بعد ${cdSpan(nx.b)}` : nx.k === 0 ? `المحاضرة الجاية • بعد ${cdSpan(nx.a)}` : `${nx.k === 1 ? "باجر" : dayName(nx.day)} • ${relAr(nx.a)}`}</small>
+      <small>${nx.live ? `<span class="live"></span> الآن • تخلص بعد ${cdSpan(nx.b)}` : nx.k === 0 ? `المحاضرة الجاية • بعد ${cdSpan(nx.a)}` : (() => { const _r = relAr(nx.a), _d = nx.k === 1 ? "باجر" : dayName(nx.day); return _r.startsWith(_d) ? _r : `${_d} • ${_r}`; })()}</small>
       <b dir="auto">${esc(arName(l.course))}</b><em>${fmt12(l.start_time)}–${fmt12(l.end_time)} • ${l.kind === "practical" ? "عملي" : "نظري"}${room ? " • " + esc(room) : ""}${ch && ch.type === "moved" ? " (قاعة جديدة)" : ""}</em></span>
       <span class="hmgo">${TI("chevron-left")}</span>
       ${nx.live ? `<span class="prog"><i data-pa="${nx.a}" data-pb="${nx.b}" style="width:${Math.min(100, (Date.now() - nx.a) / (nx.b - nx.a) * 100).toFixed(1)}%"></i></span>` : ""}</button>`; }
@@ -9879,30 +9987,50 @@ document.addEventListener("click", e => {
 }, true);
 function openGlobalSearch(){
   haptic();
-  sheet(`${TI("search")} بحث شامل فوري`, `<div class="gs-box"><input id="gsq" class="gs-inp" type="search" placeholder="ابحث عن محاضرة، مادة، امتحان، إعلان، أو محادثة…" autocomplete="off"></div><div id="gsr"></div>`, (el, close) => {
-    const inp = el.querySelector("#gsq"), out = el.querySelector("#gsr");
+  sheet(`${TI("search")} بحث شامل فوري`, `<div class="gs-box"><input id="gsq" class="gs-inp" type="search" placeholder="ابحث عن محاضرة، مادة، مصطلح، امتحان، إعلان، أو محادثة…" autocomplete="off"></div><div id="gst"></div><div id="gsr"></div>`, (el, close) => {
+    const inp = el.querySelector("#gsq"), tabs = el.querySelector("#gst"), out = el.querySelector("#gsr");
+    let cat = "all";
     const norm = s => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+    const readRecQ = () => { try { const x = JSON.parse(localStorage.getItem("gs_recq_v1") || "[]"); return Array.isArray(x) ? x.slice(0, 6) : []; } catch(e){ return []; } };
+    const saveRecQ = q => {
+      const t = String(q || "").trim(); if (t.length < 2) return;
+      try { const arr = [t, ...readRecQ().filter(x => x !== t)].slice(0, 6); localStorage.setItem("gs_recq_v1", JSON.stringify(arr)); } catch(e){}
+    };
+    const hlMatch = (txt, rawQ) => {
+      const s = String(txt || ""), q = norm(rawQ);
+      if (!q) return esc(s);
+      const ns = norm(s), idx = ns.indexOf(q);
+      if (idx < 0) return esc(s);
+      return esc(s.slice(0, idx)) + `<mark class="gs-hl">${esc(s.slice(idx, idx + q.length))}</mark>` + esc(s.slice(idx + q.length));
+    };
     const draw = () => {
-      const q = norm(inp.value);
+      const raw = inp.value, q = norm(raw);
       if (!q) {
+        tabs.innerHTML = "";
+        const recQ = readRecQ();
         let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
           <div class="gs-acts">
+            <button type="button" data-ga="pad">${TI("notes")} ورقتي السريعة</button>
             <button type="button" data-ga="blitz"><span>⚡</span> تحدّي 60 ثانية</button>
             <button type="button" data-ga="sched">${TI("calendar-week")} جدول اليوم</button>
-            <button type="button" data-ga="card">${TI("share-3")} بطاقة إنجازي HD</button>
             <button type="button" data-ga="accent">${TI("palette")} المظهر و OLED</button>
           </div>`;
+        if (recQ.length) {
+          h += `<div class="gs-sec">${TI("search")} آخر ما بحثت عنه</div><div class="gs-recq">${recQ.map(r => `<button type="button" data-rq="${esc(r)}">${esc(r)}</button>`).join("")}<button type="button" class="clr" id="gsClrQ">مسح</button></div>`;
+        }
         if (_RECENTS.length) {
           h += `<div class="gs-sec">${TI("clock")} آخر ما فتحت</div><div class="card">${_RECENTS.map(p => { const sb = subjOf(p.subject_id); return `<div class="item" data-gs="post|${esc(p.id)}"><div class="badge">${TI(ICON[p.type] || "file-text")}</div><div class="t"><b>${esc(p.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${p.section === "doctor" ? "الدكتور" : "الطلاب"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
         } else {
-          h += `<div class="gs-hint">اكتب أي كلمة للبحث الفوري بالرام بدون انتظار<br><small>المواد • المحاضرات • الملخصات والمصطلحات • الامتحانات • الإعلانات • المحادثات</small></div>`;
+          h += `<div class="gs-hint">اكتب أي كلمة للبحث الفوري بالرام مع فلاتر وتظليل<br><small>المواد • المحاضرات • المصطلحات • الامتحانات • الإعلانات • المحادثات</small></div>`;
         }
         out.innerHTML = h;
+        out.querySelectorAll("[data-rq]").forEach(b => b.onclick = () => { inp.value = b.dataset.rq; haptic(); draw(); });
+        const cl = out.querySelector("#gsClrQ"); if (cl) cl.onclick = () => { try { localStorage.removeItem("gs_recq_v1"); } catch(e){} draw(); };
         out.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => {
           const a = b.dataset.ga; close(); haptic();
-          if (a === "blitz") openBlitzGame();
+          if (a === "pad" && typeof openScratchpad === "function") openScratchpad();
+          else if (a === "blitz") openBlitzGame();
           else if (a === "sched") switchTab("schedule");
-          else if (a === "card") openCompassCard();
           else if (a === "accent" && typeof appearanceSheet === "function") appearanceSheet();
         });
         out.querySelectorAll("[data-gs]").forEach(row => row.onclick = () => {
@@ -9913,21 +10041,31 @@ function openGlobalSearch(){
         });
         return;
       }
-      const subjs = (S.subjects || []).filter(s => norm(s.name).includes(q)).slice(0, 5);
-      const posts = (S.posts || []).filter(p => norm(p.title + " " + (p.note || "")).includes(q)).slice(0, 8);
-      const terms = Object.values(S.study || {}).flatMap(st => (st.terms || []).map(t => ({ ...t, pid: st.post_id, stTitle: st.title }))).filter(t => norm(t.en + " " + t.ar).includes(q)).slice(0, 5);
-      const exams = (S.exams || []).filter(e => norm(e.title + " " + (e.note || "")).includes(q)).slice(0, 5);
-      const anns = (S._annAll || S.announcements || []).filter(a => norm(a.title + " " + (a.body || "")).includes(q)).slice(0, 5);
-      const rooms = (typeof chatRooms === "function" ? chatRooms() : []).filter(r => norm(r.name + " " + (r.sub || "")).includes(q)).slice(0, 4);
+      const subjs = (S.subjects || []).filter(s => norm(s.name).includes(q)).slice(0, 6);
+      const posts = (S.posts || []).filter(p => norm(p.title + " " + (p.note || "")).includes(q)).slice(0, 10);
+      const terms = Object.values(S.study || {}).flatMap(st => (st.terms || []).map(t => ({ ...t, pid: st.post_id, stTitle: st.title }))).filter(t => norm(t.en + " " + t.ar).includes(q)).slice(0, 6);
+      const exams = (S.exams || []).filter(e => norm(e.title + " " + (e.note || "")).includes(q)).slice(0, 6);
+      const anns = (S._annAll || S.announcements || []).filter(a => norm(a.title + " " + (a.body || "")).includes(q)).slice(0, 6);
+      const rooms = (typeof chatRooms === "function" ? chatRooms() : []).filter(r => norm(r.name + " " + (r.sub || "")).includes(q)).slice(0, 5);
+      const total = subjs.length + posts.length + terms.length + exams.length + anns.length + rooms.length;
+      const cats = [
+        ["all", "الكل", total], ["subj", "المواد", subjs.length], ["post", "الملفات", posts.length],
+        ["study", "مصطلحات", terms.length], ["exam", "المواعيد", exams.length], ["ann", "الإعلانات", anns.length], ["room", "المحادثات", rooms.length]
+      ].filter(c => c[0] === "all" || c[2] > 0);
+      if (cat !== "all" && !cats.some(c => c[0] === cat)) cat = "all";
+      tabs.innerHTML = total ? `<div class="gs-tabs">${cats.map(c => `<button type="button" class="${cat === c[0] ? "on" : ""}" data-gc="${c[0]}">${c[1]}<em>${c[2]}</em></button>`).join("")}</div>` : "";
+      tabs.querySelectorAll("[data-gc]").forEach(b => b.onclick = () => { cat = b.dataset.gc; haptic(); draw(); });
+      const show = k => cat === "all" || cat === k;
       let h = "";
-      if (subjs.length) h += `<div class="gs-sec">${TI("books")} المواد (${subjs.length})</div><div class="card">${subjs.map(s => `<div class="item" data-gs="subj|${esc(s.id)}"><div class="badge" style="color:${esc(s.color || "var(--gold)")}">${typeof ic === "function" ? ic(s.icon) : TI("book")}</div><div class="t"><b>${esc(s.name)}</b><small>فتح المادة</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
-      if (posts.length) h += `<div class="gs-sec">${TI("file-text")} المحاضرات والملفات (${posts.length})</div><div class="card">${posts.map(p => { const sb = subjOf(p.subject_id); return `<div class="item" data-gs="post|${esc(p.id)}" data-gurl="${esc(p.url || "")}"><div class="badge">${TI(ICON[p.type] || "file-text")}</div><div class="t"><b>${esc(p.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${p.section === "doctor" ? "الدكتور" : "الطلاب"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
-      if (terms.length) h += `<div class="gs-sec">${TI("language")} مصطلحات من داخل المحاضرات (${terms.length})</div><div class="card">${terms.map(t => `<div class="item" data-gs="study|${esc(t.pid)}"><div class="badge">${TI("language")}</div><div class="t"><b dir="ltr" style="text-align:right">${esc(t.en)}</b><small>${esc(t.ar)} • ${esc(t.stTitle || "")}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
-      if (exams.length) h += `<div class="gs-sec">${TI("calendar-due")} المواعيد والامتحانات (${exams.length})</div><div class="card">${exams.map(e => { const sb = subjOf(e.subject_id); return `<div class="item" data-gs="exam|${esc(e.id)}"><div class="badge">${TI("calendar-due")}</div><div class="t"><b>${esc(e.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${fmtDate(e.exam_at)}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
-      if (anns.length) h += `<div class="gs-sec">${TI("speakerphone")} الإعلانات (${anns.length})</div><div class="card">${anns.map(a => `<div class="item" data-gs="ann|${esc(a.id)}"><div class="badge">${TI("speakerphone")}</div><div class="t"><b>${esc(a.title || "إعلان")}</b><small>${esc(String(a.body || "").slice(0, 70))}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
-      if (rooms.length) h += `<div class="gs-sec">${TI("messages")} المحادثات (${rooms.length})</div><div class="card">${rooms.map(r => `<div class="item" data-gs="room|${esc(r.id)}"><div class="badge">${TI("messages")}</div><div class="t"><b>${esc(r.name)}</b><small>${esc(r.sub || "محادثة")}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
-      out.innerHTML = h || `<div class="gs-hint">ماكو نتائج مطابقة لـ «${esc(inp.value)}»</div>`;
+      if (show("subj") && subjs.length) h += `<div class="gs-sec">${TI("books")} المواد (${subjs.length})</div><div class="card">${subjs.map(s => `<div class="item" data-gs="subj|${esc(s.id)}"><div class="badge" style="color:${esc(s.color || "var(--gold)")}">${typeof ic === "function" ? ic(s.icon) : TI("book")}</div><div class="t"><b>${hlMatch(s.name, raw)}</b><small>فتح المادة</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      if (show("post") && posts.length) h += `<div class="gs-sec">${TI("file-text")} المحاضرات والملفات (${posts.length})</div><div class="card">${posts.map(p => { const sb = subjOf(p.subject_id); return `<div class="item" data-gs="post|${esc(p.id)}" data-gurl="${esc(p.url || "")}"><div class="badge">${TI(ICON[p.type] || "file-text")}</div><div class="t"><b>${hlMatch(p.title, raw)}</b><small>${sb ? esc(sb.name) + " • " : ""}${p.section === "doctor" ? "الدكتور" : "الطلاب"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
+      if (show("study") && terms.length) h += `<div class="gs-sec">${TI("language")} مصطلحات من داخل المحاضرات (${terms.length})</div><div class="card">${terms.map(t => `<div class="item" data-gs="study|${esc(t.pid)}"><div class="badge">${TI("language")}</div><div class="t"><b dir="ltr" style="text-align:right">${hlMatch(t.en, raw)}</b><small>${hlMatch(t.ar, raw)} • ${esc(t.stTitle || "")}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      if (show("exam") && exams.length) h += `<div class="gs-sec">${TI("calendar-due")} المواعيد والامتحانات (${exams.length})</div><div class="card">${exams.map(e => { const sb = subjOf(e.subject_id); return `<div class="item" data-gs="exam|${esc(e.id)}"><div class="badge">${TI("calendar-due")}</div><div class="t"><b>${hlMatch(e.title, raw)}</b><small>${sb ? esc(sb.name) + " • " : ""}${fmtDate(e.exam_at)}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
+      if (show("ann") && anns.length) h += `<div class="gs-sec">${TI("speakerphone")} الإعلانات (${anns.length})</div><div class="card">${anns.map(a => `<div class="item" data-gs="ann|${esc(a.id)}"><div class="badge">${TI("speakerphone")}</div><div class="t"><b>${hlMatch(a.title || "إعلان", raw)}</b><small>${hlMatch(String(a.body || "").slice(0, 80), raw)}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      if (show("room") && rooms.length) h += `<div class="gs-sec">${TI("messages")} المحادثات (${rooms.length})</div><div class="card">${rooms.map(r => `<div class="item" data-gs="room|${esc(r.id)}"><div class="badge">${TI("messages")}</div><div class="t"><b>${hlMatch(r.name, raw)}</b><small>${hlMatch(r.sub || "محادثة", raw)}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      out.innerHTML = h || `<div class="gs-hint">ماكو نتائج مطابقة لـ «${esc(raw)}»</div>`;
       out.querySelectorAll("[data-gs]").forEach(row => row.onclick = () => {
+        saveRecQ(raw);
         const [kind, id] = row.dataset.gs.split("|");
         close(); haptic();
         if (kind === "subj") { S.subject = id; render(); window.scrollTo(0, 0); }
@@ -10466,8 +10604,16 @@ function openGlobalSearch(){
     ind.style.opacity = "1"; ind.style.left = on.offsetLeft + "px"; ind.style.width = on.offsetWidth + "px";
     ind.style.top = on.offsetTop + "px"; ind.style.height = on.offsetHeight + "px";
   };
-  // الزر المفتوح يتمدد بحركة نابضية، فنتابع عرضه لحظة بلحظة حتى يستقر
-  const follow = () => { const t0 = performance.now(); const step = () => { placeInd(); if (performance.now() - t0 < 480) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  // الزر المفتوح يتمدد بحركة نابضية، نتابعه فقط عند تغيّر التبويب لتجنب 29 reflow غير ضروري
+  let _lastNavTab = null, _indRaf = 0;
+  const follow = () => {
+    if (_indRaf) { cancelAnimationFrame(_indRaf); _indRaf = 0; }
+    if (_lastNavTab === S.tab) { placeInd(); return; }
+    _lastNavTab = S.tab;
+    const t0 = performance.now();
+    const step = () => { placeInd(); if (performance.now() - t0 < 280) _indRaf = requestAnimationFrame(step); else _indRaf = 0; };
+    _indRaf = requestAnimationFrame(step);
+  };
   const _rnV2 = renderNav; renderNav = function(){ const out = _rnV2.apply(this, arguments); try { follow(); } catch(e){} return out; };
   window.addEventListener("resize", () => { try { placeInd(); } catch(e){} });
   const reduceMo = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -10536,6 +10682,145 @@ function openGlobalSearch(){
     try { document.startViewTransition(() => { _swV2.apply(self, args); }); } catch(e){ _swV2.apply(self, args); }
   };
 }
+// ===== البوصلة 3.0 (gemini/v2): حجم خط القراءة + ورقتي السريعة + الشريط العلوي الموحّد =====
+(() => {
+  // 1) التحكم بحجم خط القراءة (صغير / عادي / كبير) + ضمان OLED يعمل مباشرة مع الوضع الغامق
+  const fsPref = () => { try { return localStorage.getItem("fs") || "md"; } catch(e){ return "md"; } };
+  const applyFontSize = () => {
+    const v = fsPref();
+    if (v === "sm" || v === "lg") document.documentElement.dataset.fs = v;
+    else delete document.documentElement.dataset.fs;
+  };
+  applyFontSize();
+  { const _apV3 = appearanceSheet; appearanceSheet = function(){
+      _apV3();
+      const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+      const oledBtn = el.querySelector("#oledSw");
+      if (oledBtn && !oledBtn.dataset.v3fix) {
+        oledBtn.dataset.v3fix = "1";
+        const origClick = oledBtn.onclick;
+        oledBtn.onclick = () => {
+          if (origClick) origClick();
+          let isOled = false; try { isOled = localStorage.getItem("oled") === "1"; } catch(e){}
+          if (isOled && document.documentElement.dataset.theme !== "dark") {
+            try { localStorage.setItem("theme", "dark"); } catch(e){}
+            el.querySelectorAll("[data-md]").forEach(x => x.classList.toggle("on", x.dataset.md === "dark"));
+          }
+          try { applyTheme(); } catch(e){}
+        };
+      }
+      if (!el.querySelector("[data-fsopt]")) {
+        const cur = fsPref();
+        const block = `<div class="stsec" style="margin-top:12px"><h4>حجم خط القراءة</h4><div class="seg" style="margin:0">${[["sm", "صغير"], ["md", "عادي"], ["lg", "كبير"]].map(f => `<button type="button" data-fsopt="${f[0]}" class="${cur === f[0] ? "on" : ""}">${f[1]}</button>`).join("")}</div></div>`;
+        const wrap = el.querySelector(".stwrap") || el;
+        wrap.insertAdjacentHTML("beforeend", block);
+        el.querySelectorAll("[data-fsopt]").forEach(b => b.onclick = () => {
+          try { localStorage.setItem("fs", b.dataset.fsopt); } catch(e){}
+          applyFontSize(); haptic();
+          el.querySelectorAll("[data-fsopt]").forEach(x => x.classList.toggle("on", x === b));
+        });
+      }
+    }; }
+
+  // 2) ورقتي السريعة (قائمة مهام + ملاحظات شخصية محفوظة محلياً)
+  const PAD_K = "shoba_pad_v1";
+  const loadPad = () => {
+    try {
+      const x = JSON.parse(localStorage.getItem(PAD_K) || "{}");
+      return { tasks: Array.isArray(x.tasks) ? x.tasks : [], note: typeof x.note === "string" ? x.note : "" };
+    } catch(e){ return { tasks: [], note: "" }; }
+  };
+  const savePad = d => { try { localStorage.setItem(PAD_K, JSON.stringify(d)); } catch(e){} syncTopDock(); };
+  const scratchOpenCount = () => loadPad().tasks.filter(t => !t.d).length;
+  function addScratchTask(text){
+    const t = String(text || "").trim(); if (!t) return;
+    const d = loadPad();
+    d.tasks.unshift({ id: Date.now() + "_" + Math.random().toString(36).slice(2, 6), t: t.slice(0, 200), d: false });
+    if (d.tasks.length > 60) d.tasks.length = 60;
+    savePad(d);
+  }
+  window.addScratchTask = addScratchTask;
+
+  function openScratchpad(){
+    haptic();
+    sheet(`${TI("notes")} ورقتي السريعة`, `<div class="pad-wrap" id="padRoot"></div>`, el => {
+      const root = el.querySelector("#padRoot");
+      const paint = () => {
+        const d = loadPad(), doneN = d.tasks.filter(x => x.d).length, openN = d.tasks.length - doneN;
+        root.innerHTML = `<div class="pad-meta"><span>مهامك السريعة (${openN} متبقية${doneN ? ` • ${doneN} منجزة` : ""})</span><span>محفوظة بجهازك 🔒</span></div>
+          <form class="pad-add" id="padForm"><input id="padInp" type="text" maxlength="200" placeholder="أضف مهمة، واجب، أو ملاحظة سريعة…" autocomplete="off"><button type="submit" aria-label="إضافة">${TI("plus")}</button></form>
+          <div class="pad-list">${d.tasks.length ? d.tasks.map(it => `<div class="pad-it${it.d ? " dn" : ""}" data-pi="${esc(it.id)}"><button type="button" class="pad-chk" aria-label="تبديل الإنجاز">${it.d ? TI("check") : ""}</button><span dir="auto">${esc(it.t)}</span><button type="button" class="pad-del" aria-label="حذف">${TI("x")}</button></div>`).join("") : `<div class="empty" style="padding:14px 8px">ورقتك فاضية حالياً — أضف أول مهمة أو احفظ أي إعلان بضغطة واحدة 📝</div>`}</div>
+          <div class="pad-meta"><span>ملاحظات حرة (تُحفظ تلقائياً)</span><span id="padSaved"></span></div>
+          <textarea id="padNote" class="pad-note" dir="auto" placeholder="اكتب ملاحظات المحاضرة، أرقام قاعات، أو تذكيراتك هنا…">${esc(d.note)}</textarea>
+          <div class="pad-foot"><button type="button" class="btn sec" id="padCopy">${TI("copy")} نسخ الكل</button>${doneN ? `<button type="button" class="btn sec" id="padClr">${TI("trash")} حذف المنجزة (${doneN})</button>` : ""}</div>`;
+        const form = root.querySelector("#padForm"), inp = root.querySelector("#padInp");
+        form.onsubmit = e => {
+          e.preventDefault();
+          const val = inp.value.trim(); if (!val) return;
+          addScratchTask(val); haptic(); paint();
+          const ni = root.querySelector("#padInp"); if (ni) ni.focus();
+        };
+        root.querySelectorAll(".pad-it").forEach(row => {
+          const id = row.dataset.pi;
+          row.querySelector(".pad-chk").onclick = () => {
+            const cur = loadPad(), it = cur.tasks.find(x => x.id === id);
+            if (it) { it.d = !it.d; savePad(cur); haptic(); paint(); }
+          };
+          row.querySelector(".pad-del").onclick = () => {
+            const cur = loadPad(); cur.tasks = cur.tasks.filter(x => x.id !== id);
+            savePad(cur); haptic(); paint();
+          };
+        });
+        const ta = root.querySelector("#padNote"), sv = root.querySelector("#padSaved");
+        let tmr = 0;
+        ta.oninput = () => {
+          clearTimeout(tmr);
+          tmr = setTimeout(() => {
+            const cur = loadPad(); cur.note = ta.value; savePad(cur);
+            if (sv) sv.textContent = "انحفظ ✓";
+          }, 220);
+        };
+        root.querySelector("#padCopy").onclick = () => {
+          const cur = loadPad();
+          const lines = [...cur.tasks.map(x => `${x.d ? "☑" : "☐"} ${x.t}`), cur.note ? "\n" + cur.note : ""].filter(Boolean).join("\n");
+          if (!lines.trim()) return toast("الورقة فاضية");
+          if (navigator.clipboard) navigator.clipboard.writeText(lines).then(() => toast("اننسخت ورقتك ✅")).catch(() => toast("تعذّر النسخ"));
+          haptic();
+        };
+        const clr = root.querySelector("#padClr");
+        if (clr) clr.onclick = () => {
+          const cur = loadPad(); cur.tasks = cur.tasks.filter(x => !x.d);
+          savePad(cur); haptic(); paint(); toast("انحذفت المهام المنجزة");
+        };
+      };
+      paint();
+    });
+  }
+  window.openScratchpad = openScratchpad;
+
+  // 3) الشريط العلوي الموحّد (#topDock): يجمع الشريط الذكي + ورقتي + بحث بدون تغطية أي بطاقة
+  function syncTopDock(){
+    const appEl = document.getElementById("app"); if (!appEl || !appEl.parentNode) return;
+    let dock = document.getElementById("topDock");
+    if (!dock) {
+      dock = document.createElement("div"); dock.id = "topDock";
+      dock.innerHTML = `<button type="button" class="dk-btn" id="dkPad" aria-label="ورقتي السريعة">${TI("notes")}<span>ورقتي</span><i class="dk-bdg" id="dkPadN" style="display:none">0</i></button><button type="button" class="dk-btn pri" id="dkSrch" aria-label="بحث شامل فوري">${TI("search")}<span>بحث</span></button>`;
+      appEl.parentNode.insertBefore(dock, appEl);
+      dock.querySelector("#dkPad").onclick = openScratchpad;
+      dock.querySelector("#dkSrch").onclick = openGlobalSearch;
+    }
+    const isl = document.getElementById("wowIsland");
+    if (isl && isl.parentNode !== dock) dock.prepend(isl);
+    const cnt = scratchOpenCount(), bdg = document.getElementById("dkPadN");
+    if (bdg) { bdg.textContent = cnt > 9 ? "9+" : String(cnt); bdg.style.display = cnt > 0 ? "flex" : "none"; }
+  }
+  window.syncTopDock = syncTopDock;
+  const _rV3 = render;
+  render = function(){ const out = _rV3.apply(this, arguments); try { syncTopDock(); } catch(e){} return out; };
+  document.addEventListener("keydown", e => {
+    if (e.altKey && (e.key === "n" || e.key === "N")) { e.preventDefault(); openScratchpad(); }
+  });
+})();
 (async () => {
   const sdk = loadSDK();
   hydrateTabCaches();
