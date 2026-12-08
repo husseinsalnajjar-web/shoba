@@ -1,6 +1,8 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v17";
-const SHELL = ["./", "./index.html", "./claude-v3.css", "./claude-v3.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "shoba-v16";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+// ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
+SHELL.push("./claude-v3.css", "./claude-v3.js");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
