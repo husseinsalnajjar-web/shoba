@@ -11076,6 +11076,9 @@ function openGlobalSearch(){
     try {
       if (localStorage.getItem("tourSeen_v4") === "1") return;
       if ((!inTG && !WEBTOK) || document.getElementById("wgate")) return;
+      // اللي فتح من ملصق QR أو رابط قاعة جاي يدوّر طريقه، فما نقاطعه بالجولة هالمرة
+      let dsp = ""; try { dsp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
+      if (/^m[rh]_/.test(dsp) || /[?&](here|room)=/.test(location.search)) return;
       const sp = document.getElementById("splash");
       if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
       // ننتظر لحد ما تنسد أي نافذة (مثل اختيار الكروب) وما يكون داخل محادثة أو مادة، حتى ما نقاطعه
@@ -12955,7 +12958,7 @@ function openGlobalSearch(){
   function mapLoadQr(){ return window.qrcode ? Promise.resolve(window.qrcode) : new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "qr.js"; sc.onload = () => window.qrcode ? ok(window.qrcode) : bad(new Error("qr")); sc.onerror = () => bad(new Error("ما گدرت أحمّل مولّد الرموز")); document.head.append(sc); }); }
   function mapQrSvg(QR, text){
     const q = QR(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(); let d = "";
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { if (!q.isDark(r, c)) continue; let k = c; while (k + 1 < n && q.isDark(r, k + 1)) k++; d += `M${c + 4} ${r + 4}h${k - c + 1}v1H${c + 4}z`; c = k; }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
   }
   async function mapQrPoster(all, btn){
@@ -12963,16 +12966,29 @@ function openGlobalSearch(){
     try {
       const QR = await mapLoadQr();
       const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const list = all.filter(r => r && r.id).sort((a, b) => (a.id[0] === b.id[0] ? 0 : a.id[0] === "g" ? -1 : 1) || String(a.title || "").localeCompare(String(b.title || ""), "ar", { numeric: true }));
-      const cards = list.map(r => { const url = `${APP_TG_LINK}?startapp=mh_${r.id}`, fl = r.id.startsWith("f_") ? "الطابق الأول" : "الطابق الأرضي";
-        return `<section class="c"><div class="t"><span class="fl">${fl}</span><b dir="auto">${h(r.title || "مكتب")}</b></div>${mapQrSvg(QR, url)}<p>📍 امسح الرمز بكاميرا موبايلك<br>تعرف وين إنت، والبوصلة توصلك لأي قاعة</p><small dir="ltr">${h(url)}</small></section>`; }).join("");
+      const flOf = r => r.id.startsWith("f_") ? "first" : "ground";
+      const list = all.filter(r => r && r.id && isFinite(r.x) && isFinite(r.y)).sort((a, b) => (flOf(a) === flOf(b) ? 0 : flOf(a) === "ground" ? -1 : 1) || String(a.title || "￿").localeCompare(String(b.title || "￿"), "ar", { numeric: true }));
+      // مخطط مصغّر لكل طابق ينرسم مرة وحدة، وكل ملصق يأشّر على مكان قاعته بيه، حتى ما تتلخبط القاعات اللي اسمها نفس الشي
+      const vb = {};
+      const defs = ["ground", "first"].map(fl => { const rs = list.filter(r => flOf(r) === fl); if (!rs.length) return "";
+        const x0 = Math.min(...rs.map(r => r.x)) - 12, y0 = Math.min(...rs.map(r => r.y)) - 12, x1 = Math.max(...rs.map(r => r.x + (r.w || 0))) + 12, y1 = Math.max(...rs.map(r => r.y + (r.h || 0))) + 12;
+        vb[fl] = `${x0} ${y0} ${x1 - x0} ${y1 - y0}`;
+        return `<g id="fl_${fl}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="4"/>${rs.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w || 0}" height="${r.h || 0}" rx="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>`).join("")}</g>`; }).join("");
+      const cards = list.map(r => { const fl = flOf(r), url = `${APP_TG_LINK}?startapp=mh_${r.id}`, cx = r.x + (r.w || 0) / 2, cy = r.y + (r.h || 0) / 2;
+        return `<section class="c"><div class="t"><span class="fl">${fl === "first" ? "الطابق الأول" : "الطابق الأرضي"}</span><b dir="auto">${h(r.title || r.sub || "مكتب")}</b></div>`
+          + `<div class="qr">${mapQrSvg(QR, url)}</div>`
+          + `<svg class="mm" viewBox="${vb[fl]}" preserveAspectRatio="xMidYMid meet"><use href="#fl_${fl}"/><rect x="${r.x - 6}" y="${r.y - 6}" width="${(r.w || 0) + 12}" height="${(r.h || 0) + 12}" rx="8" fill="#ef4444" stroke="#7f1d1d" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="34" fill="none" stroke="#ef4444" stroke-width="7"/></svg>`
+          + `<p>📍 امسح الرمز بكاميرا موبايلك، والبوصلة تدلّك لأي قاعة من هنا</p><small dir="ltr">${h(r.id)}</small></section>`; }).join("");
       const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملصقات QR — خريطة البوصلة</title><style>
-@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;color:#0f172a;background:#fff}
-.hd{padding:14px 6mm 6px}.hd h1{margin:0 0 4px;font-size:22px}.hd p{margin:0;color:#475569;font-size:13px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:6mm;padding:6mm}.c{border:2px dashed #94a3b8;border-radius:5mm;padding:6mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
-.t{display:flex;flex-direction:column;align-items:center;gap:2mm;margin-bottom:3mm}.t b{font-size:22px;line-height:1.2}.fl{font-size:12px;background:#e2e8f0;border-radius:99px;padding:1mm 3mm}
-.c svg{width:52mm;height:52mm;display:block;margin:0 auto}.c p{margin:3mm 0 1mm;font-size:13px;line-height:1.6}.c small{font-size:8px;color:#64748b;word-break:break-all}
-@media print{.hd{display:none}.g{padding:0}}</style></head><body><div class="hd"><h1>ملصقات QR لأبواب القاعات</h1><p>${list.length} ملصق • اطبع على A4 (ستة بالصفحة) وقص على الخط المنقط، والصق كل ملصق على باب قاعته.</p></div><main class="g">${cards}</main></body></html>`;
+@page{size:A4;margin:9mm}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;color:#0f172a;background:#fff}
+.hd{padding:14px 6mm 6px}.hd h1{margin:0 0 4px;font-size:22px}.hd p{margin:0;color:#475569;font-size:13px;line-height:1.7}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:5mm;padding:6mm}
+.c{position:relative;height:88mm;border:2px dashed #94a3b8;border-radius:5mm;padding:4mm 5mm;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.5mm;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
+.t{display:flex;flex-direction:column;align-items:center;gap:1mm}.t b{font-size:19px;line-height:1.2;max-width:80mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fl{font-size:10.5px;background:#e2e8f0;border-radius:99px;padding:.6mm 3mm}
+.qr svg{width:38mm;height:38mm;display:block}.mm{width:100%;height:19mm;display:block}
+.c p{margin:0;font-size:11.5px;line-height:1.5}.c small{position:absolute;bottom:1.5mm;left:4mm;font-size:7px;color:#94a3b8}
+@media print{.hd{display:none}.g{padding:0}}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
+<div class="hd"><h1>ملصقات QR لأبواب القاعات</h1><p>${list.length} ملصق • اطبع على A4 (ستة بالصفحة) وقص على الخط المنقط. المربع الأحمر بالمخطط يبيّن وين تلصق كل واحد.<br>اللي يمسحه يفتح البوصلة وتعرف إنه واكف يم هالقاعة، وتمشّيه لأي مكان.</p></div><main class="g">${cards}</main></body></html>`;
       try { await mapEdu("map_doc", { html, name: "ملصقات-QR-الخريطة" }); toast("📨 وصلك ملف الملصقات بالبوت، افتحه بالحاسبة واطبعه"); }
       catch(e){ try { const w = window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank"); if (!w) throw e; toast("🖨️ انفتحت صفحة الملصقات، اطبعها من المتصفح"); } catch(x){ toast("❌ " + e.message); } }
     } catch(e){ toast("❌ " + (e.message || "صار خطأ")); }
@@ -12992,7 +13008,7 @@ function openGlobalSearch(){
     const nxRoomObj = nxRoomId ? findRoom(nxRoomId) : null;
 
     // إذا الطالب عنده محاضرة جاية موجودة بالخريطة وما مختار هدف بعد، نوجّهه تلقائياً!
-    if (nxRoomObj && !MAP_ST.targetId) {
+    if (nxRoomObj && !MAP_ST.targetId && !MAP_ST.hereId) {
       MAP_ST.floor = nxRoomObj.id.startsWith("f_") ? "first" : "ground";
     }
     const hop = mapHop(allRooms());
