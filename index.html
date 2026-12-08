@@ -8223,14 +8223,11 @@ function hmPolls(){
 pageHome = function(){
   if (S.tab === "subjects" && !S.subject) return pageSubjects();
   if (S.tab === "settings" && !S.subject) return pageSettings();
-  const q = S.query.trim(), stage = S.settings.subtitle || "";
-  const th = `<button class="hib" id="thm" aria-label="شكل التطبيق">${TI(THEME_ICON[themePref()])}</button>`;
+  const q = S.query.trim();
   const sb = `<button class="hib${HM.search || q ? " on" : ""}" id="hmsrch" aria-label="بحث">${TI("search")}</button>`;
   let td = ""; try { td = new Date().toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" }); } catch(e){}
   const nm = hmFirstName(), h = new Date().getHours();
-  const header = `<header class="hmhd"><div class="hmtop"><div class="t"><small>${esc(td)}</small><h1><span class="gt">${h < 12 ? "صباح الخير" : "مساء الخير"}${nm ? " يا " + esc(nm) : ""}</span></h1></div><div class="hia">${sb}${th}</div></div>
-    <div class="hmchips">${stage ? `<span class="hmc">${TI("school")} ${esc(stage)}</span>` : ""}<button class="hmc g" id="hmgrp">${TI("users")} ${S.grp ? `كروب ${esc(S.grp)} • سكشن ${secOf(S.grp)}` : "اختر كروبك"}</button>
-      ${authed() && S.grp ? `<button class="hmc" id="mynm">${TI("user")} ${esc(S.fname || "اكتب اسمك")}</button>` : ""}</div></header>`;
+  const header = `<header class="hmhd"><div class="hmtop"><div class="t"><small>${esc(td)}</small><h1><span class="gt">${h < 12 ? "صباح الخير" : "مساء الخير"}${nm ? " يا " + esc(nm) : ""}</span></h1></div><div class="hia">${sb}</div></div></header>`;
   const search = HM.search || q ? `<div class="search hms"><span>${TI("search")}</span><input id="q" type="search" placeholder="ابحث عن ملف أو مادة أو مصطلح…" value="${esc(S.query)}"></div>` : "";
   let body;
   if (q) {
@@ -8242,10 +8239,9 @@ pageHome = function(){
       ${lects.map(st => `<div class="item" data-sd2="${st.post_id}"><div class="badge">${TI("notes")}</div><div class="t"><b>${esc(st.title)}</b><small>الملخص يذكر «${esc(q)}»</small></div></div>`).join("")}</div>` : ""}
       <h2><span>${TI("search")} نتائج البحث (${res.length})</span></h2>${res.length ? `<div class="card">${res.map(p => postHTML(p, true)).join("")}</div>` : `<div class="hmempty">${TI("search")}<b>ماكو نتائج لـ «${esc(q)}»</b><small>جرّب كلمة ثانية، أو دوّر من تبويب المواد بالفلاتر</small></div>`}`;
   } else {
-    // رئيسية نظيفة ومركّزة على الأساسيات اليومية فقط — وباقي الأقسام الثانوية والإعدادات مرتّبة بتبويب «الإعدادات»
+    // رئيسية نظيفة تماماً ومركّزة على يومك الدراسي فقط — كل الإعدادات والأقسام الإضافية في تبويب «الإعدادات» وحده بدون تكرار
     const dl = hmDeadlines(), cont = hmContinue(), pol = hmPolls();
-    const instTop = webInstallCard();
-    const main = `${instTop}${hmToday(dl)}${cont.html}${hmStudy()}`;
+    const main = `${hmToday(dl)}${cont.html}${hmStudy()}`;
     const side = `${pol.act}${hmFeed()}`;
     body = `<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
   }
@@ -9800,36 +9796,18 @@ function openGlobalSearch(){
     const sw = el.querySelector("#oledSw");
     if (sw) sw.onclick = () => { on = !on; try { localStorage.setItem("oled", on ? "1" : "0"); } catch(e){} applyOled(); sw.classList.toggle("on", on); haptic(); };
   }; }
-  // ===== 2) شريط نبض الطالب الحي بأعلى الرئيسية + توحيد زر البحث =====
+  // ===== 2) ربط البحث الشامل + بانر تحدّي 60 ثانية بالرئيسية بدون أي تكرار مع الإعدادات =====
   function injectHomePulse(){
     if (S.tab !== "home" || S.subject || (S.query && S.query.trim())) return;
     const hd = app.querySelector("header.hmhd"); if (!hd) return;
     const hs = hd.querySelector("#hmsrch");
     if (hs) hs.onclick = () => openGlobalSearch();
-    let old = app.querySelector(".pulse-row"); if (old) old.remove();
-    const st = typeof streak === "function" ? streak() : 0;
-    const docs = (S.posts || []).filter(p => p.section === "doctor");
-    const doneN = typeof sbRev === "function" ? docs.filter(p => sbRev(p.id) === "done").length : 0;
-    const pct = docs.length ? Math.round((doneN / docs.length) * 100) : 0;
-    const todayDay = new Date().getDay();
-    const todayLecs = S.grp ? (S.tt || []).filter(l => l.day === todayDay && (l.groups || []).includes(S.grp)).length : 0;
-    const row = `<div class="pulse-row">
-      <button type="button" class="pulse-c" id="plStr" style="--pc:#f59e0b"><span class="pt">${TI("flame")} سلسلتك</span><b>${st ? st + " يوم" : "ابدأ اليوم"}</b><small>بطاقة إنجازي</small></button>
-      <button type="button" class="pulse-c" id="plPrg" style="--pc:var(--gold)"><span class="pt">${TI("books")} مراجعتك</span><b>${pct}%</b><span class="pulse-bar"><i style="width:${pct}%"></i></span></button>
-      <button type="button" class="pulse-c" id="plDay" style="--pc:#38bdf8"><span class="pt">${TI("calendar-week")} جدول اليوم</span><b>${todayLecs ? todayLecs + " محاضرات" : "راحة"}</b><small>اضغط للجدول</small></button>
-    </div>`;
-    hd.insertAdjacentHTML("afterend", row);
-    const p1 = app.querySelector("#plStr"); if (p1) p1.onclick = () => { haptic(); openCompassCard(); };
-    const p2 = app.querySelector("#plPrg"); if (p2) p2.onclick = () => switchTab("subjects");
-    const p3 = app.querySelector("#plDay"); if (p3) p3.onclick = () => switchTab("schedule");
-    // بانر تحدّي 60 ثانية السريع (يظهر إذا أكو أسئلة دراسة محمّلة بالرام)
     const oldBlz = app.querySelector(".blitz-ban"); if (oldBlz) oldBlz.remove();
     const qPool = blitzQuestions("");
     if (qPool.length >= 4) {
       let best = 0; try { best = +localStorage.getItem("blitzBest") || 0; } catch(e){}
       const ban = `<button type="button" class="blitz-ban" id="hmBlitz"><span class="bi">⚡</span><span class="t"><b>تحدّي الـ 60 ثانية السريع</b><small>${best ? `رقمك القياسي: ${best} نقطة • ${qPool.length} سؤال جاهز` : `${qPool.length} سؤال من محاضراتك • اختبر سرعتك الآن!`}</small></span><span class="bb">العب</span></button>`;
-      const prEl = app.querySelector(".pulse-row");
-      if (prEl) prEl.insertAdjacentHTML("afterend", ban);
+      hd.insertAdjacentHTML("afterend", ban);
       const bb = app.querySelector("#hmBlitz"); if (bb) bb.onclick = openBlitzGame;
     }
   }
@@ -10030,7 +10008,7 @@ function openGlobalSearch(){
     const favs = (S.posts || []).filter(p => FAVS.has(p.id));
     const latest = (S.posts || []).slice(0, 8);
     const tops = (S.top || []).map(t => ({ p: (S.posts || []).find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 6);
-    const inst = installCard(), setup = [inst, remindCard(), pushCard()].filter(Boolean).join("");
+    const inst = installCard(), setup = [webInstallCard(), inst, remindCard(), pushCard()].filter(Boolean).join("");
     const init = String(S.fname || "ط").trim()[0] || "ط";
     app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">الإعدادات والمزيد</span></h1><p>حسابك، المظهر، الإشعارات، وكل الميزات الإضافية بمكان واحد</p></header>
       <div class="st-hero">
@@ -10087,13 +10065,10 @@ function openGlobalSearch(){
       ["exams", "المواعيد"], ["ann", "الإعلانات"], ["chat", "المحادثات"], ["settings", "الإعدادات"]
     ];
     const STEPS = [
-      // الرئيسية (10 خطوات)
+      // الرئيسية (7 خطوات مركّزة)
       { tab: "home", sel: "header.hmhd", ic: "👋", t: "أهلاً بيك بتطبيق البوصلة!", p: "هاي جولة عملية سريعة تعلّمك كل زر وميزة بالتطبيق خطوة بخطوة على الشاشة الحقيقية. تكدر تمشي ويانا بالترتيب أو تضغط على أي قسم من الشريط فوق حتى تتعلّمه مباشرة." },
       { tab: "home", sel: "#wowIsland", ic: "✨", t: "شريط التنبيه الذكي فوق", p: "هذا الشريط يظهرلك أهم شي عليك هاللحظة: إذا عندك محاضرة شغّالة الآن، أو امتحان قريب، أو رسائل وإعلانات جديدة. بس تضغط عليه يوديك للمكان المطلوب مباشرة." },
       { tab: "home", sel: "#hmsrch", ic: "🔍", t: "زر البحث الشامل", p: "اضغط على عدسة البحث حتى تدوّر بأي كلمة داخل كل شي بالتطبيق: المواد، المحاضرات، المصطلحات، الامتحانات، الإعلانات، والمحادثات. ويطلّعلك هم آخر 5 ملفات فتحتها للرجوع السريع." },
-      { tab: "home", sel: "#thm", ic: "🎨", t: "تغيير الشكل والألوان", p: "اضغط هذا الزر حتى تختار الوضع الفاتح أو الغامق، تغيّر لون التطبيق للون اللي تحبه، أو تشغّل الوضع الأسود الفاحم (OLED)." },
-      { tab: "home", sel: ".hmchips", ic: "👥", t: "كروبك واسمك الثلاثي", p: "اضغط على زر الكروب حتى تختار كروبك (من A إلى F) فتطلعلك محاضراتك بس. واضغط على زر الاسم حتى تكتب أو تعدّل اسمك الثلاثي." },
-      { tab: "home", sel: ".pulse-row", ic: "📊", t: "ملخص نشاطك اليومي", p: "هنا 3 بطاقات سريعة: الأولى تعرض سلسلتك الدراسية (اضغطها حتى تطلعلك بطاقة إنجازك)، الثانية نسبة المحاضرات اللي راجعتها، والثالثة عدد محاضراتك اليوم وتفتح الجدول." },
       { tab: "home", sel: "#hmBlitz", ic: "⚡", t: "تحدّي الـ 60 ثانية السريع", p: "لعبة مراجعة سريعة تختبر نفسك بيها بأسئلة من محاضراتك خلال دقيقة وحدة! كل ما تجاوب صح ورا بعض تتضاعف نقاطك وتكسب وقت إضافي، وتكدر تشارك نتيجتك وتتحدى جماعتك بالكروب." },
       { tab: "home", sel: ".hmday", ic: "🗓️", t: "بطاقة «يومك الدراسي»", p: "أهم بطاقة بالرئيسية: تگلك شنو محاضرتك الجاية وبأي قاعة وشكد باقي عليها، وتعرضلك أقرب امتحان أو واجب عليك مع زر «حضّرني» اللي يجهزلك مراجعة سريعة قبل الامتحان." },
       { tab: "home", sel: ".hmcont", ic: "▶️", t: "كمّل من وين وصلت", p: "يرجّعك بضغطة وحدة لآخر محاضرة أو ملخص كنت تقرأه بدل ما ترجع تدور عليه داخل المواد." },
