@@ -959,6 +959,11 @@
   .agal.full{grid-template-columns:1fr;grid-template-rows:none}.agal.full button{aspect-ratio:auto;grid-row:auto}.agal.full img{max-height:none;object-fit:contain}
   .amore{position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
   .afl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .avid{position:relative;display:block;width:100%;aspect-ratio:16/9;max-height:70vh;border:0;padding:0;border-radius:14px;overflow:hidden;background:#000;cursor:pointer}
+  .avid video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+  .avp{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(4px)}
+  .avp svg,.avp i{width:28px;height:28px;font-size:28px}
+  .avt{position:absolute;inset-inline:0;bottom:0;padding:18px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:13px;text-align:start}
   .afile{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:13px;padding:8px 10px;font:inherit;cursor:pointer}
   .afile .t{flex:1;min-width:0}.afile .t b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.afile .t small{color:var(--hint);font-size:11.5px}
   .afile>.ti{width:19px;height:19px;color:var(--gold);flex:none}.afile audio{width:100%;height:34px;margin-top:4px}
@@ -6258,6 +6263,7 @@ function annFilesHTML(a){
   const F = annOthers(a).filter(f => f.k !== "link"); if (!F.length) return "";
   return `<div class="afl">${F.map(f => { const i = (a.files || []).indexOf(f), [lab, col] = ftOf(f.t || "", f.k === "audio" ? "audio" : "");
     return f.k === "audio" ? `<div class="afile"><div class="fic" style="--fc:#E85DB0">${TI("music")}</div><div class="t"><b dir="auto">${esc(f.t || "ملف صوتي")}</b><audio controls preload="none" src="${esc(f.url)}"></audio></div></div>`
+      : f.k === "video" ? `<button class="avid" data-aff="${a.id}|${i}" aria-label="تشغيل الفيديو"><video src="${esc(f.url)}#t=0.1" preload="metadata" muted playsinline></video><span class="avp">${TI("player-play")}</span>${f.t && !/^[0-9a-f-]{20,}/i.test(f.t) ? `<span class="avt" dir="auto">${esc(f.t)}</span>` : ""}</button>`
       : `<button class="afile" data-aff="${a.id}|${i}"><div class="fic" style="--fc:${f.k === "video" ? "#4C8DFF" : col}">${f.k === "video" ? TI("movie") : `<b>${esc(lab)}</b>`}</div><div class="t"><b dir="auto">${esc(f.t || (f.k === "video" ? "فيديو" : "ملف"))}</b><small>${f.k === "video" ? "فيديو • اضغط للتشغيل" : esc(lab) + " • اضغط للفتح"}</small></div>${TI(f.k === "video" ? "player-play" : "download")}</button>`; }).join("")}</div>`;
 }
 function annLinksHTML(a){
