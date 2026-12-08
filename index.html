@@ -2557,32 +2557,162 @@
   #hubBar button em{font-style:normal;min-width:17px;height:17px;padding:0 5px;border-radius:999px;font-size:10px;font-weight:800;
     background:rgba(239,68,68,.9);color:#fff;display:inline-flex;align-items:center;justify-content:center}
   #hubBar button.on em{background:rgba(0,0,0,.22);color:var(--btn-text)}
-  .map-wrap{padding:0 16px 24px}
-  .map-stage{position:relative;height:280px;border-radius:24px;overflow:hidden;border:1px solid var(--hair);
-    background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--gold) 14%,var(--sf-card)),var(--sf-card));
-    box-shadow:var(--e2);touch-action:none;cursor:grab;margin-bottom:12px}
+  /* ===== خريطة الكلية الذكية بطابقين (Smart 2-Floor Campus Navigator) ===== */
+  .map-wrap{padding:0 16px 28px}
+  .map-hero{padding:13px 14px;border-radius:20px;margin-bottom:10px;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 20%,var(--sf-card)),var(--sf-card));
+    border:1px solid color-mix(in srgb,var(--gold) 38%,var(--hair));display:flex;align-items:center;gap:11px;box-shadow:var(--e1)}
+  .map-hero .mi{width:42px;height:42px;border-radius:14px;background:var(--goldg);color:var(--btn-text);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px -6px var(--glow)}
+  .map-hero .mh-t{flex:1;min-width:0}
+  .map-hero b{display:block;font-size:13.8px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .map-hero small{display:block;font-size:11.6px;color:var(--hint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .map-hero .mh-go{flex:none;border:none;border-radius:12px;padding:8px 12px;background:var(--goldg);color:var(--btn-text);
+    font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 6px 14px -6px var(--glow)}
+  .map-hero .mh-go:active{transform:scale(.96)}
+
+  .map-toprow{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+  .map-floors{flex:1;display:flex;background:var(--sf-card);border:1px solid var(--hair);border-radius:15px;padding:3px;gap:3px}
+  .map-flbtn{flex:1;border:none;background:none;color:var(--hint);padding:8px 10px;border-radius:11px;font-size:12.5px;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .2s,color .2s;white-space:nowrap}
+  .map-flbtn.on{background:var(--goldg);color:var(--btn-text);box-shadow:0 4px 12px -5px var(--glow)}
+  .map-flbtn .mfb-c{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.16);line-height:1.4}
+  .map-flbtn:not(.on) .mfb-c{background:var(--sf2);color:var(--gold)}
+
+  .map-wings{display:flex;gap:6px;overflow-x:auto;padding:2px 0 9px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .map-wings::-webkit-scrollbar{display:none}
+  .map-chip{flex:none;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);border-radius:999px;
+    padding:6px 11px;font-size:11.8px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
+  .map-chip.on{background:color-mix(in srgb,var(--gold) 20%,var(--sf-card));border-color:var(--gold);color:var(--gold)}
+  .map-chip.free.on{background:rgba(16,185,129,.18);border-color:#10b981;color:#10b981}
+
+  /* مسرح الخريطة المعمارية التفاعلية */
+  .map-stage{
+    --mp-bg:#080C17;--mp-grid:rgba(148,163,184,.065);--mp-cor:#121A2C;--mp-wall:#3B4D6B;--mp-wall-hi:#64748B;
+    --mp-txt:#E2E8F0;--mp-sub:#94A3B8;--mp-cor-lbl:rgba(203,213,225,.72);--mp-door:#38BDF8;
+    --mp-stair-a:#334155;--mp-stair-b:#1E293B;--mp-stair-ln:#64748B;
+    --mp-rm-net:rgba(59,130,246,.22);--mp-st-net:#60A5FA;
+    --mp-rm-sw:rgba(16,185,129,.22);--mp-st-sw:#34D399;
+    --mp-rm-cyb:rgba(168,85,247,.24);--mp-st-cyb:#C084FC;
+    --mp-rm-adm:rgba(245,158,11,.22);--mp-st-adm:#FBBF24;
+    --mp-rm-fac:rgba(148,163,184,.18);--mp-st-fac:#94A3B8;
+    --mp-rm-doc:rgba(255,255,255,.06);--mp-st-doc:rgba(148,163,184,.45);
+    --mp-route:#38BDF8;--mp-route-glow:rgba(56,189,248,.55);
+    position:relative;height:332px;border-radius:24px;overflow:hidden;border:1px solid var(--hair);
+    background-color:var(--mp-bg);
+    background-image:linear-gradient(var(--mp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--mp-grid) 1px,transparent 1px);
+    background-size:22px 22px;box-shadow:var(--e2);touch-action:none;cursor:grab;margin-bottom:10px;user-select:none}
+  html.oled .map-stage,html[data-oled="1"] .map-stage{--mp-bg:#000000;--mp-cor:#0B101C;--mp-grid:rgba(148,163,184,.05)}
+  html[data-theme=light] .map-stage{
+    --mp-bg:#F1F5F9;--mp-grid:rgba(15,23,42,.05);--mp-cor:#FFFFFF;--mp-wall:#334155;--mp-wall-hi:#0F172A;
+    --mp-txt:#0F172A;--mp-sub:#475569;--mp-cor-lbl:#334155;--mp-door:#0284C7;
+    --mp-stair-a:#334155;--mp-stair-b:#E2E8F0;--mp-stair-ln:#334155;
+    --mp-rm-net:#DBEAFE;--mp-st-net:#2563EB;
+    --mp-rm-sw:#DCFCE7;--mp-st-sw:#059669;
+    --mp-rm-cyb:#F3E8FF;--mp-st-cyb:#7C3AED;
+    --mp-rm-adm:#FEF3C7;--mp-st-adm:#D97706;
+    --mp-rm-fac:#E2E8F0;--mp-st-fac:#475569;
+    --mp-rm-doc:#FFFFFF;--mp-st-doc:#64748B;
+    --mp-route:#2563EB;--mp-route-glow:rgba(37,99,235,.4)}
   .map-stage:active{cursor:grabbing}
-  .map-canvas{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-origin:center center;transition:transform .08s linear}
-  .map-canvas img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;user-select:none}
-  .map-ctl{position:absolute;bottom:10px;left:10px;display:flex;gap:5px;z-index:4}
+  .map-vp{position:absolute;inset:0;overflow:hidden;transform-origin:0 0}
+  .map-canvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  .map-canvas.anim{transition:transform .42s cubic-bezier(.22,1,.36,1)}
+  .map-svg{display:block;width:1560px;height:auto;overflow:visible}
+
+  .map-hud-tr{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:6px;z-index:5;max-width:calc(100% - 96px)}
+  .map-pill{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;background:var(--navbg);border:1px solid var(--hair);
+    color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .map-compass{position:absolute;top:10px;left:10px;width:32px;height:32px;border-radius:50%;background:var(--navbg);
+    border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--gold);z-index:5;pointer-events:none}
+  .map-ctl{position:absolute;bottom:10px;left:10px;display:flex;gap:5px;z-index:5}
   .map-ctl button{width:34px;height:34px;border-radius:12px;border:1px solid var(--hair);background:var(--navbg);color:var(--text);
     font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-  .map-pill{position:absolute;top:10px;right:10px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;
-    background:var(--navbg);border:1px solid var(--hair);color:var(--gold);z-index:4}
-  .map-next{padding:13px 14px;border-radius:20px;margin-bottom:12px;
-    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 20%,var(--sf-card)),var(--sf-card));
-    border:1px solid color-mix(in srgb,var(--gold) 38%,var(--hair));display:flex;align-items:center;gap:12px}
-  .map-next .mi{width:42px;height:42px;border-radius:14px;background:var(--goldg);color:var(--btn-text);display:flex;align-items:center;justify-content:center;flex:none}
-  .map-next b{display:block;font-size:14.5px;margin-bottom:2px}
-  .map-next small{display:block;font-size:12px;color:var(--hint)}
-  .map-rooms{display:grid;gap:8px;margin-top:10px}
-  .map-rm{padding:12px 13px;border-radius:18px;background:var(--sf-card);border:1px solid var(--hair);display:flex;align-items:center;gap:10px}
-  .map-rm .mr-ic{width:36px;height:36px;border-radius:12px;background:var(--sf2);border:1px solid var(--hair);color:var(--gold);
-    display:flex;align-items:center;justify-content:center;flex:none}
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .12s,border-color .15s}
+  .map-ctl button:active{transform:scale(.92)}
+  .map-legend{position:absolute;bottom:10px;right:10px;display:flex;gap:6px;padding:4px 9px;border-radius:999px;
+    background:var(--navbg);border:1px solid var(--hair);font-size:10px;font-weight:700;color:var(--hint);z-index:5;pointer-events:none}
+  .map-legend span{display:inline-flex;align-items:center;gap:4px}
+  .map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+  /* عناصر الـ SVG المعمارية */
+  .mp-cor{fill:var(--mp-cor);stroke:var(--mp-wall);stroke-width:2.5;stroke-linejoin:round}
+  .mp-open{stroke:var(--mp-cor);stroke-width:5;stroke-linecap:butt}
+  .mp-door{stroke:var(--mp-door);stroke-width:5.5;stroke-linecap:round}
+  .mp-dlbl{font-size:12.5px;font-weight:800;fill:var(--mp-door);text-anchor:middle;pointer-events:none}
+  .mp-clbl{font-size:18px;font-weight:800;fill:var(--mp-cor-lbl);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .mp-rm-g{cursor:pointer;transition:opacity .2s}
+  .mp-rm-g.dim{opacity:.22}
+  .mp-rm-r{stroke-width:2;transition:stroke-width .15s,filter .15s}
+  .mp-rm-g:hover .mp-rm-r{stroke-width:3.2;filter:brightness(1.12)}
+  .mp-rm-g.sel .mp-rm-r{stroke:var(--gold);stroke-width:4;filter:drop-shadow(0 0 8px var(--glow))}
+  .mp-rm-g.nxt .mp-rm-r{stroke:#F59E0B;stroke-width:3.6}
+  .mp-rm-g.free-hi .mp-rm-r{stroke:#10B981;stroke-width:3.2}
+  .mp-rm-g.busy-hi .mp-rm-r{stroke:#EF4444;stroke-width:2.8}
+  .mp-rm-t{font-weight:800;fill:var(--mp-txt);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .mp-rm-s{font-weight:600;fill:var(--mp-sub);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .mp-route-glow{fill:none;stroke:var(--mp-route-glow);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+  .mp-route-line{fill:none;stroke:var(--mp-route);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 8;animation:mpDash 1s linear infinite}
+  @keyframes mpDash{to{stroke-dashoffset:-20}}
+  @keyframes mpPulse{0%{r:10;opacity:.85}100%{r:28;opacity:0}}
+  .mp-pulse{fill:none;stroke:var(--gold);stroke-width:3;animation:mpPulse 1.6s ease-out infinite}
+  .mp-pulse-end{fill:none;stroke:#10B981;stroke-width:3.5;animation:mpPulse 1.4s ease-out infinite}
+
+  /* بطاقة التوجيه والخطوات (Turn-by-Turn Route Card) */
+  .map-navbox{padding:12px 13px;border-radius:20px;margin-bottom:10px;background:var(--sf-card);
+    border:1px solid color-mix(in srgb,var(--mp-route,#38BDF8) 42%,var(--hair));box-shadow:var(--e1)}
+  .map-nav-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .map-nav-hd b{font-size:13.3px;flex:1;min-width:140px}
+  .map-eta{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,.16);color:#38BDF8;white-space:nowrap}
+  html[data-theme=light] .map-eta{background:#DBEAFE;color:#1D4ED8}
+  .map-nav-x{border:1px solid var(--hair);background:var(--sf2);color:var(--hint);width:26px;height:26px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:800}
+  .map-from-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11.8px;color:var(--hint)}
+  .map-from-row select{flex:1;min-width:0;border:1px solid var(--hair);background:var(--sf2);color:var(--text);border-radius:10px;padding:5px 8px;font-size:12px;font-weight:700;outline:none}
+  .map-stages{display:flex;gap:6px;margin-bottom:8px}
+  .map-stgbtn{flex:1;border:1px solid var(--hair);background:var(--sf2);color:var(--text);border-radius:11px;padding:7px 9px;font-size:11.8px;font-weight:800;cursor:pointer;text-align:center}
+  .map-stgbtn.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .map-steps{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+  .map-steps li{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.45;color:var(--text);padding:6px 9px;border-radius:11px;background:var(--sf2)}
+  .map-steps li em{font-style:normal;width:19px;height:19px;border-radius:50%;background:var(--goldg);color:var(--btn-text);font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+
+  /* قائمة القاعات */
+  .map-rooms{display:grid;gap:8px;margin-top:8px}
+  .map-rm{padding:11px 12px;border-radius:18px;background:var(--sf-card);border:1px solid var(--hair);display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color .15s,transform .12s}
+  .map-rm:active{transform:scale(.985)}
+  .map-rm.on{border-color:var(--gold)}
+  .map-rm .mr-ic{width:38px;height:38px;border-radius:12px;background:var(--sf2);border:1px solid var(--hair);color:var(--gold);
+    display:flex;align-items:center;justify-content:center;flex:none;font-size:16px;font-weight:800}
   .map-rm .mr-t{flex:1;min-width:0}
-  .map-rm b{display:block;font-size:13.5px}
-  .map-rm small{display:block;font-size:11.5px;color:var(--hint);margin-top:2px;line-height:1.4}
+  .map-rm b{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13.2px;line-height:1.3}
+  .map-rm small{display:block;font-size:11.4px;color:var(--hint);margin-top:2px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .map-rm .mr-go{flex:none;border:1px solid var(--hair);background:var(--sf2);color:var(--gold);border-radius:10px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer}
+  .map-tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;white-space:nowrap}
+  .map-tag.fl{background:var(--sf2);color:var(--hint);border:1px solid var(--hair)}
+  .map-tag.mp-busy{background:rgba(239,68,68,.16);color:#EF4444}
+  .map-tag.free{background:rgba(16,185,129,.16);color:#10B981}
+  .map-tag.nxt{background:rgba(245,158,11,.2);color:#F59E0B}
+
+  /* طبقة ملء الشاشة التفاعلية للخريطة (Fullscreen Map Overlay) */
+  #mapFullOv{position:fixed;inset:0;z-index:180;background:var(--bg2);display:flex;flex-direction:column;padding:10px 12px 14px;gap:8px}
+  #mapFullOv .mf-bar{display:flex;align-items:center;gap:8px}
+  #mapFullOv .mf-x{width:38px;height:38px;border-radius:13px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);font-size:16px;font-weight:800;cursor:pointer;flex:none}
+  #mapFullOv .map-stage{flex:1;height:auto;min-height:0;margin:0;border-radius:22px}
+
+  /* نافذة فحص وتعديل الغرفة داخل Sheet */
+  .mi-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .mi-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .mi-btn{border:1px solid var(--hair);background:var(--sf2);color:var(--text);border-radius:13px;padding:10px;font-size:12.8px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .mi-btn.pri{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .mi-sched{display:grid;gap:6px;margin-bottom:12px}
+  .mi-lec{padding:9px 11px;border-radius:13px;background:var(--sf2);border:1px solid var(--hair);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.2px}
+  .mi-lec.now{border-color:#EF4444;background:rgba(239,68,68,.1)}
+  .mi-ed{border-top:1px solid var(--hair);padding-top:10px;margin-top:6px}
+  .mi-ed summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--gold);padding:4px 0;list-style:none}
+  .mi-f{margin-top:8px;display:grid;gap:8px}
+  .mi-f label{display:block;font-size:11.5px;font-weight:700;color:var(--hint);margin-bottom:3px}
+  .mi-f input,.mi-f select,.mi-f textarea{width:100%;border:1px solid var(--hair);background:var(--sf2);color:var(--text);border-radius:11px;padding:8px 10px;font-size:13px;outline:none}
+  .mi-swatches{display:flex;gap:7px;flex-wrap:wrap}
+  .mi-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--hair);cursor:pointer}
+  .mi-sw.on{border:3px solid var(--gold);transform:scale(1.12)}
 </style>
 </head>
 <body>
@@ -12110,82 +12240,1103 @@ function openGlobalSearch(){
     }
   });
 
-  // 10) ===== دمج (المواد + المواعيد + الإعلانات) بأيقونة واحدة «الشعبة» + أيقونة «الخريطة» التفاعلية =====
+  // 10) ===== دمج (المواد + المواعيد + الإعلانات) بأيقونة واحدة «الشعبة» + «الخريطة الذكية بطابقين» =====
   const HUB_SUBS = ["subjects", "exams", "ann"];
   S.hubSub = S.hubSub || "subjects";
-  window.MAP_CONFIG = window.MAP_CONFIG || { img: "", title: "خريطة الكلية والقاعات", pins: [] };
+
+  // بيانات المخطط المعماري الحقيقي بطابقين (50 قاعة ومختبر ومكتب — محفوظة بالكامل)
+  const MAP_STORE_KEY = "shoba_campus_map_v1";
+  const MAP_CAT_META = {
+    net: { label: "قسم الشبكات", ic: "🌐", col: "#3B82F6" },
+    sw:  { label: "قسم البرمجيات", ic: "💻", col: "#10B981" },
+    cyb: { label: "الأمن السيبراني", ic: "🛡️", col: "#A855F7" },
+    adm: { label: "الإدارة والأقسام", ic: "🏛️", col: "#F59E0B" },
+    fac: { label: "الخدمات والمرافق", ic: "🕌", col: "#94A3B8" },
+    doc: { label: "مكاتب الدكاترة", ic: "👨‍🏫", col: "#64748B" }
+  };
+  const MAP_SWATCHES = [
+    { name: "افتراضي القسم", hex: "" },
+    { name: "أزرق", hex: "#dbeafe" },
+    { name: "أخضر", hex: "#dcfce7" },
+    { name: "أصفر", hex: "#fef9c3" },
+    { name: "بنفسجي", hex: "#f3e8ff" },
+    { name: "أحمر", hex: "#fee2e2" },
+    { name: "رمادي", hex: "#e2e8f0" }
+  ];
+
+  const MAP_DEFAULT_ROOMS = {
+    ground: [
+      { id:"g_cyb_4", title:"Room (CYB) 4", sub:"", x:1065, y:22, w:50, h:48, cat:"cyb", wp:"g_cyb_n", status:"متاح", notes:"" },
+      { id:"g_cyb_3", title:"Room (CYB) 3", sub:"", x:1065, y:78, w:50, h:48, cat:"cyb", wp:"g_cyb_s", status:"متاح", notes:"" },
+      { id:"g_cyb_2", title:"Room (CYB) 2", sub:"", x:1205, y:22, w:50, h:48, cat:"cyb", wp:"g_cyb_n", status:"متاح", notes:"" },
+      { id:"g_cyb_1", title:"Room (CYB) 1", sub:"", x:1205, y:78, w:50, h:48, cat:"cyb", wp:"g_cyb_s", status:"متاح", notes:"" },
+      { id:"g_wc", title:"صحيات", sub:"", x:1165, y:172, w:46, h:42, cat:"fac", wp:"g_fac_w", status:"إداري", notes:"" },
+      { id:"g_prayer", title:"مصلى", sub:"", x:1165, y:216, w:46, h:39, cat:"fac", wp:"g_fac_p", status:"إداري", notes:"" },
+      { id:"g_net_5", title:"Room (Net) 5", sub:"", x:45, y:210, w:62, h:45, cat:"net", wp:"g_net_w5", status:"متاح", notes:"" },
+      { id:"g_net_2", title:"Room (Net) 2", sub:"", x:220, y:210, w:62, h:45, cat:"net", wp:"g_net_w3", status:"متاح", notes:"" },
+      { id:"g_net_1", title:"Room (Net) 1", sub:"", x:295, y:210, w:62, h:45, cat:"net", wp:"g_net_w2", status:"متاح", notes:"" },
+      { id:"g_net_emp1", title:"غرفة (شبكات)", sub:"قابلة للتسمية", x:370, y:210, w:62, h:45, cat:"doc", wp:"g_net_w1", status:"متاح", notes:"" },
+      { id:"g_net_6", title:"Room (Net) 6", sub:"", x:45, y:335, w:62, h:45, cat:"net", wp:"g_net_w5", status:"متاح", notes:"" },
+      { id:"g_net_4", title:"Room (Net) 4", sub:"", x:145, y:335, w:62, h:45, cat:"net", wp:"g_net_w4", status:"متاح", notes:"" },
+      { id:"g_net_emp2", title:"غرفة (شبكات)", sub:"قابلة للتسمية", x:220, y:335, w:62, h:45, cat:"doc", wp:"g_net_w3", status:"متاح", notes:"" },
+      { id:"g_net_emp3", title:"غرفة (شبكات)", sub:"قابلة للتسمية", x:295, y:335, w:62, h:45, cat:"doc", wp:"g_net_w2", status:"متاح", notes:"" },
+      { id:"g_net_3", title:"Room (Net) 3", sub:"", x:370, y:335, w:62, h:45, cat:"net", wp:"g_net_w1", status:"متاح", notes:"" },
+      { id:"g_sw_coord", title:"مقررية قسم البرمجة (SW)", sub:"", x:920, y:210, w:85, h:45, cat:"adm", wp:"g_sw_e1", status:"إداري", notes:"" },
+      { id:"g_sw_2", title:"Room (SW) 2", sub:"", x:1025, y:210, w:65, h:45, cat:"sw", wp:"g_sw_e2", status:"متاح", notes:"" },
+      { id:"g_sw_4", title:"Room (SW) 4", sub:"", x:1098, y:210, w:65, h:45, cat:"sw", wp:"g_sw_e3", status:"متاح", notes:"" },
+      { id:"g_info", title:"الاستعلامات", sub:"", x:840, y:335, w:55, h:95, cat:"adm", wp:"g_sw_e0", status:"إداري", notes:"" },
+      { id:"g_sw_dept", title:"قسم (SW)", sub:"", x:920, y:335, w:65, h:45, cat:"adm", wp:"g_sw_e1", status:"إداري", notes:"" },
+      { id:"g_sw_1", title:"Room (SW) 1", sub:"", x:1025, y:335, w:65, h:45, cat:"sw", wp:"g_sw_e2", status:"متاح", notes:"" },
+      { id:"g_sw_3", title:"Room (SW) 3", sub:"", x:1105, y:335, w:65, h:45, cat:"sw", wp:"g_sw_e3", status:"متاح", notes:"" },
+      { id:"g_phd", title:"قاعة الدكتوراه", sub:"", x:1310, y:335, w:72, h:45, cat:"net", wp:"g_sw_e5", status:"متاح", notes:"" },
+      { id:"g_sw_5", title:"Room (SW) 5", sub:"", x:1395, y:335, w:65, h:45, cat:"sw", wp:"g_sw_e6", status:"متاح", notes:"" },
+      { id:"g_sw_6", title:"Room (SW) 6", sub:"", x:1470, y:335, w:65, h:45, cat:"sw", wp:"g_sw_e7", status:"متاح", notes:"" }
+    ],
+    first: [
+      { id:"f_cyb_4", title:"Lab (CYB) 4", sub:"", x:1190, y:22, w:45, h:48, cat:"cyb", wp:"f_cyb_n", status:"متاح", notes:"" },
+      { id:"f_cyb_3", title:"Lab (CYB) 3", sub:"", x:1190, y:78, w:45, h:48, cat:"cyb", wp:"f_cyb_s", status:"متاح", notes:"" },
+      { id:"f_cyb_2", title:"Lab (CYB) 2", sub:"", x:1315, y:22, w:45, h:48, cat:"cyb", wp:"f_cyb_n", status:"متاح", notes:"" },
+      { id:"f_cyb_1", title:"Lab (CYB) 1", sub:"", x:1315, y:78, w:45, h:48, cat:"cyb", wp:"f_cyb_s", status:"متاح", notes:"" },
+      { id:"f_moodle", title:"Moodle room", sub:"", x:775, y:135, w:65, h:55, cat:"net", wp:"f_hall_ne", status:"متاح", notes:"" },
+      { id:"f_ai_dept", title:"قسم الذكاء الاصطناعي", sub:"", x:710, y:335, w:85, h:50, cat:"adm", wp:"f_hall_se", status:"إداري", notes:"" },
+      { id:"f_legal", title:"القانونية", sub:"", x:795, y:335, w:45, h:50, cat:"adm", wp:"f_hall_leg", status:"إداري", notes:"" },
+      { id:"f_doc_t1", title:"", sub:"", x:45, y:200, w:58, h:45, cat:"doc", wp:"f_doc_5", status:"إداري", notes:"" },
+      { id:"f_doc_t2", title:"", sub:"", x:205, y:200, w:58, h:45, cat:"doc", wp:"f_doc_3", status:"إداري", notes:"" },
+      { id:"f_doc_t3", title:"", sub:"", x:280, y:200, w:58, h:45, cat:"doc", wp:"f_doc_2", status:"إداري", notes:"" },
+      { id:"f_doc_t4", title:"", sub:"", x:365, y:200, w:58, h:45, cat:"doc", wp:"f_doc_1", status:"إداري", notes:"" },
+      { id:"f_doc_b1", title:"", sub:"", x:45, y:320, w:58, h:45, cat:"doc", wp:"f_doc_5", status:"إداري", notes:"" },
+      { id:"f_doc_b2", title:"", sub:"", x:130, y:320, w:58, h:45, cat:"doc", wp:"f_doc_4", status:"إداري", notes:"" },
+      { id:"f_doc_b3", title:"", sub:"", x:205, y:320, w:58, h:45, cat:"doc", wp:"f_doc_3", status:"إداري", notes:"" },
+      { id:"f_doc_b4", title:"", sub:"", x:280, y:320, w:58, h:45, cat:"doc", wp:"f_doc_2", status:"إداري", notes:"" },
+      { id:"f_doc_b5", title:"", sub:"", x:365, y:320, w:58, h:45, cat:"doc", wp:"f_doc_1", status:"إداري", notes:"" },
+      { id:"f_cam", title:"غرفة الكامرات", sub:"", x:920, y:200, w:72, h:45, cat:"fac", wp:"f_lab_1", status:"إداري", notes:"" },
+      { id:"f_sw_lab4", title:"Lab 4 SW", sub:"", x:1020, y:200, w:68, h:45, cat:"sw", wp:"f_lab_2", status:"متاح", notes:"" },
+      { id:"f_sw_lab3", title:"Lab 3 SW", sub:"", x:1445, y:200, w:68, h:45, cat:"sw", wp:"f_lab_7", status:"متاح", notes:"" },
+      { id:"f_net_lab1", title:"lab 1 (net)", sub:"", x:920, y:320, w:68, h:45, cat:"net", wp:"f_lab_1", status:"متاح", notes:"" },
+      { id:"f_net_lab2", title:"lab 2 (net)", sub:"", x:1020, y:320, w:68, h:45, cat:"net", wp:"f_lab_2", status:"متاح", notes:"" },
+      { id:"f_net_lab3", title:"lab 3 (net)", sub:"", x:1120, y:320, w:68, h:45, cat:"net", wp:"f_lab_3", status:"متاح", notes:"" },
+      { id:"f_net_lab4", title:"lab 4 (net)", sub:"", x:1320, y:320, w:68, h:45, cat:"net", wp:"f_lab_5", status:"متاح", notes:"" },
+      { id:"f_sw_lab1", title:"Lab 1 SW", sub:"", x:1400, y:320, w:65, h:45, cat:"sw", wp:"f_lab_6", status:"متاح", notes:"" },
+      { id:"f_sw_lab2", title:"Lab 2 SW", sub:"", x:1475, y:320, w:65, h:45, cat:"sw", wp:"f_lab_7", status:"متاح", notes:"" }
+    ]
+  };
+
+  // شبكة الممرات والسلالم الحقيقية (Dijkstra — المسار يمشي بالممرات فقط ولا يقطع أي جدار!)
+  const MAP_NODES = {
+    g_ent_main:   { f:"ground", x:802, y:462, lbl:"المدخل الرئيسي" },
+    g_door_main:  { f:"ground", x:802, y:385, lbl:"باب الدخول الرئيسي" },
+    g_door_other: { f:"ground", x:485, y:142, lbl:"باب الدخول أخرى" },
+    g_reg_cor:    { f:"ground", x:575, y:472, lbl:"ممر قسم التسجيل" },
+    g_reg_junc:   { f:"ground", x:605, y:385, lbl:"مدخل قسم التسجيل" },
+    g_hall_s:     { f:"ground", x:802, y:295, lbl:"الصالة الوسطية" },
+    g_hall_c:     { f:"ground", x:640, y:295, lbl:"الصالة الوسطية الكبرى" },
+    g_hall_nw:    { f:"ground", x:485, y:245, lbl:"شمال الصالة الوسطية" },
+    g_hall_w:     { f:"ground", x:440, y:295, lbl:"بوابة جناح الشبكات" },
+    g_hall_e:     { f:"ground", x:840, y:295, lbl:"بوابة جناح البرمجيات والأمن السيبراني" },
+    g_stair_main: { f:"ground", x:640, y:232, lbl:"الدرج الرئيسي (الطابق الأرضي)", stair:true },
+    g_net_w1:     { f:"ground", x:401, y:295, lbl:"ممر قسم الشبكات" },
+    g_net_w2:     { f:"ground", x:326, y:295, lbl:"ممر قسم الشبكات" },
+    g_net_w3:     { f:"ground", x:251, y:295, lbl:"ممر قسم الشبكات" },
+    g_net_w4:     { f:"ground", x:176, y:295, lbl:"ممر قسم الشبكات" },
+    g_net_w5:     { f:"ground", x:76,  y:295, lbl:"نهاية ممر قسم الشبكات" },
+    g_sw_e0:      { f:"ground", x:867, y:295, lbl:"قرب الاستعلامات" },
+    g_sw_e1:      { f:"ground", x:957, y:295, lbl:"ممر قسم البرمجيات" },
+    g_sw_e2:      { f:"ground", x:1057, y:295, lbl:"ممر قسم البرمجيات" },
+    g_sw_e3:      { f:"ground", x:1135, y:295, lbl:"ممر قسم البرمجيات" },
+    g_sw_e4:      { f:"ground", x:1235, y:295, lbl:"تقاطع المصلى والأمن السيبراني" },
+    g_sw_e5:      { f:"ground", x:1346, y:295, lbl:"ممر قاعة الدكتوراه" },
+    g_sw_e6:      { f:"ground", x:1427, y:295, lbl:"ممر قسم البرمجيات" },
+    g_sw_e7:      { f:"ground", x:1502, y:295, lbl:"نهاية ممر قسم البرمجيات" },
+    g_fac_p:      { f:"ground", x:1236, y:235, lbl:"ممر المصلى (تحت الدرج)" },
+    g_fac_w:      { f:"ground", x:1224, y:168, lbl:"ممر الصحيات (تحت الدرج)" },
+    g_cyb_under:  { f:"ground", x:1160, y:155, lbl:"الممر تحت الدرج لملحق الأمن السيبراني" },
+    g_cyb_s:      { f:"ground", x:1160, y:102, lbl:"ملحق قاعات الأمن السيبراني" },
+    g_cyb_n:      { f:"ground", x:1160, y:46,  lbl:"ملحق قاعات الأمن السيبراني" },
+    g_stair_cyb:  { f:"ground", x:1290, y:255, lbl:"الدرج الشرقي (قرب الأمن السيبراني)", stair:true },
+
+    f_stair_main: { f:"first", x:640, y:214, lbl:"الدرج الرئيسي (الطابق الأول)", stair:true },
+    f_hall_c:     { f:"first", x:640, y:282, lbl:"الصالة الوسطية (الطابق الأول)" },
+    f_hall_ne:    { f:"first", x:755, y:210, lbl:"قرب قاعة Moodle" },
+    f_hall_se:    { f:"first", x:752, y:308, lbl:"قرب قسم الذكاء الاصطناعي" },
+    f_hall_leg:   { f:"first", x:818, y:308, lbl:"قرب القانونية" },
+    f_hall_w:     { f:"first", x:440, y:282, lbl:"مدخل ممر الدكاترة" },
+    f_hall_e:     { f:"first", x:840, y:282, lbl:"مدخل ممر المختبرات" },
+    f_doc_1:      { f:"first", x:394, y:282, lbl:"ممر خاص للدكاترة" },
+    f_doc_2:      { f:"first", x:309, y:282, lbl:"ممر خاص للدكاترة" },
+    f_doc_3:      { f:"first", x:234, y:282, lbl:"ممر خاص للدكاترة" },
+    f_doc_4:      { f:"first", x:159, y:282, lbl:"ممر خاص للدكاترة" },
+    f_doc_5:      { f:"first", x:74,  y:282, lbl:"نهاية ممر الدكاترة" },
+    f_lab_1:      { f:"first", x:954, y:282, lbl:"ممر المختبرات" },
+    f_lab_2:      { f:"first", x:1054, y:282, lbl:"ممر المختبرات" },
+    f_lab_3:      { f:"first", x:1154, y:282, lbl:"ممر المختبرات" },
+    f_lab_4:      { f:"first", x:1275, y:282, lbl:"تقاطع مختبرات الأمن السيبراني" },
+    f_lab_5:      { f:"first", x:1354, y:282, lbl:"ممر المختبرات" },
+    f_lab_6:      { f:"first", x:1432, y:282, lbl:"ممر المختبرات" },
+    f_lab_7:      { f:"first", x:1495, y:282, lbl:"نهاية ممر المختبرات" },
+    f_stair_cyb:  { f:"first", x:1275, y:222, lbl:"درج مختبرات الأمن السيبراني", stair:true },
+    f_cyb_entry:  { f:"first", x:1275, y:155, lbl:"ملحق مختبرات الأمن السيبراني" },
+    f_cyb_s:      { f:"first", x:1275, y:102, lbl:"مختبرات الأمن السيبراني" },
+    f_cyb_n:      { f:"first", x:1275, y:46,  lbl:"مختبرات الأمن السيبراني" }
+  };
+
+  const MAP_EDGES = [
+    ["g_ent_main","g_door_main"],["g_door_main","g_hall_s"],["g_hall_s","g_hall_c"],["g_hall_s","g_hall_e"],
+    ["g_reg_cor","g_reg_junc"],["g_reg_junc","g_hall_c"],["g_door_other","g_hall_nw"],["g_hall_nw","g_hall_c"],["g_hall_nw","g_stair_main"],
+    ["g_hall_c","g_stair_main"],["g_hall_c","g_hall_w"],
+    ["g_hall_w","g_net_w1"],["g_net_w1","g_net_w2"],["g_net_w2","g_net_w3"],["g_net_w3","g_net_w4"],["g_net_w4","g_net_w5"],
+    ["g_hall_e","g_sw_e0"],["g_sw_e0","g_sw_e1"],["g_sw_e1","g_sw_e2"],["g_sw_e2","g_sw_e3"],["g_sw_e3","g_sw_e4"],
+    ["g_sw_e4","g_sw_e5"],["g_sw_e5","g_sw_e6"],["g_sw_e6","g_sw_e7"],
+    ["g_sw_e4","g_fac_p"],["g_fac_p","g_fac_w"],["g_fac_w","g_cyb_under"],
+    ["g_cyb_under","g_cyb_s"],["g_cyb_s","g_cyb_n"],["g_sw_e4","g_stair_cyb"],["g_sw_e5","g_stair_cyb"],
+    ["f_stair_main","f_hall_c"],["f_hall_c","f_hall_w"],["f_hall_c","f_hall_e"],
+    ["f_hall_c","f_hall_ne"],["f_stair_main","f_hall_ne"],["f_hall_c","f_hall_se"],["f_hall_se","f_hall_leg"],["f_hall_leg","f_hall_e"],
+    ["f_hall_w","f_doc_1"],["f_doc_1","f_doc_2"],["f_doc_2","f_doc_3"],["f_doc_3","f_doc_4"],["f_doc_4","f_doc_5"],
+    ["f_hall_e","f_lab_1"],["f_lab_1","f_lab_2"],["f_lab_2","f_lab_3"],["f_lab_3","f_lab_4"],["f_lab_4","f_lab_5"],["f_lab_5","f_lab_6"],["f_lab_6","f_lab_7"],
+    ["f_lab_4","f_stair_cyb"],["f_stair_cyb","f_cyb_entry"],["f_cyb_entry","f_cyb_s"],["f_cyb_s","f_cyb_n"],
+    // ربط الطابقين عبر الدرج الرئيسي والدرج الشرقي
+    ["g_stair_main","f_stair_main",145],["g_stair_cyb","f_stair_cyb",145]
+  ];
+
+  const MAP_ADJ = (() => {
+    const adj = {};
+    Object.keys(MAP_NODES).forEach(k => { adj[k] = []; });
+    MAP_EDGES.forEach(([a, b, w]) => {
+      const na = MAP_NODES[a], nb = MAP_NODES[b];
+      if (!na || !nb) return;
+      const d = w != null ? w : Math.hypot(na.x - nb.x, na.y - nb.y);
+      adj[a].push([b, d]); adj[b].push([a, d]);
+    });
+    return adj;
+  })();
+
+  function mapLoadRooms(){
+    const base = JSON.parse(JSON.stringify(MAP_DEFAULT_ROOMS));
+    try {
+      const saved = JSON.parse(localStorage.getItem(MAP_STORE_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        ["ground", "first"].forEach(fl => {
+          base[fl].forEach(r => {
+            const ov = saved[r.id];
+            if (ov) {
+              if (typeof ov.title === "string") r.title = ov.title;
+              if (typeof ov.sub === "string") r.sub = ov.sub;
+              if (typeof ov.status === "string") r.status = ov.status;
+              if (typeof ov.color === "string") r.color = ov.color;
+              if (typeof ov.notes === "string") r.notes = ov.notes;
+            }
+          });
+        });
+      }
+    } catch(e){}
+    return base;
+  }
+
+  function mapSaveOverride(id, patch){
+    try {
+      const cur = JSON.parse(localStorage.getItem(MAP_STORE_KEY) || "{}") || {};
+      cur[id] = Object.assign({}, cur[id] || {}, patch);
+      localStorage.setItem(MAP_STORE_KEY, JSON.stringify(cur));
+    } catch(e){}
+  }
+
+  // مطابقة ذكية بين أسماء القاعات بالجدول (Room-4 (SW), Room 5 (NET), Lab 1 SW...) ومعرّفات الخريطة
+  function matchMapRoom(roomStr, allRooms){
+    if (!roomStr) return null;
+    const raw = String(roomStr).trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    const low = raw.toLowerCase();
+    const list = allRooms || [...MAP_DEFAULT_ROOMS.ground, ...MAP_DEFAULT_ROOMS.first];
+
+    // 1) تطابق صريح للكلمات العربية/المميزة
+    if (/مقرري/.test(raw)) return "g_sw_coord";
+    if (/استعلام/.test(raw)) return "g_info";
+    if (/دكتورا/.test(raw)) return "g_phd";
+    if (/ذكاء|\bai\b/.test(low)) return "f_ai_dept";
+    if (/قانون/.test(raw)) return "f_legal";
+    if (/moodle|مودل/.test(low)) return "f_moodle";
+    if (/مصلى/.test(raw)) return "g_prayer";
+    if (/صحي/.test(raw)) return "g_wc";
+    if (/كامر/.test(raw)) return "f_cam";
+
+    // 2) استخراج النوع (Lab / Room) + القسم (NET / SW / CYB) + الرقم
+    const isLab = /lab|مختبر/.test(low);
+    const isRoom = /room|قاع|rm/.test(low);
+    const dept = /cyb|سيبر/.test(low) ? "cyb" : (/net|شبك/.test(low) ? "net" : (/sw|برمج/.test(low) ? "sw" : ""));
+    const numM = low.match(/\d+/);
+    const num = numM ? numM[0] : "";
+
+    if (dept && num) {
+      if (isLab) {
+        const cand = dept === "cyb" ? `f_cyb_${num}` : (dept === "net" ? `f_net_lab${num}` : `f_sw_lab${num}`);
+        if (list.some(r => r.id === cand)) return cand;
+      }
+      if (isRoom || !isLab) {
+        const cand = `g_${dept}_${num}`;
+        if (list.some(r => r.id === cand)) return cand;
+      }
+    }
+
+    // 3) تطابق نصي مباشر على العناوين
+    const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "");
+    const nq = norm(raw);
+    if (nq) {
+      const exact = list.find(r => r.title && norm(r.title) === nq);
+      if (exact) return exact.id;
+      const part = list.find(r => r.title && (norm(r.title).includes(nq) || nq.includes(norm(r.title))));
+      if (part) return part.id;
+    }
+    return null;
+  }
+
+  // خوارزمية Dijkstra لإيجاد أقصر مسار عبر الممرات والسلالم بين أي نقطتين
+  function mapShortestPath(startNodeId, endRoom, allRooms){
+    const targetWp = endRoom ? endRoom.wp : null;
+    if (!startNodeId || !targetWp || !MAP_NODES[startNodeId] || !MAP_NODES[targetWp]) return null;
+    const dist = {}, prev = {}, vis = new Set();
+    Object.keys(MAP_NODES).forEach(k => { dist[k] = Infinity; });
+    dist[startNodeId] = 0;
+
+    while (true) {
+      let u = null, best = Infinity;
+      for (const k in dist) {
+        if (!vis.has(k) && dist[k] < best) { best = dist[k]; u = k; }
+      }
+      if (!u || u === targetWp) break;
+      vis.add(u);
+      for (const [v, w] of (MAP_ADJ[u] || [])) {
+        if (!vis.has(v) && dist[u] + w < dist[v]) {
+          dist[v] = dist[u] + w;
+          prev[v] = u;
+        }
+      }
+    }
+    if (!isFinite(dist[targetWp])) return null;
+
+    const chain = [];
+    for (let cur = targetWp; cur; cur = prev[cur]) chain.unshift(cur);
+
+    // بناء نقاط المسار لكل طابق بدون تقطيع جدران
+    const segs = { ground: [], first: [] };
+    chain.forEach(nid => {
+      const n = MAP_NODES[nid];
+      segs[n.f].push({ x: n.x, y: n.y, id: nid, lbl: n.lbl, stair: !!n.stair });
+    });
+
+    // إضافة نقطة وصول عند باب الغرفة المواجه للممر (بدون تغطية اسم الغرفة!)
+    const rFloor = endRoom.id.startsWith("f_") ? "first" : "ground";
+    const rcx = endRoom.x + endRoom.w / 2, rcy = endRoom.y + endRoom.h / 2;
+    const lastSeg = segs[rFloor];
+    if (lastSeg.length) {
+      const lp = lastSeg[lastSeg.length - 1];
+      let doorX = rcx, doorY = rcy;
+      const isHorizCor = Math.abs(lp.y - 295) < 6 || Math.abs(lp.y - 282) < 6;
+      if (isHorizCor && Math.abs(lp.y - rcy) > 14) {
+        doorX = rcx;
+        doorY = rcy < lp.y ? (endRoom.y + endRoom.h) : endRoom.y;
+        if (Math.abs(lp.x - doorX) > 4) lastSeg.push({ x: doorX, y: lp.y });
+      } else if (Math.abs(lp.x - rcx) > 14) {
+        doorX = rcx < lp.x ? (endRoom.x + endRoom.w) : endRoom.x;
+        doorY = rcy;
+        if (Math.abs(lp.y - doorY) > 4) lastSeg.push({ x: lp.x, y: doorY });
+      } else {
+        doorX = rcx;
+        doorY = rcy < lp.y ? (endRoom.y + endRoom.h) : endRoom.y;
+      }
+      lastSeg.push({ x: doorX, y: doorY, end: true });
+    }
+
+    // توليد خطوات توجيه عربية واضحة وواقعية
+    const steps = [];
+    const startFloor = MAP_NODES[startNodeId].f;
+    const startLbl = MAP_NODES[startNodeId].lbl;
+    const crossFloor = startFloor !== rFloor;
+    const targetName = endRoom.title || "الغرفة المحددة";
+    const usedStair = chain.find((id, i) => i > 0 && MAP_NODES[id].f !== MAP_NODES[chain[i - 1]].f);
+
+    if (startNodeId === "g_ent_main") {
+      steps.push("ادخل من الباب الرئيسي باتجاه الصالة الوسطية الكبرى");
+    } else if (startNodeId === "g_door_other") {
+      steps.push("ادخل من باب الدخول الأخرى نحو الصالة الوسطية");
+    } else if (startNodeId === "g_reg_cor") {
+      steps.push("تقدّم من ممر قسم التسجيل نحو الصالة الوسطية الكبرى");
+    } else {
+      steps.push(`ابدأ من ${startLbl} (${startFloor === "ground" ? "الطابق الأرضي" : "الطابق الأول"})`);
+    }
+
+    if (crossFloor) {
+      const goingUp = startFloor === "ground" && rFloor === "first";
+      const stairName = (usedStair && usedStair.includes("cyb")) ? "الدرج الشرقي (قرب الأمن السيبراني)" : "الدرج الرئيسي بالصالة الوسطية";
+      steps.push(`${goingUp ? "اصعد" : "انزل"} عبر ${stairName} إلى ${rFloor === "first" ? "الطابق الأول" : "الطابق الأرضي"} 🪜`);
+    }
+
+    // وصف الجناح المستهدف
+    if (endRoom.id.startsWith("g_cyb_")) {
+      steps.push("اتجه يمين بممر البرمجيات ثم اعبر من تحت الدرج نحو ملحق قاعات الأمن السيبراني");
+    } else if (endRoom.id.startsWith("f_cyb_")) {
+      steps.push("اتجه نحو درج مختبرات الأمن السيبراني (جهة اليمين) وستجد المختبرات أمامك مباشرة");
+    } else if (endRoom.id.startsWith("g_net_")) {
+      steps.push("اتجه يسار من الصالة الوسطية إلى ممر قسم الشبكات");
+    } else if (endRoom.id.startsWith("g_sw_") || endRoom.id === "g_phd" || endRoom.id === "g_info") {
+      steps.push("اتجه يمين من الصالة الوسطية إلى ممر قسم البرمجيات والأمن السيبراني");
+    } else if (endRoom.id === "g_prayer" || endRoom.id === "g_wc") {
+      steps.push("اتجه يمين بممر البرمجيات حتى تقاطع الدرج الشرقي — ستجد المصلى والصحيات على يسار الممر");
+    } else if (endRoom.id.startsWith("f_doc_")) {
+      steps.push("اتجه يسار من الصالة الوسطية إلى الممر الخاص بالدكاترة");
+    } else if (endRoom.id.startsWith("f_net_lab") || endRoom.id.startsWith("f_sw_lab") || endRoom.id === "f_cam") {
+      steps.push("اتجه يمين من الصالة الوسطية إلى ممر مختبرات البرمجيات والشبكات");
+    } else if (endRoom.id === "f_moodle" || endRoom.id === "f_ai_dept" || endRoom.id === "f_legal") {
+      steps.push("ستجد وجهتك مباشرة داخل الصالة الوسطية بالطابق الأول");
+    }
+
+    steps.push(`وصلت إلى وجهتك: ${targetName} 🎯`);
+
+    const totalPx = dist[targetWp] + 35;
+    const meters = Math.max(8, Math.round(totalPx * 0.055));
+    const secs = Math.max(12, Math.round(meters / 1.15) + (crossFloor ? 18 : 0));
+    return { chain, segs, startFloor, endFloor: rFloor, crossFloor, steps, meters, secs, target: endRoom };
+  }
+
+  // استخراج حالة الإشغال الحيّة لكل غرفة من جدول S.tt الآن
+  function mapBuildScheduleIndex(roomsData){
+    const all = [...roomsData.ground, ...roomsData.first];
+    const byId = new Map();
+    const now = Date.now(), todayD = new Date().getDay(), todayIso = typeof isoDate === "function" ? isoDate(0) : "";
+    const busyNow = new Map();
+
+    (S.tt || []).filter(r => r && r.room && r.status !== "rejected" && !r.replaces).forEach(r => {
+      const ch = r.day === todayD && typeof changeOf === "function" ? changeOf(r.id, todayIso) : null;
+      if (ch && ch.type === "cancelled") return;
+      const effRoom = (ch && ch.new_room) || r.room;
+      const rid = matchMapRoom(effRoom, all);
+      if (!rid) return;
+      const list = byId.get(rid) || [];
+      const cname = typeof arName === "function" ? arName(r.course) : r.course;
+      const isNow = r.day === todayD && typeof tsAt === "function" && r.start_time && r.end_time
+        && now >= tsAt(todayIso, r.start_time) && now < tsAt(todayIso, r.end_time);
+      const item = {
+        course: cname, day: r.day, dayLbl: typeof dayName === "function" ? dayName(r.day) : "",
+        start: r.start_time || "", end: r.end_time || "",
+        timeLbl: r.start_time ? `${fmt12(r.start_time)}${r.end_time ? "–" + fmt12(r.end_time) : ""}` : "",
+        groups: (r.groups || []).join("، "), rawRoom: effRoom, isNow
+      };
+      list.push(item);
+      byId.set(rid, list);
+      if (isNow) busyNow.set(rid, item);
+    });
+    return { byId, busyNow };
+  }
+
+  // بناء المخطط المعماري SVG الكامل لكل طابق
+  function mapFloorSVG(floorKey, rooms, opts){
+    const { busyNow, nextRoomId, selId, query, freeOnly, routeSeg, startPt } = opts;
+    const isG = floorKey === "ground";
+    const vb = isG ? "0 0 1560 540" : "0 0 1560 470";
+    const q = (query || "").trim().toLowerCase();
+
+    const arch = isG ? `
+      <defs>
+        <pattern id="mpStG" width="10" height="12" patternUnits="userSpaceOnUse">
+          <rect width="10" height="6" fill="var(--mp-stair-a)"/>
+          <rect y="6" width="10" height="6" fill="var(--mp-stair-b)"/>
+        </pattern>
+        <marker id="mpArrG" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#EF4444"/>
+        </marker>
+      </defs>
+      <rect x="1115" y="18" width="90" height="145" rx="6" class="mp-cor"/>
+      <rect x="440" y="135" width="400" height="250" rx="8" class="mp-cor"/>
+      <rect x="20" y="255" width="420" height="80" rx="6" class="mp-cor"/>
+      <rect x="840" y="255" width="700" height="80" rx="6" class="mp-cor"/>
+      <polygon points="560,385 650,385 615,515 525,515" class="mp-cor"/>
+      <rect x="770" y="385" width="65" height="95" rx="4" class="mp-cor"/>
+      <line x1="440" y1="257" x2="440" y2="333" class="mp-open"/>
+      <line x1="840" y1="257" x2="840" y2="333" class="mp-open"/>
+      <line x1="562" y1="385" x2="648" y2="385" class="mp-open"/>
+      <line x1="772" y1="385" x2="833" y2="385" class="mp-open"/>
+      <line x1="450" y1="135" x2="520" y2="135" class="mp-door"/>
+      <text x="485" y="118" class="mp-dlbl">باب الدخول أخرى</text>
+      <line x1="774" y1="385" x2="831" y2="385" class="mp-door"/>
+      <text x="802" y="369" class="mp-dlbl">باب الدخول</text>
+      <g transform="translate(595,165)">
+        <polygon points="20,0 70,0 90,75 0,75" fill="url(#mpStG)" stroke="var(--mp-stair-ln)" stroke-width="2"/>
+        <text x="45" y="91" font-size="11.5" font-weight="800" fill="var(--mp-sub)" text-anchor="middle">درج رئيسي</text>
+      </g>
+      <g transform="translate(1215,115)">
+        <polygon points="0,0 70,0 55,65 15,65" fill="url(#mpStG)" stroke="var(--mp-stair-ln)" stroke-width="2"/>
+      </g>
+      <g transform="translate(1265,195)">
+        <polygon points="15,0 60,0 75,60 0,60" fill="url(#mpStG)" stroke="var(--mp-stair-ln)" stroke-width="2"/>
+      </g>
+      <line x1="1250" y1="245" x2="1205" y2="165" stroke="#EF4444" stroke-width="3" marker-end="url(#mpArrG)"/>
+      <text x="1252" y="189" font-size="10.2" font-weight="800" fill="#EF4444" text-anchor="middle">تحت الدرج إلى قاعات</text>
+      <text x="1252" y="202" font-size="10.2" font-weight="800" fill="#EF4444" text-anchor="middle">الأمن السيبراني</text>
+      <text x="340" y="295" class="mp-clbl">قسم الشبكات</text>
+      <text x="640" y="305" class="mp-clbl" font-size="19">الصالة الوسطية الكبرى</text>
+      <text x="975" y="295" class="mp-clbl">قسم البرمجيات والأمن السيبراني</text>
+      <text x="588" y="450" class="mp-clbl" font-size="15.5" transform="rotate(-74 588 450)">قسم التسجيل</text>
+      <text x="802" y="445" class="mp-clbl" font-size="15.5">المدخل</text>
+    ` : `
+      <defs>
+        <pattern id="mpStF" width="10" height="12" patternUnits="userSpaceOnUse">
+          <rect width="10" height="6" fill="var(--mp-stair-a)"/>
+          <rect y="6" width="10" height="6" fill="var(--mp-stair-b)"/>
+        </pattern>
+        <marker id="mpArrF" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#EF4444"/>
+        </marker>
+      </defs>
+      <rect x="1235" y="18" width="80" height="145" rx="6" class="mp-cor"/>
+      <rect x="440" y="135" width="400" height="250" rx="8" class="mp-cor"/>
+      <rect x="20" y="245" width="420" height="75" rx="6" class="mp-cor"/>
+      <rect x="840" y="245" width="700" height="75" rx="6" class="mp-cor"/>
+      <line x1="440" y1="247" x2="440" y2="318" class="mp-open"/>
+      <line x1="840" y1="247" x2="840" y2="318" class="mp-open"/>
+      <line x1="840" y1="340" x2="840" y2="375" class="mp-door"/>
+      <g transform="translate(595,140)">
+        <polygon points="20,0 70,0 90,75 0,75" fill="url(#mpStF)" stroke="var(--mp-stair-ln)" stroke-width="2"/>
+        <text x="45" y="91" font-size="11.5" font-weight="800" fill="var(--mp-sub)" text-anchor="middle">درج رئيسي</text>
+      </g>
+      <g transform="translate(1245,195)">
+        <polygon points="10,0 50,0 60,50 0,50" fill="url(#mpStF)" stroke="var(--mp-stair-ln)" stroke-width="2"/>
+      </g>
+      <line x1="1235" y1="230" x2="1195" y2="175" stroke="#EF4444" stroke-width="3" marker-end="url(#mpArrF)"/>
+      <text x="1146" y="138" font-size="10.2" font-weight="800" fill="#EF4444" text-anchor="middle">عند بداية النزول من الدرج</text>
+      <text x="1146" y="151" font-size="10.2" font-weight="800" fill="#EF4444" text-anchor="middle">سوف يكون أمامك</text>
+      <text x="1146" y="164" font-size="10.2" font-weight="800" fill="#EF4444" text-anchor="middle">مختبرات الأمن السيبراني</text>
+      <text x="340" y="282" class="mp-clbl">ممر خاص للدكاترة</text>
+      <text x="640" y="295" class="mp-clbl" font-size="21">الصالة الوسطية</text>
+      <text x="980" y="282" class="mp-clbl" font-size="17.5">مختبرات البرمجيات والشبكات</text>
+    `;
+
+    const roomsHTML = rooms.map(r => {
+      const isBusy = busyNow.has(r.id) || r.status === "مشغول";
+      const isFreeStudy = !isBusy && r.status === "متاح" && r.cat !== "adm" && r.cat !== "fac" && r.cat !== "doc";
+      const isNext = r.id === nextRoomId;
+      const isSel = r.id === selId;
+      const matchesQ = !q || (r.title && r.title.toLowerCase().includes(q)) || (r.sub && r.sub.toLowerCase().includes(q)) || (r.notes && r.notes.toLowerCase().includes(q)) || (MAP_CAT_META[r.cat] && MAP_CAT_META[r.cat].label.includes(q));
+      const dimmed = (q && !matchesQ) || (freeOnly && !isFreeStudy);
+
+      const cls = ["mp-rm-g"];
+      if (dimmed) cls.push("dim");
+      if (isSel) cls.push("sel");
+      if (isNext) cls.push("nxt");
+      if (freeOnly && isFreeStudy) cls.push("free-hi");
+      else if (isBusy) cls.push("busy-hi");
+
+      const fill = r.color ? esc(r.color) : `var(--mp-rm-${r.cat || "doc"})`;
+      const stroke = `var(--mp-st-${r.cat || "doc"})`;
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      const tallVert = r.h >= r.w * 1.45;
+      const compact = r.w <= 54;
+
+      let txt = "";
+      if (r.title) {
+        const fs = tallVert ? 10.5 : (compact ? 8.1 : (r.title.length > 14 ? 8.8 : 10.4));
+        const rot = tallVert ? ` transform="rotate(-90 ${cx} ${cy})"` : "";
+        if (!tallVert && r.title.includes(" ") && (r.title.length > 10 || compact)) {
+          const ws = r.title.split(" ");
+          const mid = ws.length === 3 && /^\d+$/.test(ws[2]) ? 2 : Math.ceil(ws.length / 2);
+          txt = `<text x="${cx}" y="${r.sub ? cy - 5 : cy}" class="mp-rm-t" font-size="${fs}"><tspan x="${cx}" dy="-5">${esc(ws.slice(0, mid).join(" "))}</tspan><tspan x="${cx}" dy="11.5">${esc(ws.slice(mid).join(" "))}</tspan></text>`;
+        } else {
+          txt = `<text x="${cx}" y="${r.sub ? cy - 6 : cy}" class="mp-rm-t" font-size="${fs}"${rot}>${esc(r.title)}</text>`;
+        }
+      } else {
+        txt = `<text x="${cx}" y="${cy}" class="mp-rm-s" font-size="8.5">مكتب</text>`;
+      }
+      const subTxt = r.sub && !compact && !tallVert ? `<text x="${cx}" y="${r.title ? cy + 12 : cy}" class="mp-rm-s" font-size="7.6">${esc(r.sub)}</text>` : "";
+      const dot = isNext
+        ? `<circle cx="${cx}" cy="${cy}" r="14" class="mp-pulse"/><circle cx="${r.x + r.w - 7}" cy="${r.y + 7}" r="4.5" fill="#F59E0B" stroke="#fff" stroke-width="1.2"/>`
+        : (isBusy ? `<circle cx="${r.x + r.w - 7}" cy="${r.y + 7}" r="4" fill="#EF4444"/>`
+          : (r.status === "صيانة" ? `<circle cx="${r.x + r.w - 7}" cy="${r.y + 7}" r="4" fill="#F59E0B"/>` : ""));
+
+      return `<g class="${cls.join(" ")}" data-rid="${esc(r.id)}">
+        <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="5" fill="${fill}" stroke="${stroke}" class="mp-rm-r"/>
+        ${txt}${subTxt}${dot}
+      </g>`;
+    }).join("");
+
+    // طبقة المسار المتحرّك (Neon Glowing Route)
+    let routeHTML = "";
+    if (routeSeg && routeSeg.length >= 2) {
+      const pts = routeSeg.map(p => `${p.x},${p.y}`).join(" ");
+      const p0 = routeSeg[0], pEnd = routeSeg[routeSeg.length - 1];
+      routeHTML = `<g class="mp-route-layer" pointer-events="none">
+        <polyline points="${pts}" class="mp-route-glow"/>
+        <polyline points="${pts}" class="mp-route-line"/>
+        <circle cx="${p0.x}" cy="${p0.y}" r="8" fill="#38BDF8" stroke="#fff" stroke-width="2.5"/>
+        <circle cx="${pEnd.x}" cy="${pEnd.y}" r="12" class="mp-pulse-end"/>
+        <circle cx="${pEnd.x}" cy="${pEnd.y}" r="8.5" fill="#10B981" stroke="#fff" stroke-width="2.5"/>
+      </g>`;
+    } else if (startPt && startPt.f === floorKey) {
+      routeHTML = `<g pointer-events="none">
+        <circle cx="${startPt.x}" cy="${startPt.y}" r="7.5" fill="#38BDF8" stroke="#fff" stroke-width="2.2"/>
+      </g>`;
+    }
+
+    return `<svg class="map-svg" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${arch}<g>${roomsHTML}</g>${routeHTML}</svg>`;
+  }
+
+  // حالة الخريطة المشتركة عبر الجلسة
+  const MAP_ST = { floor:"ground", startNode:"g_ent_main", targetId:null, wing:"all", freeOnly:false, query:"" };
+  const mapBdi = t => /^[A-Za-z]/.test(String(t || "").trim()) ? `<bdi dir="ltr">${esc(t)}</bdi>` : esc(t || "");
 
   function pageMap(){
-    const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
-    const nxRoom = nx && nx.l ? (changeOf(nx.l.id, nx.date)?.new_room || nx.l.room || "") : "";
-    const roomMap = new Map();
-    (S.tt || []).filter(r => r && r.room && r.status !== "rejected" && !r.replaces).forEach(r => {
-      const rm = String(r.room).trim();
-      if (!rm) return;
-      const list = roomMap.get(rm) || [];
-      const cname = typeof arName === "function" ? arName(r.course) : r.course;
-      const entry = `${cname} (${typeof dayName === "function" ? dayName(r.day) : ""}${r.start_time ? " " + fmt12(r.start_time) : ""})`;
-      if (!list.includes(entry)) list.push(entry);
-      roomMap.set(rm, list);
-    });
-    const rooms = [...roomMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-    const cfg = window.MAP_CONFIG || {};
-    const stageInner = cfg.img
-      ? `<img src="${esc(cfg.img)}" alt="${esc(cfg.title || "خريطة الكلية")}">`
-      : `<svg viewBox="0 0 360 220" style="width:92%;max-width:340px;opacity:.92" aria-hidden="true">
-          <defs><pattern id="mgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity=".09" stroke-width="1"/></pattern></defs>
-          <rect x="6" y="6" width="348" height="208" rx="18" fill="url(#mgrid)" stroke="var(--gold)" stroke-opacity=".35" stroke-width="1.5"/>
-          <rect x="26" y="28" width="96" height="58" rx="12" fill="color-mix(in srgb,var(--gold) 15%,transparent)" stroke="var(--gold)" stroke-opacity=".5"/>
-          <text x="74" y="61" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">قاعات النظري</text>
-          <rect x="142" y="28" width="96" height="58" rx="12" fill="color-mix(in srgb,var(--a2,var(--gold)) 15%,transparent)" stroke="var(--a2,var(--gold))" stroke-opacity=".5"/>
-          <text x="190" y="61" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">مختبرات الحاسوب</text>
-          <rect x="256" y="28" width="78" height="128" rx="12" fill="var(--sf2)" stroke="var(--hair)"/>
-          <text x="295" y="96" text-anchor="middle" fill="var(--hint)" font-size="10.5" font-weight="700">القسم والإدارة</text>
-          <rect x="26" y="106" width="212" height="50" rx="12" fill="var(--sf2)" stroke="var(--hair)" stroke-dasharray="5 4"/>
-          <text x="132" y="135" text-anchor="middle" fill="var(--gold)" font-size="11.5" font-weight="700">🗺️ جاهزة لرفع وتحسين خريطة كليتك</text>
-          <circle cx="190" cy="184" r="6" fill="var(--gold)"/><text x="190" y="203" text-anchor="middle" fill="var(--hint)" font-size="10">تگدر تقرّب وتسحب الخريطة بأي اتجاه</text>
-        </svg>`;
+    let roomsData = mapLoadRooms();
+    let allRooms = () => [...roomsData.ground, ...roomsData.first];
+    const findRoom = id => allRooms().find(r => r.id === id) || null;
+    let schedIdx = mapBuildScheduleIndex(roomsData);
 
-    app.innerHTML = `<header><h1>${TI("map-pin")}<span class="gt">خريطة الكلية والقاعات</span></h1><p>اعرف قاعة محاضرتك الجاية واستعرض كل قاعات جدولك</p></header>
+    const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
+    const nxRoomStr = nx && nx.l ? (changeOf(nx.l.id, nx.date)?.new_room || nx.l.room || "") : "";
+    const nxRoomId = nx && !nx.online && nxRoomStr ? matchMapRoom(nxRoomStr, allRooms()) : null;
+    const nxRoomObj = nxRoomId ? findRoom(nxRoomId) : null;
+
+    // إذا الطالب عنده محاضرة جاية موجودة بالخريطة وما مختار هدف بعد، نوجّهه تلقائياً!
+    if (nxRoomObj && !MAP_ST.targetId) {
+      MAP_ST.floor = nxRoomObj.id.startsWith("f_") ? "first" : "ground";
+    }
+
+    const startChoices = [
+      { id:"g_ent_main", lbl:"🚪 المدخل الرئيسي (الطابق الأرضي)" },
+      { id:"g_door_other", lbl:"🚪 باب الدخول أخرى (شمال الصالة)" },
+      { id:"g_reg_cor", lbl:"📋 ممر قسم التسجيل" },
+      { id:"g_hall_c", lbl:"🏛️ الصالة الوسطية الكبرى (أرضي)" },
+      { id:"f_hall_c", lbl:"🏛️ الصالة الوسطية (الطابق الأول)" },
+      { id:"f_hall_se", lbl:"🤖 قسم الذكاء الاصطناعي (طابق أول)" }
+    ];
+
+    app.innerHTML = `<header><h1>${TI("map-pin")}<span class="gt">خريطة الكلية الذكية</span></h1><p>طابقان • 50 قاعة ومختبر • توجيه حي عبر الممرات بدون تقطيع جدران</p></header>
       <div class="map-wrap">
-        <div class="map-stage" id="mapStage">
-          <span class="map-pill">${cfg.img ? "🗺️ الخريطة التفاعلية" : "🗺️ مخطط تفاعلي • جاهز للصورة"}</span>
-          <div class="map-canvas" id="mapCanvas">${stageInner}</div>
-          <div class="map-ctl">
-            <button type="button" id="mZIn" aria-label="تكبير">+</button>
-            <button type="button" id="mZOut" aria-label="تصغير">−</button>
-            <button type="button" id="mZRst" aria-label="إعادة الضبط">↺</button>
+        ${nx && !nx.online && nxRoomStr ? `<div class="map-hero">
+          <span class="mi">${TI("map-pin")}</span>
+          <div class="mh-t">
+            <b>${nx.live ? "🔴 الآن:" : "⭐ الجاية:"} ${mapBdi(nxRoomStr)}</b>
+            <small>${esc(arName(nx.l.course))} • ${fmt12(nx.l.start_time)}–${fmt12(nx.l.end_time)}${nxRoomObj ? ` • ${nxRoomObj.id.startsWith("f_") ? "الطابق الأول" : "الطابق الأرضي"}` : ""}</small>
+          </div>
+          ${nxRoomObj ? `<button type="button" class="mh-go" id="mpGoNext">🧭 وجّهني</button>` : ""}
+        </div>` : ""}
+
+        <div class="map-toprow">
+          <div class="map-floors" role="tablist" aria-label="اختيار الطابق">
+            <button type="button" class="map-flbtn${MAP_ST.floor === "ground" ? " on" : ""}" data-fl="ground" role="tab">الطابق الأرضي <span class="mfb-c" id="mpCntG">25</span></button>
+            <button type="button" class="map-flbtn${MAP_ST.floor === "first" ? " on" : ""}" data-fl="first" role="tab">الطابق الأول <span class="mfb-c" id="mpCntF">25</span></button>
           </div>
         </div>
-        ${nx && !nx.online && nxRoom ? `<div class="map-next"><span class="mi">${TI("map-pin")}</span><div><b>قاعة محاضرتك الجاية: ${esc(nxRoom)}</b><small>${esc(arName(nx.l.course))} • ${fmt12(nx.l.start_time)}–${fmt12(nx.l.end_time)}</small></div></div>` : ""}
-        <div class="search" style="margin:0 0 8px"><span>${TI("search")}</span><input id="mapQ" type="search" placeholder="ابحث عن قاعة أو مختبر أو مادة…" autocomplete="off"></div>
+
+        <div class="map-wings" id="mpWings">
+          <button type="button" class="map-chip on" data-w="all">🗺️ الكل</button>
+          <button type="button" class="map-chip free" data-w="free">🟢 الفارغة الآن</button>
+          <button type="button" class="map-chip" data-w="net">🌐 الشبكات</button>
+          <button type="button" class="map-chip" data-w="sw">💻 البرمجيات</button>
+          <button type="button" class="map-chip" data-w="cyb">🛡️ السيبراني</button>
+          <button type="button" class="map-chip" data-w="hall">🏛️ الصالة والذكاء</button>
+          <button type="button" class="map-chip" data-w="fac">🕌 المصلى والخدمات</button>
+          <button type="button" class="map-chip" data-w="doc">👨‍🏫 الدكاترة</button>
+        </div>
+
+        <div id="mpStageHost">
+          <div class="map-stage" id="mapStage">
+            <div class="map-hud-tr"><span class="map-pill" id="mpPill">🗺️ الطابق الأرضي • اضغط أي قاعة</span></div>
+            <div class="map-compass" title="الشمال">N▲</div>
+            <div class="map-vp"><div class="map-canvas" id="mapCanvas"></div></div>
+            <div class="map-legend">
+              <span><i style="background:#10B981"></i>متاح</span>
+              <span><i style="background:#EF4444"></i>مشغول</span>
+              <span><i style="background:#F59E0B"></i>الجاية</span>
+            </div>
+            <div class="map-ctl">
+              <button type="button" id="mZIn" aria-label="تكبير">+</button>
+              <button type="button" id="mZOut" aria-label="تصغير">−</button>
+              <button type="button" id="mZRst" aria-label="إعادة الضبط">↺</button>
+              <button type="button" id="mFull" aria-label="ملء الشاشة">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mpNavBox"></div>
+
+        <div class="search" style="margin:0 0 8px"><span>${TI("search")}</span><input id="mapQ" type="search" value="${esc(MAP_ST.query)}" placeholder="ابحث عن قاعة، مختبر، قسم، أو مادة بالطابقين…" autocomplete="off"></div>
         <div class="map-rooms" id="mapRooms"></div>
       </div>`;
 
-    // محرك التكبير والسحب التفاعلي للخريطة
-    let sc = 1, tx = 0, ty = 0, drag = null;
-    const cv = document.getElementById("mapCanvas"), stg = document.getElementById("mapStage");
-    const applyT = () => { if (cv) cv.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`; };
-    const clamp = () => { const lim = Math.max(0, (sc - 1) * 140); tx = Math.max(-lim, Math.min(lim, tx)); ty = Math.max(-lim, Math.min(lim, ty)); };
-    document.getElementById("mZIn").onclick = () => { sc = Math.min(3.5, +(sc + 0.4).toFixed(2)); clamp(); applyT(); haptic(); };
-    document.getElementById("mZOut").onclick = () => { sc = Math.max(1, +(sc - 0.4).toFixed(2)); clamp(); applyT(); haptic(); };
-    document.getElementById("mZRst").onclick = () => { sc = 1; tx = 0; ty = 0; applyT(); haptic(); };
-    stg.addEventListener("pointerdown", e => { if (e.target.closest(".map-ctl")) return; drag = { x: e.clientX - tx, y: e.clientY - ty }; stg.setPointerCapture && stg.setPointerCapture(e.pointerId); });
-    stg.addEventListener("pointermove", e => { if (!drag) return; tx = e.clientX - drag.x; ty = e.clientY - drag.y; clamp(); applyT(); });
-    stg.addEventListener("pointerup", () => { drag = null; });
-    stg.addEventListener("pointercancel", () => { drag = null; });
+    // ===== محرك الكاميرا الذكي (Pinch-to-Zoom + Pan + Smooth Fly-To) =====
+    let sc = 1, tx = 0, ty = 0;
+    const ptrs = new Map();
+    let pinch0 = null, pan0 = null, moved = false;
+    const stg = document.getElementById("mapStage");
+    const cv = document.getElementById("mapCanvas");
 
-    const rBox = document.getElementById("mapRooms"), mq = document.getElementById("mapQ");
-    const drawRooms = () => {
-      const q = (mq.value || "").trim().toLowerCase();
-      const filtered = rooms.filter(([rm, ls]) => !q || rm.toLowerCase().includes(q) || ls.some(x => x.toLowerCase().includes(q)));
-      rBox.innerHTML = filtered.length ? filtered.map(([rm, ls]) => `<div class="map-rm">
-        <span class="mr-ic">${TI("map-pin")}</span>
-        <div class="mr-t"><b dir="auto">${esc(rm)}${rm === nxRoom ? ` <span class="new" style="position:static;margin-inline-start:6px">محاضرتك الجاية</span>` : ""}</b>
-          <small dir="auto">${esc(ls.slice(0, 3).join(" • "))}${ls.length > 3 ? ` (+${ls.length - 3})` : ""}</small></div>
-      </div>`).join("") : `<div class="empty" style="padding:18px">ماكو قاعة مطابقة للبحث</div>`;
+    const svgH = () => MAP_ST.floor === "ground" ? 540 : 470;
+    const fitScale = () => {
+      const r = stg.getBoundingClientRect();
+      if (!r.width || !r.height) return 0.35;
+      return Math.min(r.width / 1560, r.height / svgH()) * 0.96;
     };
-    mq.oninput = drawRooms; drawRooms();
+    const clampCam = () => {
+      const r = stg.getBoundingClientRect();
+      const w = 1560 * sc, h = svgH() * sc;
+      const padX = Math.max(48, r.width * 0.28), padY = Math.max(48, r.height * 0.28);
+      if (w <= r.width) tx = (r.width - w) / 2;
+      else tx = Math.min(padX, Math.max(r.width - w - padX, tx));
+      if (h <= r.height) ty = (r.height - h) / 2;
+      else ty = Math.min(padY, Math.max(r.height - h - padY, ty));
+    };
+    const applyCam = (animate) => {
+      cv.classList.toggle("anim", !!animate);
+      cv.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${sc.toFixed(3)})`;
+    };
+    const flyTo = (cx, cy, zoomMult = 2.15, animate = true) => {
+      const r = stg.getBoundingClientRect();
+      const base = fitScale();
+      sc = Math.max(base * 0.92, Math.min(2.6, base * zoomMult));
+      tx = r.width / 2 - cx * sc;
+      ty = r.height / 2 - cy * sc;
+      clampCam();
+      applyCam(animate);
+    };
+    const fitBounds = (pts, animate = true) => {
+      if (!pts || !pts.length) { flyTo(780, svgH() / 2, 1.0, animate); return; }
+      const r = stg.getBoundingClientRect();
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach(p => { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; });
+      const bw = Math.max(240, maxX - minX + 180), bh = Math.max(160, maxY - minY + 150);
+      const base = fitScale();
+      sc = Math.max(base, Math.min(1.65, Math.min(r.width / bw, r.height / bh)));
+      tx = r.width / 2 - ((minX + maxX) / 2) * sc;
+      ty = r.height / 2 - ((minY + maxY) / 2) * sc;
+      clampCam();
+      applyCam(animate);
+    };
+    const resetView = (animate = true) => {
+      const r = stg.getBoundingClientRect();
+      const base = fitScale();
+      // عرض واضح ومقروء افتراضياً على الموبايل: تركيز لطيف على الصالة الوسطية
+      sc = r.width < 520 ? Math.max(base * 1.45, 0.42) : base;
+      tx = r.width / 2 - 780 * sc;
+      ty = r.height / 2 - (svgH() / 2) * sc;
+      clampCam();
+      applyCam(animate);
+    };
+
+    const zoomAround = (factor, clientX, clientY) => {
+      const r = stg.getBoundingClientRect();
+      const mx = (clientX != null ? clientX - r.left : r.width / 2);
+      const my = (clientY != null ? clientY - r.top : r.height / 2);
+      const base = fitScale();
+      const next = Math.max(base * 0.9, Math.min(2.8, sc * factor));
+      const ratio = next / sc;
+      tx = mx - (mx - tx) * ratio;
+      ty = my - (my - ty) * ratio;
+      sc = next;
+      clampCam();
+      applyCam(false);
+    };
+
+    document.getElementById("mZIn").onclick = () => { zoomAround(1.32); haptic(); };
+    document.getElementById("mZOut").onclick = () => { zoomAround(0.75); haptic(); };
+    document.getElementById("mZRst").onclick = () => { resetView(true); haptic(); };
+
+    // Pinch-to-zoom + 1-finger pan + tap detection
+    stg.addEventListener("pointerdown", e => {
+      if (e.target.closest(".map-ctl")) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stg.setPointerCapture && stg.setPointerCapture(e.pointerId);
+      moved = false;
+      if (ptrs.size === 1) {
+        pan0 = { x: e.clientX, y: e.clientY, tx, ty };
+        pinch0 = null;
+      } else if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()];
+        pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, sc, tx, ty, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+        pan0 = null;
+      }
+    });
+    stg.addEventListener("pointermove", e => {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 2 && pinch0) {
+        const [a, b] = [...ptrs.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        const r = stg.getBoundingClientRect();
+        const base = fitScale();
+        const next = Math.max(base * 0.9, Math.min(2.8, pinch0.sc * (d / pinch0.d)));
+        const mx = pinch0.cx - r.left, my = pinch0.cy - r.top;
+        const ratio = next / pinch0.sc;
+        sc = next;
+        tx = mx - (mx - pinch0.tx) * ratio;
+        ty = my - (my - pinch0.ty) * ratio;
+        moved = true;
+        clampCam(); applyCam(false);
+      } else if (ptrs.size === 1 && pan0) {
+        const dx = e.clientX - pan0.x, dy = e.clientY - pan0.y;
+        if (Math.hypot(dx, dy) > 6) moved = true;
+        if (moved) { tx = pan0.tx + dx; ty = pan0.ty + dy; clampCam(); applyCam(false); }
+      }
+    });
+    const endPtr = e => {
+      ptrs.delete(e.pointerId);
+      if (ptrs.size < 2) pinch0 = null;
+      if (ptrs.size === 0) pan0 = null;
+    };
+    stg.addEventListener("pointerup", endPtr);
+    stg.addEventListener("pointercancel", endPtr);
+    stg.addEventListener("wheel", e => {
+      e.preventDefault();
+      zoomAround(e.deltaY < 0 ? 1.15 : 0.87, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // نقر الغرف داخل الـ SVG
+    cv.addEventListener("click", e => {
+      if (moved) return;
+      const g = e.target.closest("[data-rid]");
+      if (g) { haptic(); openRoomInspector(g.dataset.rid); }
+    });
+
+    // حساب المسار الحالي
+    let activeRoute = null;
+    const computeRoute = () => {
+      const target = MAP_ST.targetId ? findRoom(MAP_ST.targetId) : null;
+      activeRoute = target ? mapShortestPath(MAP_ST.startNode, target, allRooms()) : null;
+    };
+
+    // تحديث الخريطة والبطاقات
+    const drawAll = (autoFocusMode = "none") => {
+      computeRoute();
+      const q = (MAP_ST.query || "").trim().toLowerCase();
+      const flRooms = roomsData[MAP_ST.floor];
+      const seg = activeRoute ? activeRoute.segs[MAP_ST.floor] : null;
+      const startPt = MAP_NODES[MAP_ST.startNode] || null;
+
+      cv.innerHTML = mapFloorSVG(MAP_ST.floor, flRooms, {
+        busyNow: schedIdx.busyNow,
+        nextRoomId: nxRoomId,
+        selId: MAP_ST.targetId,
+        query: q,
+        freeOnly: MAP_ST.freeOnly,
+        routeSeg: seg,
+        startPt
+      });
+
+      // عدّاد المطابقات لكل طابق
+      const countMatch = fl => roomsData[fl].filter(r => {
+        const isBusy = schedIdx.busyNow.has(r.id) || r.status === "مشغول";
+        if (MAP_ST.freeOnly && (isBusy || r.status !== "متاح" || ["adm", "fac", "doc"].includes(r.cat))) return false;
+        if (!q) return true;
+        return (r.title && r.title.toLowerCase().includes(q)) || (r.sub && r.sub.toLowerCase().includes(q)) || (MAP_CAT_META[r.cat]?.label || "").includes(q);
+      }).length;
+      const cg = countMatch("ground"), cf = countMatch("first");
+      const elG = document.getElementById("mpCntG"), elF = document.getElementById("mpCntF");
+      if (elG) elG.textContent = String(cg);
+      if (elF) elF.textContent = String(cf);
+
+      // تحديث شارة HUD
+      const pill = document.getElementById("mpPill");
+      if (pill) {
+        const flName = MAP_ST.floor === "ground" ? "الطابق الأرضي" : "الطابق الأول";
+        pill.innerHTML = activeRoute
+          ? `🧭 ${flName} ← ${mapBdi(activeRoute.target.title || "وجهتك")} (~${activeRoute.secs} ث)`
+          : (MAP_ST.freeOnly ? `🟢 ${flName} • القاعات الفارغة الآن` : `🗺️ ${flName} • اضغط أي قاعة للتوجيه`);
+      }
+
+      // تحديث أزرار الطابق (سواء بالصفحة أو بملء الشاشة)
+      document.querySelectorAll(".map-flbtn").forEach(b => b.classList.toggle("on", b.dataset.fl === MAP_ST.floor));
+
+      // رسم بطاقة التوجيه Turn-by-Turn
+      const navBox = document.getElementById("mpNavBox");
+      if (navBox) {
+        if (activeRoute) {
+          const optsHTML = startChoices.map(c => `<option value="${esc(c.id)}"${c.id === MAP_ST.startNode ? " selected" : ""}>${esc(c.lbl)}</option>`).join("")
+            + (startChoices.some(c => c.id === MAP_ST.startNode) ? "" : `<option value="${esc(MAP_ST.startNode)}" selected>📍 ${esc(MAP_NODES[MAP_ST.startNode]?.lbl || "موقعي الحالي")}</option>`);
+          navBox.innerHTML = `<div class="map-navbox">
+            <div class="map-nav-hd">
+              <b>🧭 المسار إلى: ${mapBdi(activeRoute.target.title || "الغرفة")}</b>
+              <span class="map-eta">⏱ ~${activeRoute.secs} ث • ${activeRoute.meters}م</span>
+              <button type="button" class="map-nav-x" id="mpClearRoute" aria-label="إغلاق المسار">✕</button>
+            </div>
+            <div class="map-from-row">
+              <span>من:</span>
+              <select id="mpStartSel" aria-label="نقطة الانطلاق">${optsHTML}</select>
+            </div>
+            ${activeRoute.crossFloor ? `<div class="map-stages">
+              <button type="button" class="map-stgbtn${MAP_ST.floor === activeRoute.startFloor ? " on" : ""}" data-stfl="${activeRoute.startFloor}">1️⃣ ${activeRoute.startFloor === "ground" ? "الطابق الأرضي" : "الطابق الأول"}</button>
+              <button type="button" class="map-stgbtn${MAP_ST.floor === activeRoute.endFloor ? " on" : ""}" data-stfl="${activeRoute.endFloor}">2️⃣ ${activeRoute.endFloor === "first" ? "الطابق الأول 🪜" : "الطابق الأرضي 🪜"}</button>
+            </div>` : ""}
+            <ol class="map-steps">${activeRoute.steps.map((s, i) => `<li><em>${i + 1}</em><span>${esc(s)}</span></li>`).join("")}</ol>
+          </div>`;
+          document.getElementById("mpClearRoute").onclick = () => { MAP_ST.targetId = null; haptic(); drawAll("reset"); };
+          document.getElementById("mpStartSel").onchange = e => { MAP_ST.startNode = e.target.value; haptic(); drawAll("route"); };
+          navBox.querySelectorAll("[data-stfl]").forEach(b => b.onclick = () => {
+            MAP_ST.floor = b.dataset.stfl; haptic(); drawAll("route");
+          });
+        } else {
+          navBox.innerHTML = "";
+        }
+      }
+
+      // رسم قائمة القاعات الذكية أسفل الخريطة
+      const rBox = document.getElementById("mapRooms");
+      if (rBox) {
+        const list = allRooms().filter(r => {
+          const isBusy = schedIdx.busyNow.has(r.id) || r.status === "مشغول";
+          if (MAP_ST.freeOnly && (isBusy || r.status !== "متاح" || ["adm", "fac", "doc"].includes(r.cat))) return false;
+          if (MAP_ST.wing !== "all" && MAP_ST.wing !== "free") {
+            if (MAP_ST.wing === "hall") {
+              if (!["f_moodle","f_ai_dept","f_legal","g_info"].includes(r.id)) return false;
+            } else if (r.cat !== MAP_ST.wing) return false;
+          }
+          if (!q) return !!(r.title || MAP_ST.wing === "doc");
+          const lecs = schedIdx.byId.get(r.id) || [];
+          return (r.title && r.title.toLowerCase().includes(q))
+            || (r.sub && r.sub.toLowerCase().includes(q))
+            || (MAP_CAT_META[r.cat]?.label || "").includes(q)
+            || lecs.some(l => l.course.toLowerCase().includes(q) || l.rawRoom.toLowerCase().includes(q));
+        }).sort((a, b) => {
+          if (a.id === nxRoomId) return -1;
+          if (b.id === nxRoomId) return 1;
+          if (a.id === MAP_ST.targetId) return -1;
+          if (b.id === MAP_ST.targetId) return 1;
+          const af = a.id.startsWith("f_") ? 1 : 0, bf = b.id.startsWith("f_") ? 1 : 0;
+          if (af !== bf) return af - bf;
+          return (a.title || "zzz").localeCompare(b.title || "zzz");
+        });
+
+        rBox.innerHTML = list.length ? list.map(r => {
+          const meta = MAP_CAT_META[r.cat] || MAP_CAT_META.doc;
+          const isF = r.id.startsWith("f_");
+          const liveLec = schedIdx.busyNow.get(r.id);
+          const lecs = schedIdx.byId.get(r.id) || [];
+          const isBusy = !!liveLec || r.status === "مشغول";
+          const subLine = liveLec
+            ? `🔴 الآن: ${liveLec.course} (${liveLec.timeLbl})`
+            : (lecs.length ? `${lecs.slice(0, 2).map(l => `${l.course} (${l.dayLbl})`).join(" • ")}${lecs.length > 2 ? ` +${lecs.length - 2}` : ""}` : (r.sub || meta.label));
+          return `<div class="map-rm${r.id === MAP_ST.targetId ? " on" : ""}" data-open-rid="${esc(r.id)}">
+            <span class="mr-ic" style="color:${meta.col}">${meta.ic}</span>
+            <div class="mr-t">
+              <b dir="auto">${mapBdi(r.title || "مكتب تدريسي (قابل للتسمية)")}
+                <span class="map-tag fl">${isF ? "أول" : "أرضي"}</span>
+                ${r.id === nxRoomId ? `<span class="map-tag nxt">⭐ الجاية</span>` : ""}
+                ${isBusy ? `<span class="map-tag mp-busy">مشغول</span>` : (r.status === "متاح" && !["adm","fac","doc"].includes(r.cat) ? `<span class="map-tag free">فارغ</span>` : "")}
+              </b>
+              <small dir="auto">${esc(subLine)}</small>
+            </div>
+            <button type="button" class="mr-go" data-nav-rid="${esc(r.id)}">🧭 وجّهني</button>
+          </div>`;
+        }).join("") : `<div class="empty" style="padding:18px">ماكو قاعة مطابقة للبحث أو الفلتر</div>`;
+
+        rBox.querySelectorAll("[data-open-rid]").forEach(el => el.onclick = e => {
+          const navBtn = e.target.closest("[data-nav-rid]");
+          if (navBtn) { e.stopPropagation(); navigateToRoom(navBtn.dataset.navRid); return; }
+          haptic(); openRoomInspector(el.dataset.openRid);
+        });
+      }
+
+      // ضبط الكاميرا التلقائي
+      if (autoFocusMode === "route" && seg && seg.length >= 2) {
+        fitBounds(seg, true);
+      } else if (autoFocusMode === "target" && MAP_ST.targetId) {
+        const tr = findRoom(MAP_ST.targetId);
+        if (tr) flyTo(tr.x + tr.w / 2, tr.y + tr.h / 2, 2.35, true);
+      } else if (autoFocusMode === "reset") {
+        resetView(true);
+      }
+    };
+
+    const navigateToRoom = (rid) => {
+      const rm = findRoom(rid);
+      if (!rm) return;
+      MAP_ST.targetId = rid;
+      const rFl = rid.startsWith("f_") ? "first" : "ground";
+      const sFl = (MAP_NODES[MAP_ST.startNode] || {}).f || "ground";
+      // إذا نفس الطابق أو ننتقل للطابق الذي فيه الوجهة مباشرة لعرض المسار بوضوح
+      MAP_ST.floor = sFl === rFl ? rFl : sFl;
+      haptic();
+      drawAll("route");
+      stg.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    // نافذة فحص القاعة + التعديل المحلي (محفوظ في localStorage)
+    const openRoomInspector = (rid) => {
+      const rm = findRoom(rid);
+      if (!rm) return;
+      const isF = rid.startsWith("f_");
+      const meta = MAP_CAT_META[rm.cat] || MAP_CAT_META.doc;
+      const liveLec = schedIdx.busyNow.get(rid);
+      const lecs = schedIdx.byId.get(rid) || [];
+      let pickedColor = rm.color || "";
+
+      sheet(`${meta.ic} ${mapBdi(rm.title || "مكتب قابل للتسمية")}`, `
+        <div class="mi-badges">
+          <span class="map-tag fl">${isF ? "الطابق الأول" : "الطابق الأرضي"}</span>
+          <span class="map-tag fl">${esc(meta.label)}</span>
+          ${liveLec || rm.status === "مشغول" ? `<span class="map-tag mp-busy">🔴 مشغول الآن</span>` : (rm.status === "صيانة" ? `<span class="map-tag nxt">🔧 صيانة</span>` : `<span class="map-tag free">🟢 ${esc(rm.status || "متاح")}</span>`)}
+          ${rid === nxRoomId ? `<span class="map-tag nxt">⭐ محاضرتك الجاية</span>` : ""}
+        </div>
+        ${rm.sub ? `<p style="margin:0 0 8px;font-size:12.5px;color:var(--hint)">${esc(rm.sub)}</p>` : ""}
+        ${rm.notes ? `<p style="margin:0 0 10px;font-size:12.5px;padding:8px 10px;border-radius:11px;background:var(--sf2)">📝 ${esc(rm.notes)}</p>` : ""}
+        <div class="mi-acts">
+          <button type="button" class="mi-btn pri" id="miNav">🧭 وجّهني لهنا</button>
+          <button type="button" class="mi-btn" id="miHere">📍 أنا هنا الآن</button>
+        </div>
+        <div class="mi-sched">
+          <b style="font-size:12.5px;color:var(--gold)">📅 المحاضرات المسجّلة بهذه القاعة (${lecs.length})</b>
+          ${lecs.length ? lecs.map(l => `<div class="mi-lec${l.isNow ? " now" : ""}">
+            <div><b>${esc(l.course)}</b><div style="font-size:11px;color:var(--hint)">${esc(l.dayLbl)} • ${esc(l.timeLbl)}</div></div>
+            <span class="map-tag fl">${l.isNow ? "🔴 الآن" : esc(l.groups || "كل الشعب")}</span>
+          </div>`).join("") : `<div style="font-size:12px;color:var(--hint);padding:6px 0">ماكو محاضرات مربوطة بهاي القاعة بجدولك الحالي.</div>`}
+        </div>
+        <details class="mi-ed">
+          <summary>✏️ تعديل اسم أو ملاحظات القاعة (حفظ محلي)</summary>
+          <div class="mi-f">
+            <div><label>اسم القاعة / التدريسي</label><input id="miEdT" value="${esc(rm.title || "")}" placeholder="مثال: د. أحمد أو Lab 1 SW"></div>
+            <div><label>وصف مختصر / السعة</label><input id="miEdS" value="${esc(rm.sub || "")}" placeholder="مثال: 25 حاسبة"></div>
+            <div><label>الحالة</label><select id="miEdSt">
+              <option value="متاح"${rm.status === "متاح" ? " selected" : ""}>متاح / نشط</option>
+              <option value="مشغول"${rm.status === "مشغول" ? " selected" : ""}>مشغول حالياً</option>
+              <option value="صيانة"${rm.status === "صيانة" ? " selected" : ""}>قيد الصيانة</option>
+              <option value="إداري"${rm.status === "إداري" ? " selected" : ""}>مكتب إداري / خدمي</option>
+            </select></div>
+            <div><label>لون القاعة</label><div class="mi-swatches" id="miSw">${MAP_SWATCHES.map(c => `<button type="button" class="mi-sw${pickedColor === c.hex ? " on" : ""}" data-hex="${esc(c.hex)}" title="${esc(c.name)}" style="background:${c.hex || "var(--goldg)"}"></button>`).join("")}</div></div>
+            <div><label>ملاحظات إضافية</label><textarea id="miEdN" rows="2" placeholder="أي تفاصيل تفيدك…">${esc(rm.notes || "")}</textarea></div>
+            <div class="mi-acts" style="margin:4px 0 0">
+              <button type="button" class="mi-btn pri" id="miSave">💾 حفظ التعديل</button>
+              <button type="button" class="mi-btn" id="miReset">↺ استعادة الكل</button>
+            </div>
+          </div>
+        </details>
+      `, (el, close) => {
+        el.querySelector("#miNav").onclick = () => { close(); navigateToRoom(rid); };
+        el.querySelector("#miHere").onclick = () => {
+          MAP_ST.startNode = rm.wp;
+          toast(`📍 تم تحديد موقعك عند ${rm.title || "هذه الغرفة"}`);
+          close(); drawAll("route");
+        };
+        el.querySelectorAll(".mi-sw").forEach(b => b.onclick = () => {
+          pickedColor = b.dataset.hex;
+          el.querySelectorAll(".mi-sw").forEach(x => x.classList.toggle("on", x === b));
+        });
+        el.querySelector("#miSave").onclick = () => {
+          const patch = {
+            title: el.querySelector("#miEdT").value.trim(),
+            sub: el.querySelector("#miEdS").value.trim(),
+            status: el.querySelector("#miEdSt").value,
+            color: pickedColor,
+            notes: el.querySelector("#miEdN").value.trim()
+          };
+          Object.assign(rm, patch);
+          mapSaveOverride(rid, patch);
+          toast("✅ تم حفظ تعديل القاعة");
+          close(); drawAll("none");
+        };
+        el.querySelector("#miReset").onclick = () => {
+          try { localStorage.removeItem(MAP_STORE_KEY); } catch(e){}
+          roomsData = mapLoadRooms();
+          schedIdx = mapBuildScheduleIndex(roomsData);
+          toast("↺ تمت استعادة المخطط الافتراضي");
+          close(); drawAll("reset");
+        };
+      });
+    };
+
+    // وضع ملء الشاشة التفاعلي (مع role="dialog" aria-modal="true" لاحترام اختصارات الكيبورد)
+    const openFullscreen = () => {
+      if (document.getElementById("mapFullOv")) return;
+      const host = document.getElementById("mpStageHost");
+      const ov = document.createElement("div");
+      ov.id = "mapFullOv";
+      ov.setAttribute("role", "dialog");
+      ov.setAttribute("aria-modal", "true");
+      ov.setAttribute("aria-label", "الخريطة بملء الشاشة");
+      ov.innerHTML = `<div class="mf-bar">
+        <button type="button" class="mf-x" id="mfClose" aria-label="إغلاق ملء الشاشة">✕</button>
+        <div class="map-floors" style="flex:1">
+          <button type="button" class="map-flbtn${MAP_ST.floor === "ground" ? " on" : ""}" data-fl="ground">الطابق الأرضي</button>
+          <button type="button" class="map-flbtn${MAP_ST.floor === "first" ? " on" : ""}" data-fl="first">الطابق الأول</button>
+        </div>
+      </div>`;
+      ov.appendChild(stg);
+      document.body.appendChild(ov);
+      document.getElementById("mFull").textContent = "⤢";
+      const closeFull = () => {
+        host.appendChild(stg);
+        ov.remove();
+        document.getElementById("mFull").textContent = "⛶";
+        document.removeEventListener("keydown", onEsc);
+        requestAnimationFrame(() => activeRoute ? drawAll("route") : resetView(true));
+      };
+      const onEsc = e => { if (e.key === "Escape") closeFull(); };
+      document.addEventListener("keydown", onEsc);
+      ov.querySelector("#mfClose").onclick = closeFull;
+      ov.querySelectorAll(".map-flbtn").forEach(b => b.onclick = () => {
+        MAP_ST.floor = b.dataset.fl; haptic(); drawAll("reset");
+      });
+      requestAnimationFrame(() => activeRoute ? drawAll("route") : resetView(true));
+    };
+    document.getElementById("mFull").onclick = () => {
+      haptic();
+      const ov = document.getElementById("mapFullOv");
+      if (ov) ov.querySelector("#mfClose")?.click();
+      else openFullscreen();
+    };
+
+    // ربط أزرار الطوابق والأجنحة والبحث وزر محاضرتك الجاية
+    app.querySelectorAll(".map-flbtn").forEach(b => b.onclick = () => {
+      MAP_ST.floor = b.dataset.fl; haptic(); drawAll("reset");
+    });
+
+    const wingTargets = {
+      all:  () => { MAP_ST.freeOnly = false; resetView(true); },
+      free: () => { MAP_ST.freeOnly = !MAP_ST.freeOnly; drawAll("reset"); },
+      net:  () => { MAP_ST.freeOnly = false; MAP_ST.floor = "ground"; drawAll("none"); flyTo(235, 295, 2.25, true); },
+      sw:   () => { MAP_ST.freeOnly = false; MAP_ST.floor = "ground"; drawAll("none"); flyTo(1180, 295, 2.0, true); },
+      cyb:  () => { MAP_ST.freeOnly = false; drawAll("none"); flyTo(MAP_ST.floor === "ground" ? 1160 : 1265, 115, 2.3, true); },
+      hall: () => { MAP_ST.freeOnly = false; MAP_ST.floor = "first"; drawAll("none"); flyTo(695, 265, 2.1, true); },
+      fac:  () => { MAP_ST.freeOnly = false; MAP_ST.floor = "ground"; drawAll("none"); flyTo(1195, 212, 2.6, true); },
+      doc:  () => { MAP_ST.freeOnly = false; MAP_ST.floor = "first"; drawAll("none"); flyTo(235, 282, 2.25, true); }
+    };
+    app.querySelectorAll("#mpWings .map-chip").forEach(b => b.onclick = () => {
+      haptic();
+      const w = b.dataset.w;
+      if (w === "free") {
+        MAP_ST.freeOnly = !MAP_ST.freeOnly;
+        b.classList.toggle("on", MAP_ST.freeOnly);
+        drawAll("none");
+        return;
+      }
+      MAP_ST.wing = w;
+      MAP_ST.freeOnly = false;
+      app.querySelectorAll("#mpWings .map-chip").forEach(x => x.classList.toggle("on", x.dataset.w === w));
+      (wingTargets[w] || wingTargets.all)();
+      drawAll("none");
+    });
+
+    const goNextBtn = document.getElementById("mpGoNext");
+    if (goNextBtn && nxRoomObj) goNextBtn.onclick = () => navigateToRoom(nxRoomObj.id);
+
+    const mq = document.getElementById("mapQ");
+    mq.oninput = () => {
+      MAP_ST.query = mq.value;
+      const q = mq.value.trim().toLowerCase();
+      if (q) {
+        const gHit = roomsData.ground.some(r => r.title && r.title.toLowerCase().includes(q));
+        const fHit = roomsData.first.some(r => r.title && r.title.toLowerCase().includes(q));
+        if (!gHit && fHit && MAP_ST.floor !== "first") MAP_ST.floor = "first";
+        else if (gHit && !fHit && MAP_ST.floor !== "ground") MAP_ST.floor = "ground";
+      }
+      drawAll("none");
+    };
+
+    // تصدير واجهة نظيفة للتحقق البرمجي
+    window.MAP_API = { matchMapRoom, mapShortestPath, rooms: allRooms, navigateToRoom, openRoomInspector, openFullscreen, state: MAP_ST, setFloor: fl => { MAP_ST.floor = fl; drawAll("reset"); } };
+
+    drawAll("none");
+    requestAnimationFrame(() => {
+      if (nxRoomObj && !MAP_ST.targetId) {
+        flyTo(nxRoomObj.x + nxRoomObj.w / 2, nxRoomObj.y + nxRoomObj.h / 2, 2.1, false);
+      } else if (activeRoute) {
+        drawAll("route");
+      } else {
+        resetView(false);
+      }
+    });
   }
   window.pageMap = pageMap;
 
