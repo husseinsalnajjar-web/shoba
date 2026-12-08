@@ -1,5 +1,5 @@
-// Service worker: يحفظ واجهة التطبيق حتى يفتح بسرعة وبدون إنترنت
-const CACHE = "shoba-v2";
+// Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
+const CACHE = "shoba-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -11,12 +11,25 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة)
+  // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة ويحدّثها بالخلفية)
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
-  // الصفحة: الشبكة أولاً حتى تصل التحديثات، والمحفوظ عند انقطاع النت
-  if (req.mode === "navigate" || (url.origin === location.origin && url.pathname.endsWith("/index.html"))) {
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put("./index.html", c)); return r; })
-      .catch(() => caches.match("./index.html")));
+  // الصفحة: Stale-While-Revalidate — تفتح فوراً من الكاش وتجلب التحديث بالخلفية بدون ما يحس المستخدم
+  if (req.mode === "navigate" || (url.origin === location.origin && (url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")))) {
+    e.respondWith(caches.open(CACHE).then((cache) => cache.match("./index.html").then((cached) => {
+      const net = fetch(req, { cache: "no-cache" }).then((r) => {
+        if (r && r.ok) {
+          const prevTag = cached && (cached.headers.get("etag") || cached.headers.get("last-modified"));
+          const nextTag = r.headers.get("etag") || r.headers.get("last-modified");
+          cache.put("./index.html", r.clone());
+          if (cached && prevTag && nextTag && prevTag !== nextTag) {
+            self.clients.matchAll({ type: "window" }).then((cs) => cs.forEach((c) => c.postMessage({ type: "SW_UPDATED" }))).catch(() => {});
+          }
+        }
+        return r;
+      }).catch(() => cached);
+      if (cached) { e.waitUntil(net); return cached; }
+      return net;
+    })));
     return;
   }
   // الخطوط والأيقونات والمكتبات: من المحفوظ أولاً

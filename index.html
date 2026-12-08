@@ -19,11 +19,17 @@
   const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0a3Vpd2trbHJ6Z29weXljYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjUzOTcsImV4cCI6MjExMTcwMTM5N30.qKOyHjLlC4E47sDd3fVeVl5dhUKCQC4pzC8cbREqpkI";
 </script>
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/400.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/500.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/600.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/700.css" media="print" onload="this.media='all'">
+<noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/700.css">
+</noscript>
 <script>
   (function(){ var dark;
     try { var h = new URLSearchParams(location.hash.slice(1)); var tp = JSON.parse(h.get("tgWebAppThemeParams") || "null");
@@ -226,12 +232,11 @@
   .sk i{display:block;height:12px;border-radius:6px;margin:9px 0;background:linear-gradient(90deg,var(--bg3) 25%,color-mix(in srgb,var(--bg3) 45%,var(--bg)) 50%,var(--bg3) 75%);background-size:200% 100%;animation:shim 1.2s linear infinite}
   .sk i.h{height:22px;width:60%}.sk i.s{width:40%}
   @keyframes shim{to{background-position:-200% 0}}
-  @keyframes slide{from{opacity:0;transform:translate(var(--sx,0px),10px)}to{opacity:1;transform:none}}
+  @keyframes slide{from{opacity:.55;transform:translate3d(var(--sx,0px),4px,0)}to{opacity:1;transform:none}}
   #ptr{position:fixed;top:0;left:50%;z-index:60;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--bg);border:1px solid var(--gold);color:var(--gold);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);transform:translateY(-60px);opacity:0;pointer-events:none}
   #ptr .ti{width:20px;height:20px}#ptr.spin .ti{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){#app.enter > *,#app.enter .grid > *{animation:none!important}.sk i{animation:none}}
-  #app.enter > *{animation:slide .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0ms)}
-  #app.enter .grid > *{animation:slide .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0ms) + var(--g,0ms))}
+  #app.enter{animation:slide .14s cubic-bezier(.2,.8,.2,1) both;will-change:transform,opacity}
   /* ===== مشهد البداية v2: العراق ← بابل ← الكلية ← الرئيسية ===== */
   #splash{--sg:var(--gold);--sg2:color-mix(in srgb,var(--gold) 62%,#fff);--ink:#EEF0F3;--dim:#9AA0A9;--riv:#5DB4F2;--halo:#07080B;
     position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);
@@ -1532,6 +1537,16 @@
   #wgate .wg-s{display:block;text-align:center;color:var(--hint);min-height:18px;margin:6px 0}
   .hminst>.card{margin-top:0!important;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
+  /* ===== تسريع وسلاسة فائقة (60fps + استجابة فورية) ===== */
+  button,a,.item,.subj,.evc,.croom,.annc,.popt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #nav button{transition:transform .12s cubic-bezier(.2,.8,.2,1),color .12s}
+  #nav button:active{transform:scale(.9)}
+  .item,.subj,.evc,.croom,.annc{transition:transform .12s ease,border-color .15s}
+  .item:active,.subj:active,.evc:active,.croom:active{transform:scale(.985)}
+  .item,.annc,.evc,.croom{content-visibility:auto;contain-intrinsic-size:auto 84px}
+  .sheet{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+  .sheet.dragging{transition:none!important}
+  .swupd{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:var(--goldg);color:#111;font-size:13px;font-weight:700;border:0;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;animation:fade .2s ease}
 </style>
 </head>
 <body>
@@ -1654,10 +1669,19 @@ async function makeChime(short){
   for (let i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
   const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" }))); a.preload = "auto"; return a;
 }
-// وضع المقدمة: كاملة (افتراضي) / قصيرة / بدون — يختاره الطالب من «شكل التطبيق»، وتقليل الحركة بالجهاز يخليها قصيرة
-const INTRO = (() => { let m = "full"; try { m = localStorage.getItem("intro") || "full"; } catch(e){}
-  try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){} return m; })();
-const INTRO_MS = { full: 6700, short: 1900, off: 0 }[INTRO] ?? 6700;
+// وضع المقدمة الذكي: فورية بعد أول فتحة لسرعة فتح لحظية، مع احترام اختيار الطالب من «شكل التطبيق»
+const INTRO = (() => {
+  let pref = "", seen = "";
+  try { pref = localStorage.getItem("intro") || ""; seen = localStorage.getItem("introDay") || ""; } catch(e){}
+  const today = new Date().toISOString().slice(0, 10);
+  try { localStorage.setItem("introDay", today); } catch(e){}
+  if (pref === "off") return "off";
+  if (seen === today) return "off"; // فتح فوري بدون انتظار خلال نفس اليوم
+  let m = pref || (seen ? "short" : "full");
+  try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){}
+  return m;
+})();
+const INTRO_MS = { full: 6700, short: 950, off: 0 }[INTRO] ?? 0;
 let SPLASH_READY = false;
 // الأصوات: شغالة افتراضياً، والطالب يطفيها من «شكل التطبيق». تحترم وضع الصامت بالموبايل (ما تطلع إذا الموبايل صامت).
 const SND_ON = (() => { try { return localStorage.getItem("snd") !== "off"; } catch(e){ return true; } })();
@@ -2788,10 +2812,37 @@ function navTabs(){
   if (S.admin) tabs.push(["admin", "settings", "التحكم" + (S.pendingCount ? ` (${S.pendingCount})` : "")]);
   return tabs;
 }
+const TAB_SCROLL = {};
+function switchTab(nextTab){
+  const same = S.tab === nextTab && !S.subject && !S.chatRoom;
+  if (!S.subject && !S.chatRoom) TAB_SCROLL[S.tab] = window.scrollY || 0;
+  haptic();
+  if (same) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  S.tab = nextTab; S.subject = null; S.chatRoom = null;
+  render();
+  const y = TAB_SCROLL[nextTab] || 0;
+  window.scrollTo(0, y);
+}
 function renderNav(){
   const tabs = navTabs();
-  document.getElementById("nav").innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}">${TI(t[1])}${t[2]}${t[0] === "chat" && chatUnreadCount() ? `<i class="nd"></i>` : ""}</button>`).join("");
-  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { haptic(); S.tab = b.dataset.tab; S.subject = null; S.chatRoom = null; render(); scrollTo(0,0); });
+  const nav = document.getElementById("nav");
+  const sig = tabs.map(t => t[0] + ":" + t[2]).join("|");
+  if (nav.dataset.sig !== sig) {
+    nav.dataset.sig = sig;
+    nav.innerHTML = tabs.map(t => `<button data-tab="${t[0]}" class="${S.tab === t[0] && !S.subject ? "on" : ""}">${TI(t[1])}${t[2]}${t[0] === "chat" && chatUnreadCount() ? `<i class="nd"></i>` : ""}</button>`).join("");
+    nav.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  } else {
+    const unread = chatUnreadCount();
+    nav.querySelectorAll("[data-tab]").forEach(b => {
+      const t = b.dataset.tab;
+      b.classList.toggle("on", S.tab === t && !S.subject);
+      if (t === "chat") {
+        const dot = b.querySelector(".nd");
+        if (unread && !dot) b.insertAdjacentHTML("beforeend", `<i class="nd"></i>`);
+        else if (!unread && dot) dot.remove();
+      }
+    });
+  }
 }
 setInterval(() => {
   if (document.hidden) return;
@@ -2814,10 +2865,8 @@ function render(){
   app.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => openUrl(b.dataset.rl));
   if (key !== render.k) {
     const ord = navTabs().map(t => t[0]), pi = ord.indexOf((render.k || "").split("|")[0]), ni = ord.indexOf(S.tab);
-    app.style.setProperty("--sx", (render.k && !S.subject && pi >= 0 && ni >= 0 && pi !== ni ? (ni > pi ? -28 : 28) : 0) + "px");
+    app.style.setProperty("--sx", (render.k && !S.subject && pi >= 0 && ni >= 0 && pi !== ni ? (ni > pi ? -10 : 10) : 0) + "px");
     render.k = key; app.classList.remove("enter"); void app.offsetWidth;
-    [...app.children].forEach((c, i) => c.style.setProperty("--d", Math.min(i, 9) * 55 + "ms"));
-    app.querySelectorAll(".grid").forEach(g => [...g.children].forEach((c, i) => c.style.setProperty("--g", i * 45 + "ms")));
     app.classList.add("enter"); }
   if (inTG && tg.BackButton) (S.subject || (S.tab === "chat" && S.chatRoom)) ? tg.BackButton.show() : tg.BackButton.hide();
 }
@@ -3011,7 +3060,7 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
       ptr.style.transform = "translateY(-60px)"; ptr.style.opacity = 0; return; }
     if (h || S.subject || S.chatRoom || dt > 650 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
     const ord = navTabs().map(t => t[0]); let i = ord.indexOf(S.tab); i += dx > 0 ? 1 : -1;
-    if (i >= 0 && i < ord.length) { haptic(); S.tab = ord[i]; render(); scrollTo(0, 0); }
+    if (i >= 0 && i < ord.length) switchTab(ord[i]);
   }, { passive: true });
 })();
 
@@ -8872,25 +8921,136 @@ async function webInstall(){
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#winst")) { e.preventDefault(); webInstall(); } });
 window.addEventListener("appinstalled", () => { try { render(); } catch(e){} });
+// ===== الكاش الذكي + التحميل الصامت بالخلفية + سحب النوافذ للإغلاق =====
+function hydrateTabCaches(){
+  try {
+    const cr = JSON.parse(localStorage.getItem("chat_rooms_v1") || "null");
+    if (cr && cr.chat) {
+      Object.assign(S.chat, cr.chat, { loaded: true });
+      if (cr.unread) CX.unread = cr.unread;
+      if (cr.notif) CX.notif = cr.notif;
+    }
+  } catch(e){}
+  try {
+    const am = JSON.parse(localStorage.getItem("ann_meta_v1") || "null");
+    if (am && am.meta) {
+      AX.meta = am.meta; AX.saved = new Set(am.saved || []);
+      if (am.prefs) AX.prefs = am.prefs;
+      AX.sched = am.sched || 0; AX.reports = am.reports || 0; AX.high = !!am.high;
+    }
+  } catch(e){}
+  try {
+    const ev = JSON.parse(localStorage.getItem("ev_st_v1") || "null");
+    if (ev) EV.st = ev;
+  } catch(e){}
+}
+// حفظ كاش المحادثات والإعلانات والمواعيد تلقائياً بعد كل تحديث بالخلفية
+{ const _lcr = loadChatRooms; loadChatRooms = async function(){
+  await _lcr.apply(this, arguments);
+  if (S.chat.loaded) {
+    try { localStorage.setItem("chat_rooms_v1", JSON.stringify({
+      chat: { sec: S.chat.sec, secs: S.chat.secs, guest: S.chat.guest, admin: S.chat.admin, owner: S.chat.owner, mods: S.chat.mods, muted: S.chat.muted, flags: S.chat.flags, sched: S.chat.sched },
+      unread: CX.unread, notif: CX.notif
+    })); } catch(e){}
+  }
+}; }
+{ const _alm = annLoadMeta; annLoadMeta = async function(){
+  await _alm.apply(this, arguments);
+  try { localStorage.setItem("ann_meta_v1", JSON.stringify({ meta: AX.meta, saved: [...AX.saved], prefs: AX.prefs, sched: AX.sched, reports: AX.reports, high: AX.high })); } catch(e){}
+}; }
+{ const _evl = evLoad; evLoad = async function(){
+  await _evl.apply(this, arguments);
+  if (EV.st) { try { localStorage.setItem("ev_st_v1", JSON.stringify(EV.st)); } catch(e){} }
+}; }
+function safeBgRender(){
+  const ae = document.activeElement;
+  if (document.querySelector(".sheet") || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+  const y = window.scrollY || 0;
+  render();
+  if (y > 0) window.scrollTo(0, y);
+}
+// سحب النوافذ السفلية للأسفل لإغلاقها بسلاسة مثل التطبيقات الأصلية
+(() => {
+  let sh = null, bg = null, y0 = 0, dy = 0, active = false;
+  document.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) return;
+    const s = e.target.closest && e.target.closest(".sheet");
+    if (!s || s.scrollTop > 2 || e.target.closest("input,textarea,select,audio,video")) return;
+    sh = s; bg = s.closest(".sheet-bg"); y0 = e.touches[0].clientY; dy = 0; active = false;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!sh) return;
+    const d = e.touches[0].clientY - y0;
+    if (!active && d > 10 && sh.scrollTop <= 2) { active = true; sh.classList.add("dragging"); }
+    if (active && d > 0) { dy = d; sh.style.transform = `translate3d(0,${d}px,0)`; }
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (!sh) return;
+    const s = sh, b = bg, moved = dy, was = active;
+    sh = null; bg = null; active = false; dy = 0;
+    if (!was) return;
+    s.classList.remove("dragging");
+    if (moved > 85 && b) {
+      haptic(); s.style.transform = "translate3d(0,100%,0)";
+      setTimeout(() => { const x = b.querySelector("[data-x]"); if (x) x.click(); else b.remove(); }, 160);
+    } else { s.style.transform = ""; }
+  }, { passive: true });
+})();
+// إشعار لطيف عند جاهزية نسخة جديدة من التطبيق بالخلفية
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", e => {
+    if (!e.data || e.data.type !== "SW_UPDATED" || document.getElementById("swupd")) return;
+    const btn = document.createElement("button"); btn.id = "swupd"; btn.className = "swupd";
+    btn.textContent = "✨ تحديث جديد جاهز — اضغط للتطبيق";
+    btn.onclick = () => location.reload();
+    document.body.appendChild(btn);
+  });
+}
+function preloadAllBackground(){
+  if (!authed()) return;
+  // تحميل كل التبويبات بالخلفية بالتوازي بصمت حتى يفتح أي قسم فوراً بدون انتظار
+  loadChatRooms(); startRealtime();
+  loadPolls(); loadNotes(); loadTop();
+  annLoadMeta(true); evLoad(true);
+  if (typeof loadStudy === "function") loadStudy();
+}
 (async () => {
   const sdk = loadSDK();
+  hydrateTabCaches();
   const cached = loadCache();
   if (cached) { render(); hideSplash(); }
-  try { await load(); } catch(e){
+  // تحديث البيانات الأساسية بالخلفية بدون تعطيل فتح التطبيق أو تعطيل تحميل باقي التبويبات
+  const bgLoad = load().then(() => {
+    if (cached) safeBgRender();
+    else { render(); hideSplash(); }
+  }).catch(() => {
     if (!cached) { app.innerHTML = `<div class="empty">${TI("wifi-off")}<br>تعذّر التحميل، تأكد من الإنترنت<br><button class="btn" style="width:auto;margin-top:12px;padding:9px 18px" onclick="location.reload()">إعادة المحاولة</button></div>`; hideSplash(); return; }
-    S.offline = S.cacheT;
-  }
-  render(); hideSplash();
-  await sdk; setTimeout(() => { if (authed()) { loadChatRooms(); startRealtime(); } }, 1200); applyTheme(); try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
-  if (!inTG && !WEBTOK) { webGate(); return; }
+    S.offline = S.cacheT; safeBgRender();
+  });
+  await sdk;
+  applyTheme();
+  try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
+  if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
+  if (!inTG && !WEBTOK) { await bgLoad; webGate(); return; }
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
-  render();
-  if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
-      if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} } else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {}); if (!w.admin) render(); if (w.admin) { S.admin = w.role; render(); if (isHigh()) refreshPending(); refreshGrpReq(); } } catch(e){} }
+  // ابدأ تحميل كل الأقسام بالخلفية فوراً بدون انتظار
+  preloadAllBackground();
   if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(() => checkPush()).catch(() => {});
-  openSharedPost(); loadPolls(); loadNotes(); loadTop();
-  if (!S.grp) welcomeSheet();
-  else if (authed() && S.nameKnown === false) { if (S.fname) api("set_group", { grp: S.grp, full_name: S.fname }).catch(() => {}); else nameSheet(); }
+  if (authed()) {
+    api("whoami").then(w => {
+      S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null;
+      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
+      if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} }
+      else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {});
+      if (w.admin) { S.admin = w.role; safeBgRender(); if (isHigh()) refreshPending(); refreshGrpReq(); }
+      else safeBgRender();
+      if (!S.grp) welcomeSheet();
+      else if (S.nameKnown === false) { if (S.fname) api("set_group", { grp: S.grp, full_name: S.fname }).catch(() => {}); else nameSheet(); }
+    }).catch(() => {});
+  }
+  await bgLoad;
+  openSharedPost();
+  if (!authed() && !S.grp) welcomeSheet();
   setTimeout(() => { if (authed() && S.quiz === false && S.grp && S.nameKnown !== false && Object.keys(S.study || {}).length) quizIntro(); }, 2500);
 })();
 </script>
