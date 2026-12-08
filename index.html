@@ -2773,12 +2773,23 @@
     background:rgba(15,23,42,.92);color:#fff;border:1px solid var(--gold);font-size:11.8px;font-weight:800;white-space:nowrap;
     box-shadow:0 10px 24px rgba(0,0,0,.4);pointer-events:none;animation:fadeIn .2s ease}
 
-  /* إضافات Claude للخريطة: طريق بين المحاضرات، «أنت هنا»، وزر ملصقات QR */
+  /* إضافات Claude للخريطة: طريق بين المحاضرات، و«وين إنت هسه؟» */
   .map-hero.map-hop{background:linear-gradient(135deg,color-mix(in srgb,#10B981 18%,var(--sf,var(--bg))),color-mix(in srgb,#10B981 6%,var(--sf,var(--bg))));border-color:color-mix(in srgb,#10B981 45%,transparent)}
   .map-here{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,#3B82F6 14%,var(--sf,var(--bg)));border:1px solid color-mix(in srgb,#3B82F6 40%,transparent)}
   .map-here>span{font-size:22px}.map-here div{flex:1;min-width:0}.map-here b{display:block;font-size:14px}.map-here small{color:var(--hint);font-size:12px}
   .map-here button{flex:none;width:36px;height:36px;border-radius:10px;border:0;background:var(--sf2,rgba(0,0,0,.06));color:var(--text);font-size:16px}
-  .map-qrbtn{width:100%;margin:0 0 10px;min-height:44px;border-radius:14px;border:1px dashed var(--gold);background:transparent;color:var(--text);font:inherit;font-weight:700}
+  .map-here-ask{width:100%;text-align:start;font:inherit;color:var(--text);cursor:pointer;border-style:dashed}
+  .map-here-ask .chev{flex:none;font-size:20px;color:var(--hint)}
+  .map-here .mh-ed{width:auto;padding:0 12px;font-weight:700;font-size:13px}
+  .mhp-q{width:100%;margin:0 0 10px}
+  .mhp-h{margin:12px 2px 6px;font-size:12.5px;color:var(--hint);font-weight:700}
+  .mhp-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .mhp-chips button{border:1px solid var(--line);background:var(--bg3,var(--bg));color:var(--text);border-radius:99px;padding:8px 12px;font:inherit;font-size:13px}
+  .mhp-list{display:flex;flex-direction:column;gap:6px}
+  .mhp-it{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);background:var(--bg3,var(--bg));color:var(--text);border-radius:14px;padding:10px 12px;font:inherit;min-height:48px}
+  .mhp-it.on{border-color:#3B82F6;background:color-mix(in srgb,#3B82F6 12%,var(--bg3,var(--bg)))}
+  .mhp-it .ic{font-size:20px;flex:none}.mhp-it div{flex:1;min-width:0}.mhp-it b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mhp-it small{color:var(--hint);font-size:12px}
+  .mhp-tip{margin:12px 2px 2px;font-size:12px;color:var(--hint);line-height:1.7}
   /* شارة النقل الفوري للخريطة داخل بطاقات الجدول */
   .tt-map-go{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:2px 8px;border-radius:999px;
     font-size:10.5px;font-weight:800;background:color-mix(in srgb,var(--gold) 18%,var(--sf2));color:var(--gold);
@@ -11076,9 +11087,9 @@ function openGlobalSearch(){
     try {
       if (localStorage.getItem("tourSeen_v4") === "1") return;
       if ((!inTG && !WEBTOK) || document.getElementById("wgate")) return;
-      // اللي فتح من ملصق QR أو رابط قاعة جاي يدوّر طريقه، فما نقاطعه بالجولة هالمرة
+      // اللي فتح من رابط قاعة شاركها صديقه جاي يدوّر طريقه، فما نقاطعه بالجولة هالمرة
       let dsp = ""; try { dsp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
-      if (/^m[rh]_/.test(dsp) || /[?&](here|room)=/.test(location.search)) return;
+      if (/^mr_/.test(dsp) || /[?&]room=/.test(location.search)) return;
       const sp = document.getElementById("splash");
       if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
       // ننتظر لحد ما تنسد أي نافذة (مثل اختيار الكروب) وما يكون داخل محادثة أو مادة، حتى ما نقاطعه
@@ -12891,7 +12902,9 @@ function openGlobalSearch(){
       </g>`;
     } else if (startPt && startPt.f === floorKey) {
       routeHTML = `<g pointer-events="none">
+        ${startPt.here ? `<circle cx="${startPt.x}" cy="${startPt.y}" r="9" fill="#38BDF8" opacity=".35"><animate attributeName="r" values="9;22;9" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur="2s" repeatCount="indefinite"/></circle>` : ""}
         <circle cx="${startPt.x}" cy="${startPt.y}" r="7.5" fill="#38BDF8" stroke="#fff" stroke-width="2.2"/>
+        ${startPt.here ? `<text x="${startPt.x}" y="${startPt.y - 15}" text-anchor="middle" font-size="13" font-weight="800" fill="#0369A1" stroke="#fff" stroke-width="3.5" paint-order="stroke">أنت هنا</text>` : ""}
       </g>`;
     }
 
@@ -12899,7 +12912,7 @@ function openGlobalSearch(){
   }
 
   // حالة الخريطة المشتركة عبر الجلسة
-  const MAP_ST = { floor:"ground", startNode:"g_ent_main", targetId:null, wing:"all", freeOnly:false, query:"", is3d:false, rz:-12, simMin:null };
+  const MAP_ST = { floor:"ground", startNode:"g_ent_main", targetId:null, wing:"all", freeOnly:false, query:"", is3d:false, rz:-12, simMin:null, hereId:null, hereLbl:"" };
   const mapBdi = t => /^[A-Za-z]/.test(String(t || "").trim()) ? `<bdi dir="ltr">${esc(t)}</bdi>` : esc(t || "");
 
   // نقل فوري من أي مكان بالتطبيق (الجدول، البحث، أو رابط مشاركة) إلى قاعة محددة بالخريطة
@@ -12943,56 +12956,24 @@ function openGlobalSearch(){
     return null;
   }
 
-  // «أنت هنا»: من ملصق QR على باب القاعة (startapp=mh_ID) أو رابط ?here=ID
-  function mapHere(id){
-    const rooms = mapLoadRooms(), all = [...rooms.ground, ...rooms.first], rm = all.find(r => r.id === id);
-    if (!rm) { toast("هالملصق قديم أو القاعة مو موجودة بالخريطة"); return; }
-    MAP_ST.hereId = rm.id; MAP_ST.startNode = rm.wp; MAP_ST.targetId = null; MAP_ST.query = "";
-    MAP_ST.floor = rm.id.startsWith("f_") ? "first" : "ground";
-    S.subject = null; if (S.tab === "map") render(); else switchTab("map");
-    toast(`📍 أنت يم ${rm.title || "القاعة"} — اختار وين تريد تروح`);
+  // «وين إنت هسه؟»: الطالب يحدد مكانه، والبوصلة تحسب الطريق منه. يبقى محفوظ نص ساعة حتى لو سد التطبيق وفتحه
+  const MAP_HERE_KEY = "shoba_map_here";
+  let MAP_HERE_LOADED = false;
+  const mapHereOn = () => !!(MAP_ST.hereId || MAP_ST.hereLbl);
+  function mapSetHere(o){
+    if (!o) { MAP_ST.hereId = null; MAP_ST.hereLbl = ""; MAP_ST.startNode = "g_ent_main"; try { localStorage.removeItem(MAP_HERE_KEY); } catch(e){} return; }
+    MAP_ST.hereId = o.id || null; MAP_ST.hereLbl = o.id ? "" : (o.lbl || ""); MAP_ST.startNode = o.node;
+    try { localStorage.setItem(MAP_HERE_KEY, JSON.stringify({ id: MAP_ST.hereId, lbl: MAP_ST.hereLbl, node: o.node, at: Date.now() })); } catch(e){}
   }
-  window.mapHere = mapHere;
-
-  // ملصقات QR للأبواب: صفحة جاهزة للطباعة توصل للمالك أو الممثل عن طريق البوت
-  function mapLoadQr(){ return window.qrcode ? Promise.resolve(window.qrcode) : new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "qr.js"; sc.onload = () => window.qrcode ? ok(window.qrcode) : bad(new Error("qr")); sc.onerror = () => bad(new Error("ما گدرت أحمّل مولّد الرموز")); document.head.append(sc); }); }
-  function mapQrSvg(QR, text){
-    const q = QR(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(); let d = "";
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { if (!q.isDark(r, c)) continue; let k = c; while (k + 1 < n && q.isDark(r, k + 1)) k++; d += `M${c + 4} ${r + 4}h${k - c + 1}v1H${c + 4}z`; c = k; }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
-  }
-  async function mapQrPoster(all, btn){
-    const was = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "يجهّز الملصقات…"; }
+  function mapRestoreHere(all){
+    if (MAP_HERE_LOADED) return; MAP_HERE_LOADED = true;
     try {
-      const QR = await mapLoadQr();
-      const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const flOf = r => r.id.startsWith("f_") ? "first" : "ground";
-      const list = all.filter(r => r && r.id && isFinite(r.x) && isFinite(r.y)).sort((a, b) => (flOf(a) === flOf(b) ? 0 : flOf(a) === "ground" ? -1 : 1) || String(a.title || "￿").localeCompare(String(b.title || "￿"), "ar", { numeric: true }));
-      // مخطط مصغّر لكل طابق ينرسم مرة وحدة، وكل ملصق يأشّر على مكان قاعته بيه، حتى ما تتلخبط القاعات اللي اسمها نفس الشي
-      const vb = {};
-      const defs = ["ground", "first"].map(fl => { const rs = list.filter(r => flOf(r) === fl); if (!rs.length) return "";
-        const x0 = Math.min(...rs.map(r => r.x)) - 12, y0 = Math.min(...rs.map(r => r.y)) - 12, x1 = Math.max(...rs.map(r => r.x + (r.w || 0))) + 12, y1 = Math.max(...rs.map(r => r.y + (r.h || 0))) + 12;
-        vb[fl] = `${x0} ${y0} ${x1 - x0} ${y1 - y0}`;
-        return `<g id="fl_${fl}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="4"/>${rs.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w || 0}" height="${r.h || 0}" rx="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>`).join("")}</g>`; }).join("");
-      const cards = list.map(r => { const fl = flOf(r), url = `${APP_TG_LINK}?startapp=mh_${r.id}`, cx = r.x + (r.w || 0) / 2, cy = r.y + (r.h || 0) / 2;
-        return `<section class="c"><div class="t"><span class="fl">${fl === "first" ? "الطابق الأول" : "الطابق الأرضي"}</span><b dir="auto">${h(r.title || r.sub || "مكتب")}</b></div>`
-          + `<div class="qr">${mapQrSvg(QR, url)}</div>`
-          + `<svg class="mm" viewBox="${vb[fl]}" preserveAspectRatio="xMidYMid meet"><use href="#fl_${fl}"/><rect x="${r.x - 6}" y="${r.y - 6}" width="${(r.w || 0) + 12}" height="${(r.h || 0) + 12}" rx="8" fill="#ef4444" stroke="#7f1d1d" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="34" fill="none" stroke="#ef4444" stroke-width="7"/></svg>`
-          + `<p>📍 امسح الرمز بكاميرا موبايلك، والبوصلة تدلّك لأي قاعة من هنا</p><small dir="ltr">${h(r.id)}</small></section>`; }).join("");
-      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملصقات QR — خريطة البوصلة</title><style>
-@page{size:A4;margin:9mm}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;color:#0f172a;background:#fff}
-.hd{padding:14px 6mm 6px}.hd h1{margin:0 0 4px;font-size:22px}.hd p{margin:0;color:#475569;font-size:13px;line-height:1.7}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:5mm;padding:6mm}
-.c{position:relative;height:88mm;border:2px dashed #94a3b8;border-radius:5mm;padding:4mm 5mm;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.5mm;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
-.t{display:flex;flex-direction:column;align-items:center;gap:1mm}.t b{font-size:19px;line-height:1.2;max-width:80mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fl{font-size:10.5px;background:#e2e8f0;border-radius:99px;padding:.6mm 3mm}
-.qr svg{width:38mm;height:38mm;display:block}.mm{width:100%;height:19mm;display:block}
-.c p{margin:0;font-size:11.5px;line-height:1.5}.c small{position:absolute;bottom:1.5mm;left:4mm;font-size:7px;color:#94a3b8}
-@media print{.hd{display:none}.g{padding:0}}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
-<div class="hd"><h1>ملصقات QR لأبواب القاعات</h1><p>${list.length} ملصق • اطبع على A4 (ستة بالصفحة) وقص على الخط المنقط. المربع الأحمر بالمخطط يبيّن وين تلصق كل واحد.<br>اللي يمسحه يفتح البوصلة وتعرف إنه واكف يم هالقاعة، وتمشّيه لأي مكان.</p></div><main class="g">${cards}</main></body></html>`;
-      try { await mapEdu("map_doc", { html, name: "ملصقات-QR-الخريطة" }); toast("📨 وصلك ملف الملصقات بالبوت، افتحه بالحاسبة واطبعه"); }
-      catch(e){ try { const w = window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank"); if (!w) throw e; toast("🖨️ انفتحت صفحة الملصقات، اطبعها من المتصفح"); } catch(x){ toast("❌ " + e.message); } }
-    } catch(e){ toast("❌ " + (e.message || "صار خطأ")); }
-    finally { if (btn) { btn.disabled = false; btn.textContent = was; } }
+      const o = JSON.parse(localStorage.getItem(MAP_HERE_KEY) || "null");
+      if (!o || !o.node || Date.now() - (o.at || 0) > 30 * 6e4 || !MAP_NODES[o.node]) return;
+      if (o.id) { const rm = all.find(r => r.id === o.id); if (!rm) return; MAP_ST.hereId = rm.id; MAP_ST.hereLbl = ""; MAP_ST.startNode = rm.wp; }
+      else { MAP_ST.hereId = null; MAP_ST.hereLbl = o.lbl || MAP_NODES[o.node].lbl || ""; MAP_ST.startNode = o.node; }
+      MAP_ST.floor = MAP_NODES[MAP_ST.startNode].f || MAP_ST.floor;
+    } catch(e){}
   }
 
   function pageMap(){
@@ -13000,6 +12981,7 @@ function openGlobalSearch(){
     let roomsData = mapLoadRooms();
     let allRooms = () => [...roomsData.ground, ...roomsData.first];
     const findRoom = id => allRooms().find(r => r.id === id) || null;
+    mapRestoreHere(allRooms());
     let schedIdx = mapBuildScheduleIndex(roomsData, MAP_ST.simMin);
 
     const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
@@ -13008,7 +12990,7 @@ function openGlobalSearch(){
     const nxRoomObj = nxRoomId ? findRoom(nxRoomId) : null;
 
     // إذا الطالب عنده محاضرة جاية موجودة بالخريطة وما مختار هدف بعد، نوجّهه تلقائياً!
-    if (nxRoomObj && !MAP_ST.targetId && !MAP_ST.hereId) {
+    if (nxRoomObj && !MAP_ST.targetId && !mapHereOn()) {
       MAP_ST.floor = nxRoomObj.id.startsWith("f_") ? "first" : "ground";
     }
     const hop = mapHop(allRooms());
@@ -13041,8 +13023,7 @@ function openGlobalSearch(){
           </div>
           <button type="button" class="mh-go" id="mpHop">🚶 وصّلني</button>
         </div>` : ""}
-        ${MAP_ST.hereId && findRoom(MAP_ST.hereId) ? `<div class="map-here"><span>📍</span><div><b>أنت هسه يم ${mapBdi(findRoom(MAP_ST.hereId).title || "هاي القاعة")}</b><small>اضغط على أي قاعة بالخريطة أو دوّر عليها، والبوصلة تمشّيك منا</small></div><button type="button" id="mpHereX" aria-label="إلغاء">✕</button></div>` : ""}
-        ${typeof isHigh === "function" && isHigh() ? `<button type="button" class="map-qrbtn" id="mpQR">🖨️ ملصقات QR لأبواب القاعات</button>` : ""}
+        <div id="mpHereBox"></div>
 
         <div class="map-toprow">
           <div class="map-floors" role="tablist" aria-label="اختيار الطابق">
@@ -13356,6 +13337,47 @@ function openGlobalSearch(){
       activeRoute = target ? mapShortestPath(MAP_ST.startNode, target, allRooms()) : null;
     };
 
+    // «وين إنت هسه؟»
+    const hereName = () => { const rm = MAP_ST.hereId ? findRoom(MAP_ST.hereId) : null; return rm ? (rm.title || rm.sub || "مكتب") : MAP_ST.hereLbl; };
+    const paintHere = () => {
+      const box = document.getElementById("mpHereBox"); if (!box) return;
+      box.innerHTML = mapHereOn()
+        ? `<div class="map-here"><span>📍</span><div><b>إنت هسه يم ${mapBdi(hereName())}</b><small>أي قاعة تختارها، الطريق إلها يبدي من هنا</small></div><button type="button" class="mh-ed" id="mpHereEd">غيّر</button><button type="button" id="mpHereX" aria-label="إلغاء مكاني">✕</button></div>`
+        : `<button type="button" class="map-here map-here-ask" id="mpHereAsk"><span>📍</span><div><b>وين إنت هسه؟</b><small>حدد مكانك، والبوصلة توصلك منه لأي قاعة</small></div><span class="chev">‹</span></button>`;
+      const ask = box.querySelector("#mpHereAsk"), ed = box.querySelector("#mpHereEd"), x = box.querySelector("#mpHereX");
+      if (ask) ask.onclick = () => { haptic(); pickHere(); };
+      if (ed) ed.onclick = () => { haptic(); pickHere(); };
+      if (x) x.onclick = () => { haptic(); stopWalk(); mapSetHere(null); paintHere(); drawAll(MAP_ST.targetId ? "route" : "none"); };
+    };
+    const setHere = (o, msg) => {
+      stopWalk(); mapSetHere(o); MAP_ST.floor = (MAP_NODES[o.node] || {}).f || MAP_ST.floor;
+      paintHere(); drawAll(MAP_ST.targetId ? "route" : "here");
+      toast(msg || `📍 تمام، إنت يم ${hereName()}`);
+    };
+    const pickHere = () => {
+      const rooms = allRooms(), cnt = {};
+      rooms.forEach(r => { const t = r.title || r.sub || "مكتب"; cnt[t] = (cnt[t] || 0) + 1; });
+      const nameOf = r => { const t = r.title || r.sub || "مكتب"; if (cnt[t] < 2) return t; const n = (r.id.match(/(\d+)$/) || [])[1]; return n ? `${t} ${n}` : t; };
+      const row = r => { const meta = MAP_CAT_META[r.cat] || {}, nd = MAP_NODES[r.wp] || {};
+        return `<button type="button" class="mhp-it${MAP_ST.hereId === r.id ? " on" : ""}" data-here="${esc(r.id)}" data-q="${esc((nameOf(r) + " " + (r.sub || "") + " " + (nd.lbl || "") + " " + (meta.label || "")).toLowerCase())}"><span class="ic">${meta.ic || "📍"}</span><div><b dir="auto">${esc(nameOf(r))}</b><small>${esc(nd.lbl || meta.label || "")}</small></div></button>`; };
+      const byFl = fl => rooms.filter(r => r.id.startsWith(fl === "first" ? "f_" : "g_")).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "ar", { numeric: true })).map(row).join("");
+      sheet("📍 وين إنت هسه؟", `
+        <input class="f mhp-q" id="mhpQ" type="search" placeholder="اكتب اسم القاعة أو المختبر…" autocomplete="off">
+        <div class="mhp-h" data-sec>🚪 مداخل وصالات</div>
+        <div class="mhp-chips" data-sec>${startChoices.map(c => `<button type="button" data-node="${esc(c.id)}">${esc(c.lbl)}</button>`).join("")}</div>
+        <div class="mhp-h" data-fh>الطابق الأرضي</div><div class="mhp-list">${byFl("ground")}</div>
+        <div class="mhp-h" data-fh>الطابق الأول</div><div class="mhp-list">${byFl("first")}</div>
+        <p class="mhp-tip">💡 تگدر هم تضغط على أي قاعة بالخريطة وتختار «📍 أنا هنا الآن».</p>`, (el, close) => {
+        el.querySelectorAll("[data-here]").forEach(b => b.onclick = () => { const rm = findRoom(b.dataset.here); if (!rm) return; haptic(); close(); setHere({ id: rm.id, node: rm.wp }); });
+        el.querySelectorAll("[data-node]").forEach(b => b.onclick = () => { const c = startChoices.find(x => x.id === b.dataset.node); if (!c) return; haptic(); close(); setHere({ node: c.id, lbl: c.lbl.replace(/^\S+\s/, "") }); });
+        const q = el.querySelector("#mhpQ");
+        q.oninput = () => { const v = q.value.trim().toLowerCase();
+          el.querySelectorAll("[data-here]").forEach(b => b.style.display = !v || b.dataset.q.includes(v) ? "" : "none");
+          el.querySelectorAll("[data-sec]").forEach(x => x.style.display = v ? "none" : "");
+          el.querySelectorAll(".mhp-list").forEach(l => { const any = [...l.children].some(c => c.style.display !== "none"); l.style.display = any ? "" : "none"; l.previousElementSibling.style.display = any ? "" : "none"; }); };
+      });
+    };
+
     // تحديث الخريطة والبطاقات (2D + 3D Dual-Floor Stacked)
     const drawAll = (autoFocusMode = "none") => {
       if (autoFocusMode !== "none") stopWalk();
@@ -13364,7 +13386,7 @@ function openGlobalSearch(){
       const q = (MAP_ST.query || "").trim().toLowerCase();
       const flRooms = roomsData[MAP_ST.floor];
       const seg = activeRoute ? activeRoute.segs[MAP_ST.floor] : null;
-      const startPt = MAP_NODES[MAP_ST.startNode] || null;
+      const startPt = MAP_NODES[MAP_ST.startNode] ? { ...MAP_NODES[MAP_ST.startNode], here: mapHereOn() } : null;
 
       stg.classList.toggle("is3d", !!MAP_ST.is3d);
       document.getElementById("m3D")?.classList.toggle("on", !!MAP_ST.is3d);
@@ -13455,7 +13477,9 @@ function openGlobalSearch(){
             <ol class="map-steps">${activeRoute.steps.map((s, i) => `<li><em>${i + 1}</em><span>${esc(s)}</span></li>`).join("")}</ol>
           </div>`;
           document.getElementById("mpClearRoute").onclick = () => { stopWalk(); MAP_ST.targetId = null; haptic(); drawAll("reset"); };
-          document.getElementById("mpStartSel").onchange = e => { stopWalk(); MAP_ST.startNode = e.target.value; haptic(); drawAll("route"); };
+          document.getElementById("mpStartSel").onchange = e => { stopWalk(); haptic(); const v = e.target.value, c = startChoices.find(x => x.id === v);
+            if (c) mapSetHere({ node: v, lbl: c.lbl.replace(/^\S+\s/, "") }); else MAP_ST.startNode = v;
+            paintHere(); drawAll("route"); };
           document.getElementById("mpWalkBtn").onclick = () => { haptic(); startWalk(); };
           document.getElementById("mpShareBtn").onclick = () => { haptic(); shareRoomGuide(activeRoute.target, activeRoute); };
           navBox.querySelectorAll("[data-stfl]").forEach(b => b.onclick = () => {
@@ -13529,6 +13553,9 @@ function openGlobalSearch(){
       } else if (autoFocusMode === "target" && MAP_ST.targetId) {
         const tr = findRoom(MAP_ST.targetId);
         if (tr) flyTo(tr.x + tr.w / 2, tr.y + tr.h / 2, 2.35, true);
+      } else if (autoFocusMode === "here") {
+        const hp = MAP_NODES[MAP_ST.startNode];
+        if (hp && hp.f === MAP_ST.floor && !MAP_ST.is3d) flyTo(hp.x, hp.y, 2.1, true); else resetView(true);
       } else if (autoFocusMode === "reset") {
         resetView(true);
       }
@@ -13602,9 +13629,9 @@ function openGlobalSearch(){
         el.querySelector("#miNav").onclick = () => { close(); navigateToRoom(rid); };
         el.querySelector("#miShare").onclick = () => { haptic(); shareRoomGuide(rm, null); };
         el.querySelector("#miHere").onclick = () => {
-          MAP_ST.startNode = rm.wp;
-          toast(`📍 تم تحديد موقعك عند ${rm.title || "هذه الغرفة"}`);
-          close(); drawAll("route");
+          haptic(); close();
+          if (MAP_ST.targetId === rm.id) MAP_ST.targetId = null; // إذا هو نفسه الهدف، يعني وصل
+          setHere({ id: rm.id, node: rm.wp }, `📍 تمام، إنت يم ${rm.title || rm.sub || "هاي القاعة"}`);
         };
         el.querySelectorAll(".mi-sw").forEach(b => b.onclick = () => {
           pickedColor = b.dataset.hex;
@@ -13750,11 +13777,8 @@ function openGlobalSearch(){
     const goNextBtn = document.getElementById("mpGoNext");
     if (goNextBtn && nxRoomObj) goNextBtn.onclick = () => navigateToRoom(nxRoomObj.id);
     const hopBtn = document.getElementById("mpHop");
-    if (hopBtn && hop) hopBtn.onclick = () => { MAP_ST.startNode = hop.from.wp; MAP_ST.hereId = hop.from.id; navigateToRoom(hop.to.id); };
-    const hereX = document.getElementById("mpHereX");
-    if (hereX) hereX.onclick = () => { haptic(); MAP_ST.hereId = null; MAP_ST.startNode = "g_ent_main"; render(); };
-    const qrBtn = document.getElementById("mpQR");
-    if (qrBtn) qrBtn.onclick = () => mapQrPoster(allRooms(), qrBtn);
+    if (hopBtn && hop) hopBtn.onclick = () => { mapSetHere({ id: hop.from.id, node: hop.from.wp }); paintHere(); navigateToRoom(hop.to.id); };
+    paintHere();
 
     const mq = document.getElementById("mapQ");
     mq.oninput = () => {
@@ -13774,7 +13798,10 @@ function openGlobalSearch(){
 
     drawAll("none");
     requestAnimationFrame(() => {
-      if (nxRoomObj && !MAP_ST.targetId) {
+      const hp = mapHereOn() && !MAP_ST.targetId ? MAP_NODES[MAP_ST.startNode] : null;
+      if (hp && hp.f === MAP_ST.floor && !MAP_ST.is3d) {
+        flyTo(hp.x, hp.y, 2.1, false);
+      } else if (nxRoomObj && !MAP_ST.targetId) {
         flyTo(nxRoomObj.x + nxRoomObj.w / 2, nxRoomObj.y + nxRoomObj.h / 2, 2.1, false);
       } else if (activeRoute) {
         drawAll("route");
@@ -13898,15 +13925,12 @@ function openGlobalSearch(){
     if (urlRm) {
       setTimeout(() => { openRoomOnMap(urlRm); }, 450);
     }
-    const urlHere = usp.get("here");
-    if (urlHere) setTimeout(() => mapHere(urlHere), 600);
   } catch(e){}
-  // روابط تيليكرام: startapp=mr_ID يفتح القاعة، وstartapp=mh_ID (ملصق الباب) يحدد «أنت هنا»
+  // روابط تيليكرام: startapp=mr_ID يفتح القاعة اللي شاركها صديقك
   { let n = 0; const tryTgStart = () => {
       let sp = ""; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
       if (!sp && !tg && n++ < 30) return setTimeout(tryTgStart, 200);
       if (/^mr_[gf]_[a-z0-9_]+$/.test(sp)) setTimeout(() => openRoomOnMap(sp.slice(3)), 700);
-      else if (/^mh_[gf]_[a-z0-9_]+$/.test(sp)) setTimeout(() => mapHere(sp.slice(3)), 700);
     }; tryTgStart(); }
   setTimeout(() => mapSyncShared(true), 2500);
 
