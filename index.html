@@ -2342,19 +2342,22 @@
   .pad-foot .btn{flex:1;margin:0!important;padding:10px 12px!important;font-size:13px!important}
   .pad-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--hint);margin:0 2px 8px}
 
-  /* 8) شريط بوابة التفوّق بالرئيسية (بطاقات 3D + خطة الإنقاذ + وضع التركيز) */
-  .v3-hub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 14px 2px}
+  /* 8) شريط بوابة التفوّق بالرئيسية (ملخص شامل + بطاقات 3D + خطة الإنقاذ + وضع التركيز) */
+  .v3-hub{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 14px 2px}
   .v3-hub button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-    padding:10px 6px;border-radius:18px;border:1px solid var(--hair);background:var(--sf-card);
+    padding:9px 4px;border-radius:18px;border:1px solid var(--hair);background:var(--sf-card);
     color:var(--text);cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--e1);
     transition:transform .16s cubic-bezier(.3,1.4,.5,1),border-color .18s}
   .v3-hub button:active{transform:scale(.94)}
-  .v3-hub button .vi{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-    font-size:17px;background:color-mix(in srgb,var(--vc,var(--gold)) 18%,transparent);border:1px solid color-mix(in srgb,var(--vc,var(--gold)) 34%,transparent)}
-  .v3-hub button b{font-size:12px;font-weight:700;line-height:1.2}
-  .v3-hub button small{font-size:10.5px;color:var(--hint);line-height:1.15;white-space:nowrap}
+  .v3-hub button .vi{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-size:16px;background:color-mix(in srgb,var(--vc,var(--gold)) 18%,transparent);border:1px solid color-mix(in srgb,var(--vc,var(--gold)) 34%,transparent)}
+  .v3-hub button b{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+  .v3-hub button small{font-size:10px;color:var(--hint);line-height:1.15;white-space:nowrap}
+  .v3-sbbar{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+  .v3-sbbar button{padding:9px 10px;border-radius:14px;border:1px solid var(--hair);background:var(--sf2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+  .v3-sbbar button.pri{background:var(--goldg);color:var(--btn-text);border-color:transparent}
 
-  /* 9) بطاقات الحفظ 3D التفاعلية + النطق الإنجليزي */
+  /* 9) بطاقات الحفظ 3D التفاعلية (Grid auto-height لا تقص أي نص طويل) + النطق الإنجليزي */
   .fc-wrap{padding:4px 16px 14px}
   .fc-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
   .fc-chips::-webkit-scrollbar{display:none}
@@ -2364,9 +2367,9 @@
   .fc-bar i{display:block;height:100%;background:var(--goldg);border-radius:99px;transition:width .25s ease}
   .fc-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--hint);margin-bottom:10px}
   .fc-stage{perspective:1100px;margin:4px 0 14px;touch-action:pan-y}
-  .fc-card{position:relative;min-height:224px;transform-style:preserve-3d;transition:transform .46s cubic-bezier(.22,.9,.3,1);cursor:pointer;border-radius:26px}
+  .fc-card{position:relative;display:grid;min-height:224px;transform-style:preserve-3d;transition:transform .46s cubic-bezier(.22,.9,.3,1);cursor:pointer;border-radius:26px}
   .fc-card.flip{transform:rotateY(180deg)}
-  .fc-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  .fc-face{grid-area:1/1;min-height:224px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
     border-radius:26px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;
     background:linear-gradient(155deg,color-mix(in srgb,var(--gold) 15%,var(--sf-card)),var(--sf-card));
     border:1px solid color-mix(in srgb,var(--gold) 28%,var(--hair));box-shadow:var(--e2)}
@@ -2419,6 +2422,35 @@
   .zen-sel option{background:#121423;color:#EEF0FF}
   .zen-ctl{display:flex;gap:10px;width:100%;max-width:380px}
   .zen-ctl .btn{flex:1;margin:0!important}
+
+  /* 12) ملخص المادة الشامل بصفحة واحدة (Master Cheat Sheet + وضع اختبر نفسك + PDF) */
+  .cs-wrap{padding:4px 16px 16px}
+  .cs-bar{display:flex;gap:6px;margin-bottom:10px;align-items:center}
+  .cs-bar input{flex:1;min-width:0;padding:9px 13px;border-radius:999px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);font-size:13px}
+  .cs-tgl{flex:none;padding:8px 11px;border-radius:999px;border:1px solid var(--hair);background:var(--sf2);color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .cs-tgl.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .cs-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+  .cs-stat div{padding:9px 6px;border-radius:15px;background:var(--sf-card);border:1px solid var(--hair);text-align:center}
+  .cs-stat b{display:block;font-size:15px;color:var(--gold)}
+  .cs-stat small{font-size:11px;color:var(--hint)}
+  .cs-lec{margin-bottom:12px;padding:13px;border-radius:20px;background:var(--sf-card);border:1px solid var(--hair)}
+  .cs-lec h4{margin:0 0 7px;font-size:14.5px;font-weight:700;color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .cs-lec p{margin:0 0 8px;font-size:13px;line-height:1.65;color:var(--text)}
+  .cs-pts{margin:0 0 8px;padding-inline-start:18px;font-size:12.5px;line-height:1.6;color:var(--text)}
+  .cs-trms{display:grid;gap:5px;margin-top:8px}
+  .cs-trm{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--sf2);border:1px solid var(--hair);font-size:12.5px}
+  .cs-trm b{direction:ltr;text-align:left;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  .cs-trm b::after{content:"🔊";font-size:11px;opacity:.75}
+  .cs-qs{display:grid;gap:6px;margin-top:8px}
+  .cs-q{padding:9px 11px;border-radius:13px;background:color-mix(in srgb,var(--gold) 8%,var(--sf2));border:1px solid color-mix(in srgb,var(--gold) 22%,var(--hair));font-size:12.5px;line-height:1.5}
+  .cs-q strong{display:block;margin-bottom:4px;color:var(--text)}
+  .cs-ans{color:var(--gold);font-weight:700;transition:filter .18s;cursor:pointer}
+  .cs-hide .cs-ans:not(.rev),.cs-hide .cs-trm span:not(.rev){filter:blur(6px);user-select:none}
+  .cs-trm span{color:var(--hint);cursor:pointer;transition:filter .18s}
+  .cs-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .cs-foot .btn{margin:0!important;padding:10px!important;font-size:12.5px!important}
+  .terms div b[data-spken]{cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+  .terms div b[data-spken]::after{content:"🔊";font-size:11px;opacity:.7}
 </style>
 </head>
 <body>
@@ -4090,7 +4122,7 @@ function sumHTML(st, p){
   return `<div class="stats3"><div><b>${q ? Math.round(q.best * 100 / q.total) + "%" : "—"}</b><small>أفضل نتيجة</small></div><div><b>${kc}/${nc}</b><small>بطاقات حفظتها</small></div><div><b>${exams || (st.quiz || []).length}</b><small>${exams ? "أسئلة امتحان" : "سؤال"}</small></div></div>
     <div class="stsec"><h4>${TI("notes")} الملخص</h4><p>${md(st.summary)}</p></div>
     ${(st.points || []).length ? `<div class="stsec"><h4>${TI("list-details")} أهم النقاط</h4><ul>${st.points.map(x => `<li>${md(x)}</li>`).join("")}</ul></div>` : ""}
-    ${(st.terms || []).length ? `<div class="stsec"><h4>${TI("language")} المصطلحات</h4><div class="terms">${st.terms.map(t => `<div><b dir="ltr">${esc(t.en)}</b><span>${esc(t.ar)}</span></div>`).join("")}</div></div>` : ""}
+    ${(st.terms || []).length ? `<div class="stsec"><h4>${TI("language")} المصطلحات <small style="font-weight:500;color:var(--hint)">(اضغط للنطق 🔊)</small></h4><div class="terms">${st.terms.map(t => `<div><b dir="ltr" data-spken="${esc(t.en)}">${esc(t.en)}</b><span>${esc(t.ar)}</span></div>`).join("")}</div></div>` : ""}
     <div class="strow2"><button class="btn" data-go="quiz">${TI("checkbox")} اختبر نفسك</button><button class="btn sec" data-open>${TI("file-text")} فتح المحاضرة</button></div>
     ${S.admin && !st.demo ? `<button class="rpt" data-regen="${p.id}" style="margin:14px auto 0;display:flex">${TI("refresh")} إعادة توليد المحاضرة (مشرفين)</button>` : ""}`;
 }
@@ -8379,11 +8411,12 @@ function sbPreview(pid){
       ${st ? `<button class="btn sec" data-sbs>${TI("sparkles")} ادرس${nq ? ` • ${nq} سؤال` : ""}</button>` : ""}
       ${pdfId(p) ? `<button class="btn sec" data-sbpdf>${TI("file-type-pdf")} تحويل لـ PDF</button>` : ""}
       ${dl ? `<button class="btn sec" data-sbdl>${TI("download")} تنزيل</button>` : ""}</div>
-    <div class="sbmini"><button data-sbf class="${FAVS.has(p.id) ? "on" : ""}">${TI(FAVS.has(p.id) ? "star-f" : "star")} ${FAVS.has(p.id) ? "بالمفضلة" : "مفضلة"}</button><button data-sbsh>${TI("share-3")} مشاركة</button><button data-sbn>${TI("notes")} ملاحظة</button><button data-sbm>${TI("dots-vertical")} خيارات</button></div>
+    <div class="sbmini"><button data-sbf class="${FAVS.has(p.id) ? "on" : ""}">${TI(FAVS.has(p.id) ? "star-f" : "star")} ${FAVS.has(p.id) ? "بالمفضلة" : "مفضلة"}</button><button data-sbpad>📝 لورقتي</button><button data-sbsh>${TI("share-3")} مشاركة</button><button data-sbn>${TI("notes")} ملاحظة</button><button data-sbm>${TI("dots-vertical")} خيارات</button></div>
   </div>`, (el, close) => {
     const q = x => el.querySelector(x);
     q("[data-sbo]").onclick = () => { close(); sbOpen(p); };
     const sb = q("[data-sbs]"); if (sb) sb.onclick = () => { close(); studySheet(p.id); };
+    const pd = q("[data-sbpad]"); if (pd) pd.onclick = () => { if (typeof addScratchTask === "function") { addScratchTask(`📖 ${s ? s.name + ": " : ""}${p.title}`); haptic(); toast("انضافت المحاضرة لورقتك السريعة 📝"); } };
     const pf = q("[data-sbpdf]"); if (pf) pf.onclick = () => { sbRecord(p.id); openUrl(PDF_APP + "?id=" + encodeURIComponent(pdfId(p))); };
     const d = q("[data-sbdl]"); if (d) d.onclick = () => { sbRecord(p.id); openUrl(dl); };
     el.querySelectorAll("[data-sr]").forEach(b => b.onclick = () => { sbSetRev(p.id, b.dataset.sr); close(); render(); sbPreview(p.id); toast(sbRev(p.id) === "done" ? "انحسبت مراجَعة ✅" : sbRev(p.id) === "later" ? "انضافت لـ«أكمل لاحقاً»" : "انشالت الحالة"); });
@@ -8516,8 +8549,14 @@ pageSubject = function(){
     ${docs.length ? `<div class="sbpath"><span class="gi">${TI("route")}</span><div class="t">${nx ? `<small>${pr ? "الخطوة الجاية" : "ابدأ من هنا"} • ${docs.indexOf(nx) + 1} من ${docs.length}</small><b dir="auto">${esc(nx.title)}</b>`
         : `<small>خلصت مراجعة كل ملفات الدكتور 🎉</small><b>${st.length ? "جرّب الاختبار الشامل حتى تثبت" : "ارجع لأي ملف متى ما تحتاج"}</b>`}</div>
       ${nx ? `<button class="btn" data-sbprev="${nx.id}">${TI("player-play")} افتح</button>` : st.length ? `<button class="btn" data-mock="${s.id}">${TI("checkbox")} اختبار</button>` : ""}</div>` : ""}
-    ${st.length ? `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>أدوات الدراسة</b><small>${st.length} ${st.length === 1 ? "ملف جاهز" : "ملفات جاهزة"} للدراسة • ${nq} سؤال • الأجوبة من ملفات هالمادة</small></div></div>
-      <div class="strow"><button data-mock="${s.id}">${TI("checkbox")} اختبار شامل</button><button data-askall="${s.id}">${TI("robot")} اسأل المساعد</button></div></div>` : ""}
+    ${st.length ? `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>أدوات الدراسة والتفوّق</b><small>${st.length} ${st.length === 1 ? "ملف جاهز" : "ملفات جاهزة"} للدراسة • ${nq} سؤال • الأجوبة من ملفات هالمادة</small></div></div>
+      <div class="strow"><button data-mock="${s.id}">${TI("checkbox")} اختبار شامل</button><button data-askall="${s.id}">${TI("robot")} اسأل المساعد</button></div>
+      <div class="v3-sbbar">
+        <button type="button" class="pri" data-v3cs="${esc(s.id)}">📑 ملخص المادة بصفحة</button>
+        <button type="button" data-v3fc="${esc(s.id)}">🃏 بطاقات 3D + 🔊</button>
+        <button type="button" data-v3blz="${esc(s.id)}">⚡ تحدّي 60 ثانية</button>
+        <button type="button" data-v3pl="${esc(s.id)}">🔥 خطة الإنقاذ</button>
+      </div></div>` : ""}
     ${Object.keys(S.study || {}).length && typeof quizRow === "function" ? quizRow() : ""}
     ${fresh.length ? `<h2><span>${TI("sparkles")} جديد من آخر زيارة (${fresh.length})</span></h2><div class="card">${fresh.slice(0, 4).map(p => postHTML(p, false)).join("")}</div>` : ""}
     <div class="seg sbseg"><button data-sec="doctor" class="${S.section === "doctor" ? "on" : ""}">${TI("school")} الدكتور (${nd})${nnd ? `<span class="new">${nnd}</span>` : ""}</button>
@@ -10076,7 +10115,8 @@ function openGlobalSearch(){
   sheet(`${TI("search")} بحث شامل فوري`, `<div class="gs-box"><input id="gsq" class="gs-inp" type="search" placeholder="ابحث عن محاضرة، مادة، مصطلح، امتحان، إعلان، أو محادثة…" autocomplete="off"></div><div id="gst"></div><div id="gsr"></div>`, (el, close) => {
     const inp = el.querySelector("#gsq"), tabs = el.querySelector("#gst"), out = el.querySelector("#gsr");
     let cat = "all";
-    const norm = s => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+    const normRaw = s => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    const norm = s => normRaw(s).trim();
     const readRecQ = () => { try { const x = JSON.parse(localStorage.getItem("gs_recq_v1") || "[]"); return Array.isArray(x) ? x.slice(0, 6) : []; } catch(e){ return []; } };
     const saveRecQ = q => {
       const t = String(q || "").trim(); if (t.length < 2) return;
@@ -10085,7 +10125,7 @@ function openGlobalSearch(){
     const hlMatch = (txt, rawQ) => {
       const s = String(txt || ""), q = norm(rawQ);
       if (!q) return esc(s);
-      const ns = norm(s), idx = ns.indexOf(q);
+      const ns = normRaw(s), idx = ns.indexOf(q);
       if (idx < 0) return esc(s);
       return esc(s.slice(0, idx)) + `<mark class="gs-hl">${esc(s.slice(idx, idx + q.length))}</mark>` + esc(s.slice(idx + q.length));
     };
@@ -10096,10 +10136,10 @@ function openGlobalSearch(){
         const recQ = readRecQ();
         let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
           <div class="gs-acts">
+            <button type="button" data-ga="cheat"><span>📑</span> ملخص بصفحة واحدة</button>
             <button type="button" data-ga="pad">${TI("notes")} ورقتي السريعة</button>
             <button type="button" data-ga="blitz"><span>⚡</span> تحدّي 60 ثانية</button>
-            <button type="button" data-ga="sched">${TI("calendar-week")} جدول اليوم</button>
-            <button type="button" data-ga="accent">${TI("palette")} المظهر و OLED</button>
+            <button type="button" data-ga="flash"><span>🃏</span> بطاقات 3D + نطق</button>
           </div>`;
         if (recQ.length) {
           h += `<div class="gs-sec">${TI("search")} آخر ما بحثت عنه</div><div class="gs-recq">${recQ.map(r => `<button type="button" data-rq="${esc(r)}">${esc(r)}</button>`).join("")}<button type="button" class="clr" id="gsClrQ">مسح</button></div>`;
@@ -10114,8 +10154,10 @@ function openGlobalSearch(){
         const cl = out.querySelector("#gsClrQ"); if (cl) cl.onclick = () => { try { localStorage.removeItem("gs_recq_v1"); } catch(e){} draw(); };
         out.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => {
           const a = b.dataset.ga; close(); haptic();
-          if (a === "pad" && typeof openScratchpad === "function") openScratchpad();
+          if (a === "cheat" && typeof openMasterCheatSheet === "function") openMasterCheatSheet("");
+          else if (a === "pad" && typeof openScratchpad === "function") openScratchpad();
           else if (a === "blitz") openBlitzGame();
+          else if (a === "flash" && typeof openFlashArena === "function") openFlashArena("");
           else if (a === "sched") switchTab("schedule");
           else if (a === "accent" && typeof appearanceSheet === "function") appearanceSheet();
         });
@@ -10925,6 +10967,32 @@ function openGlobalSearch(){
     if (z.day !== todayKey) { z.day = todayKey; z.today = 0; }
     z.mins += m; z.today += m; z.sess += 1;
     try { localStorage.setItem(ZEN_K, JSON.stringify(z)); } catch(e){}
+    // توحيد الإحصائيات مع قصة الأسبوع وتقدّم الطالب الرسمي (SP.focus)
+    try {
+      if (typeof SP !== "undefined" && typeof dayKey === "function") {
+        SP.focus = SP.focus || {};
+        const dk = dayKey(0);
+        SP.focus[dk] = (SP.focus[dk] || 0) + m;
+        if (typeof saveSP === "function") saveSP();
+      }
+    } catch(e){}
+  };
+  const syncCardToSP = cardObj => {
+    try {
+      if (typeof SP === "undefined" || !cardObj) return;
+      if (typeof dayKey === "function") {
+        SP.srsLog = SP.srsLog || {};
+        const dk = dayKey(0);
+        SP.srsLog[dk] = (SP.srsLog[dk] || 0) + 1;
+      }
+      if (cardObj.kind === "card" && cardObj.pid != null && cardObj.cidx != null) {
+        SP.cards = SP.cards || {};
+        const set = new Set(SP.cards[cardObj.pid] || []);
+        set.add(cardObj.cidx);
+        SP.cards[cardObj.pid] = [...set];
+      }
+      if (typeof saveSP === "function") saveSP();
+    } catch(e){}
   };
 
   function buildFlashDeck(filterSubj){
@@ -10940,12 +11008,12 @@ function openGlobalSearch(){
       if (filterSubj !== "terms" && Array.isArray(st.cards)) {
         st.cards.forEach((c, idx) => {
           const front = c && (c.q || c.f || c.front || ""), back = c && (c.a || c.b || c.back || "");
-          if (front && back) deck.push({ id: `c_${st.post_id}_${idx}`, kind: "card", sid, subj: sbName, title: st.title || "", front, back, en: /[A-Za-z]{3,}/.test(front) ? front : "" });
+          if (front && back) deck.push({ id: `c_${st.post_id}_${idx}`, pid: st.post_id, cidx: idx, kind: "card", sid, subj: sbName, title: st.title || "", front, back, en: /[A-Za-z]{3,}/.test(front) ? front : "" });
         });
       }
       if (Array.isArray(st.terms)) {
         st.terms.forEach((t, idx) => {
-          if (t && t.en && t.ar) deck.push({ id: `t_${st.post_id}_${idx}`, kind: "term", sid, subj: sbName, title: st.title || "", front: t.en, back: t.ar, en: t.en });
+          if (t && t.en && t.ar) deck.push({ id: `t_${st.post_id}_${idx}`, pid: st.post_id, cidx: idx, kind: "term", sid, subj: sbName, title: st.title || "", front: t.en, back: t.ar, en: t.en });
         });
       }
     });
@@ -11034,7 +11102,9 @@ function openGlobalSearch(){
         const card = root.querySelector("#fcCard");
         const actOk = () => {
           const cur = queue[idx]; if (!cur) return;
-          const curM = readMaster(); curM[cur.id] = 1; saveMaster(curM);
+          const curM = readMaster();
+          if (!curM[cur.id]) syncCardToSP(cur);
+          curM[cur.id] = 1; saveMaster(curM);
           knownSess++; idx++; flipped = false; haptic();
           if (idx >= queue.length && typeof confetti === "function") confetti();
           paint();
@@ -11128,7 +11198,8 @@ function openGlobalSearch(){
           <div class="pl-btns">
             <button type="button" class="btn" id="plBlz">⚡ اختبار للمادة</button>
             <button type="button" class="btn sec" id="plFc">🃏 بطاقات 3D</button>
-            <button type="button" class="btn sec" id="plPad" style="grid-column:1/-1">📝 أضف المحاضرات المتبقية لورقتي (${todo.length})</button>
+            <button type="button" class="btn sec" id="plCs">📑 ملخص بصفحة</button>
+            <button type="button" class="btn sec" id="plPad">📝 لورقتي (${todo.length})</button>
           </div>`;
         root.querySelectorAll("[data-pls]").forEach(b => b.onclick = () => { selSid = b.dataset.pls; selExam = null; haptic(); paint(); });
         root.querySelectorAll("[data-plp]").forEach(b => b.onclick = () => {
@@ -11138,6 +11209,7 @@ function openGlobalSearch(){
         });
         root.querySelector("#plBlz").onclick = () => { close(); openBlitzGame(selSid); };
         root.querySelector("#plFc").onclick = () => { close(); openFlashArena(selSid); };
+        root.querySelector("#plCs").onclick = () => { close(); openMasterCheatSheet(selSid); };
         root.querySelector("#plPad").onclick = () => {
           if (!todo.length) return toast("كل محاضرات المادة منجزة أصلاً 🎉");
           todo.slice().reverse().forEach(p => addScratchTask(`📖 ${sb ? sb.name + ": " : ""}${p.title}`));
@@ -11234,24 +11306,149 @@ function openGlobalSearch(){
   }
   window.openFocusZen = openFocusZen;
 
+  // 5) ===== ملخص ليلة الامتحان الشامل بصفحة واحدة (Master Cheat Sheet + إخفاء الأجوبة + حفظ PDF/طباعة) =====
+  function openMasterCheatSheet(preSubjId){
+    haptic();
+    const postById = new Map((S.posts || []).map(p => [String(p.id), p]));
+    const subjs = (S.subjects || []).filter(s => Object.values(S.study || {}).some(st => {
+      const p = st && postById.get(String(st.post_id));
+      return p && String(p.subject_id) === String(s.id);
+    }));
+    if (!subjs.length) return toast("ملخصات المواد جاري تحميلها بالخلفية، جرّب بعد ثواني");
+    let selSid = preSubjId && subjs.some(s => String(s.id) === String(preSubjId)) ? String(preSubjId) : String(subjs[0].id);
+    let qFilter = "", hideAns = false;
+
+    sheet(`📑 ملخص المادة بصفحة واحدة`, `<div class="cs-wrap" id="csRoot"></div>`, el => {
+      const root = el.querySelector("#csRoot");
+      const getEntries = () => {
+        const q = qFilter.trim().toLowerCase();
+        return Object.values(S.study || {}).map(st => ({ st, p: st && postById.get(String(st.post_id)) }))
+          .filter(x => x.st && x.p && String(x.p.subject_id) === selSid)
+          .sort((a, b) => new Date(a.p.created_at) - new Date(b.p.created_at))
+          .filter(x => {
+            if (!q) return true;
+            const blob = [x.st.title, x.p.title, x.st.summary, ...(x.st.points || []), ...(x.st.terms || []).map(t => t.en + " " + t.ar)].join(" ").toLowerCase();
+            return blob.includes(q);
+          });
+      };
+
+      const paint = () => {
+        const sb = subjOf(selSid), list = getEntries();
+        const totTerms = list.reduce((n, x) => n + ((x.st.terms || []).length), 0);
+        const totQs = list.reduce((n, x) => n + ((x.st.quiz || []).filter(q => Array.isArray(q.o) && typeof q.a === "number").length), 0);
+        const chips = subjs.map(s => `<button type="button" data-css="${esc(s.id)}" class="${String(s.id) === selSid ? "on" : ""}">${esc(s.name)}</button>`).join("");
+        root.innerHTML = `<div class="fc-chips">${chips}</div>
+          <div class="cs-bar">
+            <input id="csQ" type="search" placeholder="ابحث داخل ملخص ${esc(sb ? sb.name : "المادة")}…" value="${esc(qFilter)}" autocomplete="off">
+            <button type="button" class="cs-tgl${hideAns ? " on" : ""}" id="csHide">${hideAns ? "👁️ إظهار الأجوبة" : "🙈 اختبر نفسك"}</button>
+          </div>
+          <div class="cs-stat">
+            <div><b>${list.length}</b><small>محاضرات ملخّصة</small></div>
+            <div><b>${totTerms}</b><small>مصطلح ناطق 🔊</small></div>
+            <div><b>${totQs}</b><small>سؤال وجواب</small></div>
+          </div>
+          <div id="csBody" class="${hideAns ? "cs-hide" : ""}">
+            ${list.length ? list.map((x, idx) => {
+              const qs = (x.st.quiz || []).filter(q => Array.isArray(q.o) && typeof q.a === "number").slice(0, 4);
+              const trms = (x.st.terms || []).slice(0, 12);
+              return `<div class="cs-lec">
+                <h4><span>${idx + 1}. ${esc(x.st.title || x.p.title)}</span><small style="color:var(--hint);font-weight:500">${fmtDate(x.p.created_at)}</small></h4>
+                ${x.st.summary ? `<p dir="auto">${esc(String(x.st.summary).replace(/[*_#`]/g, ""))}</p>` : ""}
+                ${(x.st.points || []).length ? `<ul class="cs-pts">${x.st.points.slice(0, 6).map(pt => `<li dir="auto">${esc(String(pt).replace(/[*_#`]/g, ""))}</li>`).join("")}</ul>` : ""}
+                ${trms.length ? `<div class="cs-trms">${trms.map(t => `<div class="cs-trm"><b data-spken="${esc(t.en)}">${esc(t.en)}</b><span class="cs-rev">${esc(t.ar)}</span></div>`).join("")}</div>` : ""}
+                ${qs.length ? `<div class="cs-qs">${qs.map(q => `<div class="cs-q"><strong dir="auto">س: ${esc(String(q.q).replace(/[*_#`]/g, ""))}</strong><span class="cs-ans cs-rev" dir="auto">✓ ${esc(String(q.o[q.a] || ""))}</span></div>`).join("")}</div>` : ""}
+              </div>`;
+            }).join("") : `<div class="empty" style="padding:20px">ماكو محاضرات مطابقة لبحثك</div>`}
+          </div>
+          <div class="cs-foot">
+            <button type="button" class="btn" id="csPrint">🖨️ حفظ PDF / طباعة</button>
+            <button type="button" class="btn sec" id="csCopy">📋 نسخ الملخص كامل</button>
+          </div>`;
+
+        root.querySelectorAll("[data-css]").forEach(b => b.onclick = () => { selSid = b.dataset.css; qFilter = ""; haptic(); paint(); });
+        const inp = root.querySelector("#csQ");
+        inp.oninput = () => { qFilter = inp.value; const pos = inp.selectionStart; paint(); const ni = root.querySelector("#csQ"); if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch(e){} } };
+        root.querySelector("#csHide").onclick = () => { hideAns = !hideAns; haptic(); paint(); };
+        root.querySelectorAll(".cs-rev").forEach(sp => sp.onclick = () => { sp.classList.toggle("rev"); haptic(); });
+        root.querySelector("#csCopy").onclick = () => {
+          const txt = list.map((x, i) => `=== ${i + 1}. ${x.st.title || x.p.title} ===\n${x.st.summary || ""}\n` +
+            ((x.st.points || []).map(pt => `• ${pt}`).join("\n")) + "\n" +
+            ((x.st.terms || []).map(t => `- ${t.en}: ${t.ar}`).join("\n"))).join("\n\n");
+          if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("اننسخ ملخص المادة كامل ✅")).catch(() => toast("تعذّر النسخ"));
+          haptic();
+        };
+        root.querySelector("#csPrint").onclick = () => {
+          haptic();
+          const w = window.open("", "_blank");
+          if (!w) return toast("اسمح بفتح النافذة لحفظ الـ PDF");
+          const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملخص ${esc(sb ? sb.name : "المادة")}</title>
+            <style>body{font-family:Tahoma,Arial,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#111;line-height:1.65}
+            h1{font-size:22px;border-bottom:2px solid #4f46e5;padding-bottom:8px;margin-bottom:4px}
+            .sub{color:#555;font-size:13px;margin-bottom:18px}.lec{border:1px solid #ddd;border-radius:12px;padding:14px;margin-bottom:14px;page-break-inside:avoid}
+            .lec h2{font-size:16px;margin:0 0 8px;color:#3730a3}ul{margin:6px 0;padding-right:20px}
+            table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}td,th{border:1px solid #e5e7eb;padding:6px 8px}
+            .q{background:#f8fafc;border-right:3px solid #4f46e5;padding:7px 10px;margin-top:6px;font-size:13px}</style></head><body>
+            <h1>📑 ملخص مادة: ${esc(sb ? sb.name : "")}</h1>
+            <div class="sub">البوصلة • ${list.length} محاضرات • ${totTerms} مصطلح • جاهز للمراجعة والطباعة</div>
+            ${list.map((x, i) => `<div class="lec"><h2>${i + 1}. ${esc(x.st.title || x.p.title)}</h2>
+              ${x.st.summary ? `<p>${esc(String(x.st.summary).replace(/[*_#`]/g, ""))}</p>` : ""}
+              ${(x.st.points || []).length ? `<ul>${x.st.points.map(pt => `<li>${esc(String(pt).replace(/[*_#`]/g, ""))}</li>`).join("")}</ul>` : ""}
+              ${(x.st.terms || []).length ? `<table><tr><th>المصطلح</th><th>المعنى</th></tr>${x.st.terms.map(t => `<tr><td dir="ltr"><b>${esc(t.en)}</b></td><td>${esc(t.ar)}</td></tr>`).join("")}</table>` : ""}
+              ${(x.st.quiz || []).filter(q => Array.isArray(q.o) && typeof q.a === "number").slice(0, 5).map(q => `<div class="q"><b>س: ${esc(q.q)}</b><br>ج: ${esc(q.o[q.a] || "")}</div>`).join("")}
+            </div>`).join("")}<script>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+          w.document.open(); w.document.write(html); w.document.close();
+        };
+      };
+      paint();
+    });
+  }
+  window.openMasterCheatSheet = openMasterCheatSheet;
+
   window.v3HubHTML = function(){
     const z = readZen(), fcLen = Object.keys(S.study || {}).length;
     return `<div class="v3-hub">
+      <button type="button" id="v3Cs" style="--vc:#10b981"><span class="vi">📑</span><b>ملخص بصفحة</b><small>زبدة + PDF</small></button>
       <button type="button" id="v3Fc" style="--vc:#a78bfa"><span class="vi">🃏</span><b>بطاقات 3D</b><small>${fcLen ? "نطق 🔊 وحفظ" : "مراجعة ذكية"}</small></button>
       <button type="button" id="v3Pl" style="--vc:#f59e0b"><span class="vi">🔥</span><b>خطة الإنقاذ</b><small>جاهزية الامتحان</small></button>
       <button type="button" id="v3Zn" style="--vc:#38bdf8"><span class="vi">🧘</span><b>وضع التركيز</b><small>${z.today ? `اليوم ${z.today} د` : "مؤقت عميق"}</small></button>
     </div>`;
   };
   window.bindV3Hub = function(root){
+    const cs = root.querySelector("#v3Cs"); if (cs) cs.onclick = () => openMasterCheatSheet("");
     const fc = root.querySelector("#v3Fc"); if (fc) fc.onclick = () => openFlashArena("");
     const pl = root.querySelector("#v3Pl"); if (pl) pl.onclick = () => openExamPlanner("", "");
     const zn = root.querySelector("#v3Zn"); if (zn) zn.onclick = () => openFocusZen();
   };
   document.addEventListener("click", e => {
+    const spk = e.target.closest && e.target.closest("[data-spken]");
+    if (spk) { e.stopPropagation(); speakEnglish(spk.dataset.spken); return; }
+    const cs = e.target.closest && e.target.closest("[data-v3cs]");
+    if (cs) { e.stopPropagation(); openMasterCheatSheet(cs.dataset.v3cs); return; }
+    const fc = e.target.closest && e.target.closest("[data-v3fc]");
+    if (fc) { e.stopPropagation(); openFlashArena(fc.dataset.v3fc); return; }
+    const blz = e.target.closest && e.target.closest("[data-v3blz]");
+    if (blz) { e.stopPropagation(); openBlitzGame(blz.dataset.v3blz); return; }
+    const pl2 = e.target.closest && e.target.closest("[data-v3pl]");
+    if (pl2) { e.stopPropagation(); openExamPlanner("", pl2.dataset.v3pl); return; }
     const b = e.target.closest && e.target.closest("[data-evplan]");
     if (!b) return;
     e.stopPropagation();
     openExamPlanner(b.dataset.evplan, b.dataset.evpsub);
+  });
+  document.addEventListener("keydown", e => {
+    const zen = document.getElementById("zenOv");
+    if (zen) {
+      if (e.key === "Escape") { e.preventDefault(); document.getElementById("zenX")?.click(); }
+      else if (e.key === " " && e.target.tagName !== "SELECT") { e.preventDefault(); document.getElementById("zenGo")?.click(); }
+      return;
+    }
+    const fcCard = document.getElementById("fcCard");
+    if (fcCard && (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName))) {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); fcCard.click(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); document.getElementById("fcOk")?.click(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); document.getElementById("fcNo")?.click(); }
+      else if (e.key === "s" || e.key === "S") { e.preventDefault(); document.getElementById("fcSpk")?.click(); }
+    }
   });
 })();
 (async () => {
