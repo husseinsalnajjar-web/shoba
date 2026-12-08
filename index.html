@@ -1922,6 +1922,63 @@
   .snd-tms button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
   .oled-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:11px 13px;border-radius:16px;border:1px solid var(--line2);background:var(--bg)}
   .oled-row b{display:block;font-size:13.5px}.oled-row small{color:var(--hint);font-size:11.5px}
+  /* ===== جولة الحسم: تحدي 60 ثانية + الإشعار الحيّ الفوري + بطاقة الإنجاز HD ===== */
+  .blitz-ban{
+    display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px 0;padding:13px 15px;
+    border-radius:22px;cursor:pointer;text-align:right;color:var(--text);font:inherit;position:relative;overflow:hidden;
+    border:1px solid color-mix(in srgb,#a855f7 45%,rgba(255,255,255,.14));
+    background:
+      radial-gradient(120% 130% at 0% 0%, rgba(168,85,247,.26) 0%, transparent 58%),
+      radial-gradient(100% 120% at 100% 100%, color-mix(in srgb,var(--gold) 20%,transparent) 0%, transparent 58%),
+      linear-gradient(155deg,color-mix(in srgb,var(--bg) 92%,#a855f7 8%),var(--bg));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 14px 32px -16px rgba(168,85,247,.55);
+    transition:transform .16s cubic-bezier(.2,.8,.2,1);
+  }
+  .blitz-ban:active{transform:scale(.975)}
+  .blitz-ban .bi{width:44px;height:44px;border-radius:15px;flex:none;display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(135deg,#c084fc,#7c3aed);color:#fff;box-shadow:0 8px 20px -6px rgba(124,58,237,.7)}
+  .blitz-ban .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .blitz-ban b{font-size:15px;font-weight:800}.blitz-ban small{font-size:12px;color:var(--hint)}
+  .blitz-ban .bb{padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;background:linear-gradient(135deg,#c084fc,#7c3aed);color:#fff;flex:none}
+  .blz-hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:0 16px 10px;padding:10px 14px;border-radius:18px;border:1px solid var(--line2);background:var(--bg)}
+  .blz-tm{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;color:var(--gold)}
+  .blz-tm.low{color:#f05252;animation:wowPulse .7s infinite}
+  .blz-sc{font-size:13px;font-weight:700;color:var(--hint)}.blz-sc b{display:block;font-size:19px;color:var(--text)}
+  .blz-cb{text-align:left;font-size:12.5px;font-weight:800;color:#c084fc}
+  .blz-bar{height:6px;margin:0 16px 12px;border-radius:99px;background:var(--bg3);overflow:hidden}
+  .blz-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c084fc,var(--gold));transition:width .25s linear}
+  .blz-q{margin:0 16px 12px;padding:15px;border-radius:20px;border:1px solid var(--line2);background:var(--bg);font-size:15.5px;font-weight:700;line-height:1.65}
+  .blz-opts{display:flex;flex-direction:column;gap:8px;margin:0 16px}
+  .blz-opts button{
+    width:100%;padding:13px 15px;border-radius:16px;text-align:right;cursor:pointer;
+    border:1.5px solid color-mix(in srgb,var(--gold) 18%,rgba(255,255,255,.08));
+    background:var(--bg);color:var(--text);font:inherit;font-size:14.5px;font-weight:600;
+    transition:transform .1s,border-color .15s,background .15s;
+  }
+  .blz-opts button:active{transform:scale(.98)}
+  .blz-opts button.ok{border-color:#22c55e!important;background:rgba(34,197,94,.18)!important;color:#4ade80!important}
+  .blz-opts button.bad{border-color:#ef4444!important;background:rgba(239,68,68,.18)!important;color:#f87171!important}
+  .blz-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 16px}
+  .blz-stats div{padding:12px 8px;border-radius:16px;border:1px solid var(--line2);background:var(--bg);text-align:center}
+  .blz-stats b{display:block;font-size:20px;font-weight:800;color:var(--gold)}.blz-stats small{font-size:11.5px;color:var(--hint)}
+  .blz-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 16px 10px;scrollbar-width:none}.blz-chips::-webkit-scrollbar{display:none}
+  .blz-chips button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line2);background:var(--bg);color:var(--hint);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  .blz-chips button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  /* إشعار حيّ زجاجي فوري (iOS Push Style) داخل التطبيق عند نزول إعلان/محاضرة جديدة */
+  #livePush{
+    position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-130%);z-index:260;
+    width:min(420px,calc(100% - 24px));display:flex;align-items:center;gap:11px;padding:12px 14px;
+    border-radius:22px;cursor:pointer;text-align:right;color:var(--text);font:inherit;
+    border:1px solid color-mix(in srgb,var(--gold) 50%,rgba(255,255,255,.18));
+    background:linear-gradient(145deg,color-mix(in srgb,var(--bg) 88%,var(--gold) 12%),color-mix(in srgb,var(--bg) 95%,transparent));
+    -webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 20px 50px rgba(0,0,0,.6);
+    transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s ease;opacity:0;
+  }
+  #livePush.show{transform:translate(-50%,0);opacity:1}
+  #livePush .lpi{width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--goldg);color:var(--btn-text);font-size:19px}
+  #livePush .t{flex:1;min-width:0}#livePush small{display:block;font-size:11.5px;font-weight:800;color:var(--gold)}#livePush b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hdcard-prev{display:block;width:min(300px,calc(100% - 32px));margin:6px auto 12px;border-radius:22px;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);box-shadow:0 18px 40px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -9382,7 +9439,7 @@ function hydrateTabCaches(){
 { const _lpR = loadPolls; loadPolls = async function(){ await _lpR.apply(this, arguments); saveRamExtras(); }; }
 { const _ltR = loadTop; loadTop = async function(){ await _ltR.apply(this, arguments); saveRamExtras(); }; }
 { const _lnR = loadNotes; loadNotes = async function(){ await _lnR.apply(this, arguments); saveRamExtras(); }; }
-{ const _lsR = loadStudy; loadStudy = async function(){ await _lsR.apply(this, arguments); saveRamExtras(); }; }
+{ const _lsR = loadStudy; loadStudy = async function(){ await _lsR.apply(this, arguments); saveRamExtras(); try { window._refreshPulse && window._refreshPulse(); } catch(e){} }; }
 { const _cmR = cmLoad; cmLoad = async function(){ await _cmR.apply(this, arguments); saveRamExtras(); }; }
 // حفظ كاش المحادثات والإعلانات والمواعيد تلقائياً بعد كل تحديث بالخلفية
 { const _lcr = loadChatRooms; loadChatRooms = async function(){
@@ -9507,19 +9564,43 @@ function silentBgSync(force){
     annLoadMeta(true); evLoad(true);
   }
 }
-// فحص خفيف جداً كل 20 ثانية لاكتشاف أي إعلان أو منشور أو موعد جديد فوراً حتى لو الطالب فاتح التطبيق
-let _liveSig = "";
+// فحص خفيف جداً كل 20 ثانية لاكتشاف أي إعلان أو منشور أو موعد جديد فوراً + إشعار حيّ زجاجي داخل التطبيق
+let _liveSig = "", _liveIds = { a: null, p: null, e: null }, _livePushT = 0;
+function showLivePush(icon, tag, title, onTap){
+  try {
+    let el = document.getElementById("livePush");
+    if (!el) { el = document.createElement("button"); el.id = "livePush"; el.type = "button"; document.body.appendChild(el); }
+    el.innerHTML = `<span class="lpi">${icon}</span><span class="t"><small>${esc(tag)}</small><b>${esc(title)}</b></span>${TI("chevron-left")}`;
+    el.onclick = () => { el.classList.remove("show"); clearTimeout(_livePushT); haptic(); onTap && onTap(); };
+    requestAnimationFrame(() => el.classList.add("show"));
+    haptic();
+    clearTimeout(_livePushT);
+    _livePushT = setTimeout(() => el.classList.remove("show"), 6500);
+  } catch(e){}
+}
 async function quickLiveCheck(){
   if (document.hidden || !navigator.onLine) return;
   try {
     const [a, p, e] = await Promise.all([
-      rest("announcements", "select=id,created_at&order=created_at.desc&limit=1"),
-      rest("posts", "select=id,created_at&order=created_at.desc&limit=1"),
-      rest("exams", "select=id,exam_at&order=created_at.desc&limit=1")
+      rest("announcements", "select=id,title,created_at&order=created_at.desc&limit=1"),
+      rest("posts", "select=id,title,created_at&order=created_at.desc&limit=1"),
+      rest("exams", "select=id,title,exam_at&order=created_at.desc&limit=1")
     ]);
-    const sig = `${(a[0]||{}).id||0}|${(p[0]||{}).id||0}|${(e[0]||{}).id||0}`;
-    if (_liveSig && sig !== _liveSig) { _liveSig = sig; silentBgSync(true); }
-    else if (!_liveSig) { _liveSig = sig; }
+    const ai = (a[0]||{}).id||0, pi = (p[0]||{}).id||0, ei = (e[0]||{}).id||0;
+    const sig = `${ai}|${pi}|${ei}`;
+    if (_liveSig && sig !== _liveSig) {
+      const newA = _liveIds.a && ai && ai !== _liveIds.a ? a[0] : null;
+      const newP = _liveIds.p && pi && pi !== _liveIds.p ? p[0] : null;
+      const newE = _liveIds.e && ei && ei !== _liveIds.e ? e[0] : null;
+      _liveSig = sig; _liveIds = { a: ai, p: pi, e: ei };
+      load().then(() => {
+        safeBgRender(); warmRecentMedia();
+        if (newA) showLivePush("📢", "إعلان جديد نزل الآن", newA.title || "اضغط لقراءة الإعلان", () => { if (typeof annOpen === "function") annOpen(newA.id); else switchTab("ann"); });
+        else if (newP) showLivePush("📚", "محاضرة جديدة نزلت الآن", newP.title || "اضغط للمعاينة", () => { if (typeof sbPreview === "function") sbPreview(newP.id); else switchTab("subjects"); });
+        else if (newE) showLivePush("⏳", "موعد جديد انضاف الآن", newE.title || "اضغط للعرض", () => switchTab("exams"));
+      }).catch(() => {});
+      if (authed()) { loadChatRooms(); loadPolls(); loadTop(); annLoadMeta(true); evLoad(true); }
+    } else if (!_liveSig) { _liveSig = sig; _liveIds = { a: ai, p: pi, e: ei }; }
   } catch(err){}
 }
 if ("serviceWorker" in navigator) {
@@ -9576,10 +9657,10 @@ function openGlobalSearch(){
       if (!q) {
         let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
           <div class="gs-acts">
+            <button type="button" data-ga="blitz"><span>⚡</span> تحدّي 60 ثانية</button>
             <button type="button" data-ga="sound">${TI("headphones")} أصوات التركيز</button>
-            <button type="button" data-ga="accent">${TI("palette")} المظهر والألوان</button>
-            <button type="button" data-ga="sched">${TI("calendar-week")} جدول اليوم</button>
-            <button type="button" data-ga="ann">${TI("speakerphone")} آخر الإعلانات</button>
+            <button type="button" data-ga="card">${TI("share-3")} بطاقة إنجازي HD</button>
+            <button type="button" data-ga="accent">${TI("palette")} المظهر و OLED</button>
           </div>`;
         if (_RECENTS.length) {
           h += `<div class="gs-sec">${TI("clock")} آخر ما فتحت</div><div class="card">${_RECENTS.map(p => { const sb = subjOf(p.subject_id); return `<div class="item" data-gs="post|${esc(p.id)}"><div class="badge">${TI(ICON[p.type] || "file-text")}</div><div class="t"><b>${esc(p.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${p.section === "doctor" ? "الدكتور" : "الطلاب"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
@@ -9589,10 +9670,10 @@ function openGlobalSearch(){
         out.innerHTML = h;
         out.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => {
           const a = b.dataset.ga; close(); haptic();
-          if (a === "sound") openSoundStudio();
+          if (a === "blitz") openBlitzGame();
+          else if (a === "sound") openSoundStudio();
+          else if (a === "card") openCompassCard();
           else if (a === "accent" && typeof appearanceSheet === "function") appearanceSheet();
-          else if (a === "sched") switchTab("schedule");
-          else if (a === "ann") switchTab("ann");
         });
         out.querySelectorAll("[data-gs]").forEach(row => row.onclick = () => {
           const [, id] = row.dataset.gs.split("|");
@@ -9831,10 +9912,196 @@ function openGlobalSearch(){
       <button type="button" class="pulse-c" id="plSnd" style="--pc:#38bdf8"><span class="pt">${TI("headphones")} التركيز</span><b>${AMBIENT.mode ? "شغّال ♫" : "أصوات"}</b><small>${AMBIENT.mode ? "اضغط للتحكم" : "مطر وهدوء"}</small></button>
     </div>`;
     hd.insertAdjacentHTML("afterend", row);
-    const p1 = app.querySelector("#plStr"); if (p1) p1.onclick = () => { haptic(); if (typeof progressSheet === "function") progressSheet(); };
+    const p1 = app.querySelector("#plStr"); if (p1) p1.onclick = () => { haptic(); openCompassCard(); };
     const p2 = app.querySelector("#plPrg"); if (p2) p2.onclick = () => switchTab("subjects");
     const p3 = app.querySelector("#plSnd"); if (p3) p3.onclick = openSoundStudio;
+    // بانر تحدّي 60 ثانية السريع (يظهر إذا أكو أسئلة دراسة محمّلة بالرام)
+    const oldBlz = app.querySelector(".blitz-ban"); if (oldBlz) oldBlz.remove();
+    const qPool = blitzQuestions("");
+    if (qPool.length >= 4) {
+      let best = 0; try { best = +localStorage.getItem("blitzBest") || 0; } catch(e){}
+      const ban = `<button type="button" class="blitz-ban" id="hmBlitz"><span class="bi">⚡</span><span class="t"><b>تحدّي الـ 60 ثانية السريع</b><small>${best ? `رقمك القياسي: ${best} نقطة • ${qPool.length} سؤال جاهز` : `${qPool.length} سؤال من محاضراتك • اختبر سرعتك الآن!`}</small></span><span class="bb">العب</span></button>`;
+      const prEl = app.querySelector(".pulse-row");
+      if (prEl) prEl.insertAdjacentHTML("afterend", ban);
+      const bb = app.querySelector("#hmBlitz"); if (bb) bb.onclick = openBlitzGame;
+    }
   }
+  window._refreshPulse = injectHomePulse;
+  // ===== 4) تحدّي الـ 60 ثانية السريع (Arcade Study Blitz — 0ms من الرام + أصوات Web Audio) =====
+  function blitzTone(ok, combo){
+    try {
+      if (localStorage.getItem("snd") === "off") return;
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ctx = AMBIENT.ctx || (AMBIENT.ctx = new AC());
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const o = ctx.createOscillator(), g = ctx.createGain(), now = ctx.currentTime;
+      o.type = ok ? "triangle" : "sawtooth";
+      const base = ok ? 520 + Math.min(combo, 8) * 55 : 190;
+      o.frequency.setValueAtTime(base, now);
+      if (ok) o.frequency.exponentialRampToValueAtTime(base * 1.28, now + 0.09);
+      else o.frequency.exponentialRampToValueAtTime(125, now + 0.14);
+      g.gain.setValueAtTime(0.001, now); g.gain.exponentialRampToValueAtTime(0.14, now + 0.015); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.18);
+    } catch(e){}
+  }
+  function blitzQuestions(subjId){
+    const out = [];
+    Object.values(S.study || {}).forEach(st => {
+      if (!st || !Array.isArray(st.quiz)) return;
+      const post = (S.posts || []).find(p => String(p.id) === String(st.post_id));
+      const sid = post ? post.subject_id : null;
+      if (subjId && String(sid) !== String(subjId)) return;
+      const sb = sid ? subjOf(sid) : null;
+      st.quiz.forEach(q => {
+        if (q && Array.isArray(q.o) && q.o.length >= 2 && typeof q.a === "number" && q.q) {
+          out.push({ q: q.q, o: q.o, a: q.a, subj: sb ? sb.name : "", title: st.title || "" });
+        }
+      });
+    });
+    return out;
+  }
+  function openBlitzGame(){
+    haptic();
+    const allQ = blitzQuestions("");
+    if (!allQ.length) return toast("أسئلة الدراسة جاري تحميلها بالخلفية، جرّب بعد ثواني");
+    const subjsWithQ = (S.subjects || []).filter(s => blitzQuestions(s.id).length >= 3);
+    let selSubj = "", iv = 0;
+    const stopIv = () => { if (iv) { clearInterval(iv); iv = 0; } };
+    sheet(`⚡ تحدّي الـ 60 ثانية`, `<div id="blzWrap"></div>`, (el, close) => {
+      const wrap = el.querySelector("#blzWrap");
+      const bg = el.closest(".sheet-bg");
+      if (bg) { const obs = new MutationObserver(() => { if (!document.body.contains(el)) { stopIv(); obs.disconnect(); } }); obs.observe(document.body, { childList: true, subtree: true }); }
+      const showLobby = () => {
+        stopIv();
+        let best = 0; try { best = +localStorage.getItem("blitzBest") || 0; } catch(e){}
+        const pool = blitzQuestions(selSubj);
+        wrap.innerHTML = `<div class="blz-chips"><button type="button" data-bs="" class="${!selSubj ? "on" : ""}">كل المواد (${allQ.length})</button>${subjsWithQ.map(s => `<button type="button" data-bs="${esc(s.id)}" class="${String(selSubj) === String(s.id) ? "on" : ""}">${esc(s.name)}</button>`).join("")}</div>
+          <div class="blz-stats"><div><b>60s</b><small>الوقت</small></div><div><b>${best}</b><small>رقمك القياسي 🏆</small></div><div><b>${pool.length}</b><small>سؤال جاهز</small></div></div>
+          <p class="hint2" style="margin:4px 18px 10px;text-align:center">كل إجابة صح متتالية تضاعف نقاطك (🔥 x2 ثم ⚡ x3 + وقت إضافي 2 ثانية!)</p>
+          <button class="btn" id="blzGo">⚡ ابدأ التحدّي الآن</button>`;
+        wrap.querySelectorAll("[data-bs]").forEach(b => b.onclick = () => { haptic(); selSubj = b.dataset.bs; showLobby(); });
+        wrap.querySelector("#blzGo").onclick = startRun;
+      };
+      const startRun = () => {
+        const pool = blitzQuestions(selSubj).slice().sort(() => Math.random() - 0.5);
+        let idx = 0, score = 0, combo = 0, maxCombo = 0, right = 0, asked = 0, left = 60, locked = false;
+        const endRun = () => {
+          stopIv();
+          let prev = 0; try { prev = +localStorage.getItem("blitzBest") || 0; } catch(e){}
+          const isNew = score > prev && score > 0;
+          if (isNew) { try { localStorage.setItem("blitzBest", String(score)); } catch(e){} if (typeof confetti === "function") confetti(); }
+          const acc = asked ? Math.round((right / asked) * 100) : 0;
+          const shareTxt = `⚡ جبت ${score} نقطة (${acc}% دقة • أعلى سلسلة ${maxCombo}🔥) بتحدّي الـ 60 ثانية في تطبيق البوصلة!\nتكدر تغلب رقمي؟ 🏆`;
+          wrap.innerHTML = `<div style="text-align:center;padding:8px 16px 2px"><div style="font-size:44px;line-height:1">${isNew ? "🏆" : score >= 80 ? "🔥" : "⚡"}</div>
+            <h2 style="justify-content:center;margin:8px 0 2px;font-size:22px">${isNew ? "رقم قياسي جديد!" : "انتهى التحدّي!"}</h2>
+            <p class="hint2" style="margin:0">${score} نقطة</p></div>
+            <div class="blz-stats"><div><b>${right}/${asked}</b><small>إجابات صح</small></div><div><b>${maxCombo} 🔥</b><small>أعلى سلسلة</small></div><div><b>${acc}%</b><small>الدقة</small></div></div>
+            <button class="btn" id="blzSh">${TI("share-3")} تحدّى جماعتك بالنتيجة</button>
+            <button class="btn sec" id="blzCard">${TI("sparkles")} احفظ بطاقة إنجازي HD</button>
+            <button class="btn sec" id="blzAg">${TI("refresh")} العب مرة ثانية</button>`;
+          wrap.querySelector("#blzSh").onclick = () => {
+            haptic();
+            if (navigator.share) navigator.share({ text: shareTxt }).catch(() => {});
+            else if (navigator.clipboard) navigator.clipboard.writeText(shareTxt).then(() => toast("اننسخت رسالة التحدّي! الصقها بالكروب 🔥"));
+          };
+          wrap.querySelector("#blzCard").onclick = () => { close(); openCompassCard(); };
+          wrap.querySelector("#blzAg").onclick = showLobby;
+          injectHomePulse();
+        };
+        const drawQ = () => {
+          locked = false;
+          if (idx >= pool.length) { pool.sort(() => Math.random() - 0.5); idx = 0; }
+          const cur = pool[idx++];
+          const mult = combo >= 5 ? 3 : combo >= 3 ? 2 : 1;
+          wrap.innerHTML = `<div class="blz-hud"><div class="blz-sc">النقاط<b id="bsc">${score}</b></div><div class="blz-tm${left <= 10 ? " low" : ""}" id="btm">${left}</div><div class="blz-cb">${combo >= 2 ? `🔥 ${combo} • x${mult}` : `السلسلة ${combo}`}</div></div>
+            <div class="blz-bar"><i id="bbar" style="width:${Math.min(100, (left / 60) * 100)}%"></i></div>
+            ${cur.subj ? `<p class="hint2" style="margin:0 18px 6px;text-align:right;font-size:12px">${esc(cur.subj)}</p>` : ""}
+            <div class="blz-q" dir="auto">${typeof md === "function" ? md(cur.q) : esc(cur.q)}</div>
+            <div class="blz-opts">${cur.o.map((opt, k) => `<button type="button" data-bo="${k}" dir="auto">${typeof md === "function" ? md(opt) : esc(opt)}</button>`).join("")}</div>`;
+          wrap.querySelectorAll("[data-bo]").forEach(btn => btn.onclick = () => {
+            if (locked) return; locked = true; asked++;
+            const pick = +btn.dataset.bo, ok = pick === cur.a;
+            wrap.querySelectorAll("[data-bo]").forEach(x => { const k = +x.dataset.bo; if (k === cur.a) x.classList.add("ok"); else if (k === pick) x.classList.add("bad"); });
+            if (ok) {
+              right++; combo++; if (combo > maxCombo) maxCombo = combo;
+              const pts = combo >= 5 ? 30 : combo >= 3 ? 20 : 10;
+              score += pts; if (combo >= 5 && combo % 5 === 0) left = Math.min(60, left + 2);
+              haptic(); blitzTone(true, combo);
+            } else { combo = 0; blitzTone(false, 0); }
+            setTimeout(() => { if (left > 0) drawQ(); else endRun(); }, ok ? 260 : 520);
+          });
+        };
+        drawQ();
+        iv = setInterval(() => {
+          left--;
+          const tm = wrap.querySelector("#btm"), br = wrap.querySelector("#bbar");
+          if (tm) { tm.textContent = Math.max(0, left); tm.classList.toggle("low", left <= 10); }
+          if (br) br.style.width = Math.max(0, Math.min(100, (left / 60) * 100)) + "%";
+          if (left <= 0) endRun();
+        }, 1000);
+      };
+      showLobby();
+    });
+  }
+  window.openBlitzGame = openBlitzGame;
+  // ===== 5) مولّد «بطاقة إنجازي بالبوصلة HD» (1080×1350 PNG جاهزة للستوري) =====
+  function openCompassCard(){
+    haptic();
+    const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
+    const g = cv.getContext("2d");
+    const cs = getComputedStyle(document.documentElement);
+    const rawAcc = (cs.getPropertyValue("--gold") || "#5FD3C8").trim();
+    const acc = /^#[0-9a-fA-F]{6}$/.test(rawAcc) ? rawAcc : "#5FD3C8";
+    // خلفية فخمة بتدرج Aurora
+    const bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, "#07080F"); bg.addColorStop(1, "#0E111B");
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    const orb1 = g.createRadialGradient(880, 180, 20, 880, 180, 560); orb1.addColorStop(0, acc + "55"); orb1.addColorStop(1, "transparent");
+    g.fillStyle = orb1; g.fillRect(0, 0, 1080, 1350);
+    const orb2 = g.createRadialGradient(180, 1120, 20, 180, 1120, 520); orb2.addColorStop(0, "#7c3aed44"); orb2.addColorStop(1, "transparent");
+    g.fillStyle = orb2; g.fillRect(0, 0, 1080, 1350);
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+    // إطار زجاجي رئيسي
+    rr(68, 86, 944, 1178, 52); g.fillStyle = "rgba(18,21,32,0.78)"; g.fill(); g.lineWidth = 3; g.strokeStyle = acc + "66"; g.stroke();
+    g.direction = "rtl"; g.textAlign = "center";
+    g.fillStyle = acc; g.font = "700 34px 'IBM Plex Sans Arabic',sans-serif"; g.fillText("تطبيق البوصلة • بطاقة إنجازي", 540, 185);
+    g.fillStyle = "#F5F7FB"; g.font = "800 62px 'IBM Plex Sans Arabic',sans-serif";
+    g.fillText((S.fname || "طالب البوصلة").slice(0, 24), 540, 280);
+    g.fillStyle = "#9BA3B5"; g.font = "600 32px 'IBM Plex Sans Arabic',sans-serif";
+    g.fillText(S.grp ? `كروب ${S.grp} • سكشن ${typeof secOf === "function" ? secOf(S.grp) : ""}` : "جامعة بابل • تقنيات المعلومات", 540, 340);
+    const st = typeof streak === "function" ? streak() : 0;
+    const docs = (S.posts || []).filter(p => p.section === "doctor");
+    const doneN = typeof sbRev === "function" ? docs.filter(p => sbRev(p.id) === "done").length : 0;
+    const pct = docs.length ? Math.round((doneN / docs.length) * 100) : 0;
+    let best = 0; try { best = +localStorage.getItem("blitzBest") || 0; } catch(e){}
+    const cards = [
+      ["🔥 سلسلة الدراسة", (st || 1) + " يوم", "#f59e0b"],
+      ["📚 المحاضرات المراجَعة", `${pct}% (${doneN}/${docs.length})`, acc],
+      ["⚡ رقم تحدّي 60 ثانية", best + " نقطة", "#c084fc"],
+    ];
+    cards.forEach(([lbl, val, col], i) => {
+      const y = 420 + i * 225;
+      rr(130, y, 820, 185, 36); g.fillStyle = "rgba(255,255,255,0.045)"; g.fill(); g.lineWidth = 2; g.strokeStyle = col + "66"; g.stroke();
+      g.fillStyle = "#9BA3B5"; g.font = "700 30px 'IBM Plex Sans Arabic',sans-serif"; g.fillText(lbl, 540, y + 68);
+      g.fillStyle = col; g.font = "800 58px 'IBM Plex Sans Arabic',sans-serif"; g.fillText(val, 540, y + 144);
+    });
+    g.fillStyle = "#8A92A6"; g.font = "600 26px 'IBM Plex Sans Arabic',sans-serif";
+    g.fillText(new Date().toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), 540, 1170);
+    g.fillStyle = acc; g.font = "700 28px 'IBM Plex Sans Arabic',sans-serif"; g.fillText("✨ البوصلة • رفيقك الذكي بالجامعة", 540, 1222);
+    const url = cv.toDataURL("image/png");
+    sheet(`${TI("sparkles")} بطاقة إنجازي HD`, `<img src="${url}" class="hdcard-prev" alt="بطاقة إنجازي">
+      <button class="btn" id="hdsave">${TI("download")} حفظ الصورة بجهازك</button>
+      <button class="btn sec" id="hdshare">${TI("share-3")} مشاركة للستوري أو الكروب</button>`, el => {
+      el.querySelector("#hdsave").onclick = () => { const a = document.createElement("a"); a.href = url; a.download = "al-bawsala-card.png"; a.click(); toast("انحفظت البطاقة ✅"); };
+      el.querySelector("#hdshare").onclick = async () => {
+        try {
+          const blob = await (await fetch(url)).blob(), file = new File([blob], "al-bawsala-card.png", { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "بطاقتي بالبوصلة" }); return; }
+        } catch(e){}
+        const a = document.createElement("a"); a.href = url; a.download = "al-bawsala-card.png"; a.click(); toast("انحفظت الصورة — شاركها من المعرض 📸");
+      };
+    });
+  }
+  window.openCompassCard = openCompassCard;
   // زر النزول السريع لآخر رسالة داخل المحادثات
   if (!document.getElementById("cxDown")) {
     const db = document.createElement("button"); db.id = "cxDown"; db.type = "button"; db.setAttribute("aria-label", "آخر رسالة");
