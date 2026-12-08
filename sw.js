@@ -50,7 +50,9 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  let url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  // أمان: الإشعار يفتح بس صفحات التطبيق نفسه أو روابط https، وأي شي ثاني يرجع للرئيسية
+  if (!url.startsWith(self.registration.scope) && !url.startsWith("https://")) url = self.registration.scope;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
     for (const c of cs) if (c.url.startsWith(self.registration.scope) && "focus" in c) return c.focus();
     return clients.openWindow(url);

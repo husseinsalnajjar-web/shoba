@@ -2105,9 +2105,31 @@
   nav button.on .ti{transform:scale(1.04)!important}
   nav button:active .ti{transform:scale(.82)!important}
   nav button .nbg{font-size:10px!important;top:5px!important}
-  #navInd{position:absolute;z-index:-1;top:6px;bottom:6px;border-radius:999px;background:var(--goldg);
+  #navInd{position:absolute;z-index:-1;top:6px;height:48px;border-radius:999px;background:var(--goldg);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px -6px var(--glow);pointer-events:none;
-    transition:left .42s cubic-bezier(.3,1.25,.4,1),width .42s cubic-bezier(.3,1.25,.4,1),opacity .2s}
+    transition:left .42s cubic-bezier(.3,1.25,.4,1),width .42s cubic-bezier(.3,1.25,.4,1),top .42s cubic-bezier(.3,1.25,.4,1),height .3s,opacity .2s}
+
+  /* ───── الحاسبة والتابلت العريض: شريط جانبي ثابت بأسماء كاملة ───── */
+  @media (min-width:1100px){
+    body{padding-right:250px}
+    #app{max-width:800px!important;margin:0 auto!important}
+    nav{left:auto!important;right:max(22px,calc(50% - 640px))!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
+      width:212px!important;flex-direction:column;padding:8px!important;border-radius:28px!important}
+    nav button,nav.n7 button,nav.n8 button{flex:none!important;width:100%;height:46px;justify-content:flex-start;gap:10px;padding:0 14px!important;
+      font-size:14px!important;font-weight:600!important;color:var(--hint)!important}
+    nav button.on,nav.n7 button.on,nav.n8 button.on{flex-grow:0!important;font-size:14px!important;color:var(--btn-text)!important}
+    nav button:not(.on):hover{color:var(--text)!important;background:var(--sf2)!important}
+    body.navhide nav{transform:translateY(-50%)!important}
+    body.navhide .gsearch-btn{transform:none!important;opacity:1}
+    .gsearch-btn{right:max(22px,calc(50% - 640px))!important;left:auto!important;bottom:auto!important;top:calc(50% + 230px);width:212px}
+    body.inchat{padding-right:0}
+    /* مؤثرات المؤشر على الحاسبة */
+    .subj:hover,.hmtools button:hover,.blitz-ban:hover,.cxr:hover,.adt:hover{transform:translateY(-3px)!important;box-shadow:var(--e2)!important}
+    .item:hover{background:var(--sf2)!important}
+  }
+  /* حلقة تركيز واضحة لمن يستخدم الكيبورد (ما تطلع بالضغط بالماوس أو اللمس) */
+  :focus-visible{outline:2.5px solid var(--gold)!important;outline-offset:3px!important;border-radius:12px}
+  nav button:focus-visible,.btn:focus-visible,.chipsg button:focus-visible{border-radius:999px}
   .gsearch-btn{border-radius:999px!important;background:var(--navbg)!important;border:1px solid var(--hair)!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}
   .gsearch-btn .ti{color:var(--gold)!important}
 
@@ -2608,11 +2630,13 @@ window.addEventListener("online", () => { if (S.offline) refresh(); });
 function openUrl(url){
   haptic();
   if (!url) return;
+  // أمان: نرفض الروابط الخطرة (javascript: و data: و vbscript:) حتى لو انحطت برابط منشور أو إعلان
+  try { const pr = new URL(String(url), location.href).protocol; if (!/^(https?|tg|mailto|tel|blob):$/.test(pr)) { toast("رابط غير آمن، ما ينفتح"); return; } } catch(e){ return; }
   // ملف مخزون بقناة التلي: نفتح الملف نفسه مباشرة (مو منشور القناة)
   if (/^https:\/\/t\.me\//.test(url)) { const fp = (S.posts || []).find(p => p.tg_file && p.url === url); if (fp) url = `${SUPABASE_URL}/functions/v1/api?f=${fp.id}`; }
   if (inTG && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url);
   else if (inTG) tg.openLink(url);
-  else window.open(url, "_blank");
+  else window.open(url, "_blank", "noopener,noreferrer");
 }
 
 // ===== Rendering helpers =====
@@ -10414,6 +10438,7 @@ function openGlobalSearch(){
     const on = nav.querySelector("button.on");
     if (!on) { ind.style.opacity = "0"; return; }
     ind.style.opacity = "1"; ind.style.left = on.offsetLeft + "px"; ind.style.width = on.offsetWidth + "px";
+    ind.style.top = on.offsetTop + "px"; ind.style.height = on.offsetHeight + "px";
   };
   // الزر المفتوح يتمدد بحركة نابضية، فنتابع عرضه لحظة بلحظة حتى يستقر
   const follow = () => { const t0 = performance.now(); const step = () => { placeInd(); if (performance.now() - t0 < 480) requestAnimationFrame(step); }; requestAnimationFrame(step); };
