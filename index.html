@@ -2466,6 +2466,123 @@
     #v3PrintArea td,#v3PrintArea th{border:1px solid #e5e7eb;padding:5px 8px;text-align:right}
     #v3PrintArea .q{background:#f8fafc;border-right:3px solid #4f46e5;padding:6px 10px;margin-top:6px;font-size:12.5px}
   }
+
+  /* 13) الشوط الثاني (gemini/v2): شريط الكبسولات المكمل + القارئ الصوتي + محاكي الامتحان الرسمي + رادار الإتقان + مختبر الأنظمة العددية */
+  .v3-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:7px 14px 2px}
+  .v3-pills button{padding:8px 6px;border-radius:999px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);
+    font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+    box-shadow:var(--e1);transition:transform .15s ease}
+  .v3-pills button:active{transform:scale(.94)}
+  .tts-bar{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:14px;background:color-mix(in srgb,var(--gold) 12%,var(--sf2));
+    border:1px solid color-mix(in srgb,var(--gold) 28%,var(--hair));margin-bottom:10px}
+  .tts-bar button.tts-go,.tts-go{flex:1;padding:7px 12px;border-radius:999px;border:none;background:var(--goldg);color:var(--btn-text);
+    font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tts-spd{padding:6px 10px;border-radius:999px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer}
+
+  /* محاكي الامتحان الرسمي (#simOv) */
+  .sim-ov{position:fixed;inset:0;z-index:118;background:var(--bg2);color:var(--text);display:flex;flex-direction:column;overflow:hidden;animation:v2In .18s ease both}
+  .sim-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--sf-card);border-bottom:1px solid var(--hair)}
+  .sim-tm{padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--gold) 16%,var(--sf2));border:1px solid color-mix(in srgb,var(--gold) 34%,transparent);
+    font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--gold)}
+  .sim-tm.low{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#ef4444}
+  .sim-bd{flex:1;overflow-y:auto;padding:14px 16px 28px;max-width:680px;width:100%;margin:0 auto}
+  .sim-grid{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:10px;scrollbar-width:none}
+  .sim-grid::-webkit-scrollbar{display:none}
+  .sim-grid button{flex:none;width:33px;height:33px;border-radius:10px;border:1px solid var(--hair);background:var(--sf-card);color:var(--hint);
+    font-size:12px;font-weight:700;cursor:pointer;position:relative}
+  .sim-grid button.ans{background:color-mix(in srgb,var(--gold) 22%,var(--sf-card));color:var(--text);border-color:color-mix(in srgb,var(--gold) 48%,transparent)}
+  .sim-grid button.cur{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .sim-grid button.flg::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;background:#f59e0b;border:2px solid var(--bg2)}
+  .sim-qbox{padding:16px;border-radius:22px;background:var(--sf-card);border:1px solid var(--hair);margin-bottom:12px}
+  .sim-qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--hint)}
+  .sim-flg{padding:5px 11px;border-radius:999px;border:1px solid var(--hair);background:var(--sf2);color:var(--hint);font-size:11.5px;font-weight:700;cursor:pointer}
+  .sim-flg.on{background:rgba(245,158,11,.16);color:#f59e0b;border-color:rgba(245,158,11,.45)}
+  .sim-qt{font-size:15.5px;font-weight:700;line-height:1.55;margin-bottom:12px}
+  .sim-opts{display:grid;gap:8px}
+  .sim-opts button{padding:12px 14px;border-radius:16px;border:1px solid var(--hair);background:var(--sf2);color:var(--text);
+    text-align:right;font-size:13.5px;line-height:1.45;cursor:pointer;display:flex;align-items:center;gap:10px;transition:border-color .15s,background .15s}
+  .sim-opts button i{flex:none;width:24px;height:24px;border-radius:8px;border:1px solid var(--hair);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:var(--hint)}
+  .sim-opts button.on{background:color-mix(in srgb,var(--gold) 18%,var(--sf-card));border-color:var(--gold)}
+  .sim-opts button.on i{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .sim-ft{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--sf-card);border-top:1px solid var(--hair)}
+  .sim-ft .btn{flex:1;margin:0!important}
+  .sim-diag{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
+  .sim-drow{min-width:0;overflow:hidden;padding:11px 12px;border-radius:16px;background:var(--sf-card);border:1px solid var(--hair)}
+  .sim-dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;font-size:12.5px;margin-bottom:6px}
+  .sim-dbar{height:6px;border-radius:99px;background:var(--sf2);overflow:hidden}
+  .sim-dbar i{display:block;height:100%;border-radius:99px}
+  .sim-rev{padding:12px;border-radius:16px;background:var(--sf-card);border:1px solid var(--hair);margin-top:8px;font-size:13px;line-height:1.5}
+  .sim-rev.bad{border-color:rgba(239,68,68,.4)}
+
+  /* رادار الإتقان وخريطة المفاهيم */
+  .rd-wrap{padding:4px 16px 16px}
+  .rd-box{display:flex;flex-direction:column;align-items:center;padding:12px;border-radius:22px;background:var(--sf-card);border:1px solid var(--hair);margin-bottom:12px}
+  .rd-svg{width:250px;height:230px;overflow:visible}
+  .rd-tree{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;position:relative}
+  .rd-node{min-width:0;padding:12px 13px;border-radius:18px;background:var(--sf-card);border:1px solid var(--hair);display:flex;flex-direction:column;gap:7px}
+  .rd-node.ok{border-color:rgba(62,207,142,.4)}
+  .rd-nh{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+  .rd-nh b{font-size:13.5px;flex:1;min-width:0}
+  .rd-badge{flex:none;white-space:nowrap;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--sf2);color:var(--hint)}
+  .rd-badge.ok{background:rgba(62,207,142,.16);color:#3ecf8e}
+  .rd-badge.wip{background:rgba(245,158,11,.16);color:#f59e0b}
+  .rd-acts{display:flex;gap:6px;flex-wrap:wrap}
+  .rd-acts button{padding:5px 10px;border-radius:999px;border:1px solid var(--hair);background:var(--sf2);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+
+  /* مختبر الأنظمة العددية والمعمارية */
+  .lab-wrap{padding:4px 16px 16px}
+  .lab-inRow{display:flex;gap:7px;margin-bottom:10px}
+  .lab-inRow input{flex:1;min-width:0;padding:10px 13px;border-radius:14px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);font-size:15px;font-weight:700;direction:ltr;text-align:left;font-family:monospace}
+  .lab-inRow select{padding:0 11px;border-radius:14px;border:1px solid var(--hair);background:var(--sf-card);color:var(--gold);font-size:12.5px;font-weight:700}
+  .lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .lab-cell{padding:10px 12px;border-radius:16px;background:var(--sf-card);border:1px solid var(--hair);cursor:pointer}
+  .lab-cell small{display:block;font-size:11px;color:var(--hint);margin-bottom:3px}
+  .lab-cell b{display:block;font-size:14px;font-family:monospace;direction:ltr;text-align:left;word-break:break-all;color:var(--text)}
+  .lab-steps{padding:12px;border-radius:18px;background:var(--sf-card);border:1px solid var(--hair);margin-bottom:10px;font-size:12.5px;line-height:1.6}
+  .lab-steps h5{margin:0 0 7px;font-size:13px;color:var(--gold)}
+  .lab-tbl{width:100%;border-collapse:collapse;font-size:12px;font-family:monospace;direction:ltr;text-align:center}
+  .lab-tbl th,.lab-tbl td{border:1px solid var(--hair);padding:4px 6px}
+  .lab-tbl th{background:var(--sf2);color:var(--hint);font-family:inherit}
+  .lab-quiz{padding:12px;border-radius:18px;background:color-mix(in srgb,var(--gold) 10%,var(--sf-card));border:1px solid color-mix(in srgb,var(--gold) 28%,var(--hair))}
+
+  /* 14) تبويب «الشعبة» الموحّد (المواد + المواعيد + الإعلانات) + تبويب «الخريطة» التفاعلي */
+  #hubBar{margin:14px 16px -6px;padding:5px;border-radius:999px;background:var(--sf-card);border:1px solid var(--hair);
+    display:grid;grid-template-columns:repeat(3,1fr);gap:4px;box-shadow:var(--e1)}
+  #hubBar button{padding:9px 6px;border-radius:999px;border:none;background:transparent;color:var(--hint);
+    font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;
+    transition:background .18s,color .18s,transform .14s;white-space:nowrap}
+  #hubBar button:active{transform:scale(.95)}
+  #hubBar button.on{background:var(--goldg);color:var(--btn-text);box-shadow:0 6px 16px -6px var(--glow)}
+  #hubBar button .ti{width:16px;height:16px}
+  #hubBar button em{font-style:normal;min-width:17px;height:17px;padding:0 5px;border-radius:999px;font-size:10px;font-weight:800;
+    background:rgba(239,68,68,.9);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+  #hubBar button.on em{background:rgba(0,0,0,.22);color:var(--btn-text)}
+  .map-wrap{padding:0 16px 24px}
+  .map-stage{position:relative;height:280px;border-radius:24px;overflow:hidden;border:1px solid var(--hair);
+    background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--gold) 14%,var(--sf-card)),var(--sf-card));
+    box-shadow:var(--e2);touch-action:none;cursor:grab;margin-bottom:12px}
+  .map-stage:active{cursor:grabbing}
+  .map-canvas{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-origin:center center;transition:transform .08s linear}
+  .map-canvas img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;user-select:none}
+  .map-ctl{position:absolute;bottom:10px;left:10px;display:flex;gap:5px;z-index:4}
+  .map-ctl button{width:34px;height:34px;border-radius:12px;border:1px solid var(--hair);background:var(--navbg);color:var(--text);
+    font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .map-pill{position:absolute;top:10px;right:10px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;
+    background:var(--navbg);border:1px solid var(--hair);color:var(--gold);z-index:4}
+  .map-next{padding:13px 14px;border-radius:20px;margin-bottom:12px;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 20%,var(--sf-card)),var(--sf-card));
+    border:1px solid color-mix(in srgb,var(--gold) 38%,var(--hair));display:flex;align-items:center;gap:12px}
+  .map-next .mi{width:42px;height:42px;border-radius:14px;background:var(--goldg);color:var(--btn-text);display:flex;align-items:center;justify-content:center;flex:none}
+  .map-next b{display:block;font-size:14.5px;margin-bottom:2px}
+  .map-next small{display:block;font-size:12px;color:var(--hint)}
+  .map-rooms{display:grid;gap:8px;margin-top:10px}
+  .map-rm{padding:12px 13px;border-radius:18px;background:var(--sf-card);border:1px solid var(--hair);display:flex;align-items:center;gap:10px}
+  .map-rm .mr-ic{width:36px;height:36px;border-radius:12px;background:var(--sf2);border:1px solid var(--hair);color:var(--gold);
+    display:flex;align-items:center;justify-content:center;flex:none}
+  .map-rm .mr-t{flex:1;min-width:0}
+  .map-rm b{display:block;font-size:13.5px}
+  .map-rm small{display:block;font-size:11.5px;color:var(--hint);margin-top:2px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -4135,6 +4252,7 @@ function sumHTML(st, p){
   const q = SP.quiz[p.id], kc = (SP.cards[p.id] || []).length, nc = (st.cards || []).length;
   const exams = (st.quiz || []).filter(x => x.exam).length;
   return `<div class="stats3"><div><b>${q ? Math.round(q.best * 100 / q.total) + "%" : "—"}</b><small>أفضل نتيجة</small></div><div><b>${kc}/${nc}</b><small>بطاقات حفظتها</small></div><div><b>${exams || (st.quiz || []).length}</b><small>${exams ? "أسئلة امتحان" : "سؤال"}</small></div></div>
+    <div class="tts-bar"><button type="button" class="tts-go" data-ttspid="${esc(p.id)}">🎧 استمع لشرح المحاضرة</button><button type="button" class="tts-spd" data-ttsspd>1x</button></div>
     <div class="stsec"><h4>${TI("notes")} الملخص</h4><p>${md(st.summary)}</p></div>
     ${(st.points || []).length ? `<div class="stsec"><h4>${TI("list-details")} أهم النقاط</h4><ul>${st.points.map(x => `<li>${md(x)}</li>`).join("")}</ul></div>` : ""}
     ${(st.terms || []).length ? `<div class="stsec"><h4>${TI("language")} المصطلحات <small style="font-weight:500;color:var(--hint)">(اضغط للنطق 🔊)</small></h4><div class="terms">${st.terms.map(t => `<div><b dir="ltr" data-spken="${esc(t.en)}">${esc(t.en)}</b><span>${esc(t.ar)}</span></div>`).join("")}</div></div>` : ""}
@@ -5806,7 +5924,9 @@ const annFor = a => S.admin || !S.grp || !(a.groups && a.groups.length) || a.gro
 function annFilter(){
   if (S.admin) { if (S._annAll && S.announcements === S._annF) S.announcements = S._annAll; S._annAll = S._annF = null; return; }
   const all = S._annF && S.announcements === S._annF ? S._annAll : S.announcements;
-  S._annAll = all || []; S._annF = S.announcements = S._annAll.filter(annFor);
+  const fk = (all ? all.length : 0) + "|" + S.grp + "|" + S.admin;
+  if (S._annFk === fk && S._annF && S.announcements === S._annF) return;
+  S._annFk = fk; S._annAll = all || []; S._annF = S.announcements = S._annAll.filter(annFor);
 }
 { const _rA = render; render = function(){ try { annFilter(); } catch(e){} return _rA.apply(this, arguments); }; }
 function attachHTML(list, key, id){
@@ -8567,10 +8687,12 @@ pageSubject = function(){
     ${st.length ? `<div class="stcard"><div class="sth">${TI("sparkles")}<div><b>أدوات الدراسة والتفوّق</b><small>${st.length} ${st.length === 1 ? "ملف جاهز" : "ملفات جاهزة"} للدراسة • ${nq} سؤال • الأجوبة من ملفات هالمادة</small></div></div>
       <div class="strow"><button data-mock="${s.id}">${TI("checkbox")} اختبار شامل</button><button data-askall="${s.id}">${TI("robot")} اسأل المساعد</button></div>
       <div class="v3-sbbar">
-        <button type="button" class="pri" data-v3cs="${esc(s.id)}">📑 ملخص المادة بصفحة</button>
+        <button type="button" class="pri" data-v3sim="${esc(s.id)}">🎓 محاكي الامتحان</button>
+        <button type="button" data-v3cs="${esc(s.id)}">📑 ملخص المادة بصفحة</button>
+        <button type="button" data-v3rd="${esc(s.id)}">🧭 رادار وخريطة المادة</button>
         <button type="button" data-v3fc="${esc(s.id)}">🃏 بطاقات 3D + 🔊</button>
-        <button type="button" data-v3blz="${esc(s.id)}">⚡ تحدّي 60 ثانية</button>
         <button type="button" data-v3pl="${esc(s.id)}">🔥 خطة الإنقاذ</button>
+        <button type="button" data-v3lab="1">🧮 مختبر الأنظمة</button>
       </div></div>` : ""}
     ${Object.keys(S.study || {}).length && typeof quizRow === "function" ? quizRow() : ""}
     ${fresh.length ? `<h2><span>${TI("sparkles")} جديد من آخر زيارة (${fresh.length})</span></h2><div class="card">${fresh.slice(0, 4).map(p => postHTML(p, false)).join("")}</div>` : ""}
@@ -10151,9 +10273,11 @@ function openGlobalSearch(){
         const recQ = readRecQ();
         let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
           <div class="gs-acts">
+            <button type="button" data-ga="sim"><span>🎓</span> محاكي الامتحان الرسمي</button>
             <button type="button" data-ga="cheat"><span>📑</span> ملخص بصفحة واحدة</button>
+            <button type="button" data-ga="radar"><span>🧭</span> رادار الإتقان والخريطة</button>
+            <button type="button" data-ga="lab"><span>🧮</span> مختبر الأنظمة العددية</button>
             <button type="button" data-ga="pad">${TI("notes")} ورقتي السريعة</button>
-            <button type="button" data-ga="blitz"><span>⚡</span> تحدّي 60 ثانية</button>
             <button type="button" data-ga="flash"><span>🃏</span> بطاقات 3D + نطق</button>
           </div>`;
         if (recQ.length) {
@@ -10169,7 +10293,10 @@ function openGlobalSearch(){
         const cl = out.querySelector("#gsClrQ"); if (cl) cl.onclick = () => { try { localStorage.removeItem("gs_recq_v1"); } catch(e){} draw(); };
         out.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => {
           const a = b.dataset.ga; close(); haptic();
-          if (a === "cheat" && typeof openMasterCheatSheet === "function") openMasterCheatSheet("");
+          if (a === "sim" && typeof openExamSimulator === "function") openExamSimulator("");
+          else if (a === "cheat" && typeof openMasterCheatSheet === "function") openMasterCheatSheet("");
+          else if (a === "radar" && typeof openConceptRadar === "function") openConceptRadar("");
+          else if (a === "lab" && typeof openCsLab === "function") openCsLab();
           else if (a === "pad" && typeof openScratchpad === "function") openScratchpad();
           else if (a === "blitz") openBlitzGame();
           else if (a === "flash" && typeof openFlashArena === "function") openFlashArena("");
@@ -10265,6 +10392,9 @@ function openGlobalSearch(){
       else document.body.prepend(el);
     }
     const now = Date.now();
+    const wKey = S.grp + "|" + (S.exams || []).length + "|" + (S.announcements || []).length + "|" + Object.keys((S.chat && S.chat.pings) || {}).length;
+    if (updateWowIsland._k === wKey && now - (updateWowIsland._t || 0) < 1800 && el.innerHTML) return;
+    updateWowIsland._k = wKey; updateWowIsland._t = now;
     const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
     const soonExam = (S.exams || []).filter(x => !x.cancelled_at && new Date(x.exam_at).getTime() > now && new Date(x.exam_at).getTime() - now < 72 * 3600e3)
       .sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at))[0];
@@ -10757,14 +10887,15 @@ function openGlobalSearch(){
     ind.style.opacity = "1"; ind.style.left = on.offsetLeft + "px"; ind.style.width = on.offsetWidth + "px";
     ind.style.top = on.offsetTop + "px"; ind.style.height = on.offsetHeight + "px";
   };
-  // الزر المفتوح يتمدد بحركة نابضية، نتابعه فقط عند تغيّر التبويب لتجنب 29 reflow غير ضروري
+  // الزر المفتوح يتمدد بحركة نابضية، نتابعه فقط عند تغيّر التبويب الفعلي (صفر synchronous reflow عند إعادة الرسم على نفس التبويب)
   let _lastNavTab = null, _indRaf = 0;
   const follow = () => {
+    const ind = document.getElementById("navInd");
+    if (_lastNavTab === S.tab && ind && ind.style.width) return;
     if (_indRaf) { cancelAnimationFrame(_indRaf); _indRaf = 0; }
-    if (_lastNavTab === S.tab) { placeInd(); return; }
     _lastNavTab = S.tab;
     const t0 = performance.now();
-    const step = () => { placeInd(); if (performance.now() - t0 < 280) _indRaf = requestAnimationFrame(step); else _indRaf = 0; };
+    const step = () => { placeInd(); if (performance.now() - t0 < 260) _indRaf = requestAnimationFrame(step); else _indRaf = 0; };
     _indRaf = requestAnimationFrame(step);
   };
   const _rnV2 = renderNav; renderNav = function(){ const out = _rnV2.apply(this, arguments); try { follow(); } catch(e){} return out; };
@@ -11254,7 +11385,7 @@ function openGlobalSearch(){
   function openFocusZen(){
     haptic();
     const old = document.getElementById("zenOv"); if (old) old.remove();
-    const ov = document.createElement("div"); ov.id = "zenOv"; ov.className = "zen-ov";
+    const ov = document.createElement("div"); ov.id = "zenOv"; ov.className = "zen-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     let totalSec = 25 * 60, leftSec = 25 * 60, running = false, iv = 0, wakeLock = null;
     const padTasks = loadPad().tasks.filter(t => !t.d);
     let targetLabel = padTasks[0] ? padTasks[0].t : "جلسة مذاكرة عميقة";
@@ -11449,23 +11580,501 @@ function openGlobalSearch(){
   window.openMasterCheatSheet = openMasterCheatSheet;
 
   window.v3HubHTML = function(){
-    const z = readZen(), fcLen = Object.keys(S.study || {}).length;
+    const z = readZen();
     return `<div class="v3-hub">
       <button type="button" id="v3Cs" style="--vc:#10b981"><span class="vi">📑</span><b>ملخص بصفحة</b><small>زبدة + PDF</small></button>
-      <button type="button" id="v3Fc" style="--vc:#a78bfa"><span class="vi">🃏</span><b>بطاقات 3D</b><small>${fcLen ? "نطق 🔊 وحفظ" : "مراجعة ذكية"}</small></button>
+      <button type="button" id="v3Sm" style="--vc:#6366f1"><span class="vi">🎓</span><b>محاكي الامتحان</b><small>ورقة وتشخيص</small></button>
+      <button type="button" id="v3Fc" style="--vc:#a78bfa"><span class="vi">🃏</span><b>بطاقات 3D</b><small>نطق 🔊 وحفظ</small></button>
       <button type="button" id="v3Pl" style="--vc:#f59e0b"><span class="vi">🔥</span><b>خطة الإنقاذ</b><small>جاهزية الامتحان</small></button>
-      <button type="button" id="v3Zn" style="--vc:#38bdf8"><span class="vi">🧘</span><b>وضع التركيز</b><small>${z.today ? `اليوم ${z.today} د` : "مؤقت عميق"}</small></button>
+    </div>
+    <div class="v3-pills">
+      <button type="button" id="v3Rd">🧭 رادار الإتقان</button>
+      <button type="button" id="v3Lb">🧮 مختبر الأنظمة</button>
+      <button type="button" id="v3Zn">🧘 ${z.today ? `تركيز (${z.today}د)` : "وضع التركيز"}</button>
     </div>`;
   };
   window.bindV3Hub = function(root){
     const cs = root.querySelector("#v3Cs"); if (cs) cs.onclick = () => openMasterCheatSheet("");
+    const sm = root.querySelector("#v3Sm"); if (sm) sm.onclick = () => openExamSimulator("");
     const fc = root.querySelector("#v3Fc"); if (fc) fc.onclick = () => openFlashArena("");
     const pl = root.querySelector("#v3Pl"); if (pl) pl.onclick = () => openExamPlanner("", "");
+    const rd = root.querySelector("#v3Rd"); if (rd) rd.onclick = () => openConceptRadar("");
+    const lb = root.querySelector("#v3Lb"); if (lb) lb.onclick = () => openCsLab();
     const zn = root.querySelector("#v3Zn"); if (zn) zn.onclick = () => openFocusZen();
   };
+
+  // 6) ===== القارئ الصوتي الثنائي للمحاضرات (عربي + مصطلحات إنجليزية + سرعة 1x/1.25x/1.5x) =====
+  let _ttsRate = 1, _ttsOn = false;
+  function stopTts(){
+    _ttsOn = false;
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e){}
+    document.querySelectorAll("[data-ttspid]").forEach(b => { b.textContent = "🎧 استمع لشرح المحاضرة"; });
+  }
+  function toggleAudioSummary(pid, btn){
+    haptic();
+    if (!("speechSynthesis" in window)) return toast("القراءة الصوتية غير مدعومة بهذا المتصفح");
+    if (_ttsOn) { stopTts(); return; }
+    const st = typeof studyOf === "function" ? studyOf(pid) : (S.study && S.study[pid]);
+    if (!st) return toast("ملخص المحاضرة غير متوفر بعد");
+    const rawText = [st.title || "", String(st.summary || "").replace(/[*_#`]/g, ""), ...((st.points || []).slice(0, 6).map(x => String(x).replace(/[*_#`]/g, "")))].filter(Boolean).join(". ");
+    const chunks = rawText.split(/([.،!؟\n]+)/).reduce((acc, part) => {
+      if (!part.trim()) return acc;
+      if (/^[.،!؟\n]+$/.test(part) && acc.length) acc[acc.length - 1] += part;
+      else acc.push(part.trim());
+      return acc;
+    }, []).slice(0, 40);
+    if (!chunks.length) return;
+    _ttsOn = true;
+    if (btn) btn.textContent = "⏹ إيقاف القراءة الصوتية";
+    let ci = 0;
+    const nextChunk = () => {
+      if (!_ttsOn || ci >= chunks.length) { stopTts(); return; }
+      const seg = chunks[ci++];
+      const u = new SpeechSynthesisUtterance(seg);
+      const arChars = (seg.match(/[\u0600-\u06FF]/g) || []).length;
+      u.lang = arChars >= 3 ? "ar-SA" : "en-US";
+      u.rate = _ttsRate;
+      u.onend = nextChunk;
+      u.onerror = () => stopTts();
+      try { window.speechSynthesis.speak(u); } catch(e){ stopTts(); }
+    };
+    nextChunk();
+    const sh = btn && btn.closest(".sheet-bg");
+    if (sh && !sh.dataset.ttsWatch) {
+      sh.dataset.ttsWatch = "1";
+      const mo = new MutationObserver(() => { if (!document.body.contains(sh)) { stopTts(); mo.disconnect(); } });
+      mo.observe(document.body, { childList: true });
+    }
+  }
+
+  // 7) ===== محاكي الامتحان الرسمي + تشخيص المحاضرات الضعيفة (aria-modal="true") =====
+  function openExamSimulator(preSubjId){
+    haptic();
+    const postById = new Map((S.posts || []).map(p => [String(p.id), p]));
+    const collectQs = sid => {
+      const arr = [];
+      Object.values(S.study || {}).forEach(st => {
+        if (!st || !Array.isArray(st.quiz)) return;
+        const p = postById.get(String(st.post_id));
+        const pSid = p ? String(p.subject_id || "") : "";
+        if (sid && pSid !== String(sid)) return;
+        const sb = pSid ? subjOf(pSid) : null;
+        st.quiz.forEach((q, qi) => {
+          if (q && Array.isArray(q.o) && q.o.length >= 2 && typeof q.a === "number" && q.q) {
+            const wKey = st.post_id + ":" + qi;
+            const isWrong = !!(typeof SP !== "undefined" && SP.wrong && SP.wrong[wKey]);
+            arr.push({ q: q.q, o: q.o, a: q.a, e: q.e || q.exp || "", exam: !!q.exam, wrong: isWrong, pid: st.post_id, qi, lec: st.title || (p ? p.title : "محاضرة"), subj: sb ? sb.name : "" });
+          }
+        });
+      });
+      return arr;
+    };
+    const allQs = collectQs("");
+    if (allQs.length < 4) return toast("أسئلة الامتحان جاري تحميلها بالخلفية، جرّب بعد ثواني");
+    const subjs = (S.subjects || []).filter(s => collectQs(s.id).length >= 3);
+    let selSid = preSubjId && subjs.some(s => String(s.id) === String(preSubjId)) ? String(preSubjId) : (subjs[0] ? String(subjs[0].id) : "");
+    let preset = "mid"; // quiz=10/8m, mid=20/18m, final=30/30m
+
+    const old = document.getElementById("simOv"); if (old) old.remove();
+    const ov = document.createElement("div"); ov.id = "simOv"; ov.className = "sim-ov";
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    let iv = 0;
+    const closeSim = () => { if (iv) clearInterval(iv); ov.remove(); };
+
+    const showLobby = () => {
+      if (iv) { clearInterval(iv); iv = 0; }
+      const pool = collectQs(selSid);
+      const exCnt = pool.filter(x => x.exam).length;
+      const presets = [["quiz", "كوز سريع", 10, 8], ["mid", "امتحان شهري", 20, 18], ["final", "نهائي شامل", 30, 30]];
+      ov.innerHTML = `<div class="sim-hd"><button type="button" class="dk-btn" id="simX">✕ إغلاق</button><b>🎓 محاكي الامتحان الرسمي</b><span></span></div>
+        <div class="sim-bd">
+          <p class="hint2" style="margin:0 0 10px">اختر المادة ونوع الورقة — الأسئلة تعطي أولوية لأسئلة الامتحان المتوقعة وأخطائك السابقة، مع شبكة تنقل وتشخيص كامل لنقاط ضعفك.</p>
+          <div class="fc-chips"><button type="button" data-sms="" class="${!selSid ? "on" : ""}">شامل كل المواد (${allQs.length})</button>${subjs.map(s => `<button type="button" data-sms="${esc(s.id)}" class="${String(s.id) === selSid ? "on" : ""}">${esc(s.name)} (${collectQs(s.id).length})</button>`).join("")}</div>
+          <div class="cs-stat">
+            <div><b>${pool.length}</b><small>بنك الأسئلة</small></div>
+            <div><b>${exCnt || pool.length}</b><small>مرشّح للامتحان</small></div>
+            <div><b>100</b><small>الدرجة النهائية</small></div>
+          </div>
+          <div style="display:grid;gap:8px;margin-bottom:16px">
+            ${presets.map(p => `<button type="button" class="pl-item" data-smp="${p[0]}" style="padding:13px 14px;border-color:${preset === p[0] ? "var(--gold)" : "var(--hair)"};background:${preset === p[0] ? "color-mix(in srgb,var(--gold) 15%,var(--sf-card))" : "var(--sf-card)"}">
+              <span><b>${p[1]}</b> — ${Math.min(p[2], pool.length)} سؤال</span><em>⏱️ ${p[3]} دقيقة</em></button>`).join("")}
+          </div>
+          <button type="button" class="btn" id="simStart" style="width:100%">📜 استلام ورقة الامتحان والبدء</button>
+        </div>`;
+      ov.querySelector("#simX").onclick = closeSim;
+      ov.querySelectorAll("[data-sms]").forEach(b => b.onclick = () => { selSid = b.dataset.sms; haptic(); showLobby(); });
+      ov.querySelectorAll("[data-smp]").forEach(b => b.onclick = () => { preset = b.dataset.smp; haptic(); showLobby(); });
+      ov.querySelector("#simStart").onclick = () => startExam();
+    };
+
+    const startExam = () => {
+      const cfg = preset === "quiz" ? [10, 8] : preset === "final" ? [30, 30] : [20, 18];
+      const raw = collectQs(selSid);
+      // نرتب بحيث أسئلة أخطائك السابقة وأسئلة الامتحان المتوقعة تدخل أولاً بتوزيع عشوائي متوازن
+      const pri = raw.filter(x => x.wrong || x.exam).sort(() => Math.random() - 0.5);
+      const rest = raw.filter(x => !x.wrong && !x.exam).sort(() => Math.random() - 0.5);
+      const qs = [...pri, ...rest].slice(0, Math.min(cfg[0], raw.length));
+      const picks = new Array(qs.length).fill(-1), flags = new Set();
+      let cur = 0, leftSec = cfg[1] * 60;
+      const tStart = Date.now();
+      const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+      const submitExam = () => {
+        if (iv) { clearInterval(iv); iv = 0; }
+        const spentSec = Math.max(1, Math.round((Date.now() - tStart) / 1000));
+        let right = 0;
+        const byLec = new Map();
+        qs.forEach((q, i) => {
+          const ok = picks[i] === q.a;
+          if (ok) right++;
+          const rec = byLec.get(q.pid) || { pid: q.pid, lec: q.lec, ok: 0, tot: 0 };
+          rec.tot++; if (ok) rec.ok++;
+          byLec.set(q.pid, rec);
+          // مزامنة مع دفتر أخطائي الرسمي بالتطبيق
+          try {
+            if (typeof SP !== "undefined" && q.pid != null && q.qi != null) {
+              SP.wrong = SP.wrong || {};
+              const wk = q.pid + ":" + q.qi;
+              if (!ok) SP.wrong[wk] = { pid: q.pid, i: q.qi, t: Date.now() };
+              else delete SP.wrong[wk];
+            }
+          } catch(e){}
+        });
+        try { if (typeof saveSP === "function") saveSP(); } catch(e){}
+
+        const score100 = Math.round((right / Math.max(1, qs.length)) * 100);
+        const gradeAr = score100 >= 90 ? ["امتياز 🏆", "#3ecf8e"] : score100 >= 80 ? ["جيد جداً 🌟", "#3ecf8e"] : score100 >= 70 ? ["جيد 👍", "#60a5fa"] : score100 >= 60 ? ["متوسط ⚡", "#f59e0b"] : score100 >= 50 ? ["مقبول ✓", "#f59e0b"] : ["يحتاج مراجعة 🔥", "#ef4444"];
+        if (score100 >= 80 && typeof confetti === "function") confetti();
+        const lecStats = [...byLec.values()].sort((a, b) => (a.ok / a.tot) - (b.ok / b.tot));
+        let onlyWrong = false;
+
+        const drawResult = () => {
+          const circ = 2 * Math.PI * 30, dashOff = circ * (1 - score100 / 100);
+          const revList = qs.map((q, i) => ({ q, i, pick: picks[i], ok: picks[i] === q.a })).filter(x => !onlyWrong || !x.ok);
+          ov.innerHTML = `<div class="sim-hd"><button type="button" class="dk-btn" id="simBack">↺ ورقة جديدة</button><b>📜 نتيجة وتشخيص الامتحان</b><button type="button" class="dk-btn" id="simClose">✕</button></div>
+            <div class="sim-bd">
+              <div class="pl-hero">
+                <div class="pl-ring">
+                  <svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="var(--sf2)" stroke-width="7"/>
+                    <circle cx="37" cy="37" r="30" fill="none" stroke="${gradeAr[1]}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOff.toFixed(1)}"/></svg>
+                  <b>${score100}%</b>
+                </div>
+                <div class="pl-info">
+                  <b style="color:${gradeAr[1]}">${gradeAr[0]} (${right} من ${qs.length})</b>
+                  <small>الوقت المستغرق: ${Math.floor(spentSec / 60)} د و ${spentSec % 60} ث</small>
+                  <small>${qs.length - right ? `انحفظت ${qs.length - right} أسئلة في «دفتر أخطائي» للمراجعة` : "علامة كاملة بدون ولا خطأ! 👏"}</small>
+                </div>
+              </div>
+              <h4 style="margin:10px 2px 6px;font-size:13.5px">📊 تشخيص مستواك حسب المحاضرة</h4>
+              <div class="sim-diag">
+                ${lecStats.map(ls => {
+                  const p = Math.round((ls.ok / ls.tot) * 100), col = p >= 75 ? "#3ecf8e" : p >= 50 ? "#f59e0b" : "#ef4444";
+                  return `<div class="sim-drow">
+                    <div class="sim-dtop"><b dir="auto" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ls.lec)}</b>
+                      <span style="color:${col};font-weight:700">${ls.ok}/${ls.tot} (${p}%)</span>
+                      ${p < 75 ? `<button type="button" class="cs-tgl" data-simstudy="${esc(ls.pid)}" style="padding:4px 9px;font-size:11px">📖 راجعها</button>` : ""}
+                    </div>
+                    <div class="sim-dbar"><i style="width:${p}%;background:${col}"></i></div>
+                  </div>`;
+                }).join("")}
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px">
+                <h4 style="margin:0;font-size:13.5px">🔑 الإجابات النموذجية</h4>
+                ${qs.length !== right ? `<button type="button" class="cs-tgl${onlyWrong ? " on" : ""}" id="simFltW">${onlyWrong ? "عرض الكل" : `أخطائي فقط (${qs.length - right})`}</button>` : ""}
+              </div>
+              ${revList.map(x => `<div class="sim-rev${x.ok ? "" : " bad"}">
+                <div style="font-size:11.5px;color:var(--hint);margin-bottom:4px">سؤال ${x.i + 1} • ${esc(x.q.lec)}</div>
+                <b dir="auto" style="display:block;margin-bottom:6px">${esc(String(x.q.q).replace(/[*_#`]/g, ""))}</b>
+                ${!x.ok ? `<div style="color:#ef4444;font-size:12.5px">✗ إجابتك: ${x.pick >= 0 ? esc(String(x.q.o[x.pick] || "")) : "تركته فارغاً"}</div>` : ""}
+                <div style="color:#3ecf8e;font-weight:700;font-size:12.5px">✓ الجواب الصحيح: ${esc(String(x.q.o[x.q.a] || ""))}</div>
+                ${x.q.e ? `<div style="color:var(--hint);font-size:12px;margin-top:4px" dir="auto">💡 ${esc(String(x.q.e).replace(/[*_#`]/g, ""))}</div>` : ""}
+              </div>`).join("")}
+            </div>`;
+          ov.querySelector("#simBack").onclick = () => { haptic(); showLobby(); };
+          ov.querySelector("#simClose").onclick = closeSim;
+          const fw = ov.querySelector("#simFltW"); if (fw) fw.onclick = () => { onlyWrong = !onlyWrong; haptic(); drawResult(); };
+          ov.querySelectorAll("[data-simstudy]").forEach(b => b.onclick = () => {
+            const pid = b.dataset.simstudy; closeSim();
+            if (typeof studySheet === "function") studySheet(pid, "sum");
+          });
+        };
+        drawResult();
+      };
+
+      const LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
+      const paintQ = () => {
+        const q = qs[cur], ansCnt = picks.filter(x => x >= 0).length;
+        ov.innerHTML = `<div class="sim-hd">
+            <button type="button" class="dk-btn" id="simQuit">✕ انسحاب</button>
+            <span class="sim-tm${leftSec <= 60 ? " low" : ""}" id="simClock">⏱️ ${fmt(leftSec)}</span>
+            <button type="button" class="dk-btn pri" id="simSub">📜 تسليم (${ansCnt}/${qs.length})</button>
+          </div>
+          <div class="sim-bd">
+            <div class="sim-grid">${qs.map((_, i) => `<button type="button" data-sg="${i}" class="${i === cur ? "cur" : picks[i] >= 0 ? "ans" : ""}${flags.has(i) ? " flg" : ""}">${i + 1}</button>`).join("")}</div>
+            <div class="sim-qbox">
+              <div class="sim-qtop">
+                <span>سؤال ${cur + 1} من ${qs.length}${q.exam ? " • ⭐ مرشّح امتحاني" : ""}</span>
+                <button type="button" class="sim-flg${flags.has(cur) ? " on" : ""}" id="simFlg">🚩 ${flags.has(cur) ? "معلّم للمراجعة" : "علّم للمراجعة"}</button>
+              </div>
+              <div class="sim-qt" dir="auto">${esc(String(q.q).replace(/[*_#`]/g, ""))}</div>
+              <div class="sim-opts">
+                ${q.o.map((opt, oi) => `<button type="button" data-so="${oi}" class="${picks[cur] === oi ? "on" : ""}" dir="auto"><i>${LETTERS[oi] || (oi + 1)}</i><span>${esc(String(opt).replace(/[*_#`]/g, ""))}</span></button>`).join("")}
+              </div>
+            </div>
+            <p class="hint2" style="text-align:center;margin:0">${esc(q.subj ? q.subj + " • " : "")}${esc(q.lec)}</p>
+          </div>
+          <div class="sim-ft">
+            <button type="button" class="btn sec" id="simPrev"${cur === 0 ? " disabled style='opacity:.45'" : ""}>→ السابق</button>
+            ${cur < qs.length - 1 ? `<button type="button" class="btn" id="simNext">التالي ←</button>` : `<button type="button" class="btn" id="simFin">📜 تسليم الورقة النهائية</button>`}
+          </div>`;
+        const curChip = ov.querySelector(`.sim-grid button[data-sg="${cur}"]`);
+        if (curChip && curChip.scrollIntoView) try { curChip.scrollIntoView({ inline: "center", block: "nearest" }); } catch(e){}
+        ov.querySelector("#simQuit").onclick = closeSim;
+        ov.querySelector("#simSub").onclick = () => {
+          const un = qs.length - picks.filter(x => x >= 0).length;
+          if (un > 0 && !confirm(`عندك ${un} سؤال بدون إجابة. متأكد تسلّم الورقة؟`)) return;
+          haptic(); submitExam();
+        };
+        const fin = ov.querySelector("#simFin"); if (fin) fin.onclick = () => ov.querySelector("#simSub").click();
+        ov.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { cur = +b.dataset.sg; haptic(); paintQ(); });
+        ov.querySelector("#simFlg").onclick = () => { flags.has(cur) ? flags.delete(cur) : flags.add(cur); haptic(); paintQ(); };
+        ov.querySelectorAll("[data-so]").forEach(b => b.onclick = () => { picks[cur] = +b.dataset.so; haptic(); paintQ(); });
+        const pv = ov.querySelector("#simPrev"); if (pv) pv.onclick = () => { if (cur > 0) { cur--; haptic(); paintQ(); } };
+        const nx = ov.querySelector("#simNext"); if (nx) nx.onclick = () => { if (cur < qs.length - 1) { cur++; haptic(); paintQ(); } };
+      };
+      paintQ();
+      iv = setInterval(() => {
+        leftSec--;
+        const cl = document.getElementById("simClock");
+        if (cl) { cl.textContent = "⏱️ " + fmt(Math.max(0, leftSec)); cl.classList.toggle("low", leftSec <= 60); }
+        if (leftSec <= 0) { toast("انتهى وقت الامتحان! تم تسليم الورقة تلقائياً ⏱️"); submitExam(); }
+      }, 1000);
+    };
+
+    document.body.appendChild(ov);
+    showLobby();
+  }
+  window.openExamSimulator = openExamSimulator;
+
+  // 8) ===== رادار الإتقان البصري وخريطة المفاهيم للمواد =====
+  function openConceptRadar(preSubjId){
+    haptic();
+    const subs = (S.subjects || []).filter(s => s.semester === S.semester);
+    if (!subs.length) return toast("المواد جاري تحميلها، جرّب بعد ثواني");
+    let selSid = preSubjId && subs.some(s => String(s.id) === String(preSubjId)) ? String(preSubjId) : String(subs[0].id);
+    const m = readMaster();
+
+    const calcSubjScore = s => {
+      const docs = (S.posts || []).filter(p => p.subject_id === s.id && p.section === "doctor");
+      const files = docs.length ? docs : (S.posts || []).filter(p => p.subject_id === s.id);
+      const revPct = files.length ? files.filter(p => typeof sbRev === "function" && sbRev(p.id) === "done").length / files.length : 0;
+      const deck = buildFlashDeck(s.id);
+      const fcPct = deck.length ? deck.filter(d => m[d.id]).length / deck.length : revPct;
+      const qScores = files.map(p => (typeof SP !== "undefined" && SP.quiz && SP.quiz[p.id]) ? (SP.quiz[p.id].best / Math.max(1, SP.quiz[p.id].total)) : null).filter(v => v != null);
+      const qPct = qScores.length ? (qScores.reduce((a, b) => a + b, 0) / qScores.length) : revPct;
+      return Math.round((revPct * 0.45 + fcPct * 0.3 + qPct * 0.25) * 100);
+    };
+
+    sheet(`🧭 رادار الإتقان وخريطة المادة`, `<div class="rd-wrap" id="rdRoot"></div>`, (el, close) => {
+      const root = el.querySelector("#rdRoot");
+      const paint = () => {
+        const scores = subs.map(s => ({ s, pct: calcSubjScore(s) }));
+        const avgAll = Math.round(scores.reduce((a, x) => a + x.pct, 0) / Math.max(1, scores.length));
+        // رسم مضلع رادار SVG هندسي دقيق
+        const N = Math.max(3, scores.length), cx = 125, cy = 115, R = 74;
+        const ptAt = (i, r) => {
+          const ang = -Math.PI / 2 + (2 * Math.PI * i) / N;
+          return [+(cx + r * Math.cos(ang)).toFixed(1), +(cy + r * Math.sin(ang)).toFixed(1)];
+        };
+        const rings = [0.33, 0.66, 1].map(k => `<polygon points="${Array.from({ length: N }, (_, i) => ptAt(i, R * k).join(",")).join(" ")}" fill="none" stroke="var(--hair)" stroke-width="1"/>`).join("");
+        const axes = Array.from({ length: N }, (_, i) => { const [x, y] = ptAt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--hair)" stroke-width="1"/>`; }).join("");
+        const polyPts = scores.map((x, i) => ptAt(i, R * Math.max(0.12, x.pct / 100)).join(",")).join(" ");
+        const labels = scores.map((x, i) => {
+          const [lx, ly] = ptAt(i, R + 22);
+          const shortN = x.s.name.length > 13 ? x.s.name.slice(0, 12) + "…" : x.s.name;
+          return `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="${String(x.s.id) === selSid ? "var(--gold)" : "var(--hint)"}" font-size="10" font-weight="700">${esc(shortN)} ${x.pct}%</text>`;
+        }).join("");
+
+        const curSub = subjOf(selSid) || subs[0];
+        const docs = (S.posts || []).filter(p => String(p.subject_id) === selSid && p.section === "doctor").sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        const lecs = docs.length ? docs : (S.posts || []).filter(p => String(p.subject_id) === selSid);
+
+        root.innerHTML = `<div class="rd-box">
+            <svg class="rd-svg" viewBox="0 0 250 230">${rings}${axes}
+              <polygon points="${polyPts}" fill="color-mix(in srgb,var(--gold) 26%,transparent)" stroke="var(--gold)" stroke-width="2.2"/>
+              ${scores.map((x, i) => { const [px, py] = ptAt(i, R * Math.max(0.12, x.pct / 100)); return `<circle cx="${px}" cy="${py}" r="3.8" fill="var(--gold)"/>`; }).join("")}
+              ${labels}
+            </svg>
+            <small style="color:var(--hint);font-size:12px">متوسط إتقان الكورس: <b style="color:var(--gold)">${avgAll}%</b> • اضغط أي مادة لعرض خريطتها</small>
+          </div>
+          <div class="fc-chips">${subs.map(s => `<button type="button" data-rds="${esc(s.id)}" class="${String(s.id) === selSid ? "on" : ""}">${esc(s.name)}</button>`).join("")}</div>
+          <div class="rd-tree">
+            ${lecs.length ? lecs.map((p, idx) => {
+              const st = S.study && S.study[p.id], isDone = typeof sbRev === "function" && sbRev(p.id) === "done";
+              const qRec = typeof SP !== "undefined" && SP.quiz && SP.quiz[p.id];
+              const stCls = isDone ? "ok" : qRec ? "wip" : "";
+              const stTxt = isDone ? "✅ متقنة" : qRec ? `⚡ اختبار ${Math.round(qRec.best * 100 / Math.max(1, qRec.total))}%` : "⭕ لم تبدأ";
+              return `<div class="rd-node ${isDone ? "ok" : ""}">
+                <div class="rd-nh"><b dir="auto">${idx + 1}. ${esc((st && st.title) || p.title)}</b><span class="rd-badge ${stCls}">${stTxt}</span></div>
+                <small style="color:var(--hint);font-size:11.5px">${st ? `${(st.points || []).length} مفاهيم • ${(st.terms || []).length} مصطلح • ${(st.quiz || []).length} سؤال` : "ملف محاضرة رسمي"}</small>
+                <div class="rd-acts">
+                  ${st ? `<button type="button" data-rdst="${esc(p.id)}|sum">📖 الملخص</button><button type="button" data-rdst="${esc(p.id)}|quiz">☑ اختبار</button>` : ""}
+                  <button type="button" data-rdpv="${esc(p.id)}">📄 معاينة الملف</button>
+                </div>
+              </div>`;
+            }).join("") : `<div class="empty" style="padding:16px">ماكو ملفات مرفوعة لهالمادة بعد</div>`}
+          </div>`;
+
+        root.querySelectorAll("[data-rds]").forEach(b => b.onclick = () => { selSid = b.dataset.rds; haptic(); paint(); });
+        root.querySelectorAll("[data-rdst]").forEach(b => b.onclick = () => {
+          const [pid, tb] = b.dataset.rdst.split("|"); close(); haptic();
+          if (typeof studySheet === "function") studySheet(pid, tb);
+        });
+        root.querySelectorAll("[data-rdpv]").forEach(b => b.onclick = () => {
+          const pid = b.dataset.rdpv; close(); haptic();
+          if (typeof sbPreview === "function") sbPreview(pid);
+        });
+      };
+      paint();
+    });
+  }
+  window.openConceptRadar = openConceptRadar;
+
+  // 9) ===== مختبر الأنظمة العددية والمعمارية (Binary / Octal / Decimal / Hex + خطوات القسمة + 1's & 2's Complement) =====
+  function openCsLab(){
+    haptic();
+    let rawVal = "156", base = 10, targetBase = 2, drill = null;
+    const grpBits = b => b.replace(/\B(?=(\d{4})+(?!\d))/g, " ");
+    const parseVal = (str, b) => {
+      const s = String(str || "").trim().replace(/\s+/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      if (!s) return NaN;
+      const neg = s.startsWith("-"), clean = neg ? s.slice(1) : s;
+      if (!clean) return NaN;
+      const re = b === 2 ? /^[01]+$/ : b === 8 ? /^[0-7]+$/ : b === 10 ? /^\d+$/ : /^[0-9a-fA-F]+$/;
+      if (!re.test(clean)) return NaN;
+      const n = parseInt(clean, b);
+      return isFinite(n) && n <= 1048575 ? (neg ? -n : n) : NaN;
+    };
+
+    sheet(`🧮 مختبر الأنظمة العددية والمعمارية`, `<div class="lab-wrap" id="labRoot"></div>`, el => {
+      const root = el.querySelector("#labRoot");
+      const genDrill = () => {
+        const n = Math.floor(Math.random() * 220) + 13;
+        const modes = [
+          { q: `حوّل العدد العشري (${n})₁₀ إلى النظام الثنائي (Binary):`, ans: n.toString(2), hint: "اقسم على 2 وخذ البواقي من الأسفل للأعلى" },
+          { q: `حوّل العدد العشري (${n})₁₀ إلى السداسي عشر (Hex):`, ans: n.toString(16).toUpperCase(), hint: "اقسم على 16 (10=A .. 15=F)" },
+          { q: `حوّل العدد الثنائي (${n.toString(2)})₂ إلى العشري (Decimal):`, ans: String(n), hint: "اجمع أوزان الخانات 1, 2, 4, 8, ..." },
+          { q: `ما هو المتمم الثاني 2's Complement (بـ 8 بت) للعدد السالب (-${(n % 60) + 5})؟`, ans: (256 - ((n % 60) + 5)).toString(2).padStart(8, "0"), hint: "اكتب العدد بـ 8 بت، اقلب البتات (1's)، ثم اجمع 1" }
+        ];
+        drill = { ...modes[Math.floor(Math.random() * modes.length)], user: "", msg: "" };
+      };
+
+      const paint = () => {
+        const val = parseVal(rawVal, base), valid = !isNaN(val);
+        const abs = valid ? Math.abs(val) : 0;
+        const bin = valid ? (val < 0 ? "-" : "") + grpBits(abs.toString(2)) : "—";
+        const oct = valid ? (val < 0 ? "-" : "") + abs.toString(8) : "—";
+        const dec = valid ? String(val) : "—";
+        const hex = valid ? (val < 0 ? "-" : "") + abs.toString(16).toUpperCase() : "—";
+
+        // جدول خطوات القسمة المتكررة للامتحان
+        const steps = [];
+        if (valid && abs > 0 && targetBase !== 10) {
+          let cur = abs;
+          while (cur > 0 && steps.length < 20) {
+            const q = Math.floor(cur / targetBase), rem = cur % targetBase;
+            steps.push({ cur, b: targetBase, q, rem: rem.toString(targetBase).toUpperCase() });
+            cur = q;
+          }
+        }
+        // 8-bit 1's & 2's complement
+        let compHTML = "";
+        if (valid && val >= -128 && val <= 127) {
+          const mag8 = Math.abs(val).toString(2).padStart(8, "0");
+          const ones = val >= 0 ? mag8 : mag8.split("").map(c => c === "0" ? "1" : "0").join("");
+          const twos = val >= 0 ? mag8 : ((256 + val) & 255).toString(2).padStart(8, "0");
+          const ascii = val >= 32 && val <= 126 ? ` • ASCII: '${String.fromCharCode(val)}'` : "";
+          compHTML = `<div class="lab-steps"><h5>🧠 تمثيل المعمارية (8-Bit Signed${esc(ascii)})</h5>
+            <div style="display:grid;gap:4px;font-family:monospace;direction:ltr;text-align:left;font-size:12.5px">
+              <div>Magnitude (|${abs}|): <b>${grpBits(mag8)}</b></div>
+              <div>1's Complement : <b>${grpBits(ones)}</b></div>
+              <div>2's Complement : <b style="color:var(--gold)">${grpBits(twos)}</b></div>
+            </div></div>`;
+        }
+
+        root.innerHTML = `<div class="lab-inRow">
+            <input id="labIn" type="text" value="${esc(rawVal)}" placeholder="اكتب العدد هنا…" autocomplete="off">
+            <select id="labBase" aria-label="النظام المدخل">
+              ${[[10, "عشري (10)"], [2, "ثنائي (2)"], [8, "ثماني (8)"], [16, "سداسي (16)"]].map(b => `<option value="${b[0]}"${base === b[0] ? " selected" : ""}>${b[1]}</option>`).join("")}
+            </select>
+          </div>
+          ${!valid ? `<p class="hint2" style="color:#ef4444;margin:0 0 10px">تأكد إن الأرقام تطابق النظام المختار (مثلاً الثنائي 0 و 1 فقط، وبحد أقصى 20 بت).</p>` : ""}
+          <div class="lab-grid">
+            <div class="lab-cell" data-lcp="${esc(bin.replace(/\s+/g, ""))}"><small>الثنائي • Binary (2)</small><b>${esc(bin)}</b></div>
+            <div class="lab-cell" data-lcp="${esc(hex)}"><small>السداسي عشر • Hex (16)</small><b>${esc(hex)}</b></div>
+            <div class="lab-cell" data-lcp="${esc(oct)}"><small>الثماني • Octal (8)</small><b>${esc(oct)}</b></div>
+            <div class="lab-cell" data-lcp="${esc(dec)}"><small>العشري • Decimal (10)</small><b>${esc(dec)}</b></div>
+          </div>
+          ${valid && abs > 0 ? `<div class="lab-steps">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h5 style="margin:0">📝 خطوات القسمة المتكررة (للورقة الامتحانية)</h5>
+              <div style="display:flex;gap:4px">${[[2, "÷2"], [8, "÷8"], [16, "÷16"]].map(tb => `<button type="button" class="cs-tgl${targetBase === tb[0] ? " on" : ""}" data-ltb="${tb[0]}" style="padding:3px 9px">${tb[1]}</button>`).join("")}</div>
+            </div>
+            <table class="lab-tbl"><tr><th>القسمة</th><th>الناتج</th><th>الباقي (من الأسفل للأعلى ↑)</th></tr>
+              ${steps.map((s, idx) => `<tr><td>${s.cur} ÷ ${s.b}</td><td>${s.q}</td><td><b style="color:var(--gold)">${s.rem}</b>${idx === 0 ? " (LSB)" : idx === steps.length - 1 ? " (MSB)" : ""}</td></tr>`).join("")}
+            </table>
+          </div>` : ""}
+          ${compHTML}
+          <div class="lab-quiz">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <b style="font-size:13px">🎲 تدريب سريع على أسئلة التحويل</b>
+              <button type="button" class="cs-tgl on" id="labNewQ">${drill ? "سؤال جديد ↻" : "ولّد سؤال"}</button>
+            </div>
+            ${drill ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5">${esc(drill.q)}</p>
+              <div style="display:flex;gap:6px">
+                <input id="labAns" type="text" value="${esc(drill.user)}" placeholder="اكتب الجواب…" style="flex:1;padding:8px 11px;border-radius:12px;border:1px solid var(--hair);background:var(--sf-card);color:var(--text);direction:ltr;font-family:monospace">
+                <button type="button" class="btn" id="labChk" style="margin:0!important;width:auto!important;padding:0 16px!important;font-size:12.5px!important">تحقق</button>
+              </div>
+              ${drill.msg ? `<div style="margin-top:7px;font-size:12.5px;font-weight:700;color:${drill.ok ? "#3ecf8e" : "#f59e0b"}">${esc(drill.msg)}</div>` : ""}` : `<small style="color:var(--hint)">اضغط «ولّد سؤال» لاختبار نفسك بالتحويلات والمتمم الثاني 2's Complement.</small>`}
+          </div>`;
+
+        const inp = root.querySelector("#labIn");
+        inp.oninput = () => { rawVal = inp.value; const pos = inp.selectionStart; paint(); const ni = root.querySelector("#labIn"); if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch(e){} } };
+        root.querySelector("#labBase").onchange = e => { base = +e.target.value; haptic(); paint(); };
+        root.querySelectorAll("[data-ltb]").forEach(b => b.onclick = () => { targetBase = +b.dataset.ltb; haptic(); paint(); });
+        root.querySelectorAll("[data-lcp]").forEach(c => c.onclick = () => {
+          const t = c.dataset.lcp; if (!t || t === "—") return;
+          if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast(`اننسخ: ${t} ✅`)).catch(() => {});
+          haptic();
+        });
+        root.querySelector("#labNewQ").onclick = () => { genDrill(); haptic(); paint(); };
+        const chk = root.querySelector("#labChk"), ai = root.querySelector("#labAns");
+        if (ai) ai.oninput = () => { drill.user = ai.value; };
+        if (chk && ai) chk.onclick = () => {
+          const u = ai.value.trim().replace(/\s+/g, "").toUpperCase();
+          drill.ok = u === drill.ans.toUpperCase();
+          drill.msg = drill.ok ? `✅ إجابة صحيحة! (${drill.ans})` : `💡 قريب! الجواب الصحيح هو ${drill.ans} — (${drill.hint})`;
+          haptic(); paint();
+        };
+      };
+      paint();
+    });
+  }
+  window.openCsLab = openCsLab;
+
   document.addEventListener("click", e => {
+    const ttsB = e.target.closest && e.target.closest("[data-ttspid]");
+    if (ttsB) { e.stopPropagation(); toggleAudioSummary(ttsB.dataset.ttspid, ttsB); return; }
+    const spdB = e.target.closest && e.target.closest("[data-ttsspd]");
+    if (spdB) { e.stopPropagation(); _ttsRate = _ttsRate === 1 ? 1.25 : _ttsRate === 1.25 ? 1.5 : 1; spdB.textContent = _ttsRate + "x"; haptic(); if (_ttsOn) toast(`السرعة بالفقرة الجاية: ${_ttsRate}x`); return; }
     const spk = e.target.closest && e.target.closest("[data-spken]");
     if (spk) { e.stopPropagation(); speakEnglish(spk.dataset.spken); return; }
+    const sm = e.target.closest && e.target.closest("[data-v3sim]");
+    if (sm) { e.stopPropagation(); openExamSimulator(sm.dataset.v3sim); return; }
+    const rd = e.target.closest && e.target.closest("[data-v3rd]");
+    if (rd) { e.stopPropagation(); openConceptRadar(rd.dataset.v3rd); return; }
+    const lb = e.target.closest && e.target.closest("[data-v3lab]");
+    if (lb) { e.stopPropagation(); openCsLab(); return; }
     const cs = e.target.closest && e.target.closest("[data-v3cs]");
     if (cs) { e.stopPropagation(); openMasterCheatSheet(cs.dataset.v3cs); return; }
     const fc = e.target.closest && e.target.closest("[data-v3fc]");
@@ -11480,6 +12089,11 @@ function openGlobalSearch(){
     openExamPlanner(b.dataset.evplan, b.dataset.evpsub);
   });
   document.addEventListener("keydown", e => {
+    const sim = document.getElementById("simOv");
+    if (sim) {
+      if (e.key === "Escape") { e.preventDefault(); (document.getElementById("simClose") || document.getElementById("simX") || document.getElementById("simQuit"))?.click(); }
+      return;
+    }
     const zen = document.getElementById("zenOv");
     if (zen) {
       if (e.key === "Escape") { e.preventDefault(); document.getElementById("zenX")?.click(); }
@@ -11494,6 +12108,178 @@ function openGlobalSearch(){
       else if (e.key === "s" || e.key === "S") { e.preventDefault(); document.getElementById("fcSpk")?.click(); }
     }
   });
+
+  // 10) ===== دمج (المواد + المواعيد + الإعلانات) بأيقونة واحدة «الشعبة» + أيقونة «الخريطة» التفاعلية =====
+  const HUB_SUBS = ["subjects", "exams", "ann"];
+  S.hubSub = S.hubSub || "subjects";
+  window.MAP_CONFIG = window.MAP_CONFIG || { img: "", title: "خريطة الكلية والقاعات", pins: [] };
+
+  function pageMap(){
+    const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
+    const nxRoom = nx && nx.l ? (changeOf(nx.l.id, nx.date)?.new_room || nx.l.room || "") : "";
+    const roomMap = new Map();
+    (S.tt || []).filter(r => r && r.room && r.status !== "rejected" && !r.replaces).forEach(r => {
+      const rm = String(r.room).trim();
+      if (!rm) return;
+      const list = roomMap.get(rm) || [];
+      const cname = typeof arName === "function" ? arName(r.course) : r.course;
+      const entry = `${cname} (${typeof dayName === "function" ? dayName(r.day) : ""}${r.start_time ? " " + fmt12(r.start_time) : ""})`;
+      if (!list.includes(entry)) list.push(entry);
+      roomMap.set(rm, list);
+    });
+    const rooms = [...roomMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const cfg = window.MAP_CONFIG || {};
+    const stageInner = cfg.img
+      ? `<img src="${esc(cfg.img)}" alt="${esc(cfg.title || "خريطة الكلية")}">`
+      : `<svg viewBox="0 0 360 220" style="width:92%;max-width:340px;opacity:.92" aria-hidden="true">
+          <defs><pattern id="mgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity=".09" stroke-width="1"/></pattern></defs>
+          <rect x="6" y="6" width="348" height="208" rx="18" fill="url(#mgrid)" stroke="var(--gold)" stroke-opacity=".35" stroke-width="1.5"/>
+          <rect x="26" y="28" width="96" height="58" rx="12" fill="color-mix(in srgb,var(--gold) 15%,transparent)" stroke="var(--gold)" stroke-opacity=".5"/>
+          <text x="74" y="61" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">قاعات النظري</text>
+          <rect x="142" y="28" width="96" height="58" rx="12" fill="color-mix(in srgb,var(--a2,var(--gold)) 15%,transparent)" stroke="var(--a2,var(--gold))" stroke-opacity=".5"/>
+          <text x="190" y="61" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">مختبرات الحاسوب</text>
+          <rect x="256" y="28" width="78" height="128" rx="12" fill="var(--sf2)" stroke="var(--hair)"/>
+          <text x="295" y="96" text-anchor="middle" fill="var(--hint)" font-size="10.5" font-weight="700">القسم والإدارة</text>
+          <rect x="26" y="106" width="212" height="50" rx="12" fill="var(--sf2)" stroke="var(--hair)" stroke-dasharray="5 4"/>
+          <text x="132" y="135" text-anchor="middle" fill="var(--gold)" font-size="11.5" font-weight="700">🗺️ جاهزة لرفع وتحسين خريطة كليتك</text>
+          <circle cx="190" cy="184" r="6" fill="var(--gold)"/><text x="190" y="203" text-anchor="middle" fill="var(--hint)" font-size="10">تگدر تقرّب وتسحب الخريطة بأي اتجاه</text>
+        </svg>`;
+
+    app.innerHTML = `<header><h1>${TI("map-pin")}<span class="gt">خريطة الكلية والقاعات</span></h1><p>اعرف قاعة محاضرتك الجاية واستعرض كل قاعات جدولك</p></header>
+      <div class="map-wrap">
+        <div class="map-stage" id="mapStage">
+          <span class="map-pill">${cfg.img ? "🗺️ الخريطة التفاعلية" : "🗺️ مخطط تفاعلي • جاهز للصورة"}</span>
+          <div class="map-canvas" id="mapCanvas">${stageInner}</div>
+          <div class="map-ctl">
+            <button type="button" id="mZIn" aria-label="تكبير">+</button>
+            <button type="button" id="mZOut" aria-label="تصغير">−</button>
+            <button type="button" id="mZRst" aria-label="إعادة الضبط">↺</button>
+          </div>
+        </div>
+        ${nx && !nx.online && nxRoom ? `<div class="map-next"><span class="mi">${TI("map-pin")}</span><div><b>قاعة محاضرتك الجاية: ${esc(nxRoom)}</b><small>${esc(arName(nx.l.course))} • ${fmt12(nx.l.start_time)}–${fmt12(nx.l.end_time)}</small></div></div>` : ""}
+        <div class="search" style="margin:0 0 8px"><span>${TI("search")}</span><input id="mapQ" type="search" placeholder="ابحث عن قاعة أو مختبر أو مادة…" autocomplete="off"></div>
+        <div class="map-rooms" id="mapRooms"></div>
+      </div>`;
+
+    // محرك التكبير والسحب التفاعلي للخريطة
+    let sc = 1, tx = 0, ty = 0, drag = null;
+    const cv = document.getElementById("mapCanvas"), stg = document.getElementById("mapStage");
+    const applyT = () => { if (cv) cv.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${sc})`; };
+    const clamp = () => { const lim = Math.max(0, (sc - 1) * 140); tx = Math.max(-lim, Math.min(lim, tx)); ty = Math.max(-lim, Math.min(lim, ty)); };
+    document.getElementById("mZIn").onclick = () => { sc = Math.min(3.5, +(sc + 0.4).toFixed(2)); clamp(); applyT(); haptic(); };
+    document.getElementById("mZOut").onclick = () => { sc = Math.max(1, +(sc - 0.4).toFixed(2)); clamp(); applyT(); haptic(); };
+    document.getElementById("mZRst").onclick = () => { sc = 1; tx = 0; ty = 0; applyT(); haptic(); };
+    stg.addEventListener("pointerdown", e => { if (e.target.closest(".map-ctl")) return; drag = { x: e.clientX - tx, y: e.clientY - ty }; stg.setPointerCapture && stg.setPointerCapture(e.pointerId); });
+    stg.addEventListener("pointermove", e => { if (!drag) return; tx = e.clientX - drag.x; ty = e.clientY - drag.y; clamp(); applyT(); });
+    stg.addEventListener("pointerup", () => { drag = null; });
+    stg.addEventListener("pointercancel", () => { drag = null; });
+
+    const rBox = document.getElementById("mapRooms"), mq = document.getElementById("mapQ");
+    const drawRooms = () => {
+      const q = (mq.value || "").trim().toLowerCase();
+      const filtered = rooms.filter(([rm, ls]) => !q || rm.toLowerCase().includes(q) || ls.some(x => x.toLowerCase().includes(q)));
+      rBox.innerHTML = filtered.length ? filtered.map(([rm, ls]) => `<div class="map-rm">
+        <span class="mr-ic">${TI("map-pin")}</span>
+        <div class="mr-t"><b dir="auto">${esc(rm)}${rm === nxRoom ? ` <span class="new" style="position:static;margin-inline-start:6px">محاضرتك الجاية</span>` : ""}</b>
+          <small dir="auto">${esc(ls.slice(0, 3).join(" • "))}${ls.length > 3 ? ` (+${ls.length - 3})` : ""}</small></div>
+      </div>`).join("") : `<div class="empty" style="padding:18px">ماكو قاعة مطابقة للبحث</div>`;
+    };
+    mq.oninput = drawRooms; drawRooms();
+  }
+  window.pageMap = pageMap;
+
+  // توحيد شريط التنقل السفلي: 6 أيقونات نظيفة (الرئيسية • الشعبة • الجدول • الخريطة • المحادثات • الإعدادات)
+  { const _ntHub = navTabs; navTabs = function(){
+      const raw = _ntHub();
+      const out = [];
+      let addedHub = false;
+      for (const item of raw) {
+        const id = item[0];
+        if (HUB_SUBS.includes(id)) {
+          if (!addedHub) { out.push(["hub", "books", "الشعبة"]); addedHub = true; }
+          continue;
+        }
+        out.push(item);
+        if (id === "schedule") out.push(["map", "map-pin", "الخريطة"]);
+      }
+      if (!addedHub) out.splice(1, 0, ["hub", "books", "الشعبة"]);
+      return out;
+    }; }
+
+  // أي توجيه إلى subjects / exams / ann يدخل تلقائياً عبر تبويب «الشعبة» الموحّد بدون كسر أي رابط
+  { const _swHub = switchTab; switchTab = function(next){
+      if (HUB_SUBS.includes(next)) {
+        S.hubSub = next;
+        return _swHub.call(this, "hub");
+      }
+      return _swHub.apply(this, arguments);
+    }; }
+
+  function injectHubBar(){
+    const appEl = document.getElementById("app");
+    if (!appEl || S.subject) return;
+    if (S.tab !== "hub" && !HUB_SUBS.includes(S.tab)) return;
+    const old = document.getElementById("hubBar"); if (old) old.remove();
+    const cur = S.tab === "hub" ? S.hubSub : S.tab;
+    const cnt = typeof navCounts === "function" ? navCounts() : {};
+    const bar = document.createElement("div"); bar.id = "hubBar";
+    bar.innerHTML = `<button type="button" data-hs="subjects" class="${cur === "subjects" ? "on" : ""}">${TI("books")}<span>المواد</span></button>
+      <button type="button" data-hs="exams" class="${cur === "exams" ? "on" : ""}">${TI("calendar-due")}<span>المواعيد</span>${cnt.exams ? `<em>${cnt.exams}</em>` : ""}</button>
+      <button type="button" data-hs="ann" class="${cur === "ann" ? "on" : ""}">${TI("speakerphone")}<span>الإعلانات</span>${cnt.ann ? `<em>${cnt.ann}</em>` : ""}</button>`;
+    appEl.prepend(bar);
+    bar.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => {
+      const next = b.dataset.hs;
+      if (S.hubSub === next && S.tab === "hub") return;
+      S.hubSub = next; S.tab = "hub"; haptic(); render(); window.scrollTo(0, 0);
+    });
+  }
+
+  // ربط render و renderNav بتبويبي «الشعبة» و «الخريطة» مع الحفاظ على التوافق الكامل مع كل التبويبات القديمة
+  { const _rHub = render; render = function(){
+      const origTab = S.tab;
+      if (!S.subject && origTab === "map") {
+        pageMap();
+        document.body.classList.remove("inchat");
+        const oc = document.getElementById("composer"); if (oc) oc.remove();
+        bind(); renderNav(); syncTopDock();
+        return;
+      }
+      const isHub = !S.subject && (origTab === "hub" || HUB_SUBS.includes(origTab));
+      if (isHub) {
+        if (HUB_SUBS.includes(origTab)) S.hubSub = origTab;
+        S.tab = S.hubSub;
+      }
+      const out = _rHub.apply(this, arguments);
+      if (isHub) {
+        S.tab = origTab === "hub" ? "hub" : origTab;
+        injectHubBar();
+        const nav = document.getElementById("nav");
+        if (nav) {
+          nav.querySelectorAll("button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === "hub"));
+        }
+      }
+      return out;
+    }; }
+
+  { const _rnHub = renderNav; renderNav = function(){
+      const out = _rnHub.apply(this, arguments);
+      try {
+        const nav = document.getElementById("nav"); if (!nav) return out;
+        if (!S.subject && (S.tab === "hub" || HUB_SUBS.includes(S.tab))) {
+          nav.querySelectorAll("button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === "hub"));
+        }
+        const hubBtn = nav.querySelector('button[data-tab="hub"]');
+        if (hubBtn && typeof navCounts === "function") {
+          const cnt = navCounts(), sum = (cnt.ann || 0) + (cnt.exams || 0);
+          let bdg = hubBtn.querySelector(".nbg");
+          if (sum > 0) {
+            if (!bdg) { bdg = document.createElement("i"); bdg.className = "nbg"; hubBtn.appendChild(bdg); }
+            bdg.textContent = sum > 9 ? "9+" : String(sum);
+          } else if (bdg) bdg.remove();
+        }
+      } catch(e){}
+      return out;
+    }; }
 })();
 (async () => {
   const sdk = loadSDK();
