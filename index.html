@@ -5380,6 +5380,14 @@ startRealtime = function(){
       if (S.tab === "chat" && S.chatRoom === n.room && !document.hidden) fetchRoom(true, undefined, inc);
       else if (inc) roomsSoon();
     }).subscribe(st => { if (st === "SUBSCRIBED") setNet(true); });
+    // متابعة فورية للإعلانات والمنشورات والمواعيد والتصويتات لحظة نشرها حتى لو التطبيق مفتوح
+    let _rtT = 0;
+    const liveSoon = () => { clearTimeout(_rtT); _rtT = setTimeout(() => { if (typeof silentBgSync === "function") silentBgSync(true); }, 600); };
+    const ch2 = c.channel("app-live-sync");
+    ["announcements", "posts", "exams", "timetable_changes", "polls"].forEach(tbl => {
+      ch2.on("postgres_changes", { event: "*", schema: "public", table: tbl }, liveSoon);
+    });
+    ch2.subscribe();
   } catch(e){} };
   if (window.supabase) go(); else { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"; sc.onload = go; document.head.appendChild(sc); }
 };
@@ -8996,18 +9004,85 @@ function safeBgRender(){
     } else { s.style.transform = ""; }
   }, { passive: true });
 })();
-// تحديث التطبيق والبيانات بالخلفية بصمت تام بدون أي أزرار أو إزعاج للطالب
-let _swPending = false, _swReg = null, _lastBgSync = Date.now(), _lastSwCheck = Date.now();
+// تحديث التطبيق والبيانات بالخلفية بصمت تام + تخزين المحادثات والصور بالذاكرة (RAM) لفتح 0ms
+let _swPending = false, _swReg = null, _lastBgSync = Date.now(), _lastSwCheck = Date.now(), _bgRoomsWarmed = false;
+function warmCachedChatsInRAM(){
+  try {
+    if (typeof CXC === "object" && CXC) {
+      Object.keys(CXC).forEach(room => {
+        const key = `${room}|*`;
+        if ((!CX.msgs[key] || !CX.msgs[key].length) && CXC[room] && Array.isArray(CXC[room].L) && CXC[room].L.length) {
+          CX.msgs[key] = CXC[room].L.map(m => ({ ...m }));
+        }
+      });
+    }
+  } catch(e){}
+}
+async function prewarmAllChatRooms(){
+  if (_bgRoomsWarmed || !authed() || !S.chat.loaded) return;
+  _bgRoomsWarmed = true;
+  try {
+    const rooms = chatRooms();
+    // نحمّل رسائل الغرف بالخلفية (الغرف المقروءة فقط حتى ما تتصفّر عدادات غير المقروءة) وتنحفظ بالذاكرة RAM + الكاش
+    for (let i = 0; i < rooms.length; i++) {
+      const r = rooms[i]; if (!r || !r.id) continue;
+      if (S.chatRoom === r.id || unreadN(r.id) > 0) continue;
+      const key = `${r.id}|*`;
+      if (CX.msgs[key] && CX.msgs[key].length && (CX4.fok[r.id] || 0) > Date.now() - 120000) continue;
+      try {
+        const res = await chatApi("fetch", { room: r.id, topic: "*" });
+        if (res && Array.isArray(res.msgs)) {
+          const map = new Map((CX.msgs[key] || []).map(x => [x.id, x]));
+          res.msgs.forEach(x => map.set(x.id, x));
+          CX.msgs[key] = [...map.values()].sort((a, b) => (a.id < 0 ? 9e15 - a.id : a.id) - (b.id < 0 ? 9e15 - b.id : b.id));
+          CX.more[key] = res.more;
+          if (res.perm) CX.perm[r.id] = res.perm;
+          if (res.topics) CX.topics[r.id] = res.topics;
+          if (res.pins) CX.pins[r.id] = res.pins;
+          if (res.notif) CX.nroom[r.id] = res.notif;
+          if (typeof cxcSave === "function") cxcSave(r.id);
+        }
+      } catch(e){}
+      await new Promise(ok => setTimeout(ok, 250));
+    }
+  } catch(e){}
+}
+function warmRecentMedia(){
+  try {
+    const urls = [];
+    (S.announcements || []).slice(0, 12).forEach(a => {
+      (a.files || []).forEach(f => { if (f && f.k === "image" && f.url) urls.push(f.url); });
+    });
+    const run = () => urls.slice(0, 18).forEach(u => { const im = new Image(); im.decoding = "async"; im.src = u; });
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1200);
+  } catch(e){}
+}
 function silentBgSync(force){
   if (document.hidden || !navigator.onLine) return;
   const now = Date.now();
-  if (!force && now - _lastBgSync < 45000) return;
+  if (!force && now - _lastBgSync < 25000) return;
   _lastBgSync = now;
-  load().then(() => safeBgRender()).catch(() => {});
+  load().then(() => { safeBgRender(); warmRecentMedia(); }).catch(() => {});
   if (authed()) {
-    loadChatRooms(); loadPolls(); loadTop();
+    loadChatRooms().then(() => prewarmAllChatRooms()).catch(() => {});
+    loadPolls(); loadTop();
     annLoadMeta(true); evLoad(true);
   }
+}
+// فحص خفيف جداً كل 20 ثانية لاكتشاف أي إعلان أو منشور أو موعد جديد فوراً حتى لو الطالب فاتح التطبيق
+let _liveSig = "";
+async function quickLiveCheck(){
+  if (document.hidden || !navigator.onLine) return;
+  try {
+    const [a, p, e] = await Promise.all([
+      rest("announcements", "select=id,created_at&order=created_at.desc&limit=1"),
+      rest("posts", "select=id,created_at&order=created_at.desc&limit=1"),
+      rest("exams", "select=id,exam_at&order=created_at.desc&limit=1")
+    ]);
+    const sig = `${(a[0]||{}).id||0}|${(p[0]||{}).id||0}|${(e[0]||{}).id||0}`;
+    if (_liveSig && sig !== _liveSig) { _liveSig = sig; silentBgSync(true); }
+    else if (!_liveSig) { _liveSig = sig; }
+  } catch(err){}
 }
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", e => {
@@ -9017,19 +9092,26 @@ if ("serviceWorker" in navigator) {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
-  // إذا نزل تحديث للتطبيق بالخلفية، يتطبّق بسلاسة بمجرد رجوع الطالب للتطبيق (بدون ما يحس أو يضغط شي)
   if (_swPending && !document.querySelector(".sheet") && !(S.tab === "chat" && S.chatRoom)) {
     _swPending = false; location.reload(); return;
   }
   const now = Date.now();
-  if (_swReg && now - _lastSwCheck > 300000) { _lastSwCheck = now; _swReg.update().catch(() => {}); }
+  if (_swReg && now - _lastSwCheck > 120000) { _lastSwCheck = now; _swReg.update().catch(() => {}); }
   silentBgSync(false);
 });
-setInterval(() => { if (!document.hidden) silentBgSync(false); }, 180000);
+setInterval(() => { if (!document.hidden) quickLiveCheck(); }, 20000);
+setInterval(() => {
+  if (document.hidden || !navigator.onLine) return;
+  if (_swReg) _swReg.update().catch(() => {});
+  silentBgSync(false);
+}, 120000);
 function preloadAllBackground(){
+  warmCachedChatsInRAM();
+  warmRecentMedia();
   if (!authed()) return;
-  // تحميل كل التبويبات بالخلفية بالتوازي بصمت حتى يفتح أي قسم فوراً بدون انتظار
-  loadChatRooms(); startRealtime();
+  // تحميل كل التبويبات + رسائل الغرف بالخلفية بالتوازي بصمت حتى يفتح أي قسم أو محادثة فوراً
+  loadChatRooms().then(() => prewarmAllChatRooms()).catch(() => {});
+  startRealtime();
   loadPolls(); loadNotes(); loadTop();
   annLoadMeta(true); evLoad(true);
   if (typeof loadStudy === "function") loadStudy();
