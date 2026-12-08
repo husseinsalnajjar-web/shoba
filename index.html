@@ -8996,16 +8996,36 @@ function safeBgRender(){
     } else { s.style.transform = ""; }
   }, { passive: true });
 })();
-// إشعار لطيف عند جاهزية نسخة جديدة من التطبيق بالخلفية
+// تحديث التطبيق والبيانات بالخلفية بصمت تام بدون أي أزرار أو إزعاج للطالب
+let _swPending = false, _swReg = null, _lastBgSync = Date.now(), _lastSwCheck = Date.now();
+function silentBgSync(force){
+  if (document.hidden || !navigator.onLine) return;
+  const now = Date.now();
+  if (!force && now - _lastBgSync < 45000) return;
+  _lastBgSync = now;
+  load().then(() => safeBgRender()).catch(() => {});
+  if (authed()) {
+    loadChatRooms(); loadPolls(); loadTop();
+    annLoadMeta(true); evLoad(true);
+  }
+}
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", e => {
-    if (!e.data || e.data.type !== "SW_UPDATED" || document.getElementById("swupd")) return;
-    const btn = document.createElement("button"); btn.id = "swupd"; btn.className = "swupd";
-    btn.textContent = "✨ تحديث جديد جاهز — اضغط للتطبيق";
-    btn.onclick = () => location.reload();
-    document.body.appendChild(btn);
+    if (e.data && e.data.type === "SW_UPDATED") _swPending = true;
   });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { _swPending = true; });
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  // إذا نزل تحديث للتطبيق بالخلفية، يتطبّق بسلاسة بمجرد رجوع الطالب للتطبيق (بدون ما يحس أو يضغط شي)
+  if (_swPending && !document.querySelector(".sheet") && !(S.tab === "chat" && S.chatRoom)) {
+    _swPending = false; location.reload(); return;
+  }
+  const now = Date.now();
+  if (_swReg && now - _lastSwCheck > 300000) { _lastSwCheck = now; _swReg.update().catch(() => {}); }
+  silentBgSync(false);
+});
+setInterval(() => { if (!document.hidden) silentBgSync(false); }, 180000);
 function preloadAllBackground(){
   if (!authed()) return;
   // تحميل كل التبويبات بالخلفية بالتوازي بصمت حتى يفتح أي قسم فوراً بدون انتظار
@@ -9035,7 +9055,7 @@ function preloadAllBackground(){
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   // ابدأ تحميل كل الأقسام بالخلفية فوراً بدون انتظار
   preloadAllBackground();
-  if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(() => checkPush()).catch(() => {});
+  if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(reg => { _swReg = reg; checkPush(); }).catch(() => {});
   if (authed()) {
     api("whoami").then(w => {
       S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null;
