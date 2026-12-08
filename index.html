@@ -4714,7 +4714,7 @@ function whatsNew(){
   setTimeout(() => {
     let seen = null; try { seen = localStorage.getItem("wn"); } catch(e){}
     if (seen === WN_VER) return;
-    const sp = document.getElementById("splash"), busy = (sp && !sp.classList.contains("hide")) || document.querySelector(".sheet-bg") || !S.grp || S.tab !== "home";
+    const sp = document.getElementById("splash"), busy = (sp && !sp.classList.contains("hide")) || document.querySelector(".sheet-bg,#tourLayer,#wgate,#zenOv,#simOv") || !S.grp || S.tab !== "home";
     if (busy) { if (tries < 25) wnCheck(tries + 1); return; }
     try { localStorage.setItem("wn", WN_VER); } catch(e){}
     whatsNew();
@@ -8691,8 +8691,9 @@ pageSubject = function(){
         <button type="button" data-v3cs="${esc(s.id)}">📑 ملخص المادة بصفحة</button>
         <button type="button" data-v3rd="${esc(s.id)}">🧭 رادار وخريطة المادة</button>
         <button type="button" data-v3fc="${esc(s.id)}">🃏 بطاقات 3D + 🔊</button>
+        <button type="button" data-v3blz="${esc(s.id)}">⚡ تحدّي 60 ثانية</button>
         <button type="button" data-v3pl="${esc(s.id)}">🔥 خطة الإنقاذ</button>
-        <button type="button" data-v3lab="1">🧮 مختبر الأنظمة</button>
+        <button type="button" data-v3lab="1" style="grid-column:1/-1">🧮 مختبر الأنظمة العددية والمعمارية</button>
       </div></div>` : ""}
     ${Object.keys(S.study || {}).length && typeof quizRow === "function" ? quizRow() : ""}
     ${fresh.length ? `<h2><span>${TI("sparkles")} جديد من آخر زيارة (${fresh.length})</span></h2><div class="card">${fresh.slice(0, 4).map(p => postHTML(p, false)).join("")}</div>` : ""}
@@ -10273,11 +10274,11 @@ function openGlobalSearch(){
         const recQ = readRecQ();
         let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
           <div class="gs-acts">
-            <button type="button" data-ga="sim"><span>🎓</span> محاكي الامتحان الرسمي</button>
-            <button type="button" data-ga="cheat"><span>📑</span> ملخص بصفحة واحدة</button>
-            <button type="button" data-ga="radar"><span>🧭</span> رادار الإتقان والخريطة</button>
-            <button type="button" data-ga="lab"><span>🧮</span> مختبر الأنظمة العددية</button>
-            <button type="button" data-ga="pad">${TI("notes")} ورقتي السريعة</button>
+            <button type="button" data-ga="sim"><span>🎓</span> محاكي الامتحان</button>
+            <button type="button" data-ga="blitz"><span>⚡</span> تحدّي 60 ثانية</button>
+            <button type="button" data-ga="cheat"><span>📑</span> ملخص بصفحة</button>
+            <button type="button" data-ga="radar"><span>🧭</span> رادار الإتقان</button>
+            <button type="button" data-ga="lab"><span>🧮</span> مختبر الأنظمة</button>
             <button type="button" data-ga="flash"><span>🃏</span> بطاقات 3D + نطق</button>
           </div>`;
         if (recQ.length) {
