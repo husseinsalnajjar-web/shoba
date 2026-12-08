@@ -959,6 +959,11 @@
   .agal.full{grid-template-columns:1fr;grid-template-rows:none}.agal.full button{aspect-ratio:auto;grid-row:auto}.agal.full img{max-height:none;object-fit:contain}
   .amore{position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
   .afl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .avid{position:relative;display:block;width:100%;aspect-ratio:16/9;max-height:70vh;border:0;padding:0;border-radius:14px;overflow:hidden;background:#000;cursor:pointer}
+  .avid video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+  .avp{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(4px)}
+  .avp svg,.avp i{width:28px;height:28px;font-size:28px}
+  .avt{position:absolute;inset-inline:0;bottom:0;padding:18px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:13px;text-align:start}
   .afile{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:13px;padding:8px 10px;font:inherit;cursor:pointer}
   .afile .t{flex:1;min-width:0}.afile .t b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.afile .t small{color:var(--hint);font-size:11.5px}
   .afile>.ti{width:19px;height:19px;color:var(--gold);flex:none}.afile audio{width:100%;height:34px;margin-top:4px}
@@ -1519,6 +1524,13 @@
   .vercard.ppt{border-color:color-mix(in srgb,#F2994A 45%,var(--line))}
   .vercard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .verconv{width:100%;margin:10px 0 0!important}
+  #wgate{position:fixed;inset:0;z-index:9000;background:var(--bg);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 0 40px}
+  #wgate .wg-box{width:100%;max-width:440px}
+  #wgate .wg-h{text-align:center;margin:10px 16px 18px}#wgate .wg-h>:first-child{font-size:44px;width:48px;height:48px;color:var(--gold);display:block;margin:0 auto 6px}
+  #wgate .wg-h b{display:block;font-size:20px}#wgate .wg-h small{color:var(--hint)}
+  #wgate .chipsg button{font-size:18px;padding:10px 16px}
+  #wgate .wg-s{display:block;text-align:center;color:var(--hint);min-height:18px;margin:6px 0}
+  .hminst>.card{margin-top:0!important;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
 </style>
 </head>
@@ -6251,6 +6263,7 @@ function annFilesHTML(a){
   const F = annOthers(a).filter(f => f.k !== "link"); if (!F.length) return "";
   return `<div class="afl">${F.map(f => { const i = (a.files || []).indexOf(f), [lab, col] = ftOf(f.t || "", f.k === "audio" ? "audio" : "");
     return f.k === "audio" ? `<div class="afile"><div class="fic" style="--fc:#E85DB0">${TI("music")}</div><div class="t"><b dir="auto">${esc(f.t || "ملف صوتي")}</b><audio controls preload="none" src="${esc(f.url)}"></audio></div></div>`
+      : f.k === "video" ? `<button class="avid" data-aff="${a.id}|${i}" aria-label="تشغيل الفيديو"><video src="${esc(f.url)}#t=0.1" preload="metadata" muted playsinline></video><span class="avp">${TI("player-play")}</span>${f.t && !/^[0-9a-f-]{20,}/i.test(f.t) ? `<span class="avt" dir="auto">${esc(f.t)}</span>` : ""}</button>`
       : `<button class="afile" data-aff="${a.id}|${i}"><div class="fic" style="--fc:${f.k === "video" ? "#4C8DFF" : col}">${f.k === "video" ? TI("movie") : `<b>${esc(lab)}</b>`}</div><div class="t"><b dir="auto">${esc(f.t || (f.k === "video" ? "فيديو" : "ملف"))}</b><small>${f.k === "video" ? "فيديو • اضغط للتشغيل" : esc(lab) + " • اضغط للفتح"}</small></div>${TI(f.k === "video" ? "player-play" : "download")}</button>`; }).join("")}</div>`;
 }
 function annLinksHTML(a){
@@ -6827,7 +6840,7 @@ async function evToggleDone(id, btn){
 function evOpen(id, keep){
   const e = evAll().find(y => String(y.id) === String(id)); if (!e) return;
   if (!keep) document.querySelectorAll(".sheet-bg").forEach(s => s.remove()); else document.querySelectorAll(".sheet-bg").forEach(s => s.remove());
-  const [kn, ki, kc] = ekOf(e.kind), s = subjOf(e.subject_id), H = Array.isArray(e.history) ? e.history : [], steps = evSteps(e), pct = evPct(e);
+  const [kn, ki, kc] = ekOf(e.kind), s = subjOf(e.subject_id), H = (Array.isArray(e.history) ? e.history : []).filter(h => h.type !== "new"), steps = evSteps(e), pct = evPct(e);
   const onceL = ((EV.st && EV.st.once) || []).filter(o => o.ref === String(e.id));
   const P = EV.st && EV.st.prefs, task = isTaskK(e.kind);
   const remTxt = e.mine ? `قبل ${(e.remind && e.remind.length ? e.remind : [60]).map(durAr).join(" و")}` : !P || (task ? P.hw_mode : P.exam_mode) === "digest" ? "بالتذكير اليومي الساعة 6 المسا (قبلها بيوم)" : `قبل ${((task ? P.hw_mins : P.exam_mins) || [1440]).map(durAr).join(" و")}`;
@@ -6947,6 +6960,7 @@ examForm = function(e = {}){
     <div class="fsec"><b>5. التعليقات${edit ? "" : " والتكرار"}</b>
       <label class="tgl"><input type="checkbox" id="ecm"${e.comments_off ? "" : " checked"}> السماح بالتعليقات</label>
       <label class="tgl"><input type="checkbox" id="eca"${e.comments_all ? " checked" : ""}> التعليقات تطلع لكل الشعب</label>
+      ${edit ? "" : `<label class="tgl"><input type="checkbox" id="ebot"> ${TI("send")} دزه للطلاب بالبوت هسه (إشعار موعد جديد)</label>`}
       ${edit ? "" : `<label>يتكرر؟</label><div class="srow two"><select class="f" id="erp" style="margin:0"><option value="">لا</option><option value="weekly">كل أسبوع</option><option value="biweekly">كل أسبوعين</option><option value="monthly">كل شهر</option></select><select class="f" id="erc" style="margin:0" disabled>${[2, 3, 4, 6, 8, 10, 12, 15].map(n => `<option value="${n}"${n === 4 ? " selected" : ""}>${n} مرات</option>`).join("")}</select></div>`}</div>
     <p class="hint2" id="est2" style="margin:8px 16px 0"></p>
     <div class="abtns"><button class="btn sec" id="epv">${TI("eye")} معاينة</button><button class="btn" id="ego">${edit ? "حفظ التعديل" : "نشر"}</button></div>`, (el, close) => {
@@ -7003,12 +7017,15 @@ examForm = function(e = {}){
         } else {
           const rep = $("#erp") ? $("#erp").value : "", n = rep ? +$("#erc").value : 1, sid = rep && crypto.randomUUID ? crypto.randomUUID() : null;
           for (let i = 0; i < n; i++) { const d = new Date(r.exam_at); if (rep === "monthly") d.setMonth(d.getMonth() + i); else d.setDate(d.getDate() + i * (rep === "biweekly" ? 14 : 7)); const sh = +d - +new Date(r.exam_at);
-            const { data } = await api("save", { table: "exams", row: { ...r, exam_at: d.toISOString(), start_at: r.start_at ? new Date(+new Date(r.start_at) + sh).toISOString() : null, series_id: sid, repeat: rep || null } });
-            evPut(data); if (!first) first = data; go.textContent = n > 1 ? `جاري النشر (${i + 1}/${n})…` : go.textContent; }
+            const bot = i === 0 && $("#ebot") && $("#ebot").checked;
+            const { data } = await api("save", { table: "exams", row: { ...r, exam_at: d.toISOString(), start_at: r.start_at ? new Date(+new Date(r.start_at) + sh).toISOString() : null, series_id: sid, repeat: rep || null,
+              ...(bot ? { history: [{ type: "new", at: new Date().toISOString(), by: whoAmI(), notified: false }] } : {}) } });
+            evPut(data); if (!first) first = data; if (bot && data.status === "approved") evApi("notify_change", { id: data.id }).catch(() => {}); go.textContent = n > 1 ? `جاري النشر (${i + 1}/${n})…` : go.textContent; }
         }
         const newKs = cmKeys(files.filter(f => !kept.includes(f)));
         if (newKs.length) mediaCaption(newKs, `${ekOf(kind)[0]}: ${r.title}${subjOf(r.subject_id) ? "\n📚 " + subjOf(r.subject_id).name : ""}${whoAmI() ? "\n✍️ " + whoAmI() : ""}`);
-        close(); toast(first && first.status === "pending" ? "أُرسل للمالك للموافقة ⏳" : notify ? "انحفظ ✅ ووصل إشعار بالوقت الجديد" : "تم الحفظ ✅"); render();
+        const sentBot = !edit && $("#ebot") && $("#ebot").checked;
+        close(); toast(first && first.status === "pending" ? (sentBot ? "أُرسل للمالك للموافقة ⏳ والإشعار ينرسل بعد الموافقة" : "أُرسل للمالك للموافقة ⏳") : notify ? "انحفظ ✅ ووصل إشعار بالوقت الجديد" : sentBot ? "انحفظ ✅ وانرسل للطلاب بالبوت 📣" : "تم الحفظ ✅"); render();
       } catch(er){ toast(er.message); go.disabled = false; go.textContent = edit ? "حفظ التعديل" : "نشر"; }
     };
   });
@@ -7695,9 +7712,10 @@ pageHome = function(){
     const favs = S.posts.filter(p => FAVS.has(p.id));
     const latest = S.posts.filter(p => p.id !== cont.id).slice(0, 6);
     const tops = (S.top || []).map(t => ({ p: S.posts.find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 5);
-    const inst = installCard(), needLogin = !inTG && !WEBTOK;
-    const setup = [needLogin ? inst : "", remindCard(), pushCard()].filter(Boolean).join("");
-    const main = `${hmToday(dl)}${cont.html}${hmStudy()}
+    // بالموقع (مو بالتلي): خيار التثبيت يطلع أول شي بالرئيسية
+    const inst = installCard(), instTop = webInstallCard();
+    const setup = [!inTG && WEBTOK ? inst : "", remindCard(), pushCard()].filter(Boolean).join("");
+    const main = `${instTop}${hmToday(dl)}${cont.html}${hmStudy()}
       ${nextEv.length ? `<div class="hmh"><span>${TI("calendar-due")} بعدها بالمواعيد</span><button data-hmtab="exams">الكل ${TI("chevron-left")}</button></div><div class="hmevl">${nextEv.map(e => typeof evCard === "function" ? evCard(e) : examHTML(e)).join("")}</div>` : ""}
       ${setup ? `<div class="hmsetup">${setup}</div>` : ""}`;
     const side = `${pol.act}${hmFeed()}
@@ -7716,7 +7734,7 @@ pageHome = function(){
         <button id="hmgrp2">${TI("users")}<span><b>الكروب</b><small>${S.grp ? `كروب ${esc(S.grp)}` : "ما مختار"}</small></span></button>
         <button id="shareApp">${TI("share-3")}<span><b>شارك التطبيق</b><small>دز الرابط لكروب شعبتك</small></span></button>
         ${S.settings.channel ? `<button id="ch">${TI("brand-telegram")}<span><b>قناة الشعبة</b><small>على تيليكرام</small></span></button>` : ""}
-        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${needLogin ? "" : inst}`)}`;
+        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${inTG ? inst : ""}`)}`;
     body = `<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
   }
   app.innerHTML = header + search + `<div class="hm">${body}</div>`;
@@ -7908,7 +7926,7 @@ pageAdmin = function(){
 // تشغيل الدالة بنفس منطقة القاعدة نزّل وقت التنفيذ من ~1000–1900ms إلى ~460–640ms بنفس الطلب.
 // وكمان نخلي الطلب «بسيط» (بدون apikey وبنص عادي) حتى المتصفح ما يرسل طلب OPTIONS إضافي قبل كل طلب.
 const FN_REGION = "ap-southeast-2";
-const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs|chatlast)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs|chatlast)(\?|$)/;
+const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs|chatlast|edu)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs|chatlast|edu)(\?|$)/;
 const NET_ERR = "تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية";
 { const _f = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -8739,6 +8757,121 @@ const verPdfUrl = id => PDF_APP + "?id=" + encodeURIComponent(id);
 { const _apD = api; api = async function(action, payload){
   if (action === "delete" && S.admin === "admin" && payload && payload.table !== "subjects") return reqsApi("content_del", payload);
   return _apD.apply(this, arguments); }; }
+// تأكيد الايميل الجامعي: زر رسالة البوت يفتح التطبيق بـ ?edu=yes|notyet|wrong ونسجل الجواب،
+// وبعدها تطلع نافذة "تم التصويت" وتبين إذا اسمه أو كروبه ناقص حتى يكمله بنفس المكان
+(function eduConfirm(){
+  let k = null; try { k = new URLSearchParams(location.search).get("edu"); } catch(e){}
+  if (!k || !/^(yes|notyet|wrong|fix)$/.test(k)) return;
+  window.__eduFlow = true;
+  try { history.replaceState(null, "", location.pathname); } catch(e){}
+  const go = async (n) => {
+    if (!(tg && tg.initData) && !WEBTOK) { if (n < 30) setTimeout(() => go(n + 1), 300); return; }
+    let j;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+        body: JSON.stringify({ action: k === "fix" ? "mydata" : "answer", payload: { a: k }, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+      j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+    } catch(e){ j = { error: "تأكد من الإنترنت وارجع اضغط الزر" }; }
+    eduDone(k, j);
+  };
+  setTimeout(() => go(0), 600);
+})();
+function eduDone(k, j){
+  document.querySelectorAll(".sheet-bg").forEach(x => x.remove());
+  if (j.error) { sheet(k === "fix" ? "⚠️ ما گدرنا نجيب بياناتك" : "⚠️ ما انحفظ تصويتك", `<p style="margin:0 16px 14px">${esc(j.error)}</p><button class="btn" data-x>تمام</button>`); return; }
+  haptic();
+  const needName = !j.nameOk, needGrp = !(j.grp || S.grp);
+  const hasName = !!(j.app || "").trim();
+  const row = (t, v, ok) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)"><span style="color:var(--hint)">${t}</span><b style="text-align:left">${ok ? "✅ " : "⚠️ "}${esc(v || "ناقص")}</b></div>`;
+  const fix = k === "fix";
+  sheet(fix ? "✍️ بياناتك" : "🗳️ تم التصويت ✅", `
+    ${fix ? (j.label ? `<p style="margin:0 16px 10px;text-align:center;color:var(--hint)">🗳️ صوّتت: ${esc(j.label)}</p>` : "") : `<div class="card pad" style="margin:0 16px 12px;text-align:center"><b style="font-size:16px">انحفظ تصويتك، شكراً</b><small style="display:block;color:var(--hint);margin-top:6px">جوابك: ${esc(j.label)}</small>
+      ${k === "wrong" ? `<small style="display:block;color:var(--hint);margin-top:6px">وصل للمالك وراح يتواصل وياك.</small>` : ""}</div>`}
+    <div style="margin:0 16px 6px"><b>بياناتك</b>
+      ${row("اسمك بالتطبيق", j.app, !needName)}
+      ${row("اسمك بالجامعة", j.file, true)}
+      ${row("الكروب", j.grp || S.grp, !needGrp)}</div>
+    ${needName || needGrp ? `<p style="margin:12px 16px 4px;color:var(--text)"><b>✍️ كمّل بياناتك</b> <small style="color:var(--hint)">اكتب الناقص هنا مباشرة</small></p>` : `<p style="margin:12px 16px 4px;text-align:center;color:var(--hint)">بياناتك كاملة 👌</p>`}
+    ${needName ? `<label>اسمك الثلاثي</label><input class="f" id="edn" dir="auto" maxlength="60" autocomplete="name" value="${esc(j.suggest || j.app || "")}">
+      <p class="hint2" style="margin:6px 16px 0">${hasName ? "اسمك بالتطبيق ناقص أو مختلف عن اسمك بالجامعة. صحّحه وراح يتغيّر بعد موافقة المالك." : "اكتب اسمك الثلاثي مثل ما بالجامعة."}</p>` : ""}
+    ${needGrp ? `<label>كروبك</label><div class="chipsg" id="edg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-g="${g}" style="font-size:18px;padding:10px 16px">${g}</button>`).join("")}</div>` : ""}
+    ${needName || needGrp ? `<button class="btn" id="eds">حفظ</button>` : ""}
+    ${inTG ? `<button class="btn sec" id="edb">رجوع للمحادثة</button>` : `<button class="btn sec" data-x>تمام</button>`}`, (el, close) => {
+    let g = null;
+    el.querySelectorAll("#edg [data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; el.querySelectorAll("#edg [data-g]").forEach(x => x.classList.toggle("on", x === b)); haptic(); });
+    const back = el.querySelector("#edb"); if (back) back.onclick = () => { close(); try { tg.close(); } catch(e){} };
+    const sv = el.querySelector("#eds"); if (sv) sv.onclick = async () => {
+      let n = null;
+      if (needName) { n = cleanName(el.querySelector("#edn").value); if (!validName(n)) { toast("اكتب اسمك الثلاثي كاملاً"); return; } }
+      if (needGrp && !g) { toast("اختار كروبك"); return; }
+      sv.disabled = true;
+      try {
+        if (needGrp) await setGroup(g);
+        if (needName) {
+          if (hasName) { await mediaApi("name_req", { name: n }); toast("وصل طلب تعديل اسمك للمالك ✅"); }
+          else { saveName(n); await api("set_group", { grp: g || S.grp || j.grp, full_name: n }); S.nameKnown = true; toast("تم حفظ اسمك ✅"); }
+        } else toast("تم الحفظ ✅");
+        haptic(); close(); render();
+      } catch(e){ toast(e.message); sv.disabled = false; }
+    };
+  });
+}
+// لا تطلع نافذة الترحيب أو الاسم فوك نافذة التصويت
+{ const _ws = welcomeSheet; welcomeSheet = function(){ if (window.__eduFlow) return; return _ws.apply(this, arguments); }; }
+{ const _ns = nameSheet; nameSheet = function(){ if (window.__eduFlow) return; return _ns.apply(this, arguments); }; }
+// بوابة الموقع: اللي يدخل من المتصفح (مو من التلي) لازم يسجل يوزره واسمه الثلاثي وكروبه حتى يدخل
+function webGate(){
+  if (document.getElementById("wgate")) return;
+  document.querySelectorAll(".sheet-bg").forEach(x => x.remove());
+  const d = document.createElement("div"); d.id = "wgate";
+  d.innerHTML = `<div class="wg-box">
+    <div class="wg-h">${TI("school")}<b>أهلاً بيك بالبوصلة</b><small>سجّل بياناتك مرة وحدة حتى تدخل من المتصفح</small></div>
+    <label>يوزرك بالتلي</label><input class="f" id="wgu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="33" placeholder="@username">
+    <label>اسمك الثلاثي (مثل ما بالجامعة)</label><input class="f" id="wgn" dir="auto" autocomplete="name" maxlength="60" placeholder="مثال: علي حسين كاظم">
+    <label>كروبك</label><div class="chipsg" id="wgg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}">${g}</button>`).join("")}</div>
+    <small class="wg-s" id="wgs"></small>
+    <input id="wghp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0">
+    <button class="btn" id="wggo">دخول</button>
+    <button class="btn sec" id="wgcode">${TI("key")} عندي رمز دخول من التلي</button>
+    <button class="btn sec" id="wgtg">${TI("brand-telegram")} افتح بالتلي (أسهل)</button>
+  </div>`;
+  document.body.appendChild(d);
+  let g = null; const $ = q => d.querySelector(q);
+  d.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; d.querySelectorAll("[data-g]").forEach(x => x.classList.toggle("on", x === b)); $("#wgs").textContent = "شعبة " + secOf(g); });
+  $("#wgcode").onclick = () => codeLoginSheet();
+  $("#wgtg").onclick = () => openUrl("https://t.me/IT_AI_AB_bot/app");
+  const go = $("#wggo");
+  go.onclick = async () => {
+    const u = $("#wgu").value.trim().replace(/^@/, ""), n = cleanName($("#wgn").value);
+    if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) return toast("اكتب يوزرك بالإنگليزي (4 حروف أو أكثر)");
+    if (!validName(n)) return toast("اكتب اسمك الثلاثي بالعربي");
+    if (!g) return toast("اختار كروبك");
+    go.disabled = true; go.textContent = "جاري التسجيل…";
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/webreg`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+        body: JSON.stringify({ action: "register", username: u, name: n, grp: g, hp: $("#wghp").value }) });
+      const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" }));
+      if (!r.ok || j.error) throw new Error(j.error || "ما گدرنا نسجلك");
+      localStorage.setItem("wt", j.token); localStorage.setItem("grp", g); saveName(n);
+      toast("أهلاً بيك ✅"); setTimeout(() => location.reload(), 500);
+    } catch(e){ toast(e.message); go.disabled = false; go.textContent = "دخول"; }
+  };
+}
+// خيار التثبيت المباشر: بالموقع (مو بالتلي) يطلع أول شي بالرئيسية، ويختفي إذا التطبيق مثبّت
+function webInstallCard(){
+  if (inTG || standalone()) return "";
+  return `<div class="hminst"><div class="card pad" style="display:flex;gap:12px;align-items:center"><div class="badge">${TI("download")}</div>
+    <div class="t"><b>ثبّت التطبيق على جهازك</b><small>أيقونة على شاشتك تفتح مباشرة، بدون متصفح</small></div><button class="btn" id="winst" style="width:auto;margin:0;padding:9px 14px">تثبيت</button></div></div>`;
+}
+async function webInstall(){
+  if (installEvt) { installEvt.prompt(); const c = await installEvt.userChoice.catch(() => ({})); installEvt = null; if (c.outcome === "accepted") { toast("تم التثبيت ✅"); render(); } return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  sheet("📲 تثبيت التطبيق", `<ol style="margin:0 16px;padding-inline-start:20px;line-height:2">${ios
+    ? `<li>افتح الرابط من <b>Safari</b></li><li>اضغط زر المشاركة ${TI("upload")} أسفل الشاشة</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li>`
+    : `<li>افتح قائمة المتصفح ⋮ (فوق)</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li>`}</ol><button class="btn" data-x>تمام</button>`);
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#winst")) { e.preventDefault(); webInstall(); } });
+window.addEventListener("appinstalled", () => { try { render(); } catch(e){} });
 (async () => {
   const sdk = loadSDK();
   const cached = loadCache();
@@ -8749,6 +8882,7 @@ const verPdfUrl = id => PDF_APP + "?id=" + encodeURIComponent(id);
   }
   render(); hideSplash();
   await sdk; setTimeout(() => { if (authed()) { loadChatRooms(); startRealtime(); } }, 1200); applyTheme(); try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
+  if (!inTG && !WEBTOK) { webGate(); return; }
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   render();
   if (authed()) { try { const w = await api("whoami"); S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null; if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
