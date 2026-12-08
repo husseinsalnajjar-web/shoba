@@ -1967,26 +1967,40 @@
   }
   .st-qa button .ti{width:20px;height:20px;color:var(--gold);flex:none}
   .st-qa b{display:block;font-size:13.5px;font-weight:800}.st-qa small{display:block;font-size:11px;color:var(--hint)}
-  /* جولة التعريف التفاعلية بمميزات التطبيق */
-  .tour-card{
-    margin:4px 16px 12px;padding:22px 18px;border-radius:26px;text-align:center;position:relative;overflow:hidden;
-    border:1px solid color-mix(in srgb,var(--tc,var(--gold)) 42%,rgba(255,255,255,.12));
-    background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--tc,var(--gold)) 24%,transparent) 0%,transparent 65%),linear-gradient(165deg,var(--bg),var(--bg2));
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.15), 0 18px 40px -18px rgba(0,0,0,.55);
+  /* الجولة الإرشادية الحيّة (Spotlight Coachmark — تنتقل بين الأقسام وتؤشّر زر زر) */
+  #tourLayer{position:fixed;inset:0;z-index:280;pointer-events:auto}
+  #tourSpot{
+    position:fixed;z-index:281;border-radius:18px;pointer-events:none;
+    border:2px solid var(--gold);
+    box-shadow:0 0 0 9999px rgba(4,6,12,.76), 0 0 26px color-mix(in srgb,var(--gold) 75%,transparent);
+    transition:top .28s cubic-bezier(.2,.85,.25,1),left .28s cubic-bezier(.2,.85,.25,1),width .28s cubic-bezier(.2,.85,.25,1),height .28s cubic-bezier(.2,.85,.25,1),opacity .2s;
   }
-  .tour-ic{width:68px;height:68px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;font-size:34px;
-    background:linear-gradient(145deg,color-mix(in srgb,var(--tc,var(--gold)) 28%,var(--bg3)),var(--bg3));
-    border:1px solid color-mix(in srgb,var(--tc,var(--gold)) 40%,transparent);box-shadow:0 10px 26px -10px color-mix(in srgb,var(--tc,var(--gold)) 65%,transparent)}
-  .tour-card h4{margin:0 0 8px;font-size:19px;font-weight:800;color:var(--text)}
-  .tour-card p{margin:0;font-size:14px;line-height:1.8;color:var(--hint)}
-  .tour-pts{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;text-align:right}
-  .tour-pts li{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:13px;background:color-mix(in srgb,var(--text) 4%,transparent);font-size:13px;font-weight:600;color:var(--text)}
-  .tour-dots{display:flex;justify-content:center;gap:7px;margin:6px 0 12px}
-  .tour-dots i{width:8px;height:8px;border-radius:99px;background:var(--line2);transition:width .2s,background .2s;display:block}
-  .tour-dots i.on{width:24px;background:var(--gold)}
-  .tour-nav{display:flex;gap:8px;margin:0 16px}
-  .tour-nav .btn{margin:0;flex:1}
-  .tour-nav .btn.sec{flex:0 0 auto;width:auto;padding-inline:18px}
+  #tourBox{
+    position:fixed;left:50%;transform:translateX(-50%);z-index:282;
+    width:min(440px,calc(100% - 20px));padding:14px 15px 13px;border-radius:24px;
+    border:1.5px solid color-mix(in srgb,var(--gold) 50%,rgba(255,255,255,.18));
+    background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 96%,var(--gold) 4%),var(--bg2));
+    -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 22px 60px rgba(0,0,0,.72);
+    transition:top .25s ease,bottom .25s ease;
+  }
+  #tourBox.pos-bot{bottom:calc(12px + env(safe-area-inset-bottom));top:auto}
+  #tourBox.pos-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
+  .tb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .tb-step{font-size:11.5px;font-weight:800;color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,transparent);padding:3px 10px;border-radius:999px}
+  .tb-x{border:0;background:var(--bg3);color:var(--hint);width:30px;height:30px;border-radius:50%;cursor:pointer;display:grid;place-items:center;font-size:14px}
+  .tb-secs{display:flex;gap:5px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.tb-secs::-webkit-scrollbar{display:none}
+  .tb-secs button{flex:none;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--bg3);color:var(--hint);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  .tb-secs button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .tb-bar{height:4px;border-radius:99px;background:var(--bg3);overflow:hidden;margin-bottom:10px}
+  .tb-bar i{display:block;height:100%;background:var(--goldg);border-radius:99px;transition:width .25s ease}
+  .tb-h{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .tb-h span{font-size:22px;line-height:1}.tb-h b{font-size:16px;font-weight:800;color:var(--text)}
+  .tb-p{margin:0 0 12px;font-size:13.8px;line-height:1.75;color:var(--silver)}
+  html[data-theme=light] .tb-p{color:#334155}
+  .tb-nav{display:flex;gap:8px}
+  .tb-nav .btn{margin:0;padding:10px 14px!important;font-size:13.5px;flex:1}
+  .tb-nav .btn.sec{flex:0 0 auto;width:auto;padding-inline:16px!important}
 </style>
 </head>
 <body>
@@ -10064,46 +10078,143 @@ function openGlobalSearch(){
     app.querySelectorAll("[data-hmt]").forEach(b => b.onclick = () => { const k = b.dataset.hmt, cur = b.parentElement.classList.contains("open"); HM.open[k] = !cur; hmSaveOpen(); haptic(); render(); });
   }
   window.pageSettings = pageSettings;
-  // ===== 7) جولة ترحيبية تفاعلية تشرح كل مميزات التطبيق لأي طالب يدخل =====
+  // ===== 7) جولة إرشادية حيّة خطوة بخطوة (34 خطوة — تنتقل بين كل الأقسام وتؤشّر زر زر بشرح بسيط وواضح) =====
   function openAppTour(manual){
     haptic();
-    const slides = [
-      { ic: "🧭", col: "#5FD3C8", title: "أهلاً بيك في البوصلة الجديدة!", desc: "التطبيق صار أسرع وأنظف بتصميم Bento Glass، وكل شي يتحمّل بالخلفية بالرام حتى يفتح فوراً بدون انتظار.",
-        pts: ["⚡ فتح فوري وتنقّل لحظي بين الأقسام بدون تحميل", "✨ كبسولة البوصلة الذكية بأعلى الشاشة تعرضلك أهم تنبيه حيّ", "📢 إشعار زجاجي فوري ينزل داخل التطبيق لحظة نشر أي إعلان جديد"] },
-      { ic: "📚", col: "#6366f1", title: "المواد، الملخصات، ومساعد الدراسة", desc: "كل محاضرات الدكاترة وملخصات الطلاب مرتّبة حسب الأسابيع مع أدوات ذكية للدراسة.",
-        pts: ["📑 معاينة فورية للملفات + تمييز النسخ المترجمة وملخصات الطلاب", "🃏 بطاقات مراجعة، اختبارات تفاعلية، ودفتر أخطاء شخصي", "📊 شريط تقدّم يتابع شكد راجعت من كل مادة تلقائياً"] },
-      { ic: "⚡", col: "#a855f7", title: "تحدّي الـ 60 ثانية + البحث الشامل الفوري", desc: "اختبر سرعتك بأسئلة محاضراتك وتحدّى جماعتك، أو وصل لأي معلومة خلال ثانية!",
-        pts: ["🔥 كومبو مضاعف (x2 و x3) + وقت إضافي ومشاركة نتيجتك بالكروب", "🔍 زر «بحث سريع» يبحث بـ 0ms عبر المواد والملفات والمصطلحات والإعلانات", "🕘 يحفظلك آخر 5 ملفات فتحتها للرجوع السريع بضغطة"] },
-      { ic: "📅", col: "#f59e0b", title: "الجدول، المواعيد، الإعلانات والمحادثات", desc: "كل تفاصيل يومك الجامعي مرتّبة بتبويبات واضحة وسريعة.",
-        pts: ["🗓️ جدول كروبك اليومي والأسبوعي مع تنبيه المحاضرة الشغّالة الآن", "⏳ عدّاد تنازلي للامتحانات والواجبات مع تذكيرات تلقائية", "💬 محادثات شعبك وموادك برسائل صوتية وصور وردود فورية"] },
-      { ic: "⚙️", col: "#22c55e", title: "تبويب «الإعدادات» الجديد وبطاقة إنجازي HD", desc: "خلّينا الرئيسية نظيفة ومرتّبة، وجمعنا كل الخيارات والإضافات داخل أيقونة الإعدادات الجديدة.",
-        pts: ["🖤 غيّر لون التطبيق أو فعّل وضع OLED الأسود الفاحم من الإعدادات", "📸 اصنع «بطاقة إنجازي HD» للستوري بضغطة زر", "⭐ المفضلة، أحدث الملفات، الأكثر مشاهدة، وممثلين الشعب كلها بالإعدادات"] },
+    const oldL = document.getElementById("tourLayer"); if (oldL) oldL.remove();
+    const SECS = [
+      ["home", "الرئيسية"], ["subjects", "المواد"], ["schedule", "الجدول"],
+      ["exams", "المواعيد"], ["ann", "الإعلانات"], ["chat", "المحادثات"], ["settings", "الإعدادات"]
     ];
-    let step = 0;
-    const markSeen = () => { try { localStorage.setItem("tourSeen_v2", "1"); } catch(e){} };
-    sheet(`🧭 دليل مميزات البوصلة`, `<div id="tourBox"></div>`, (el, close) => {
-      const box = el.querySelector("#tourBox");
-      const draw = () => {
-        const s = slides[step];
-        box.innerHTML = `<div class="tour-card" style="--tc:${s.col}"><div class="tour-ic">${s.ic}</div><h4>${esc(s.title)}</h4><p>${esc(s.desc)}</p>
-            <ul class="tour-pts">${s.pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
-          <div class="tour-dots">${slides.map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div>
-          <div class="tour-nav">
-            ${step > 0 ? `<button type="button" class="btn sec" id="tPrev">السابق</button>` : `<button type="button" class="btn sec" id="tSkip">تخطّي</button>`}
-            <button type="button" class="btn" id="tNext">${step < slides.length - 1 ? "التالي ←" : "ابدأ الآن 🚀"}</button>
-          </div>`;
-        const pv = box.querySelector("#tPrev"); if (pv) pv.onclick = () => { haptic(); step--; draw(); };
-        const sk = box.querySelector("#tSkip"); if (sk) sk.onclick = () => { haptic(); markSeen(); close(); };
-        box.querySelector("#tNext").onclick = () => { haptic(); if (step < slides.length - 1) { step++; draw(); } else { markSeen(); close(); } };
-      };
-      draw();
-    });
+    const STEPS = [
+      // الرئيسية (10 خطوات)
+      { tab: "home", sel: "header.hmhd", ic: "👋", t: "أهلاً بيك بتطبيق البوصلة!", p: "هاي جولة عملية سريعة تعلّمك كل زر وميزة بالتطبيق خطوة بخطوة على الشاشة الحقيقية. تكدر تمشي ويانا بالترتيب أو تضغط على أي قسم من الشريط فوق حتى تتعلّمه مباشرة." },
+      { tab: "home", sel: "#wowIsland", ic: "✨", t: "شريط التنبيه الذكي فوق", p: "هذا الشريط يظهرلك أهم شي عليك هاللحظة: إذا عندك محاضرة شغّالة الآن، أو امتحان قريب، أو رسائل وإعلانات جديدة. بس تضغط عليه يوديك للمكان المطلوب مباشرة." },
+      { tab: "home", sel: "#hmsrch", ic: "🔍", t: "زر البحث الشامل", p: "اضغط على عدسة البحث حتى تدوّر بأي كلمة داخل كل شي بالتطبيق: المواد، المحاضرات، المصطلحات، الامتحانات، الإعلانات، والمحادثات. ويطلّعلك هم آخر 5 ملفات فتحتها للرجوع السريع." },
+      { tab: "home", sel: "#thm", ic: "🎨", t: "تغيير الشكل والألوان", p: "اضغط هذا الزر حتى تختار الوضع الفاتح أو الغامق، تغيّر لون التطبيق للون اللي تحبه، أو تشغّل الوضع الأسود الفاحم (OLED)." },
+      { tab: "home", sel: ".hmchips", ic: "👥", t: "كروبك واسمك الثلاثي", p: "اضغط على زر الكروب حتى تختار كروبك (من A إلى F) فتطلعلك محاضراتك بس. واضغط على زر الاسم حتى تكتب أو تعدّل اسمك الثلاثي." },
+      { tab: "home", sel: ".pulse-row", ic: "📊", t: "ملخص نشاطك اليومي", p: "هنا 3 بطاقات سريعة: الأولى تعرض سلسلتك الدراسية (اضغطها حتى تطلعلك بطاقة إنجازك)، الثانية نسبة المحاضرات اللي راجعتها، والثالثة عدد محاضراتك اليوم وتفتح الجدول." },
+      { tab: "home", sel: "#hmBlitz", ic: "⚡", t: "تحدّي الـ 60 ثانية السريع", p: "لعبة مراجعة سريعة تختبر نفسك بيها بأسئلة من محاضراتك خلال دقيقة وحدة! كل ما تجاوب صح ورا بعض تتضاعف نقاطك وتكسب وقت إضافي، وتكدر تشارك نتيجتك وتتحدى جماعتك بالكروب." },
+      { tab: "home", sel: ".hmday", ic: "🗓️", t: "بطاقة «يومك الدراسي»", p: "أهم بطاقة بالرئيسية: تگلك شنو محاضرتك الجاية وبأي قاعة وشكد باقي عليها، وتعرضلك أقرب امتحان أو واجب عليك مع زر «حضّرني» اللي يجهزلك مراجعة سريعة قبل الامتحان." },
+      { tab: "home", sel: ".hmcont", ic: "▶️", t: "كمّل من وين وصلت", p: "يرجّعك بضغطة وحدة لآخر محاضرة أو ملخص كنت تقرأه بدل ما ترجع تدور عليه داخل المواد." },
+      { tab: "home", sel: ".hmtools", ic: "🧠", t: "أدوات الدراسة + موجز الشعبة", p: "مجموعة أدوات لمساعدتك بالدراسة: سؤال اليوم، المراجعة اليومية، دفتر أخطائك، تقدّمك، القاموس، مؤقت المذاكرة، وقصة أسبوعك. وتحتها تلقى التصويتات الشغّالة وآخر 3 إعلانات." },
+
+      // المواد (5 خطوات)
+      { tab: "subjects", sel: '#nav [data-tab="subjects"]', ic: "📚", t: "قسم المواد والمحاضرات", p: "هسه انتقلنا لتبويب «المواد» — هنا تلقى كل مواد مرحلتك مع محاضرات الدكاترة وملخصات الطلاب مرتّبة." },
+      { tab: "subjects", sel: ".sbtop", ic: "🔎", t: "البحث والفلترة داخل المواد", p: "اكتب اسم أي ملف أو موضوع بخانة البحث، أو اضغط زر الفلتر بصفها حتى تصفّي حسب المادة، نوع الملف (PDF، عرض، فيديو)، المفضلة، أو المحاضرات المترجمة بس." },
+      { tab: "subjects", sel: ".sbjp .seg", ic: "🗂️", t: "الكورس الأول والثاني", p: "بضغطة وحدة تبدّل بين مواد الكورس الأول ومواد الكورس الثاني بكل سهولة." },
+      { tab: "subjects", sel: ".sbgrid", ic: "📘", t: "بطاقات المواد وملفاتها", p: "اضغط على أي مادة تفتحلك كل ملفاتها مقسّمة حسب الأسابيع. من تضغط على أي ملف تكدر تعاينه، تفتحه، تحوّل العرض التقديمي إلى PDF، تحفظه بالمفضلة، تكتب عليه ملاحظة خاصة بيك، أو تؤشّر عليه «راجعته ✓»." },
+      { tab: "subjects", sel: ".sbcont, .sbsug, .sbgrid", ic: "✨", t: "مساعد الدراسة داخل كل محاضرة", p: "داخل كل مادة ومحاضرة راح تلقى «مساعد الدراسة»: يطيك ملخص مرتّب، بطاقات حفظ، اختبار تفاعلي، وزر «اسأل المساعد» اللي يجاوبك على أسئلتك من نفس ملفات المادة." },
+
+      // الجدول (6 خطوات)
+      { tab: "schedule", sel: '#nav [data-tab="schedule"]', ic: "📅", t: "قسم الجدول الأسبوعي", p: "هسه انتقلنا لـ «الجدول» — هنا تشوف كل محاضراتك الحضورية والإلكترونية بأوقاتها وقاعاتها." },
+      { tab: "schedule", sel: ".ttg6", ic: "🔤", t: "أزرار الكروبات (A – F)", p: "تگدر تضغط على أي حرف حتى تطلع على جدول أي كروب ثاني براحتك، وإذا انتقلت فعلاً لكروب ثاني يطلعلك زر تطلب بيه النقل." },
+      { tab: "schedule", sel: ".ttbar .seg", ic: "🗓️", t: "عرض «يوم بيوم» أو «الأسبوع كامل»", p: "اختار «يوم بيوم» حتى تشوف محاضرات اليوم مرتّبة بالوقت مع خط أحمر يبينلك وين واصل اليوم، أو «الأسبوع كامل» حتى تشوف كل أيام الأسبوع سوية." },
+      { tab: "schedule", sel: "#ttflt", ic: "🎛️", t: "فلتر الجدول والكروبات الأخرى", p: "اضغط زر الفلتر حتى تعرض مادة معيّنة بس أو المحاضرات العملية/النظرية بس. وتحته علامة «الكروبات الأخرى» إذا تريد تشوف جدول باقي الكروبات وي جدولك." },
+      { tab: "schedule", sel: "#ttbody", ic: "🏫", t: "تفاصيل المحاضرات والتغييرات", p: "اضغط على أي محاضرة حتى تشوف القاعة واسم المادة والوقت. وإذا اكو محاضرة انلغت أو تأجّلت أو تغيّرت قاعتها راح تبينلك مباشرةً هنا." },
+      { tab: "schedule", sel: ".ttfoot", ic: "🖼️", t: "حفظ الجدول كصورة + تقويم الموبايل", p: "بأسفل الجدول زر «الجدول كصورة» يجهزلك جدول كروبك كصورة مرتّبة تحفظها خلفية لموبايلك، وزر «جدولي بتقويم الموبايل» يضيفه لتقويم جهازك ويتحدث تلقائياً." },
+
+      // المواعيد (4 خطوات)
+      { tab: "exams", sel: '#nav [data-tab="exams"]', ic: "⏳", t: "قسم المواعيد والامتحانات", p: "انتقلنا لـ «المواعيد» — هنا تلقى كل امتحاناتك، كوزاتك، واجباتك، ومشاريعك مرتّبة حسب الأقرب مع عدّاد تنازلي واضح." },
+      { tab: "exams", sel: ".evtop", ic: "📆", t: "قائمة / تقويم + الفلاتر والجرس", p: "بدّل بين عرض القائمة وعرض التقويم الشهري. زر الفلتر يصفّي حسب المادة أو النوع، وزر الجرس يخلّيك تختار شكد قبل الموعد يوصلك تذكير." },
+      { tab: "exams", sel: ".achips", ic: "🏷️", t: "التصفية السريعة للمواعيد", p: "بضغطة وحدة اعرض مواعيد «اليوم»، «هذا الأسبوع»، «هذا الشهر»، «المتأخرة»، أو الواجبات «المكتملة»." },
+      { tab: "exams", sel: "#addMine", ic: "🔒", t: "إضافة موعد خاص بيك + إنجاز الواجب", p: "من هذا الزر تضيف موعد أو واجب خاص بيك وحدك ما يشوفه غيرك. وبأي واجب اضغط عليه حتى تقسّمه لخطوات وتؤشّر «خلصته ✓» أو تضيفه لتقويم Google." },
+
+      // الإعلانات (3 خطوات)
+      { tab: "ann", sel: '#nav [data-tab="ann"]', ic: "📢", t: "قسم الإعلانات والتبليغات", p: "انتقلنا لـ «الإعلانات» — هنا تنزل كل التبليغات الرسمية للشعبة بالصور والملفات والروابط والتصويتات، وتوصلك فوراً حتى لو التطبيق مفتوح." },
+      { tab: "ann", sel: ".atools", ic: "🔔", t: "البحث، الفلاتر، وتخصيص الإشعارات", p: "ابحث بأي كلمة بإعلانات الشعبة، واستخدم الأزرار تحتها لعرض المثبّت أو المحفوظ أو الصور والملفات بس. ومن زر الجرس تكدر تختار المواد اللي تريد إشعاراتها أو تكتمها." },
+      { tab: "ann", sel: "#annlist", ic: "💬", t: "فتح الإعلان والتفاعل والتعليق", p: "اضغط على أي إعلان حتى تقرأه كامل، تنسخ نصه، تحفظه لوقت ثاني، تتفاعل عليه بالإيموجي، تشاركه، أو تكتب تعليق وتناقش زملاءك تحته." },
+
+      // المحادثات (3 خطوات)
+      { tab: "chat", sel: '#nav [data-tab="chat"]', ic: "💬", t: "قسم المحادثات", p: "انتقلنا لـ «المحادثات» — هنا غرف النقاش لكل مادة ولكروبك وشعبتك حتى تسأل وتتناقش وتشارك ملفات وي زملاءك." },
+      { tab: "chat", sel: ".cxsearch", ic: "📌", t: "البحث وتنظيم المحادثات", p: "دوّر على أي غرفة من البحث فوق، أو اضغط ضغطة مطوّلة على أي محادثة حتى تثبّتها فوق أو تكتم إشعاراتها أو تأرشفها." },
+      { tab: "chat", sel: "#cxl", ic: "🎙️", t: "داخل المحادثة: صوتيات وردود وصور", p: "من تدخل أي محادثة تكدر ترسل نص، صور، ملفات، ورسائل صوتية (فويس). اسحب أي رسالة للرد عليها، اكتب @ حتى تمنشن زميلك، واضغط على اسم الغرفة فوق حتى تشوف المثبّتات ومعلومات الغرفة." },
+
+      // الإعدادات (3 خطوات)
+      { tab: "settings", sel: '#nav [data-tab="settings"]', ic: "⚙️", t: "قسم الإعدادات والمزيد", p: "هذا القسم الجديد اللي جمعنا بيه كل الإعدادات والأشياء الإضافية حتى تبقى الرئيسية بسيطة وسهلة ومو مزحّمة." },
+      { tab: "settings", sel: ".st-qa", ic: "🎨", t: "دليل التطبيق، المظهر، وبطاقة إنجازي", p: "من هنا تكدر ترجع تعيد هذا الشرح بأي وقت، تغيّر ألوان التطبيق والوضع الليلي و OLED، تطبع «بطاقة إنجازي» للستوري، أو تغيّر كروبك واسمك." },
+      { tab: "settings", sel: "#stShare, .hmsetup, header", ic: "🎓", t: "المفضلة، الإشعارات، وأحدث الملفات", p: "تحتها تلقى تفعيل إشعارات الموبايل، ملفاتك المفضلة، أحدث الملفات، الأكثر مشاهدة، التصويتات السابقة، ممثلين الشعب، وزر مشاركة التطبيق. كل التوفيق بدراستك! ✨" }
+    ];
+
+    let idx = 0;
+    const prevTab = S.tab, prevSubj = S.subject, prevRoom = S.chatRoom;
+    const markSeen = () => { try { localStorage.setItem("tourSeen_v3", "1"); } catch(e){} };
+    const layer = document.createElement("div"); layer.id = "tourLayer";
+    const spot = document.createElement("div"); spot.id = "tourSpot";
+    const box = document.createElement("div"); box.id = "tourBox"; box.className = "pos-bot";
+    layer.appendChild(spot); layer.appendChild(box);
+    document.body.appendChild(layer);
+
+    const finish = (goHome) => {
+      markSeen(); layer.remove();
+      window.removeEventListener("resize", placeSpot);
+      window.removeEventListener("scroll", placeSpot, true);
+      if (goHome) { S.tab = "home"; S.subject = null; S.chatRoom = null; render(); window.scrollTo(0, 0); }
+      else if (manual) { S.tab = prevTab; S.subject = prevSubj; S.chatRoom = prevRoom; render(); }
+    };
+
+    const placeSpot = () => {
+      const st = STEPS[idx]; if (!st) return;
+      const el = st.sel ? document.querySelector(st.sel) : null;
+      if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
+        const r = el.getBoundingClientRect(), pad = 6;
+        const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+        const w = Math.min(window.innerWidth - 8, r.width + pad * 2);
+        const h = Math.min(window.innerHeight - 8, r.height + pad * 2);
+        spot.style.opacity = "1";
+        spot.style.top = top + "px"; spot.style.left = left + "px";
+        spot.style.width = w + "px"; spot.style.height = h + "px";
+        // إذا العنصر المؤشّر عليه أسفل الشاشة (مثل الشريط السفلي أو أزرار أسفل الجدول)، نضع بطاقة الشرح بالأعلى حتى ما تغطّيه
+        const inBottomHalf = (r.top + r.height / 2) > window.innerHeight * 0.56;
+        box.className = inBottomHalf ? "pos-top" : "pos-bot";
+      } else {
+        spot.style.opacity = "0";
+        spot.style.top = "50%"; spot.style.left = "50%"; spot.style.width = "0px"; spot.style.height = "0px";
+        box.className = "pos-bot";
+      }
+    };
+
+    const show = () => {
+      const st = STEPS[idx]; if (!st) return finish(true);
+      if (S.tab !== st.tab || S.subject || S.chatRoom) {
+        S.tab = st.tab; S.subject = null; S.chatRoom = null;
+        render(); window.scrollTo(0, 0);
+      }
+      const pc = Math.round(((idx + 1) / STEPS.length) * 100);
+      box.innerHTML = `<div class="tb-top"><span class="tb-step">خطوة ${idx + 1} من ${STEPS.length}</span><button type="button" class="tb-x" id="tbX" aria-label="إغلاق">✕</button></div>
+        <div class="tb-secs">${SECS.map(([k, lbl]) => `<button type="button" data-ts="${k}" class="${st.tab === k ? "on" : ""}">${lbl}</button>`).join("")}</div>
+        <div class="tb-bar"><i style="width:${pc}%"></i></div>
+        <div class="tb-h"><span>${st.ic}</span><b>${esc(st.t)}</b></div>
+        <p class="tb-p">${esc(st.p)}</p>
+        <div class="tb-nav">
+          ${idx > 0 ? `<button type="button" class="btn sec" id="tbP">السابق</button>` : `<button type="button" class="btn sec" id="tbSkip">تخطّي</button>`}
+          <button type="button" class="btn" id="tbN">${idx < STEPS.length - 1 ? "التالي ←" : "فهمت كل شي! ابدأ 🚀"}</button>
+        </div>`;
+      box.querySelector("#tbX").onclick = () => { haptic(); finish(false); };
+      const sk = box.querySelector("#tbSkip"); if (sk) sk.onclick = () => { haptic(); finish(false); };
+      const pv = box.querySelector("#tbP"); if (pv) pv.onclick = () => { haptic(); idx--; show(); };
+      box.querySelector("#tbN").onclick = () => { haptic(); if (idx < STEPS.length - 1) { idx++; show(); } else finish(true); };
+      box.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => {
+        const fi = STEPS.findIndex(x => x.tab === b.dataset.ts);
+        if (fi >= 0) { haptic(); idx = fi; show(); }
+      });
+      const el = st.sel ? document.querySelector(st.sel) : null;
+      if (el && !el.closest("#nav")) {
+        try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e){}
+      }
+      setTimeout(placeSpot, 80);
+      setTimeout(placeSpot, 340);
+    };
+
+    window.addEventListener("resize", placeSpot);
+    window.addEventListener("scroll", placeSpot, true);
+    show();
   }
   window.openAppTour = openAppTour;
-  // عرض الجولة الترحيبية تلقائياً مرة واحدة لكل طالب يدخل للتطبيق بعد اختفاء شاشة البداية (بدون مقاطعة شاشة الدخول)
+  // عرض الجولة الإرشادية الحيّة تلقائياً مرة واحدة لكل طالب يدخل للتطبيق بعد اختفاء شاشة البداية (بدون مقاطعة شاشة الدخول)
   { const tryTour = () => {
     try {
-      if (localStorage.getItem("tourSeen_v2") === "1") return;
+      if (localStorage.getItem("tourSeen_v3") === "1") return;
       if ((!inTG && !WEBTOK) || document.getElementById("wgate") || document.querySelector(".sheet-bg")) return;
       const sp = document.getElementById("splash");
       if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
