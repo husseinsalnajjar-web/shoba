@@ -64,8 +64,30 @@
   transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
 .cv3a .ctr button:active{transform:scale(.85)}
 .cv3a .ctr .plus{background:var(--goldg);color:var(--btn-text);border:none}
-.cv3a .ctr output{min-width:42px;text-align:center;font-weight:700;font-size:15px}
-.cv3a .bar{height:6px;border-radius:6px;background:color-mix(in srgb,var(--hint) 16%,transparent);margin-top:10px;overflow:hidden}
+.cv3a .ctr output{min-width:48px;text-align:center;line-height:1.1}
+.cv3a .ctr output b{display:block;font-size:17px;font-weight:700}
+.cv3a .ctr output small{display:block;font-size:10.5px;color:var(--hint);white-space:nowrap}
+.cv3a .bar{position:relative;height:6px;border-radius:6px;background:color-mix(in srgb,var(--hint) 16%,transparent);margin-top:10px;overflow:hidden}
+.cv3a .bar .mk{position:absolute;top:0;bottom:0;width:2px;margin-inline-start:-1px;background:var(--text);opacity:.45}
+.cv3a.fail{border-color:#f05252;background:color-mix(in srgb,#f05252 9%,var(--sf2,var(--bg3)))}
+.cv3a .ex{margin-top:8px;width:100%;padding:7px 10px;border-radius:12px;border:1px dashed var(--hair,var(--line));background:none;color:var(--hint);font:inherit;font-size:12px;cursor:pointer;text-align:center}
+.cv3a .ex.on{border-style:solid;border-color:color-mix(in srgb,#3ecf8e 55%,transparent);color:#3ecf8e;font-weight:700;background:color-mix(in srgb,#3ecf8e 9%,transparent)}
+
+/* تنبيه «للمساعدة بس» + «شلون ينحسب؟» */
+.cv3 .cv3disc{font-size:12px;line-height:1.75;color:var(--text);padding:11px 13px;border-radius:16px;margin:0 0 10px;
+  background:color-mix(in srgb,#f5a524 11%,transparent);border:1px solid color-mix(in srgb,#f5a524 38%,transparent)}
+.cv3 .cv3disc b{display:block;font-size:13px;color:#f5a524;margin-bottom:2px}
+.cv3 .cv3how{margin:0 0 12px;border-radius:16px;background:var(--sf2,var(--bg3));border:1px solid var(--hair,var(--line2))}
+.cv3 .cv3how summary{cursor:pointer;padding:11px 13px;font-weight:700;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px}
+.cv3 .cv3how summary::-webkit-details-marker{display:none}
+.cv3 .cv3how summary::before{content:"؟";flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:var(--goldg);color:var(--btn-text)}
+.cv3 .cv3how[open] summary{border-bottom:1px solid var(--hair,var(--line2))}
+.cv3 .cv3how > div{padding:8px 13px 12px;font-size:12.5px;line-height:1.8}
+.cv3 .cv3how p{margin:6px 0}.cv3 .cv3how ul{margin:6px 0;padding-inline-start:18px}.cv3 .cv3how li{margin:4px 0}
+.cv3 .cv3hrs{display:grid;gap:8px;padding:10px 13px 12px}
+.cv3 .cv3hrs label{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:12.5px}
+.cv3 .cv3hrs label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv3 #cv3hrs{margin-top:12px}
 .cv3a .bar i{display:block;height:100%;border-radius:6px;background:#3ecf8e;transition:width .45s cubic-bezier(.2,.9,.25,1),background .3s}
 .cv3a.warn .bar i{background:#f5a524}.cv3a.bad .bar i{background:#f05252}
 .cv3a .lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--hint);margin-top:6px}
