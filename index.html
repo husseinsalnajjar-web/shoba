@@ -1947,6 +1947,46 @@
   #livePush .lpi{width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--goldg);color:var(--btn-text);font-size:19px}
   #livePush .t{flex:1;min-width:0}#livePush small{display:block;font-size:11.5px;font-weight:800;color:var(--gold)}#livePush b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hdcard-prev{display:block;width:min(300px,calc(100% - 32px));margin:6px auto 12px;border-radius:22px;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  /* ===== صفحة الإعدادات النظيفة + شريط 7-8 تبويبات متناسق + الجولة الترحيبية ===== */
+  nav.n7 button,nav.n8 button{font-size:9px!important;padding:6px 1px 5px!important}
+  nav.n7 button .ti,nav.n8 button .ti{width:20px!important;height:20px!important}
+  .st-hero{
+    display:flex;align-items:center;gap:13px;margin:10px 16px 0;padding:16px;border-radius:24px;
+    border:1px solid color-mix(in srgb,var(--gold) 35%,rgba(255,255,255,.12));
+    background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--gold) 20%,transparent) 0%,transparent 60%),linear-gradient(160deg,color-mix(in srgb,var(--gold) 9%,var(--bg)),var(--bg));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 16px 36px -18px var(--glow);
+  }
+  .st-av{width:54px;height:54px;border-radius:18px;flex:none;display:grid;place-items:center;background:var(--goldg);color:var(--btn-text);font-size:23px;font-weight:900;box-shadow:0 8px 22px -8px var(--glow)}
+  .st-hero .t{flex:1;min-width:0}.st-hero b{display:block;font-size:17px;font-weight:800}.st-hero small{display:block;color:var(--hint);font-size:12.5px;margin-top:2px}
+  .st-qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 16px 0}
+  .st-qa button{
+    display:flex;align-items:center;gap:9px;padding:12px;border-radius:18px;text-align:right;cursor:pointer;color:var(--text);font:inherit;
+    border:1px solid color-mix(in srgb,var(--gold) 22%,rgba(255,255,255,.08));
+    background:linear-gradient(155deg,color-mix(in srgb,var(--gold) 10%,var(--bg)),var(--bg));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+  }
+  .st-qa button .ti{width:20px;height:20px;color:var(--gold);flex:none}
+  .st-qa b{display:block;font-size:13.5px;font-weight:800}.st-qa small{display:block;font-size:11px;color:var(--hint)}
+  /* جولة التعريف التفاعلية بمميزات التطبيق */
+  .tour-card{
+    margin:4px 16px 12px;padding:22px 18px;border-radius:26px;text-align:center;position:relative;overflow:hidden;
+    border:1px solid color-mix(in srgb,var(--tc,var(--gold)) 42%,rgba(255,255,255,.12));
+    background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--tc,var(--gold)) 24%,transparent) 0%,transparent 65%),linear-gradient(165deg,var(--bg),var(--bg2));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15), 0 18px 40px -18px rgba(0,0,0,.55);
+  }
+  .tour-ic{width:68px;height:68px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;font-size:34px;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--tc,var(--gold)) 28%,var(--bg3)),var(--bg3));
+    border:1px solid color-mix(in srgb,var(--tc,var(--gold)) 40%,transparent);box-shadow:0 10px 26px -10px color-mix(in srgb,var(--tc,var(--gold)) 65%,transparent)}
+  .tour-card h4{margin:0 0 8px;font-size:19px;font-weight:800;color:var(--text)}
+  .tour-card p{margin:0;font-size:14px;line-height:1.8;color:var(--hint)}
+  .tour-pts{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;text-align:right}
+  .tour-pts li{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:13px;background:color-mix(in srgb,var(--text) 4%,transparent);font-size:13px;font-weight:600;color:var(--text)}
+  .tour-dots{display:flex;justify-content:center;gap:7px;margin:6px 0 12px}
+  .tour-dots i{width:8px;height:8px;border-radius:99px;background:var(--line2);transition:width .2s,background .2s;display:block}
+  .tour-dots i.on{width:24px;background:var(--gold)}
+  .tour-nav{display:flex;gap:8px;margin:0 16px}
+  .tour-nav .btn{margin:0;flex:1}
+  .tour-nav .btn.sec{flex:0 0 auto;width:auto;padding-inline:18px}
 </style>
 </head>
 <body>
@@ -8168,6 +8208,7 @@ function hmPolls(){
 // ---------- الصفحة ----------
 pageHome = function(){
   if (S.tab === "subjects" && !S.subject) return pageSubjects();
+  if (S.tab === "settings" && !S.subject) return pageSettings();
   const q = S.query.trim(), stage = S.settings.subtitle || "";
   const th = `<button class="hib" id="thm" aria-label="شكل التطبيق">${TI(THEME_ICON[themePref()])}</button>`;
   const sb = `<button class="hib${HM.search || q ? " on" : ""}" id="hmsrch" aria-label="بحث">${TI("search")}</button>`;
@@ -8187,36 +8228,11 @@ pageHome = function(){
       ${lects.map(st => `<div class="item" data-sd2="${st.post_id}"><div class="badge">${TI("notes")}</div><div class="t"><b>${esc(st.title)}</b><small>الملخص يذكر «${esc(q)}»</small></div></div>`).join("")}</div>` : ""}
       <h2><span>${TI("search")} نتائج البحث (${res.length})</span></h2>${res.length ? `<div class="card">${res.map(p => postHTML(p, true)).join("")}</div>` : `<div class="hmempty">${TI("search")}<b>ماكو نتائج لـ «${esc(q)}»</b><small>جرّب كلمة ثانية، أو دوّر من تبويب المواد بالفلاتر</small></div>`}`;
   } else {
+    // رئيسية نظيفة ومركّزة على الأساسيات اليومية فقط — وباقي الأقسام الثانوية والإعدادات مرتّبة بتبويب «الإعدادات»
     const dl = hmDeadlines(), cont = hmContinue(), pol = hmPolls();
-    const heroId = dl.up[0] ? String(dl.up[0].id) : null, lateId = dl.late[0] ? String(dl.late[0].id) : null;
-    const nextEv = [...dl.late.slice(1, 3), ...dl.up.filter(e => String(e.id) !== heroId && new Date(e.exam_at) - Date.now() < 21 * 864e5)].filter(e => String(e.id) !== lateId).slice(0, 4);
-    const subs = S.subjects.filter(s => s.semester === S.semester);
-    const favs = S.posts.filter(p => FAVS.has(p.id));
-    const latest = S.posts.filter(p => p.id !== cont.id).slice(0, 6);
-    const tops = (S.top || []).map(t => ({ p: S.posts.find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 5);
-    // بالموقع (مو بالتلي): خيار التثبيت يطلع أول شي بالرئيسية
-    const inst = installCard(), instTop = webInstallCard();
-    const setup = [!inTG && WEBTOK ? inst : "", remindCard(), pushCard()].filter(Boolean).join("");
-    const main = `${instTop}${hmToday(dl)}${cont.html}${hmStudy()}
-      ${nextEv.length ? `<div class="hmh"><span>${TI("calendar-due")} بعدها بالمواعيد</span><button data-hmtab="exams">الكل ${TI("chevron-left")}</button></div><div class="hmevl">${nextEv.map(e => typeof evCard === "function" ? evCard(e) : examHTML(e)).join("")}</div>` : ""}
-      ${setup ? `<div class="hmsetup">${setup}</div>` : ""}`;
-    const side = `${pol.act}${hmFeed()}
-      <div class="hmh"><span>${TI("folders")} المزيد</span></div>
-      ${hmSec("subjects", "books", "المواد", `${subs.length} مادة بالكورس ${S.semester === 1 ? "الأول" : "الثاني"}`, `<div class="seg"><button data-sem="1" class="${S.semester === 1 ? "on" : ""}">الكورس الأول</button><button data-sem="2" class="${S.semester === 2 ? "on" : ""}">الكورس الثاني</button></div>
-        ${subs.length ? `<div class="hmsubs">${subs.map(s => { const sp = S.posts.filter(p => p.subject_id === s.id), nn = sp.filter(isNewPost).length, m = typeof mastery === "function" && Object.keys(SP.quiz || {}).length ? mastery(s.id) : null;
-          return `<button data-subj="${s.id}" style="--c:${esc(s.color || subjStyle(s.name).c)}"><span class="gi">${ic(s.icon)}</span><span class="t"><b dir="auto">${esc(s.name)}</b><small>${sp.length} ملف${nn ? ` • <i class="nwd">${nn} جديد</i>` : ""}</small>${m != null ? `<i class="mbar"><i style="width:${m}%"></i></i>` : ""}</span></button>`; }).join("")}</div>` : `<div class="hmempty sm">لا توجد مواد بهذا الكورس بعد</div>`}`, true)}
-      ${latest.length ? hmSec("latest", "sparkles", "أحدث الملفات", `${S.posts.filter(isNewPost).length ? S.posts.filter(isNewPost).length + " جديد • " : ""}آخر ${latest.length}`, `<div class="card">${latest.map(p => postHTML(p, true)).join("")}</div>`) : ""}
-      ${favs.length ? hmSec("favs", "star", "ملفاتي المفضلة", `${favs.length} ملف`, `<div class="card">${favs.slice(0, 12).map(p => postHTML(p, true)).join("")}</div>`) : ""}
-      ${tops.length ? hmSec("top", "flame", "الأكثر مشاهدة هالأسبوع", `${tops.length} ملفات`, `<div class="card">${tops.map(x => postHTML(x.p, true)).join("")}</div>`) : ""}
-      ${pol.old}
-      ${repsList().length ? hmSec("reps", "users", "ممثلين الشعب", `${repsList().length} ممثل`, repsBlock().replace(/^<h2>[\s\S]*?<\/h2>/, "")) : ""}
-      ${hmSec("acct", "settings", "حسابي والإشعارات", [S.subscribed === false && inTG ? "التذكيرات مطفية" : "", S.pushOn === false && pushSupported() ? "الإشعارات مطفية" : ""].filter(Boolean).join(" • ") || "الاسم، الشكل، التطبيق والقناة", `<div class="hmacct">
-        ${authed() ? `<button id="hmname">${TI("user")}<span><b>اسمي</b><small>${esc(S.fname || "ما مكتوب")}</small></span></button>` : ""}
-        <button id="hmlook">${TI("palette")}<span><b>شكل التطبيق</b><small>فاتح أو غامق، واللون</small></span></button>
-        <button id="hmgrp2">${TI("users")}<span><b>الكروب</b><small>${S.grp ? `كروب ${esc(S.grp)}` : "ما مختار"}</small></span></button>
-        <button id="shareApp">${TI("share-3")}<span><b>شارك التطبيق</b><small>دز الرابط لكروب شعبتك</small></span></button>
-        ${S.settings.channel ? `<button id="ch">${TI("brand-telegram")}<span><b>قناة الشعبة</b><small>على تيليكرام</small></span></button>` : ""}
-        ${typeof whatsNew === "function" ? `<button id="hmnew">${TI("sparkles")}<span><b>شنو الجديد بالتطبيق</b><small>آخر الميزات</small></span></button>` : ""}</div>${inTG ? inst : ""}`)}`;
+    const instTop = webInstallCard();
+    const main = `${instTop}${hmToday(dl)}${cont.html}${hmStudy()}`;
+    const side = `${pol.act}${hmFeed()}`;
     body = `<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
   }
   app.innerHTML = header + search + `<div class="hm">${body}</div>`;
@@ -9980,6 +9996,120 @@ function openGlobalSearch(){
     });
   }
   window.openCompassCard = openCompassCard;
+  // ===== 6) تبويب «الإعدادات» المستقل (يجمع كل الأشياء الثانوية لبقاء الرئيسية نظيفة وسهلة) =====
+  { const _ntSet = navTabs; navTabs = function(){
+    const t = _ntSet().map(x => x[0] === "admin" ? [x[0], "cpu", x[2]] : x);
+    if (!t.some(x => x[0] === "settings")) {
+      const admIdx = t.findIndex(x => x[0] === "admin");
+      const item = ["settings", "settings", "الإعدادات"];
+      if (admIdx >= 0) t.splice(admIdx, 0, item); else t.push(item);
+    }
+    return t;
+  }; }
+  { const _rnSet = renderNav; renderNav = function(){
+    _rnSet();
+    const n = document.getElementById("nav");
+    if (n) n.classList.toggle("n8", navTabs().length >= 8);
+  }; }
+  function pageSettings(){
+    const pol = hmPolls();
+    const favs = (S.posts || []).filter(p => FAVS.has(p.id));
+    const latest = (S.posts || []).slice(0, 8);
+    const tops = (S.top || []).map(t => ({ p: (S.posts || []).find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 6);
+    const inst = installCard(), setup = [inst, remindCard(), pushCard()].filter(Boolean).join("");
+    const init = String(S.fname || "ط").trim()[0] || "ط";
+    app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">الإعدادات والمزيد</span></h1><p>حسابك، المظهر، الإشعارات، وكل الميزات الإضافية بمكان واحد</p></header>
+      <div class="st-hero">
+        <div class="st-av">${esc(init)}</div>
+        <div class="t"><b dir="auto">${esc(S.fname || "طالب البوصلة")}</b><small>${S.grp ? `كروب ${esc(S.grp)} • سكشن ${secOf(S.grp)}` : "لم تختر كروبك بعد"}${S.admin ? " • مشرف" : ""}</small></div>
+        <button class="hib" id="stEditNm" aria-label="تعديل الاسم">${TI("pencil")}</button>
+      </div>
+      <div class="st-qa">
+        <button type="button" id="stTour">${TI("book")}<div><b>دليل التطبيق</b><small>شرح كل المميزات</small></div></button>
+        <button type="button" id="stLook">${TI("palette")}<div><b>المظهر و OLED</b><small>الألوان والوضع الليلي</small></div></button>
+        <button type="button" id="stCard">${TI("sparkles")}<div><b>بطاقة إنجازي HD</b><small>صورة جاهزة للستوري</small></div></button>
+        <button type="button" id="stGrp">${TI("users")}<div><b>تغيير الكروب</b><small>${S.grp ? "كروب " + esc(S.grp) : "اختر كروبك"}</small></div></button>
+      </div>
+      ${setup ? `<div class="hmh"><span>${TI("bell")} الإشعارات والتثبيت</span></div><div class="hmsetup">${setup}</div>` : ""}
+      <div class="hmh"><span>${TI("folders")} المحفوظات والمنوّعات</span></div>
+      ${favs.length ? hmSec("favs", "star", "ملفاتي المفضلة", `${favs.length} ملف`, `<div class="card">${favs.slice(0, 15).map(p => postHTML(p, true)).join("")}</div>`) : ""}
+      ${latest.length ? hmSec("latest", "sparkles", "أحدث الملفات المرفوعة", `${S.posts.filter(isNewPost).length ? S.posts.filter(isNewPost).length + " جديد • " : ""}آخر ${latest.length}`, `<div class="card">${latest.map(p => postHTML(p, true)).join("")}</div>`) : ""}
+      ${tops.length ? hmSec("top", "flame", "الأكثر مشاهدة هالأسبوع", `${tops.length} ملفات`, `<div class="card">${tops.map(x => postHTML(x.p, true)).join("")}</div>`) : ""}
+      ${pol.old}
+      ${repsList().length ? hmSec("reps", "users", "ممثلين الشعب", `${repsList().length} ممثل`, repsBlock().replace(/^<h2>[\s\S]*?<\/h2>/, "")) : ""}
+      <div class="hmh"><span>${TI("share-3")} روابط ومعلومات</span></div>
+      <div class="card">
+        <div class="item" id="stShare"><div class="badge">${TI("share-3")}</div><div class="t"><b>شارك التطبيق</b><small>دز رابط البوصلة لزملائك بالكروب</small></div><div class="chev">${TI("chevron-left")}</div></div>
+        ${S.settings.channel ? `<div class="item" id="stCh"><div class="badge">${TI("brand-telegram")}</div><div class="t"><b>قناة الشعبة</b><small>افتح القناة الرسمية على تيليكرام</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
+        ${typeof whatsNew === "function" ? `<div class="item" id="stNew"><div class="badge">${TI("sparkles")}</div><div class="t"><b>شنو الجديد بالتطبيق</b><small>سجل التحديثات السابقة</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
+      </div>`;
+    const $ = id => document.getElementById(id);
+    if ($("stEditNm")) $("stEditNm").onclick = () => { haptic(); authed() ? myNameSheet() : toast("سجّل دخولك أولاً"); };
+    if ($("stTour")) $("stTour").onclick = () => openAppTour(true);
+    if ($("stLook")) $("stLook").onclick = () => appearanceSheet();
+    if ($("stCard")) $("stCard").onclick = () => openCompassCard();
+    if ($("stGrp")) $("stGrp").onclick = () => {
+      haptic(); if (!S.grp) return welcomeSheet();
+      sheet(`${TI("users")} الكروب`, `<p class="hint2" style="margin:0 16px 10px;font-size:12.5px;text-align:center">كروبك الحالي <b>${esc(S.grp)}</b>. اختيار كروب ثاني يفتح جدوله بتبويب الجدول.</p>
+        <div class="chipsg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-hg="${g}" class="${g === S.grp ? "on" : ""}" style="font-size:19px;padding:11px 17px">${g}</button>`).join("")}</div>`, (el, close) => {
+        el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => { close(); if (b.dataset.hg === S.grp) return; S.tab = "schedule"; S.sview = "day"; setGroup(b.dataset.hg); scrollTo(0, 0); });
+      });
+    };
+    if ($("stShare")) $("stShare").onclick = shareApp;
+    if ($("stCh")) $("stCh").onclick = () => openUrl(S.settings.channel);
+    if ($("stNew")) $("stNew").onclick = () => whatsNew();
+    if ($("remind")) $("remind").onclick = enableReminders;
+    if ($("inst")) $("inst").onclick = installAction;
+    if ($("pushbtn")) $("pushbtn").onclick = enablePush;
+    app.querySelectorAll("[data-hmt]").forEach(b => b.onclick = () => { const k = b.dataset.hmt, cur = b.parentElement.classList.contains("open"); HM.open[k] = !cur; hmSaveOpen(); haptic(); render(); });
+  }
+  window.pageSettings = pageSettings;
+  // ===== 7) جولة ترحيبية تفاعلية تشرح كل مميزات التطبيق لأي طالب يدخل =====
+  function openAppTour(manual){
+    haptic();
+    const slides = [
+      { ic: "🧭", col: "#5FD3C8", title: "أهلاً بيك في البوصلة الجديدة!", desc: "التطبيق صار أسرع وأنظف بتصميم Bento Glass، وكل شي يتحمّل بالخلفية بالرام حتى يفتح فوراً بدون انتظار.",
+        pts: ["⚡ فتح فوري وتنقّل لحظي بين الأقسام بدون تحميل", "✨ كبسولة البوصلة الذكية بأعلى الشاشة تعرضلك أهم تنبيه حيّ", "📢 إشعار زجاجي فوري ينزل داخل التطبيق لحظة نشر أي إعلان جديد"] },
+      { ic: "📚", col: "#6366f1", title: "المواد، الملخصات، ومساعد الدراسة", desc: "كل محاضرات الدكاترة وملخصات الطلاب مرتّبة حسب الأسابيع مع أدوات ذكية للدراسة.",
+        pts: ["📑 معاينة فورية للملفات + تمييز النسخ المترجمة وملخصات الطلاب", "🃏 بطاقات مراجعة، اختبارات تفاعلية، ودفتر أخطاء شخصي", "📊 شريط تقدّم يتابع شكد راجعت من كل مادة تلقائياً"] },
+      { ic: "⚡", col: "#a855f7", title: "تحدّي الـ 60 ثانية + البحث الشامل الفوري", desc: "اختبر سرعتك بأسئلة محاضراتك وتحدّى جماعتك، أو وصل لأي معلومة خلال ثانية!",
+        pts: ["🔥 كومبو مضاعف (x2 و x3) + وقت إضافي ومشاركة نتيجتك بالكروب", "🔍 زر «بحث سريع» يبحث بـ 0ms عبر المواد والملفات والمصطلحات والإعلانات", "🕘 يحفظلك آخر 5 ملفات فتحتها للرجوع السريع بضغطة"] },
+      { ic: "📅", col: "#f59e0b", title: "الجدول، المواعيد، الإعلانات والمحادثات", desc: "كل تفاصيل يومك الجامعي مرتّبة بتبويبات واضحة وسريعة.",
+        pts: ["🗓️ جدول كروبك اليومي والأسبوعي مع تنبيه المحاضرة الشغّالة الآن", "⏳ عدّاد تنازلي للامتحانات والواجبات مع تذكيرات تلقائية", "💬 محادثات شعبك وموادك برسائل صوتية وصور وردود فورية"] },
+      { ic: "⚙️", col: "#22c55e", title: "تبويب «الإعدادات» الجديد وبطاقة إنجازي HD", desc: "خلّينا الرئيسية نظيفة ومرتّبة، وجمعنا كل الخيارات والإضافات داخل أيقونة الإعدادات الجديدة.",
+        pts: ["🖤 غيّر لون التطبيق أو فعّل وضع OLED الأسود الفاحم من الإعدادات", "📸 اصنع «بطاقة إنجازي HD» للستوري بضغطة زر", "⭐ المفضلة، أحدث الملفات، الأكثر مشاهدة، وممثلين الشعب كلها بالإعدادات"] },
+    ];
+    let step = 0;
+    const markSeen = () => { try { localStorage.setItem("tourSeen_v2", "1"); } catch(e){} };
+    sheet(`🧭 دليل مميزات البوصلة`, `<div id="tourBox"></div>`, (el, close) => {
+      const box = el.querySelector("#tourBox");
+      const draw = () => {
+        const s = slides[step];
+        box.innerHTML = `<div class="tour-card" style="--tc:${s.col}"><div class="tour-ic">${s.ic}</div><h4>${esc(s.title)}</h4><p>${esc(s.desc)}</p>
+            <ul class="tour-pts">${s.pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
+          <div class="tour-dots">${slides.map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div>
+          <div class="tour-nav">
+            ${step > 0 ? `<button type="button" class="btn sec" id="tPrev">السابق</button>` : `<button type="button" class="btn sec" id="tSkip">تخطّي</button>`}
+            <button type="button" class="btn" id="tNext">${step < slides.length - 1 ? "التالي ←" : "ابدأ الآن 🚀"}</button>
+          </div>`;
+        const pv = box.querySelector("#tPrev"); if (pv) pv.onclick = () => { haptic(); step--; draw(); };
+        const sk = box.querySelector("#tSkip"); if (sk) sk.onclick = () => { haptic(); markSeen(); close(); };
+        box.querySelector("#tNext").onclick = () => { haptic(); if (step < slides.length - 1) { step++; draw(); } else { markSeen(); close(); } };
+      };
+      draw();
+    });
+  }
+  window.openAppTour = openAppTour;
+  // عرض الجولة الترحيبية تلقائياً مرة واحدة لكل طالب يدخل للتطبيق بعد اختفاء شاشة البداية (بدون مقاطعة شاشة الدخول)
+  { const tryTour = () => {
+    try {
+      if (localStorage.getItem("tourSeen_v2") === "1") return;
+      if ((!inTG && !WEBTOK) || document.getElementById("wgate") || document.querySelector(".sheet-bg")) return;
+      const sp = document.getElementById("splash");
+      if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
+      openAppTour(false);
+    } catch(e){}
+  }; setTimeout(tryTour, 1200); }
   // زر النزول السريع لآخر رسالة داخل المحادثات
   if (!document.getElementById("cxDown")) {
     const db = document.createElement("button"); db.id = "cxDown"; db.type = "button"; db.setAttribute("aria-label", "آخر رسالة");
