@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>البوصلة</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0e0f12">
+<meta name="theme-color" content="#090A12">
 <link rel="preconnect" href="https://htkuiwkklrzgopyycary.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://htkuiwkklrzgopyycary.supabase.co">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -32,7 +32,9 @@
     if (dark === undefined) dark = !window.matchMedia || window.matchMedia("(prefers-color-scheme: dark)").matches;
     try { var pf = localStorage.getItem("theme"); if (pf === "light" || pf === "dark") dark = pf === "dark"; } catch(e){}
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    var ac = "nebula"; try { ac = localStorage.getItem("accent") || "nebula"; } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac; })();
+    var ac = "nebula"; try { ac = localStorage.getItem("accent") || "nebula"; } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac;
+    // الأجهزة الضعيفة أو توفير البيانات: نطفي الزجاج الضبابي والخلفية المتحركة حتى يبقى التطبيق سلس
+    try { var nv = navigator, cn = nv.connection || {}; if ((nv.deviceMemory && nv.deviceMemory <= 2) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 2) || cn.saveData) document.documentElement.classList.add("lite"); } catch(e){} })();
 </script>
 <style>
   :root{--r:20px;--danger:#f05252}
@@ -2201,8 +2203,28 @@
   body.navhide nav{transform:translate(-50%,calc(100% + 24px))!important}
   body.navhide .gsearch-btn{transform:translateY(calc(100% + 90px))!important;opacity:0}
 
+  /* الوضع الخفيف للأجهزة الضعيفة: نفس الشكل بدون الحسابات الثقيلة */
+  html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.lite body::before,html.lite #wgate::before{animation:none!important;filter:none!important}
+  html.lite .hmday::after{display:none!important}
+  html.lite .card,html.lite .subj,html.lite .sk,html.lite .hmsetup,html.lite .hmtools button,html.lite #wgate .wg-box{background:var(--bg)!important}
+  html.lite nav,html.lite .gsearch-btn,html.lite #wowIsland{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
+
+  /* نافذة «شنو الجديد» */
+  .v2new{padding:4px 16px 6px}
+  .v2new .v2hero{text-align:center;padding:10px 0 16px}
+  .v2new .v2hero b{display:block;font-size:26px;font-weight:700;letter-spacing:-.4px;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .v2new .v2hero small{color:var(--hint)}
+  .v2new ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .v2new li{display:flex;gap:12px;align-items:center;padding:12px;border-radius:18px;background:var(--sf2);border:1px solid var(--hair);animation:v2In .5s cubic-bezier(.2,.9,.25,1) both}
+  .v2new li:nth-child(2){animation-delay:.06s}.v2new li:nth-child(3){animation-delay:.12s}.v2new li:nth-child(4){animation-delay:.18s}.v2new li:nth-child(5){animation-delay:.24s}
+  .v2new li > span{flex:none;width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--goldg)}
+  .v2new li b{display:block;font-size:14.5px}.v2new li small{color:var(--hint);font-size:12.5px}
+  .v2new .btn{margin:14px 0 0!important;width:100%!important}
+
   /* احترام إعداد تقليل الحركة */
   @media (prefers-reduced-motion:reduce){
+    .v2new li{animation:none!important}
     #wgate::before,#wgate .wg-box,#wgate .wg-h>:first-child{animation:none!important}
     body::before{animation:none!important}
     #app.enter > *,#app.enter .hmtools button,.toast{animation:none!important}
@@ -2301,7 +2323,11 @@ function applyTheme(){
   else { try { dark = matchMedia("(prefers-color-scheme: dark)").matches; } catch(e){} }
   const pf = themePref(); if (pf !== "auto") dark = pf === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  if (tg) { const c = dark ? "#0C0D10" : "#E7E9ED"; try { tg.setHeaderColor(c); } catch(e){} try { tg.setBackgroundColor(c); } catch(e){} try { tg.setBottomBarColor && tg.setBottomBarColor(c); } catch(e){} }
+  // البوصلة 2.0: شريط تيليكرام العلوي ولون المتصفح ياخذون نفس لون خلفية التطبيق، فيبين التطبيق قطعة وحدة
+  let c = dark ? "#090A12" : "#F2F3FA";
+  try { const v = getComputedStyle(document.documentElement).getPropertyValue("--bg2").trim(); if (/^#[0-9a-f]{6}$/i.test(v)) c = v; } catch(e){}
+  try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", c); } catch(e){}
+  if (tg) { try { tg.setHeaderColor(c); } catch(e){} try { tg.setBackgroundColor(c); } catch(e){} try { tg.setBottomBarColor && tg.setBottomBarColor(c); } catch(e){} }
 }
 const T0 = Date.now();
 // ===== الافتتاحية: كاملة أول فتحة باليوم، وسريعة بباقي المرات =====
@@ -10473,6 +10499,32 @@ function openGlobalSearch(){
     appEl.addEventListener("touchend", end, { passive: true }); appEl.addEventListener("touchcancel", end, { passive: true }); }
   // تسمية التبويب لقارئ الشاشة حتى لو انخفى اسمه بالشكل المضغوط
   const labelNav = () => document.querySelectorAll("#nav button[data-tab]").forEach(b => { if (!b.getAttribute("aria-label")) b.setAttribute("aria-label", b.textContent.trim()); });
+  // «شنو الجديد بالبوصلة 2.0»: تطلع مرة وحدة للطالب القديم (الجديد ياخذ الجولة الإرشادية بدلها)
+  { let tries = 0; const tryNew = () => {
+      try {
+        if (localStorage.getItem("v2seen") === "1") return;
+        if (localStorage.getItem("tourSeen_v3") !== "1") { localStorage.setItem("v2seen", "1"); return; }
+        if ((!inTG && !WEBTOK) || document.getElementById("wgate")) return;
+        // ننتظر لحد ما ما تكون أي نافذة مفتوحة والطالب مختار كروبه (حتى ما تتراكب ويه نوافذ البداية)
+        const sp = document.getElementById("splash");
+        if ((sp && !sp.dataset.gone) || document.querySelector(".sheet-bg") || S.chatRoom || !S.grp) { if (++tries < 12) setTimeout(tryNew, 2500); return; }
+        localStorage.setItem("v2seen", "1");
+        const items = [["✨", "شكل جديد كامل", "هوية «سديمي»، خط أوضح، وبطاقات زجاجية"], ["👆", "اسحب بين الأقسام", "الصفحة تمشي ويه إصبعك يمين ويسار"], ["🧭", "شريط ذكي", "يختفي وإنت تقرا ويرجع أول ما تصعد"], ["🎨", "لونك على كيفك", "تگدر ترجع للون القديم من «شكل التطبيق»"], ["🛡️", "أأمن", "الروابط المشبوهة ما تنفتح"]];
+        sheet("", `<div class="v2new"><div class="v2hero"><b>البوصلة 2.0</b><small>نفس كل ميزاتك، بشكل وإحساس جديد</small></div>
+          <ul>${items.map(i => `<li><span>${i[0]}</span><div><b>${i[1]}</b><small>${i[2]}</small></div></li>`).join("")}</ul>
+          <button class="btn" id="v2go">يلا نبدأ 🚀</button><button class="btn sec" id="v2ac">غيّر لون التطبيق</button></div>`, (el, close) => {
+          el.querySelector("#v2go").onclick = () => { haptic(); close(); };
+          el.querySelector("#v2ac").onclick = () => { haptic(); close(); appearanceSheet(); };
+          // إذا انفتحت نافذة ثانية مهمة (مثل الاسم أو الكروب) نتنحّى إلها ونرجع نطلع بعدين
+          const mine = el.closest(".sheet-bg"), mo = new MutationObserver(ms => {
+            if (!mine.isConnected) { mo.disconnect(); return; }
+            if (ms.some(m => [...m.addedNodes].some(n => n !== mine && n.classList && n.classList.contains("sheet-bg")))) {
+              mo.disconnect(); mine.remove(); try { localStorage.removeItem("v2seen"); } catch(e){} tries = 0; setTimeout(tryNew, 4000); }
+          });
+          mo.observe(document.body, { childList: true });
+        });
+      } catch(e){}
+    }; setTimeout(tryNew, 3000); }
   const _rnV2b = renderNav; renderNav = function(){ const out = _rnV2b.apply(this, arguments); try { labelNav(); } catch(e){} return out; };
   // انتقال View Transitions بين التبويبات (إذا المتصفح يدعمه، وإلا يشتغل مثل قبل)
   const _swV2 = switchTab; switchTab = function(next){
