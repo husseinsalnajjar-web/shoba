@@ -4297,7 +4297,7 @@ document.addEventListener("click", e => { if (e.target.closest("button,.item,.su
   const hScroll = el => { for (; el && el !== app; el = el.parentElement) { const o = getComputedStyle(el).overflowX; if ((o === "auto" || o === "scroll") && el.scrollWidth > el.clientWidth + 4) return true; } return false; };
   app.addEventListener("touchstart", e => {
     sw = null; if (e.touches.length > 1 || document.querySelector(".sheet")) return;
-    const t = e.target; if (t.closest("input,textarea,select,img[data-zoom]")) return;
+    const t = e.target; if (t.closest("input,textarea,select,img[data-zoom],.map-stage,#mapFullOv,[data-noswipe]")) return;
     const p = e.touches[0]; sw = { x: p.clientX, y: p.clientY, t: Date.now(), top: scrollY <= 0, h: hScroll(t) };
   }, { passive: true });
   app.addEventListener("touchmove", e => {
@@ -11146,7 +11146,7 @@ function openGlobalSearch(){
       setTimeout(() => { appEl.style.transition = ""; }, 430); };
     appEl.addEventListener("touchstart", e => {
       sw = null; if (reduceMo() || e.touches.length > 1 || document.querySelector(".sheet") || S.subject || S.chatRoom) return;
-      const t = e.target; if (t.closest("input,textarea,select,img[data-zoom],#msgs") || hScroll(t)) return;
+      const t = e.target; if (t.closest("input,textarea,select,img[data-zoom],#msgs,.map-stage,#mapFullOv,[data-noswipe]") || hScroll(t)) return;
       sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
     }, { passive: true });
     appEl.addEventListener("touchmove", e => {
@@ -12365,8 +12365,8 @@ function openGlobalSearch(){
 
   const MAP_DEFAULT_ROOMS = {
     ground: [
-      { id:"g_cyb_4", title:"Room (CYB) 4", sub:"", x:1065, y:22, w:50, h:48, cat:"cyb", wp:"g_cyb_n", status:"متاح", notes:"" },
-      { id:"g_cyb_3", title:"Room (CYB) 3", sub:"", x:1065, y:78, w:50, h:48, cat:"cyb", wp:"g_cyb_s", status:"متاح", notes:"" },
+      { id:"g_cyb_3", title:"Room (CYB) 3", sub:"", x:1065, y:22, w:50, h:48, cat:"cyb", wp:"g_cyb_n", status:"متاح", notes:"" },
+      { id:"g_cyb_4", title:"Room (CYB) 4", sub:"", x:1065, y:78, w:50, h:48, cat:"cyb", wp:"g_cyb_s", status:"متاح", notes:"" },
       { id:"g_cyb_2", title:"Room (CYB) 2", sub:"", x:1205, y:22, w:50, h:48, cat:"cyb", wp:"g_cyb_n", status:"متاح", notes:"" },
       { id:"g_cyb_1", title:"Room (CYB) 1", sub:"", x:1205, y:78, w:50, h:48, cat:"cyb", wp:"g_cyb_s", status:"متاح", notes:"" },
       { id:"g_wc", title:"صحيات", sub:"", x:1165, y:172, w:46, h:42, cat:"fac", wp:"g_fac_w", status:"إداري", notes:"" },
@@ -12392,8 +12392,8 @@ function openGlobalSearch(){
       { id:"g_sw_6", title:"Room (SW) 6", sub:"", x:1470, y:335, w:65, h:45, cat:"sw", wp:"g_sw_e7", status:"متاح", notes:"" }
     ],
     first: [
-      { id:"f_cyb_4", title:"Lab (CYB) 4", sub:"", x:1190, y:22, w:45, h:48, cat:"cyb", wp:"f_cyb_n", status:"متاح", notes:"" },
-      { id:"f_cyb_3", title:"Lab (CYB) 3", sub:"", x:1190, y:78, w:45, h:48, cat:"cyb", wp:"f_cyb_s", status:"متاح", notes:"" },
+      { id:"f_cyb_3", title:"Lab (CYB) 3", sub:"", x:1190, y:22, w:45, h:48, cat:"cyb", wp:"f_cyb_n", status:"متاح", notes:"" },
+      { id:"f_cyb_4", title:"Lab (CYB) 4", sub:"", x:1190, y:78, w:45, h:48, cat:"cyb", wp:"f_cyb_s", status:"متاح", notes:"" },
       { id:"f_cyb_2", title:"Lab (CYB) 2", sub:"", x:1315, y:22, w:45, h:48, cat:"cyb", wp:"f_cyb_n", status:"متاح", notes:"" },
       { id:"f_cyb_1", title:"Lab (CYB) 1", sub:"", x:1315, y:78, w:45, h:48, cat:"cyb", wp:"f_cyb_s", status:"متاح", notes:"" },
       { id:"f_moodle", title:"Moodle room", sub:"", x:775, y:135, w:65, h:55, cat:"net", wp:"f_hall_ne", status:"متاح", notes:"" },
@@ -13189,6 +13189,9 @@ function openGlobalSearch(){
     };
     stg.addEventListener("pointerup", endPtr);
     stg.addEventListener("pointercancel", endPtr);
+    ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(ev => {
+      stg.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    });
     stg.addEventListener("wheel", e => {
       e.preventDefault();
       zoomAround(e.deltaY < 0 ? 1.15 : 0.87, e.clientX, e.clientY);
