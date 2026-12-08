@@ -40,17 +40,17 @@
     var ac = "teal"; try { ac = localStorage.getItem("accent") || "teal"; } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac; })();
 </script>
 <style>
-  :root{--r:16px;--danger:#e5484d}
+  :root{--r:20px;--danger:#f05252}
   html[data-theme=dark]{
-    --bg2:#0C0D10;--bg:#15171C;--bg3:#1E2128;--text:#EEF0F3;--hint:#9AA0A9;--silver:#C3C8D0;
-    --gold:#D9B66A;--goldg:linear-gradient(135deg,#F5E2A8 0%,#D9B66A 45%,#A97F35 100%);
-    --line:rgba(217,182,106,.28);--line2:rgba(255,255,255,.07);--glow:rgba(217,182,106,.28);
-    --link:#D9B66A;--btn:#D9B66A;--btn-text:#17120A;--navbg:rgba(21,23,28,.82);--shadow:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}
+    --bg2:#07080C;--bg:#11131B;--bg3:#191C27;--text:#F4F6FA;--hint:#949CAE;--silver:#C8CEDB;
+    --gold:#D9B66A;--goldg:linear-gradient(135deg,#F8E6B5 0%,#D9B66A 48%,#A87D32 100%);
+    --line:rgba(217,182,106,.22);--line2:rgba(255,255,255,.065);--glow:rgba(217,182,106,.32);
+    --link:#D9B66A;--btn:#D9B66A;--btn-text:#120E07;--navbg:rgba(15,17,24,.78);--shadow:0 16px 40px rgba(0,0,0,.55);color-scheme:dark}
   html[data-theme=light]{
-    --bg2:#E7E9ED;--bg:#F7F8FA;--bg3:#EDEFF3;--text:#16181C;--hint:#5A606A;--silver:#5E646E;
-    --gold:#A67C2E;--goldg:linear-gradient(135deg,#D9B566 0%,#B08433 50%,#85621F 100%);
-    --line:rgba(166,124,46,.38);--line2:rgba(0,0,0,.075);--glow:rgba(166,124,46,.22);
-    --link:#A67C2E;--btn:#A67C2E;--btn-text:#fff;--navbg:rgba(247,248,250,.85);--shadow:0 10px 30px rgba(40,44,52,.16);color-scheme:light}
+    --bg2:#EEF1F6;--bg:#FFFFFF;--bg3:#F3F5FA;--text:#12151E;--hint:#5B6375;--silver:#5E6678;
+    --gold:#A67C2E;--goldg:linear-gradient(135deg,#DFBD70 0%,#B08433 50%,#85621F 100%);
+    --line:rgba(166,124,46,.24);--line2:rgba(15,23,42,.07);--glow:rgba(166,124,46,.22);
+    --link:#A67C2E;--btn:#A67C2E;--btn-text:#fff;--navbg:rgba(255,255,255,.82);--shadow:0 14px 36px rgba(15,23,42,.12);color-scheme:light}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-family:"IBM Plex Sans Arabic",-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg2);color:var(--text);
        font-size:15px;line-height:1.55;padding-bottom:104px;transition:background .3s,color .3s}
@@ -1529,7 +1529,7 @@
   .vercard.ppt{border-color:color-mix(in srgb,#F2994A 45%,var(--line))}
   .vercard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .verconv{width:100%;margin:10px 0 0!important}
-  #wgate{position:fixed;inset:0;z-index:9000;background:var(--bg);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 0 40px}
+  #wgate{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 0 40px}
   #wgate .wg-box{width:100%;max-width:440px}
   #wgate .wg-h{text-align:center;margin:10px 16px 18px}#wgate .wg-h>:first-child{font-size:44px;width:48px;height:48px;color:var(--gold);display:block;margin:0 auto 6px}
   #wgate .wg-h b{display:block;font-size:20px}#wgate .wg-h small{color:var(--hint)}
@@ -1547,6 +1547,274 @@
   .sheet{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
   .sheet.dragging{transition:none!important}
   .swupd{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:var(--goldg);color:#111;font-size:13px;font-weight:700;border:0;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;animation:fade .2s ease}
+  /* ===== تحديث التصميم الشامل 720° (Bento Glass UI — عمق بصري حقيقي لكل الشاشات) ===== */
+  body{
+    background:
+      radial-gradient(110% 420px at 85% -80px, color-mix(in srgb,var(--gold) 24%,transparent) 0%, transparent 62%),
+      radial-gradient(90% 340px at 10% 12%, color-mix(in srgb,#6366f1 14%,transparent) 0%, transparent 64%),
+      radial-gradient(80% 320px at 50% 100%, color-mix(in srgb,var(--gold) 10%,transparent) 0%, transparent 65%),
+      var(--bg2);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  html[data-theme=light] body{
+    background:
+      radial-gradient(110% 420px at 85% -80px, color-mix(in srgb,var(--gold) 18%,transparent) 0%, transparent 60%),
+      radial-gradient(90% 340px at 10% 12%, rgba(99,102,241,.10) 0%, transparent 62%),
+      var(--bg2);
+    background-attachment:fixed;
+  }
+  header{padding:26px 18px 16px}
+  header::before{opacity:.18}
+  header h1,.hmtop h1{font-size:26px;font-weight:800;letter-spacing:-.3px}
+  header p,.hmtop small{font-size:13.5px;opacity:.88}
+  h2,.hmh>span,.hmd-h>span,.adh>span{font-size:14.5px;font-weight:800;letter-spacing:-.1px}
+  /* كروت Bento Glass موحّدة لكل التطبيق */
+  .card,.hmsec,.hmev,.hmcont,.adst,.adt,.adg,.annc,.evc,.sbwh,.adok{
+    border-radius:22px!important;
+    border:1px solid color-mix(in srgb,var(--gold) 16%,rgba(255,255,255,.08))!important;
+    background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 92%,rgba(255,255,255,.06)) 0%,color-mix(in srgb,var(--bg) 98%,var(--bg2)) 100%)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 14px 34px -18px rgba(0,0,0,.65)!important;
+  }
+  html[data-theme=light] .card,html[data-theme=light] .hmsec,html[data-theme=light] .hmev,html[data-theme=light] .hmcont,html[data-theme=light] .adst,html[data-theme=light] .adt,html[data-theme=light] .adg,html[data-theme=light] .annc,html[data-theme=light] .evc,html[data-theme=light] .sbwh,html[data-theme=light] .adok{
+    border:1px solid rgba(15,23,42,.08)!important;
+    background:linear-gradient(165deg,#ffffff 0%,#f8fafd 100%)!important;
+    box-shadow:inset 0 1px 0 #fff, 0 10px 28px -14px rgba(15,23,42,.15), 0 1px 3px rgba(15,23,42,.05)!important;
+  }
+  /* بطاقة "يومك الدراسي" البطولية */
+  .hmday{
+    margin:12px 16px 0!important;padding:16px!important;border-radius:26px!important;
+    border:1px solid color-mix(in srgb,var(--gold) 42%,rgba(255,255,255,.12))!important;
+    background:
+      radial-gradient(120% 120% at 95% 0%, color-mix(in srgb,var(--gold) 22%,transparent) 0%, transparent 55%),
+      linear-gradient(160deg,color-mix(in srgb,var(--gold) 10%,var(--bg)) 0%,color-mix(in srgb,var(--bg) 96%,var(--bg2)) 100%)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 22px 48px -20px var(--glow), 0 10px 24px -14px rgba(0,0,0,.5)!important;
+  }
+  .hmlec{
+    padding:14px!important;border-radius:18px!important;
+    border:1px solid color-mix(in srgb,var(--sc,var(--gold)) 40%,rgba(255,255,255,.08))!important;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--sc,var(--gold)) 18%,var(--bg)),color-mix(in srgb,var(--sc,var(--gold)) 6%,var(--bg)))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 10px 22px -14px color-mix(in srgb,var(--sc,var(--gold)) 55%,transparent)!important;
+  }
+  .hmlec .gi,.hmev .gi,.hmcont .gi{width:46px!important;height:46px!important;border-radius:15px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+  /* أدوات الدراسة كبطاقات Bento مضيئة */
+  .hmtools{gap:10px!important}
+  .hmtools button{
+    padding:13px 6px 11px!important;border-radius:20px!important;font-weight:700!important;
+    border:1px solid color-mix(in srgb,var(--gold) 18%,rgba(255,255,255,.07))!important;
+    background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 8%,var(--bg)),var(--bg))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 10px 24px -16px rgba(0,0,0,.55)!important;
+    transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s!important;
+  }
+  .hmtools button:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--gold) 45%,transparent)!important}
+  .hmtools .ti-w{
+    width:44px!important;height:44px!important;border-radius:15px!important;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 26%,var(--bg3)),color-mix(in srgb,var(--gold) 10%,var(--bg3)))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 8px 18px -10px var(--glow)!important;
+  }
+  .hmtools .ti-w .ti{width:22px!important;height:22px!important}
+  /* شرائح وأزرار الهيدر الزجاجية */
+  .hib{
+    width:42px!important;height:42px!important;border-radius:15px!important;
+    background:color-mix(in srgb,var(--bg) 76%,transparent)!important;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border:1px solid color-mix(in srgb,var(--gold) 24%,rgba(255,255,255,.1))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 8px 20px -10px rgba(0,0,0,.45)!important;
+  }
+  .hmc{
+    padding:6px 13px!important;font-weight:600!important;
+    background:color-mix(in srgb,var(--bg) 74%,transparent)!important;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    border:1px solid color-mix(in srgb,var(--gold) 24%,rgba(255,255,255,.08))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+  }
+  .hmc.g{
+    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 20%,var(--bg)),color-mix(in srgb,var(--gold) 8%,var(--bg)))!important;
+    border-color:color-mix(in srgb,var(--gold) 50%,transparent)!important;
+  }
+  /* بطاقات المواد الملوّنة */
+  .subj,.hmsubs button{
+    border-radius:22px!important;
+    border:1px solid color-mix(in srgb,var(--c,var(--gold)) 30%,rgba(255,255,255,.08))!important;
+    background:
+      radial-gradient(120% 100% at 0% 0%, color-mix(in srgb,var(--c,var(--gold)) 18%,transparent) 0%, transparent 60%),
+      linear-gradient(160deg,color-mix(in srgb,var(--c,var(--gold)) 10%,var(--bg)),var(--bg))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 12px 26px -16px color-mix(in srgb,var(--c,var(--gold)) 45%,#000)!important;
+  }
+  .subj .ic,.badge{
+    border-radius:15px!important;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--c,var(--gold)) 24%,var(--bg3)),var(--bg3))!important;
+    border:1px solid color-mix(in srgb,var(--c,var(--gold)) 30%,rgba(255,255,255,.08))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15)!important;
+  }
+  .card.glow,.hero{
+    border-radius:26px!important;
+    border:1px solid color-mix(in srgb,var(--gold) 48%,transparent)!important;
+    background:
+      radial-gradient(120% 100% at 15% 0%, color-mix(in srgb,var(--c,var(--gold)) 24%,transparent) 0%, transparent 62%),
+      linear-gradient(155deg,color-mix(in srgb,var(--gold) 12%,var(--bg)),var(--bg))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 22px 48px -20px var(--glow)!important;
+  }
+  /* لوحة التحكم KPI Bento */
+  .adst b{font-size:26px!important;font-weight:800!important;letter-spacing:-.5px}
+  .adt{min-height:112px!important;padding:15px!important}
+  .adt .gi{width:44px!important;height:44px!important;border-radius:15px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+  /* قائمة المحادثات العصرية */
+  .cxr{margin:4px 10px!important;border-radius:18px!important;padding:11px 12px!important}
+  .cxr+.cxr::before{display:none!important}
+  .cxr:hover{background:color-mix(in srgb,var(--gold) 9%,var(--bg3))!important}
+  .cxsearch,.search input,.f{
+    border-radius:18px!important;
+    border:1.5px solid color-mix(in srgb,var(--gold) 20%,rgba(255,255,255,.08))!important;
+    background:color-mix(in srgb,var(--bg) 90%,var(--bg3))!important;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.12)!important;
+  }
+  .cxsearch:focus-within,.search input:focus,.f:focus{
+    border-color:var(--gold)!important;
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 18%,transparent)!important;
+  }
+  /* الأزرار والتبويبات الفرعية */
+  .btn{
+    border-radius:18px!important;padding:14px 18px!important;font-weight:800!important;letter-spacing:.1px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 14px 30px -10px var(--glow)!important;
+    transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .15s,box-shadow .18s!important;
+  }
+  .btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .btn.sec{
+    background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 10%,var(--bg)),var(--bg))!important;
+    border:1px solid color-mix(in srgb,var(--gold) 30%,rgba(255,255,255,.08))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+  }
+  .seg{
+    border-radius:18px!important;padding:4px!important;
+    border:1px solid color-mix(in srgb,var(--gold) 18%,rgba(255,255,255,.08))!important;
+    background:color-mix(in srgb,var(--bg) 78%,var(--bg2))!important;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.15)!important;
+  }
+  .seg button{border-radius:14px!important;font-weight:700!important}
+  .seg button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px -4px var(--glow)!important}
+  /* شريط التنقل السفلي العائم Dynamic Glass Dock */
+  nav{
+    bottom:calc(12px + env(safe-area-inset-bottom))!important;
+    left:12px!important;right:12px!important;border-radius:30px!important;padding:7px 8px!important;
+    background:color-mix(in srgb,var(--bg) 74%,transparent)!important;
+    -webkit-backdrop-filter:blur(28px) saturate(1.9)!important;backdrop-filter:blur(28px) saturate(1.9)!important;
+    border:1px solid color-mix(in srgb,var(--gold) 28%,rgba(255,255,255,.12))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 20px 50px -10px rgba(0,0,0,.68)!important;
+  }
+  html[data-theme=light] nav{
+    background:rgba(255,255,255,.84)!important;
+    border:1px solid rgba(15,23,42,.10)!important;
+    box-shadow:inset 0 1px 0 #fff, 0 16px 40px -10px rgba(15,23,42,.22)!important;
+  }
+  nav button{border-radius:22px!important;padding:7px 2px 6px!important;font-weight:700!important}
+  nav button.on{
+    background:var(--goldg)!important;color:var(--btn-text)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 8px 20px -6px var(--glow)!important;
+  }
+  nav button.on .ti{transform:translateY(-1px) scale(1.06)!important}
+  /* زر البحث الشامل العائم الأنيق فوق الشريط السفلي (لا يتعارض مع أي زر بالهيدر) */
+  .gsearch-btn{
+    position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:14px;z-index:35;
+    height:44px;padding:0 15px;border-radius:999px;gap:7px;
+    border:1px solid color-mix(in srgb,var(--gold) 45%,rgba(255,255,255,.18));
+    background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 22%,var(--bg)),color-mix(in srgb,var(--bg) 88%,transparent));
+    -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+    color:var(--text);font-size:13px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 12px 30px -8px rgba(0,0,0,.55);
+    transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .2s;
+  }
+  .gsearch-btn:hover{transform:translateY(-2px);border-color:var(--gold)}
+  .gsearch-btn:active{transform:scale(.93)}
+  .gsearch-btn .ti{width:17px;height:17px;color:var(--gold)}
+  body.inchat .gsearch-btn{display:none}
+  .gs-box{padding:0 16px 8px}
+  .gs-inp{
+    width:100%;border:1.5px solid color-mix(in srgb,var(--gold) 40%,var(--line2));
+    border-radius:18px;padding:14px 16px;background:var(--bg);color:var(--text);
+    font-size:15.5px;outline:none;transition:border-color .18s,box-shadow .18s;
+  }
+  .gs-inp:focus{border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 20%,transparent)}
+  .gs-sec{font-size:12.5px;font-weight:800;color:var(--gold);margin:14px 18px 6px;display:flex;align-items:center;gap:6px}
+  .gs-hint{text-align:center;color:var(--hint);font-size:13px;padding:24px 16px;line-height:1.8}
+  /* النوافذ السفلية والدردشة والإشعارات */
+  .sheet-bg{background:rgba(4,6,12,.68);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .sheet{
+    border-radius:30px 30px 0 0!important;
+    border-top:1px solid color-mix(in srgb,var(--gold) 42%,rgba(255,255,255,.15))!important;
+    box-shadow:0 -20px 60px rgba(0,0,0,.6)!important;
+  }
+  .sheet::before{width:48px;height:5px;border-radius:99px;opacity:.8;margin:6px auto 2px}
+  .toast{
+    border-radius:999px!important;padding:11px 22px!important;font-weight:700!important;
+    background:color-mix(in srgb,var(--bg) 86%,transparent)!important;
+    -webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;
+    border:1px solid color-mix(in srgb,var(--gold) 42%,transparent)!important;
+    box-shadow:0 16px 36px rgba(0,0,0,.45)!important;
+  }
+  .msg{border-radius:20px!important;border-start-start-radius:6px!important;box-shadow:0 4px 14px -6px rgba(0,0,0,.28)}
+  .msg.me{
+    border-radius:20px!important;border-start-end-radius:6px!important;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 24%,var(--bg)),color-mix(in srgb,var(--gold) 12%,var(--bg)))!important;
+    border-color:color-mix(in srgb,var(--gold) 42%,transparent)!important;
+  }
+  @media (min-width:680px){
+    #app{max-width:720px;margin:0 auto}
+    nav{max-width:660px;margin:0 auto}
+    .gsearch-btn{left:max(18px,calc(50% - 330px))}
+  }
+  /* ===== لمسة الـ WOW الفاخرة: Dynamic Island + إضاءة زجاجية تفاعلية + شريط قراءة مضيء ===== */
+  #scrollBar{
+    position:fixed;top:0;left:0;right:0;height:2.5px;z-index:120;pointer-events:none;
+    background:var(--goldg);transform-origin:right center;transform:scaleX(0);
+    box-shadow:0 0 12px var(--glow);transition:transform .08s linear;
+  }
+  #wowIsland{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:7px 14px 7px 16px;
+    border-radius:999px;cursor:pointer;
+    border:1px solid color-mix(in srgb,var(--gold) 36%,rgba(255,255,255,.14));
+    background:linear-gradient(135deg,color-mix(in srgb,var(--bg) 82%,var(--gold) 18%),color-mix(in srgb,var(--bg) 94%,transparent));
+    -webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);
+    color:var(--text);font-size:12.5px;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 10px 28px -10px rgba(0,0,0,.5);
+    transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .2s;
+  }
+  #wowIsland:hover{transform:translateY(-1px) scale(1.015);border-color:var(--gold)}
+  #wowIsland:active{transform:scale(.96)}
+  #wowIsland .wd{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none;box-shadow:0 0 10px var(--gold);animation:wowPulse 2s infinite}
+  #wowIsland.live .wd{background:#f05252;box-shadow:0 0 12px #f05252}
+  #wowIsland.warn .wd{background:#f59e0b;box-shadow:0 0 12px #f59e0b}
+  #wowIsland.chat .wd{background:#38bdf8;box-shadow:0 0 12px #38bdf8}
+  #wowIsland span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wowIsland .ti{width:14px;height:14px;color:var(--gold);flex:none}
+  body.inchat #wowIsland{display:none}
+  @keyframes wowPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+  /* لمعة هولوغرافية ناعمة على بطاقة يومك الدراسي */
+  .hmday{position:relative;overflow:hidden}
+  .hmday::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,transparent 30%,color-mix(in srgb,var(--gold) 14%,#fff) 48%,transparent 66%);
+    transform:translateX(120%);animation:wowSheen 6.5s ease-in-out infinite;opacity:.45;
+  }
+  @keyframes wowSheen{0%,68%{transform:translateX(120%)}100%{transform:translateX(-120%)}}
+  /* إضاءة زجاجية تفاعلية تتبع اللمس/المؤشر على البطاقات */
+  .hmday,.hmtools button,.subj,.adt,.adst{
+    position:relative;overflow:hidden;
+  }
+  .hmtools button::before,.adt::before,.adst::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s ease;
+    background:radial-gradient(160px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--gold) 22%,transparent),transparent 70%);
+  }
+  .hmtools button:hover::before,.adt:hover::before,.adst:hover::before,
+  .hmtools button:active::before,.adt:active::before,.adst:active::before{opacity:1}
+  /* دخول حركي نابض وسريع للبطاقات */
+  @keyframes bentoPop{from{opacity:.4;transform:translate3d(0,8px,0) scale(.985)}to{opacity:1;transform:none}}
+  #app.enter .hmday,#app.enter .hmtools button,#app.enter .subj,#app.enter .adst,#app.enter .adt{
+    animation:bentoPop .22s cubic-bezier(.2,.85,.25,1) both;
+  }
 </style>
 </head>
 <body>
@@ -9161,6 +9429,112 @@ function preloadAllBackground(){
   if (typeof loadStudy === "function") loadStudy();
   if (typeof liveCheck === "function") liveCheck();
 }
+// ===== البحث الشامل الفوري من الرام (0ms) عبر كل الأقسام =====
+function openGlobalSearch(){
+  haptic();
+  sheet(`${TI("search")} بحث شامل فوري`, `<div class="gs-box"><input id="gsq" class="gs-inp" type="search" placeholder="ابحث عن محاضرة، مادة، امتحان، إعلان، أو محادثة…" autocomplete="off"></div><div id="gsr"></div>`, (el, close) => {
+    const inp = el.querySelector("#gsq"), out = el.querySelector("#gsr");
+    const norm = s => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+    const draw = () => {
+      const q = norm(inp.value);
+      if (!q) {
+        out.innerHTML = `<div class="gs-hint">اكتب أي كلمة للبحث الفوري في الرام بدون انتظار<br><small>المواد • المحاضرات • الامتحانات • الإعلانات • المحادثات</small></div>`;
+        return;
+      }
+      const subjs = (S.subjects || []).filter(s => norm(s.name).includes(q)).slice(0, 5);
+      const posts = (S.posts || []).filter(p => norm(p.title + " " + (p.note || "")).includes(q)).slice(0, 8);
+      const exams = (S.exams || []).filter(e => norm(e.title + " " + (e.note || "")).includes(q)).slice(0, 5);
+      const anns = (S._annAll || S.announcements || []).filter(a => norm(a.title + " " + (a.body || "")).includes(q)).slice(0, 5);
+      const rooms = (typeof chatRooms === "function" ? chatRooms() : []).filter(r => norm(r.name + " " + (r.sub || "")).includes(q)).slice(0, 4);
+      let h = "";
+      if (subjs.length) h += `<div class="gs-sec">${TI("books")} المواد (${subjs.length})</div><div class="card">${subjs.map(s => `<div class="item" data-gs="subj|${esc(s.id)}"><div class="badge" style="color:${esc(s.color || "var(--gold)")}">${typeof ic === "function" ? ic(s.icon) : TI("book")}</div><div class="t"><b>${esc(s.name)}</b><small>فتح المادة</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      if (posts.length) h += `<div class="gs-sec">${TI("file-text")} المحاضرات والملفات (${posts.length})</div><div class="card">${posts.map(p => { const sb = subjOf(p.subject_id); return `<div class="item" data-gs="post|${esc(p.id)}" data-gurl="${esc(p.url || "")}"><div class="badge">${TI(ICON[p.type] || "file-text")}</div><div class="t"><b>${esc(p.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${p.section === "doctor" ? "الدكتور" : "الطلاب"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
+      if (exams.length) h += `<div class="gs-sec">${TI("calendar-due")} المواعيد والامتحانات (${exams.length})</div><div class="card">${exams.map(e => { const sb = subjOf(e.subject_id); return `<div class="item" data-gs="exam|${esc(e.id)}"><div class="badge">${TI("calendar-due")}</div><div class="t"><b>${esc(e.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${fmtDate(e.exam_at)}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
+      if (anns.length) h += `<div class="gs-sec">${TI("speakerphone")} الإعلانات (${anns.length})</div><div class="card">${anns.map(a => `<div class="item" data-gs="ann|${esc(a.id)}"><div class="badge">${TI("speakerphone")}</div><div class="t"><b>${esc(a.title || "إعلان")}</b><small>${esc(String(a.body || "").slice(0, 70))}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      if (rooms.length) h += `<div class="gs-sec">${TI("messages")} المحادثات (${rooms.length})</div><div class="card">${rooms.map(r => `<div class="item" data-gs="room|${esc(r.id)}"><div class="badge">${TI("messages")}</div><div class="t"><b>${esc(r.name)}</b><small>${esc(r.sub || "محادثة")}</small></div><div class="chev">${TI("chevron-left")}</div></div>`).join("")}</div>`;
+      out.innerHTML = h || `<div class="gs-hint">ماكو نتائج مطابقة لـ «${esc(inp.value)}»</div>`;
+      out.querySelectorAll("[data-gs]").forEach(row => row.onclick = () => {
+        const [kind, id] = row.dataset.gs.split("|");
+        close(); haptic();
+        if (kind === "subj") { S.subject = id; render(); window.scrollTo(0, 0); }
+        else if (kind === "post") { const p = (S.posts || []).find(x => String(x.id) === id); if (p && p.url) openUrl(p.url); else if (p && p.subject_id) { S.subject = p.subject_id; S.hl = p.id; render(); } }
+        else if (kind === "exam") { switchTab("exams"); }
+        else if (kind === "ann") { switchTab("ann"); }
+        else if (kind === "room") { S.tab = "chat"; S.subject = null; S.chatRoom = id; render(); window.scrollTo(0, 0); fetchRoom(); }
+      });
+    };
+    inp.oninput = draw; draw(); setTimeout(() => inp.focus(), 60);
+  });
+}
+(() => {
+  if (!document.getElementById("gsearchBtn")) {
+    const b = document.createElement("button");
+    b.id = "gsearchBtn"; b.className = "gsearch-btn"; b.setAttribute("aria-label", "بحث شامل فوري");
+    b.innerHTML = TI("search") + "<span>بحث سريع</span>";
+    b.onclick = openGlobalSearch;
+    document.body.appendChild(b);
+  }
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openGlobalSearch(); }
+  });
+  // شريط تقدم القراءة المضيء أعلى الشاشة
+  if (!document.getElementById("scrollBar")) {
+    const sb = document.createElement("div"); sb.id = "scrollBar"; document.body.appendChild(sb);
+    let raf = 0;
+    window.addEventListener("scroll", () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        sb.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / max)).toFixed(3)})`;
+      });
+    }, { passive: true });
+  }
+  // إضاءة زجاجية تفاعلية تتبع المؤشر/اللمس على بطاقات Bento
+  document.addEventListener("pointermove", e => {
+    const c = e.target.closest && e.target.closest(".hmtools button,.adt,.adst");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    c.style.setProperty("--my", (e.clientY - r.top) + "px");
+  }, { passive: true });
+  // كبسولة البوصلة الذكية (Dynamic Island) تعرض أهم حالة حية للطالب بلمسة
+  function updateWowIsland(){
+    if (S.tab === "chat" && S.chatRoom) return;
+    let el = document.getElementById("wowIsland");
+    if (!el) {
+      el = document.createElement("button"); el.id = "wowIsland"; el.type = "button";
+      const appEl = document.getElementById("app");
+      if (appEl && appEl.parentNode) appEl.parentNode.insertBefore(el, appEl);
+      else document.body.prepend(el);
+    }
+    const now = Date.now();
+    const soonExam = (S.exams || []).filter(x => !x.cancelled_at && new Date(x.exam_at).getTime() > now && new Date(x.exam_at).getTime() - now < 72 * 3600e3)
+      .sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at))[0];
+    const unread = typeof navCounts === "function" ? (navCounts().chat || 0) : 0;
+    const annN = typeof navCounts === "function" ? (navCounts().ann || 0) : 0;
+    let cls = "", text = "✨ البوصلة • كل شي محدث وجاهز", act = openGlobalSearch;
+    if (soonExam) {
+      const hrs = Math.max(1, Math.round((new Date(soonExam.exam_at).getTime() - now) / 3600e3));
+      cls = hrs <= 24 ? "live" : "warn";
+      text = `⏳ ${soonExam.title} • بعد ${hrs <= 24 ? hrs + " ساعة" : Math.ceil(hrs / 24) + " أيام"}`;
+      act = () => switchTab("exams");
+    } else if (unread > 0) {
+      cls = "chat";
+      text = `💬 عندك ${unread} ${unread === 1 ? "رسالة جديدة" : "رسائل جديدة"} بالمحادثات`;
+      act = () => switchTab("chat");
+    } else if (annN > 0) {
+      cls = "warn";
+      text = `📢 عندك ${annN} ${annN === 1 ? "إعلان جديد" : "إعلانات جديدة"}`;
+      act = () => switchTab("ann");
+    }
+    el.className = cls;
+    el.innerHTML = `<i class="wd"></i><span>${esc(text)}</span>${TI("chevron-left")}`;
+    el.onclick = () => { haptic(); act(); };
+  }
+  const _rWow = render;
+  render = function(){ const out = _rWow.apply(this, arguments); try { updateWowIsland(); } catch(e){} return out; };
+})();
 (async () => {
   const sdk = loadSDK();
   hydrateTabCaches();
