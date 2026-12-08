@@ -1536,6 +1536,17 @@
   #wgate .chipsg button{font-size:18px;padding:10px 16px}
   #wgate .wg-s{display:block;text-align:center;color:var(--hint);min-height:18px;margin:6px 0}
   .hminst>.card{margin-top:0!important;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+  #ngate{position:fixed;inset:0;z-index:9500;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 26px calc(32px + env(safe-area-inset-bottom));text-align:center;animation:ngIn .35s ease both}
+  @keyframes ngIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  #ngate .ngi{width:96px;height:96px;border-radius:30px;display:grid;place-items:center;background:var(--bg3);border:1px solid var(--line);color:var(--gold);margin-bottom:6px;animation:ngRing 2.4s ease-in-out infinite}
+  #ngate .ngi svg,#ngate .ngi i{width:48px;height:48px;font-size:48px}
+  @keyframes ngRing{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-12deg)}80%{transform:rotate(10deg)}85%{transform:rotate(-6deg)}90%{transform:rotate(4deg)}}
+  #ngate h2{margin:0;font-size:24px}
+  #ngate p{margin:0;color:var(--hint);line-height:1.8;max-width:340px}
+  #ngate ul{margin:4px 0 10px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;text-align:start;max-width:320px;width:100%}
+  #ngate li{display:flex;gap:10px;align-items:center;background:var(--bg3);border-radius:12px;padding:10px 12px;font-size:14px}
+  #ngate .btn{max-width:340px;width:100%;margin:0}
+  #ngate .ngs{background:none;border:0;color:var(--hint);font:inherit;font-size:14px;padding:10px;cursor:pointer}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
   /* ===== تسريع وسلاسة فائقة (60fps + استجابة فورية) ===== */
   button,a,.item,.subj,.evc,.croom,.annc,.popt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -11518,6 +11529,47 @@ function openGlobalSearch(){
     }
   });
 })();
+// ===== شاشة تفعيل الإشعارات: تطلع كل ما يفتح التطبيق للي ما مفعّلها، ويگدر يتخطاها =====
+let _ngDone = false;
+function ngNeed(){
+  try {
+    if (!authed()) return false;
+    if (inTG) return S.subscribed === false;
+    return pushSupported() && S.pushOn === false && !(isIOS() && !standalone());
+  } catch(e){ return false; }
+}
+function ngFree(){
+  const sp = document.getElementById("splash");
+  if (sp && !sp.dataset.gone) return false;
+  if (/[?&]edu=/.test(location.search)) return false;
+  return !document.querySelector("#wgate, #tourLayer, #ngate, .sheet-bg");
+}
+function notifGate(){
+  if (_ngDone || document.getElementById("ngate")) return;
+  _ngDone = true;
+  const denied = !inTG && typeof Notification !== "undefined" && Notification.permission === "denied";
+  const g = document.createElement("div"); g.id = "ngate";
+  g.innerHTML = `<div class="ngi">${TI("bell")}</div>
+    <h2>فعّل الإشعارات</h2>
+    <p>${denied ? "الإشعارات مقفولة لهذا التطبيق. افتح إعدادات الموبايل ← الإشعارات، وفعّلها للبوصلة." : inTG ? "حتى يوصلك كلشي مهم من البوت أول بأول، بدون ما يفوتك شي." : "حتى يوصلك كلشي مهم على الموبايل أول بأول، حتى لو التطبيق مسدود."}</p>
+    <ul><li>${TI("speakerphone")} الإعلانات الجديدة</li><li>${TI("calendar-due")} الامتحانات والواجبات قبل موعدها</li><li>${TI("clock")} تذكير محاضرات باجر وقبل كل محاضرة</li></ul>
+    ${denied ? "" : `<button class="btn" id="ngok">${TI("bell")} تفعيل الإشعارات</button>`}
+    <button class="ngs" id="ngskip">${denied ? "تمام" : "بعدين"}</button>`;
+  document.body.appendChild(g);
+  const close = () => { g.style.transition = "opacity .2s"; g.style.opacity = "0"; setTimeout(() => g.remove(), 200); };
+  g.querySelector("#ngskip").onclick = () => { haptic(); close(); };
+  const ok = g.querySelector("#ngok");
+  if (ok) ok.onclick = async () => { ok.disabled = true; close(); if (inTG) enableReminders(); else await enablePush(); };
+  haptic();
+}
+function notifGateWatch(){
+  let n = 0;
+  const t = setInterval(() => {
+    if (_ngDone || ++n > 90) return clearInterval(t);
+    if (n < 3) return; // نخلي الجولة الإرشادية وشاشات البداية تاخذ دورها أول
+    if (ngNeed() && ngFree()) { clearInterval(t); notifGate(); }
+  }, 1000);
+}
 (async () => {
   const sdk = loadSDK();
   hydrateTabCaches();
@@ -11539,6 +11591,7 @@ function openGlobalSearch(){
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   // ابدأ تحميل كل الأقسام بالخلفية فوراً بدون انتظار
   preloadAllBackground();
+  notifGateWatch();
   if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(reg => { _swReg = reg; checkPush(); }).catch(() => {});
   if (authed()) {
     api("whoami").then(w => {
