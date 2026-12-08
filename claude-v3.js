@@ -191,7 +191,8 @@
     const sh = document.querySelector(".sheet-bg");
     if (e.key === "Escape" && sh) { const x = sh.querySelector("[data-x]"); if (x) { x.click(); e.preventDefault(); } return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); if (typeof openGlobalSearch === "function") openGlobalSearch(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || sh) return;
+    // لا نشتغل إذا أكو أي نافذة أو طبقة فوق الشاشة (بوابة التسجيل، وضع التركيز، أي dialog)
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || sh || document.querySelector('#wgate,#zenOv,[aria-modal="true"],dialog[open]')) return;
     if (e.key === "/") { e.preventDefault(); if (typeof openGlobalSearch === "function") openGlobalSearch(); return; }
     if (e.key === "?") { e.preventDefault(); keysSheet(); return; }
     if (e.key === "g" || e.key === "G" || e.key === "ل") { e.preventDefault(); openGpa(); return; }
