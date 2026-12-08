@@ -11543,10 +11543,18 @@ function ngFree(){
   if (/[?&]edu=/.test(location.search)) return false;
   return !document.querySelector("#wgate, #tourLayer, #ngate, .sheet-bg");
 }
-function notifGate(){
+async function ngLinkUrl(){ // رابط البوت مع رمز موقّع لحساب الطالب، حتى ينربط حتى لو يوزره تغيّر
+  try { const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action: "linkcode", webToken: WEBTOK || undefined }) }).then(r => r.json());
+    if (r && /^https:\/\/t\.me\/IT_AI_AB_bot\?start=L[\w-]+$/.test(r.url || "")) return r.url; } catch(e){}
+  return BOT_START;
+}
+async function notifGate(){
   if (_ngDone || document.getElementById("ngate")) return;
   _ngDone = true;
   const tgN = ngTg(), pN = ngPush();
+  const botUrl = tgN && ngWebOnly() ? await ngLinkUrl() : BOT_START;
+  if (document.getElementById("ngate") || !ngFree()) { _ngDone = false; return; }
   const denied = pN && typeof Notification !== "undefined" && Notification.permission === "denied";
   const wo = ngWebOnly(), pushCan = pN && !denied, tgCan = tgN && !wo;
   const can = tgCan || pushCan || (tgN && wo);
@@ -11555,7 +11563,7 @@ function notifGate(){
   g.innerHTML = `<div class="ngi">${TI("bell")}</div>
     <h2>فعّل الإشعارات</h2>
     <p>حتى يوصلك كلشي مهم أول بأول: الإعلانات الجديدة، الامتحانات والواجبات قبل موعدها، وتذكير المحاضرات.</p>
-    <ul>${inTG || webTgId() !== 0 ? row("brand-telegram", "إشعارات التلي (من البوت)", !tgN ? "✅ مفعّلة" : wo && pushCan ? `<a href="${BOT_START}" target="_blank" rel="noopener" id="ngbot" style="color:var(--gold);font-weight:600">افتح البوت</a>` : "مطفية") : ""}
+    <ul>${inTG || webTgId() !== 0 ? row("brand-telegram", "إشعارات التلي (من البوت)", !tgN ? "✅ مفعّلة" : wo && pushCan ? `<a href="${esc(botUrl)}" target="_blank" rel="noopener" id="ngbot" style="color:var(--gold);font-weight:600">افتح البوت</a>` : "مطفية") : ""}
       ${!inTG && pushSupported() && !(isIOS() && !standalone()) ? row("bell", "إشعارات التطبيق على الموبايل", denied ? "مقفولة من الإعدادات" : pN ? "مطفية" : "✅ مفعّلة") : ""}</ul>
     ${tgN && wo ? `<p style="font-size:13px">لإشعارات التلي: افتح البوت واضغط <b>Start</b>، ونربط حسابك تلقائياً باليوزر اللي سجّلت بيه.</p>` : ""}
     ${denied ? `<p style="font-size:13px">إشعارات التطبيق مقفولة من الموبايل: افتح إعدادات الموبايل ← الإشعارات، وفعّلها للبوصلة.</p>` : ""}
@@ -11569,7 +11577,7 @@ function notifGate(){
   const ok = g.querySelector("#ngok");
   if (ok) ok.onclick = async () => {
     ok.disabled = true; close();
-    if (tgN && wo && !pushCan) { window.open(BOT_START, "_blank"); return; }
+    if (tgN && wo && !pushCan) { window.open(botUrl, "_blank"); return; }
     if (pushCan) await enablePush();
     if (tgN && !wo) {
       if (inTG) enableReminders();
