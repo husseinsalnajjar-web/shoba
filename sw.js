@@ -1,5 +1,5 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v16";
+const CACHE = "shoba-v20";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 // ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
 SHELL.push("./claude-v3.css", "./claude-v3.js");
