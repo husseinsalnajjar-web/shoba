@@ -10020,7 +10020,7 @@ function openGlobalSearch(){
         <button type="button" id="stTour">${TI("book")}<div><b>دليل التطبيق</b><small>شرح كل المميزات</small></div></button>
         <button type="button" id="stLook">${TI("palette")}<div><b>المظهر و OLED</b><small>الألوان والوضع الليلي</small></div></button>
         <button type="button" id="stCard">${TI("sparkles")}<div><b>بطاقة إنجازي HD</b><small>صورة جاهزة للستوري</small></div></button>
-        <button type="button" id="stGrp">${TI("users")}<div><b>تغيير الكروب</b><small>${S.grp ? "كروب " + esc(S.grp) : "اختر كروبك"}</small></div></button>
+        <button type="button" id="stGrp">${TI("users")}<div><b>تغيير الكروب والشعبة</b><small>${S.grp ? `كروب ${esc(S.grp)} • شعبة ${secOf(S.grp)}` : "اختر كروبك"}</small></div></button>
       </div>
       ${setup ? `<div class="hmh"><span>${TI("bell")} الإشعارات والتثبيت</span></div><div class="hmsetup">${setup}</div>` : ""}
       <div class="hmh"><span>${TI("folders")} المحفوظات والمنوّعات</span></div>
@@ -10042,9 +10042,18 @@ function openGlobalSearch(){
     if ($("stCard")) $("stCard").onclick = () => openCompassCard();
     if ($("stGrp")) $("stGrp").onclick = () => {
       haptic(); if (!S.grp) return welcomeSheet();
-      sheet(`${TI("users")} الكروب`, `<p class="hint2" style="margin:0 16px 10px;font-size:12.5px;text-align:center">كروبك الحالي <b>${esc(S.grp)}</b>. اختيار كروب ثاني يفتح جدوله بتبويب الجدول.</p>
-        <div class="chipsg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-hg="${g}" class="${g === S.grp ? "on" : ""}" style="font-size:19px;padding:11px 17px">${g}</button>`).join("")}</div>`, (el, close) => {
-        el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => { close(); if (b.dataset.hg === S.grp) return; S.tab = "schedule"; S.sview = "day"; setGroup(b.dataset.hg); scrollTo(0, 0); });
+      const secs = [[1, ["A", "B"]], [2, ["C", "D"]], [3, ["E", "F"]]];
+      sheet(`${TI("users")} تغيير الكروب والشعبة`, `<p class="hint2" style="margin:0 16px 10px;font-size:13px;text-align:center;line-height:1.7">كروبك الحالي: <b>${esc(S.grp)}</b> (شعبة <b>${secOf(S.grp)}</b>)<br>${S.admin ? "اضغط أي كروب للتبديل فوراً" : "اختار الكروب الجديد اللي انتقلت إله حتى ترسل طلب نقل للمشرف"}</p>
+        ${S.pendingGrp && S.pendingGrp !== S.grp ? `<div class="peek pend" style="margin:0 16px 12px"><span>${TI("hourglass")} طلب نقلك لكروب ${esc(S.pendingGrp)} (شعبة ${secOf(S.pendingGrp)}) بانتظار الموافقة</span><button id="stPkc">إلغاء الطلب</button></div>` : ""}
+        ${secs.map(([sn, gs]) => `<div class="gs-sec" style="margin-top:8px">شعبة ${sn}</div><div class="chipsg" style="justify-content:center;margin-bottom:6px">${gs.map(g => `<button data-hg="${g}" class="${g === S.grp ? "on" : ""}" style="font-size:18px;padding:11px 26px">${g}</button>`).join("")}</div>`).join("")}`, (el, close) => {
+        const pkc = el.querySelector("#stPkc");
+        if (pkc) pkc.onclick = async () => { try { await api("grp_cancel"); S.pendingGrp = null; toast("انلغى طلب النقل"); close(); render(); } catch(e){ toast(e.message); } };
+        el.querySelectorAll("[data-hg]").forEach(b => b.onclick = () => {
+          const g = b.dataset.hg; close(); if (g === S.grp) return;
+          if (!authed() || !S.grpSrv || S.admin) { setGroup(g); }
+          else if (typeof grpRequestSheet === "function") { grpRequestSheet(g); }
+          else { S.tab = "schedule"; S.sview = "day"; setGroup(g); scrollTo(0, 0); }
+        });
       });
     };
     if ($("stShare")) $("stShare").onclick = shareApp;
