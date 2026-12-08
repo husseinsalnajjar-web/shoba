@@ -19,8 +19,16 @@ while ((m = re.exec(html))) {
 }
 console.log(`✔ انفحصت ${n} سكربتات`);
 
+// 1ب) فحص صياغة ملفات الـ JS المنفصلة (مثل claude-v3.js) إذا موجودة
+const jsFiles = fs.readdirSync(".").filter((f) => /\.js$/.test(f) && f !== "check.js");
+for (const f of jsFiles) {
+  try { new vm.Script(fs.readFileSync(f, "utf8"), { filename: f }); }
+  catch (e) { bad++; console.log(`❌ خطأ صياغة بملف ${f}: ${e.message}`); }
+}
+if (jsFiles.length) console.log(`✔ انفحصت ${jsFiles.length} ملف JS منفصل`);
+
 // 2) فحص الأسرار
-const files = ["index.html", "sw.js", "manifest.webmanifest"].filter((f) => fs.existsSync(f));
+const files = ["index.html", "sw.js", "manifest.webmanifest", ...fs.readdirSync(".").filter((f) => /\.(js|css)$/.test(f) && !["sw.js", "check.js"].includes(f))].filter((f) => fs.existsSync(f));
 const secrets = [
   [/\b\d{8,10}:[A-Za-z0-9_-]{35}\b/, "توكن بوت تيليجرام"],
   [/service_role/i, "مفتاح SERVICE_ROLE"],

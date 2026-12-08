@@ -1,6 +1,8 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
 const CACHE = "shoba-v20";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+// ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
+SHELL.push("./claude-v3.css", "./claude-v3.js");
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -28,6 +30,15 @@ self.addEventListener("fetch", (e) => {
         return r;
       }).catch(() => cached);
       if (cached) { e.waitUntil(net); return cached; }
+      return net;
+    })));
+    return;
+  }
+  // ملفات التطبيق المنفصلة (js/css): تفتح فوراً من المحفوظ وتتحدّث بالخلفية، حتى أي تعديل يوصل بدون ما ننسى نغيّر رقم الكاش
+  if (url.origin === location.origin && /\.(js|css)$/.test(url.pathname) && !url.pathname.endsWith("/sw.js")) {
+    e.respondWith(caches.open(CACHE).then((cache) => cache.match(req, { ignoreSearch: true }).then((hit) => {
+      const net = fetch(req, { cache: "no-cache" }).then((r) => { if (r && r.ok) cache.put(req, r.clone()); return r; }).catch(() => hit);
+      if (hit) { e.waitUntil(net); return hit; }
       return net;
     })));
     return;

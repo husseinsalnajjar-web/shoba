@@ -25,6 +25,9 @@
 <noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css">
 </noscript>
+<!-- إضافات Claude v3 (أدوات الطالب) بملفات منفصلة حتى تندمج بسهولة ويه أي فرع -->
+<link rel="stylesheet" href="claude-v3.css">
+<script src="claude-v3.js" defer></script>
 <script>
   (function(){ var dark;
     try { var h = new URLSearchParams(location.hash.slice(1)); var tp = JSON.parse(h.get("tgWebAppThemeParams") || "null");
@@ -1533,6 +1536,17 @@
   #wgate .chipsg button{font-size:18px;padding:10px 16px}
   #wgate .wg-s{display:block;text-align:center;color:var(--hint);min-height:18px;margin:6px 0}
   .hminst>.card{margin-top:0!important;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+  #ngate{position:fixed;inset:0;z-index:9500;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 26px calc(32px + env(safe-area-inset-bottom));text-align:center;animation:ngIn .35s ease both}
+  @keyframes ngIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  #ngate .ngi{width:96px;height:96px;border-radius:30px;display:grid;place-items:center;background:var(--bg3);border:1px solid var(--line);color:var(--gold);margin-bottom:6px;animation:ngRing 2.4s ease-in-out infinite}
+  #ngate .ngi svg,#ngate .ngi i{width:48px;height:48px;font-size:48px}
+  @keyframes ngRing{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-12deg)}80%{transform:rotate(10deg)}85%{transform:rotate(-6deg)}90%{transform:rotate(4deg)}}
+  #ngate h2{margin:0;font-size:24px}
+  #ngate p{margin:0;color:var(--hint);line-height:1.8;max-width:340px}
+  #ngate ul{margin:4px 0 10px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;text-align:start;max-width:320px;width:100%}
+  #ngate li{display:flex;gap:10px;align-items:center;background:var(--bg3);border-radius:12px;padding:10px 12px;font-size:14px}
+  #ngate .btn{max-width:340px;width:100%;margin:0}
+  #ngate .ngs{background:none;border:0;color:var(--hint);font:inherit;font-size:14px;padding:10px;cursor:pointer}
   .cf{position:fixed;top:0;left:0;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:120}
   /* ===== تسريع وسلاسة فائقة (60fps + استجابة فورية) ===== */
   button,a,.item,.subj,.evc,.croom,.annc,.popt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -1993,6 +2007,7 @@
   .tb-bar i{display:block;height:100%;background:var(--goldg);border-radius:99px;transition:width .25s ease}
   .tb-h{display:flex;align-items:center;gap:8px;margin-bottom:5px}
   .tb-h span{font-size:22px;line-height:1}.tb-h b{font-size:16px;font-weight:800;color:var(--text)}
+  .tb-h .tb-new{flex:none;margin-inline-start:auto;font-style:normal;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--goldg);color:var(--btn-text)}
   .tb-p{margin:0 0 12px;font-size:13.8px;line-height:1.75;color:var(--silver)}
   html[data-theme=light] .tb-p{color:#334155}
   .tb-nav{display:flex;gap:8px}
@@ -10875,7 +10890,7 @@ function openGlobalSearch(){
       <div class="card">
         <div class="item" id="stShare"><div class="badge">${TI("share-3")}</div><div class="t"><b>شارك التطبيق</b><small>دز رابط البوصلة لزملائك بالكروب</small></div><div class="chev">${TI("chevron-left")}</div></div>
         ${S.settings.channel ? `<div class="item" id="stCh"><div class="badge">${TI("brand-telegram")}</div><div class="t"><b>قناة الشعبة</b><small>افتح القناة الرسمية على تيليكرام</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
-        ${typeof whatsNew === "function" ? `<div class="item" id="stNew"><div class="badge">${TI("sparkles")}</div><div class="t"><b>شنو الجديد بالتطبيق</b><small>سجل التحديثات السابقة</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
+        ${typeof whatsNew === "function" ? `<div class="item" id="stNew"><div class="badge">${TI("sparkles")}</div><div class="t"><b>شنو الجديد بالتطبيق</b><small>إضافات البوصلة 3.0 وشلون تستخدمها</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
       </div>`;
     const $ = id => document.getElementById(id);
     if ($("stEditNm")) $("stEditNm").onclick = () => { haptic(); authed() ? myNameSheet() : toast("سجّل دخولك أولاً"); };
@@ -10908,24 +10923,30 @@ function openGlobalSearch(){
   }
   window.pageSettings = pageSettings;
   // ===== 7) جولة إرشادية حيّة خطوة بخطوة (34 خطوة — تنتقل بين كل الأقسام وتؤشّر زر زر بشرح بسيط وواضح) =====
-  function openAppTour(manual){
+  function openAppTour(manual, mode){
     haptic();
     const oldL = document.getElementById("tourLayer"); if (oldL) oldL.remove();
-    const SECS = [
+    // البوصلة 3.0: الطالب اللي شاف الجولة قبل ياخذ الخطوات الجديدة بس (mode = "new")، والخطوات الجديدة عليها شارة «جديد»
+    const onlyNew = mode === "new";
+    try { localStorage.setItem("v2seen", "1"); } catch(e){}
+    let SECS = [
       ["home", "الرئيسية"], ["subjects", "المواد"], ["schedule", "الجدول"],
       ["exams", "المواعيد"], ["ann", "الإعلانات"], ["chat", "المحادثات"], ["settings", "الإعدادات"]
     ];
-    const STEPS = [
+    let STEPS = [
       // الرئيسية (7 خطوات مركّزة)
       { tab: "home", sel: "header.hmhd", ic: "👋", t: "أهلاً بيك بتطبيق البوصلة!", p: "هاي جولة عملية سريعة تعلّمك كل زر وميزة بالتطبيق خطوة بخطوة على الشاشة الحقيقية. تكدر تمشي ويانا بالترتيب أو تضغط على أي قسم من الشريط فوق حتى تتعلّمه مباشرة." },
       { tab: "home", sel: "#wowIsland", ic: "✨", t: "شريط التنبيه الذكي فوق", p: "هذا الشريط يظهرلك أهم شي عليك هاللحظة: إذا عندك محاضرة شغّالة الآن، أو امتحان قريب، أو رسائل وإعلانات جديدة. بس تضغط عليه يوديك للمكان المطلوب مباشرة." },
-      { tab: "home", sel: "#dkPad", ic: "📝", t: "ورقتي السريعة", p: "دفترك الشخصي السريع بأعلى الشاشة دائماً: تسجّل بيه مهامك وواجباتك وملاحظات المحاضرة، وتكدر تحفظ بيه أي إعلان أو محاضرة بضغطة وحدة." },
-      { tab: "home", sel: "#dkSrch, #hmsrch", ic: "🔍", t: "زر البحث الشامل الفوري", p: "اضغط على البحث حتى تدوّر بأي كلمة مع فلاتر وتظليل فوري داخل المواد، المحاضرات، المصطلحات، الامتحانات، الإعلانات، والمحادثات." },
+      { tab: "home", sel: "#dkPad", ic: "📝", t: "ورقتي السريعة", nw: 1, p: "دفترك الشخصي السريع بأعلى الشاشة دائماً: تسجّل بيه مهامك وواجباتك وملاحظات المحاضرة، وتكدر تحفظ بيه أي إعلان أو محاضرة بضغطة وحدة." },
+      { tab: "home", sel: "#dkSrch, #hmsrch", ic: "🔍", t: "زر البحث الشامل الفوري", nw: 1, p: "اضغط على البحث حتى تدوّر بأي كلمة مع فلاتر وتظليل فوري داخل المواد، المحاضرات، المصطلحات، الامتحانات، الإعلانات، والمحادثات." },
       { tab: "home", sel: "#hmBlitz", ic: "⚡", t: "تحدّي الـ 60 ثانية السريع", p: "لعبة مراجعة سريعة تختبر نفسك بيها بأسئلة من محاضراتك خلال دقيقة وحدة! كل ما تجاوب صح ورا بعض تتضاعف نقاطك وتكسب وقت إضافي، وتكدر تشارك نتيجتك وتتحدى جماعتك بالكروب." },
-      { tab: "home", sel: ".v3-hub", ic: "🚀", t: "بوابة التفوّق الرباعية", p: "أربع أدوات قوية بلمسة وحدة: «ملخص بصفحة» يجمع كل محاضرات المادة بصفحة واحدة للطباعة أو الاختبار الذاتي، «بطاقات 3D» مع نطق صوتي إنجليزي للمصطلحات، «خطة الإنقاذ» لتقسيم المحاضرات قبل الامتحان، و«وضع التركيز» لمؤقت مذاكرة بملء الشاشة." },
+      { tab: "home", sel: ".v3-hub", ic: "🚀", t: "بوابة التفوّق الرباعية", nw: 1, p: "أربع أدوات قوية بلمسة وحدة: «ملخص بصفحة» يجمع كل محاضرات المادة بصفحة واحدة للطباعة أو الاختبار الذاتي، «بطاقات 3D» مع نطق صوتي إنجليزي للمصطلحات، «خطة الإنقاذ» لتقسيم المحاضرات قبل الامتحان، و«وضع التركيز» لمؤقت مذاكرة بملء الشاشة." },
       { tab: "home", sel: ".hmday", ic: "🗓️", t: "بطاقة «يومك الدراسي»", p: "أهم بطاقة بالرئيسية: تگلك شنو محاضرتك الجاية وبأي قاعة وشكد باقي عليها، وتعرضلك أقرب امتحان أو واجب عليك مع زر «حضّرني» اللي يجهزلك مراجعة سريعة قبل الامتحان." },
+      { tab: "home", sel: "#cv3t1", ic: "🎓", t: "حاسبة المعدل + شگد أحتاج بالنهائي", nw: 1, p: "اكتب درجة كل مادة من 100 ووحداتها ويطلعلك معدلك وتقديرك فوراً. ومن «شگد أحتاج بالنهائي» تكتب سعيك وهدفك ويگلك كم تحتاج بالنهائي. تقديري للمساعدة، مو رسمي." },
+      { tab: "home", sel: "#cv3t2", ic: "📋", t: "غياباتي (نظام بولونيا)", nw: 1, p: "كل ما تغيب محاضرة اضغط + بالمادة. ينحسب بالساعات: أي غياب = تنبيه، ساعات أسبوعين = إنذار نهائي، وأكثر = رسوب بالمادة. للمساعدة بس، والمرجع سجل الغيابات بالسكرتارية ورئاسة القسم." },
       { tab: "home", sel: ".hmcont", ic: "▶️", t: "كمّل من وين وصلت", p: "يرجّعك بضغطة وحدة لآخر محاضرة أو ملخص كنت تقرأه بدل ما ترجع تدور عليه داخل المواد." },
       { tab: "home", sel: ".hmtools", ic: "🧠", t: "أدوات الدراسة + موجز الشعبة", p: "مجموعة أدوات لمساعدتك بالدراسة: سؤال اليوم، المراجعة اليومية، دفتر أخطائك، تقدّمك، القاموس، مؤقت المذاكرة، وقصة أسبوعك. وتحتها تلقى التصويتات الشغّالة وآخر 3 إعلانات." },
+      { tab: "home", sel: null, pc: 1, ic: "⌨️", t: "اختصارات الكيبورد (للحاسبة)", nw: 1, p: "إذا فاتح التطبيق من الحاسبة: Ctrl+K أو / للبحث، G لحاسبة المعدل، A لغياباتي، الأرقام من 1 إلى 9 للتنقل بين الأقسام، Esc يسد النافذة، وعلامة ? تطلعلك كل الاختصارات." },
 
       // المواد (5 خطوات)
       { tab: "subjects", sel: '#nav [data-tab="subjects"]', ic: "📚", t: "قسم المواد والمحاضرات", p: "هسه انتقلنا لتبويب «المواد» — هنا تلقى كل مواد مرحلتك مع محاضرات الدكاترة وملخصات الطلاب مرتّبة." },
@@ -10961,12 +10982,22 @@ function openGlobalSearch(){
       // الإعدادات (3 خطوات)
       { tab: "settings", sel: '#nav [data-tab="settings"]', ic: "⚙️", t: "قسم الإعدادات والمزيد", p: "هذا القسم الجديد اللي جمعنا بيه كل الإعدادات والأشياء الإضافية حتى تبقى الرئيسية بسيطة وسهلة ومو مزحّمة." },
       { tab: "settings", sel: ".st-qa", ic: "🎨", t: "دليل التطبيق، المظهر، وبطاقة إنجازي", p: "من هنا تكدر ترجع تعيد هذا الشرح بأي وقت، تغيّر ألوان التطبيق والوضع الليلي و OLED، تطبع «بطاقة إنجازي» للستوري، أو تغيّر كروبك واسمك." },
+      { tab: "settings", sel: "#stLook", ic: "🔠", t: "حجم الخط و OLED", nw: 1, p: "من «المظهر و OLED» تختار حجم خط القراءة (صغير، عادي، كبير) حسب راحة عيونك، وتفعّل OLED الأسود الكامل اللي يشتغل ويه الوضع الغامق ويوفّر بطارية." },
       { tab: "settings", sel: "#stShare, .hmsetup, header", ic: "🎓", t: "المفضلة، الإشعارات، وأحدث الملفات", p: "تحتها تلقى تفعيل إشعارات الموبايل، ملفاتك المفضلة، أحدث الملفات، الأكثر مشاهدة، التصويتات السابقة، ممثلين الشعب، وزر مشاركة التطبيق. كل التوفيق بدراستك! ✨" }
     ];
+    // خطوة الكيبورد للحاسبة بس، ووضع «الجديد بس» يبدي بخطوة تعريف بالتحديث
+    const isPC = !!(window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches);
+    STEPS = STEPS.filter(s => !s.pc || isPC);
+    if (onlyNew) {
+      const nws = STEPS.filter(s => s.nw);
+      STEPS = [{ tab: "home", sel: "header.hmhd", ic: "🆕", t: "البوصلة 3.0: شنو انضاف؟", p: `انضافت أدوات جديدة للتطبيق، فرجعنالك الجولة على الجديد بس (${nws.length + 2} خطوات) حتى تعرف شنو هي وشلون تستخدمها. الجولة الكاملة موجودة بأي وقت من الإعدادات ← «دليل التطبيق».` }, ...nws,
+        { tab: "settings", sel: "#stNew", ic: "📖", t: "ترجعله بأي وقت", p: "من «شنو الجديد بالتطبيق» هنا بالإعدادات تلقى كل إضافة جديدة وشلون تستخدمها بالتفصيل، واضغط أي وحدة حتى تفتحها مباشرة." }];
+      SECS = SECS.filter(([k]) => STEPS.some(s => s.tab === k));
+    }
 
     let idx = 0;
     const prevTab = S.tab, prevSubj = S.subject, prevRoom = S.chatRoom;
-    const markSeen = () => { try { localStorage.setItem("tourSeen_v3", "1"); } catch(e){} };
+    const markSeen = () => { try { localStorage.setItem("tourSeen_v4", "1"); localStorage.setItem("tourSeen_v3", "1"); } catch(e){} };
     const layer = document.createElement("div"); layer.id = "tourLayer";
     const spot = document.createElement("div"); spot.id = "tourSpot";
     const box = document.createElement("div"); box.id = "tourBox"; box.className = "pos-bot";
@@ -11012,11 +11043,11 @@ function openGlobalSearch(){
       box.innerHTML = `<div class="tb-top"><span class="tb-step">خطوة ${idx + 1} من ${STEPS.length}</span><button type="button" class="tb-x" id="tbX" aria-label="إغلاق">✕</button></div>
         <div class="tb-secs">${SECS.map(([k, lbl]) => `<button type="button" data-ts="${k}" class="${st.tab === k ? "on" : ""}">${lbl}</button>`).join("")}</div>
         <div class="tb-bar"><i style="width:${pc}%"></i></div>
-        <div class="tb-h"><span>${st.ic}</span><b>${esc(st.t)}</b></div>
+        <div class="tb-h"><span>${st.ic}</span><b>${esc(st.t)}</b>${st.nw && !onlyNew ? `<i class="tb-new">جديد</i>` : ""}</div>
         <p class="tb-p">${esc(st.p)}</p>
         <div class="tb-nav">
           ${idx > 0 ? `<button type="button" class="btn sec" id="tbP">السابق</button>` : `<button type="button" class="btn sec" id="tbSkip">تخطّي</button>`}
-          <button type="button" class="btn" id="tbN">${idx < STEPS.length - 1 ? "التالي ←" : "فهمت كل شي! ابدأ 🚀"}</button>
+          <button type="button" class="btn" id="tbN">${idx < STEPS.length - 1 ? "التالي ←" : onlyNew ? "فهمت الجديد! 🚀" : "فهمت كل شي! ابدأ 🚀"}</button>
         </div>`;
       box.querySelector("#tbX").onclick = () => { haptic(); finish(false); };
       const sk = box.querySelector("#tbSkip"); if (sk) sk.onclick = () => { haptic(); finish(false); };
@@ -11040,13 +11071,16 @@ function openGlobalSearch(){
   }
   window.openAppTour = openAppTour;
   // عرض الجولة الإرشادية الحيّة تلقائياً مرة واحدة لكل طالب يدخل للتطبيق بعد اختفاء شاشة البداية (بدون مقاطعة شاشة الدخول)
-  { const tryTour = () => {
+  // البوصلة 3.0: اللي شاف الجولة قبل (tourSeen_v3) ترجعله مرة وحدة بس على الخطوات الجديدة
+  { let tries = 0; const tryTour = () => {
     try {
-      if (localStorage.getItem("tourSeen_v3") === "1") return;
-      if ((!inTG && !WEBTOK) || document.getElementById("wgate") || document.querySelector(".sheet-bg")) return;
+      if (localStorage.getItem("tourSeen_v4") === "1") return;
+      if ((!inTG && !WEBTOK) || document.getElementById("wgate")) return;
       const sp = document.getElementById("splash");
       if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
-      openAppTour(false);
+      // ننتظر لحد ما تنسد أي نافذة (مثل اختيار الكروب) وما يكون داخل محادثة أو مادة، حتى ما نقاطعه
+      if (document.querySelector(".sheet-bg,#zenOv,#tourLayer") || S.chatRoom || S.subject) { if (++tries < 40) setTimeout(tryTour, 1500); return; }
+      openAppTour(false, localStorage.getItem("tourSeen_v3") === "1" ? "new" : "");
     } catch(e){}
   }; setTimeout(tryTour, 1200); }
   // زر النزول السريع لآخر رسالة داخل المحادثات
@@ -13880,6 +13914,86 @@ function openGlobalSearch(){
       return out;
     }; }
 })();
+// ===== شاشة تفعيل الإشعارات: تطلع كل ما يفتح التطبيق للي ما مفعّلها (إشعارات التلي + إشعارات التطبيق)، ويگدر يتخطاها =====
+let _ngDone = false;
+function webTgId(){ try { const p = String(WEBTOK || "").split(".")[0]; return +JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - p.length % 4) % 4))).id || 0; } catch(e){ return 0; } }
+const ngTg = () => S.subscribed === false && (inTG || webTgId() !== 0);
+const ngWebOnly = () => !inTG && webTgId() < 0; // سجّل من الموقع: يربط حسابه بالبوت بضغطة Start
+const BOT_START = "https://t.me/IT_AI_AB_bot?start=web";
+const ngPush = () => { try { return !inTG && pushSupported() && S.pushOn === false && !(isIOS() && !standalone()); } catch(e){ return false; } };
+function ngNeed(){ try { return authed() && (ngTg() || ngPush()); } catch(e){ return false; } }
+function ngFree(){
+  const sp = document.getElementById("splash");
+  if (sp && !sp.dataset.gone) return false;
+  if (/[?&]edu=/.test(location.search)) return false;
+  return !document.querySelector("#wgate, #tourLayer, #ngate, .sheet-bg");
+}
+async function ngLinkUrl(){ // رابط البوت مع رمز موقّع لحساب الطالب، حتى ينربط حتى لو يوزره تغيّر
+  try { const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action: "linkcode", webToken: WEBTOK || undefined }) }).then(r => r.json());
+    if (r && /^https:\/\/t\.me\/IT_AI_AB_bot\?start=L[\w-]+$/.test(r.url || "")) return r.url; } catch(e){}
+  return BOT_START;
+}
+async function notifGate(){
+  if (_ngDone || document.getElementById("ngate")) return;
+  _ngDone = true;
+  const tgN = ngTg(), pN = ngPush();
+  const botUrl = tgN && ngWebOnly() ? await ngLinkUrl() : BOT_START;
+  if (document.getElementById("ngate") || !ngFree()) { _ngDone = false; return; }
+  const denied = pN && typeof Notification !== "undefined" && Notification.permission === "denied";
+  const wo = ngWebOnly(), pushCan = pN && !denied, tgCan = tgN && !wo;
+  const can = tgCan || pushCan || (tgN && wo);
+  const row = (ic, t, st) => `<li>${TI(ic)}<span style="flex:1">${t}</span><small style="color:var(--hint)">${st}</small></li>`;
+  const g = document.createElement("div"); g.id = "ngate";
+  g.innerHTML = `<div class="ngi">${TI("bell")}</div>
+    <h2>فعّل الإشعارات</h2>
+    <p>حتى يوصلك كلشي مهم أول بأول: الإعلانات الجديدة، الامتحانات والواجبات قبل موعدها، وتذكير المحاضرات.</p>
+    <ul>${inTG || webTgId() !== 0 ? row("brand-telegram", "إشعارات التلي (من البوت)", !tgN ? "✅ مفعّلة" : wo && pushCan ? `<a href="${esc(botUrl)}" target="_blank" rel="noopener" id="ngbot" style="color:var(--gold);font-weight:600">افتح البوت</a>` : "مطفية") : ""}
+      ${!inTG && pushSupported() && !(isIOS() && !standalone()) ? row("bell", "إشعارات التطبيق على الموبايل", denied ? "مقفولة من الإعدادات" : pN ? "مطفية" : "✅ مفعّلة") : ""}</ul>
+    ${tgN && wo ? `<p style="font-size:13px">لإشعارات التلي: افتح البوت واضغط <b>Start</b>، ونربط حسابك تلقائياً باليوزر اللي سجّلت بيه.</p>` : ""}
+    ${denied ? `<p style="font-size:13px">إشعارات التطبيق مقفولة من الموبايل: افتح إعدادات الموبايل ← الإشعارات، وفعّلها للبوصلة.</p>` : ""}
+    ${can ? `<button class="btn" id="ngok">${TI("bell")} تفعيل الإشعارات</button>` : ""}
+    <button class="ngs" id="ngskip">${can ? "بعدين" : "تمام"}</button>`;
+  if (!g.querySelector("li")) { _ngDone = false; return; }
+  document.body.appendChild(g);
+  const close = () => { g.style.transition = "opacity .2s"; g.style.opacity = "0"; setTimeout(() => g.remove(), 200); };
+  g.querySelector("#ngskip").onclick = () => { haptic(); close(); };
+  const nb = g.querySelector("#ngbot"); if (nb) nb.onclick = () => { haptic(); setTimeout(close, 300); };
+  const ok = g.querySelector("#ngok");
+  if (ok) ok.onclick = async () => {
+    ok.disabled = true; close();
+    if (tgN && wo && !pushCan) { window.open(botUrl, "_blank"); return; }
+    if (pushCan) await enablePush();
+    if (tgN && !wo) {
+      if (inTG) enableReminders();
+      else { try { await api("subscribe"); S.subscribed = true; render(); toast("تفعّلت إشعارات التلي 🔔"); } catch(e){ toast(e.message); } }
+    }
+  };
+  haptic();
+}
+function notifGateWatch(){
+  let n = 0;
+  const t = setInterval(() => {
+    if (_ngDone || ++n > 90) return clearInterval(t);
+    if (n < 3) return; // نخلي الجولة الإرشادية وشاشات البداية تاخذ دورها أول
+    if (ngNeed() && ngFree()) { clearInterval(t); notifGate(); }
+  }, 1000);
+}
+// ===== قائمة الطلاب للمالك: حسابات الموقع المربوطة بالبوت تاخذ يوزرها الصحيح من فهرس قناة المحادثات =====
+async function eduCall(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+{ const _api = api; api = async function(action, payload){
+  const r = await _api(action, payload);
+  if (action === "users_list" && r && Array.isArray(r.users) && r.users.some(u => +u.tg_id < -1e13)) {
+    try { const L = (await eduCall("links")).links || {};
+      r.users.forEach(u => { const k = L[String(u.tg_id)]; if (!k) return; if (k.username) u.username = k.username; if (u.full_name) u.full_name += " 🔗"; });
+    } catch(e){}
+  }
+  return r;
+}; }
 (async () => {
   const sdk = loadSDK();
   hydrateTabCaches();
@@ -13901,6 +14015,7 @@ function openGlobalSearch(){
   if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
   // ابدأ تحميل كل الأقسام بالخلفية فوراً بدون انتظار
   preloadAllBackground();
+  notifGateWatch();
   if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(reg => { _swReg = reg; checkPush(); }).catch(() => {});
   if (authed()) {
     api("whoami").then(w => {
