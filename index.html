@@ -1815,6 +1815,26 @@
   #app.enter .hmday,#app.enter .hmtools button,#app.enter .subj,#app.enter .adst,#app.enter .adt{
     animation:bentoPop .22s cubic-bezier(.2,.85,.25,1) both;
   }
+  .gs-acts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:4px 16px 6px}
+  .gs-acts button{
+    display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:16px;
+    border:1px solid color-mix(in srgb,var(--gold) 22%,rgba(255,255,255,.08));
+    background:linear-gradient(155deg,color-mix(in srgb,var(--gold) 10%,var(--bg)),var(--bg));
+    color:var(--text);font-size:13px;font-weight:700;cursor:pointer;text-align:right;
+  }
+  .gs-acts button .ti{width:17px;height:17px;color:var(--gold);flex:none}
+  #cxDown{
+    position:fixed;bottom:calc(74px + env(safe-area-inset-bottom));left:14px;z-index:36;
+    width:42px;height:42px;border-radius:50%;display:none;align-items:center;justify-content:center;
+    border:1px solid color-mix(in srgb,var(--gold) 45%,rgba(255,255,255,.16));
+    background:color-mix(in srgb,var(--bg) 86%,transparent);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    color:var(--gold);cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.45);
+    transition:transform .15s ease,opacity .15s ease;
+  }
+  #cxDown.show{display:flex}
+  #cxDown:active{transform:scale(.9)}
+  #cxDown .ti{width:20px;height:20px;transform:rotate(-90deg)}
 </style>
 </head>
 <body>
@@ -6707,7 +6727,7 @@ document.addEventListener("click", ev => {
   if ((x = g("[data-asv]"))) { ev.stopPropagation(); annSave(x.dataset.asv); return; }
   if ((x = g("[data-ash]"))) { ev.stopPropagation(); annShare(x.dataset.ash); return; }
   if ((x = g("[data-amenu]"))) { ev.stopPropagation(); annMenu(x.dataset.amenu); return; }
-  if ((x = g("[data-apl]"))) { ev.stopPropagation(); x.textContent = "يحمّل…"; loadPolls().then(() => { annDrawList(); const v = document.querySelector(".annv"); if (v) annOpen(v.dataset.id, false, true); }); return; }
+  if ((x = g("[data-apl]"))) { ev.stopPropagation(); const prevT = x.textContent; x.textContent = "يحمّل…"; loadPolls().then(() => { annDrawList(); const v = document.querySelector(".annv"); if (v) annOpen(v.dataset.id, false, true); }).catch(() => { x.textContent = prevT || "إعادة المحاولة"; toast("تعذّر تحميل التصويت"); }); return; }
   if ((x = g("[data-aopen]"))) { ev.stopPropagation(); annOpen(x.dataset.aopen); return; }
   if (g("button,a,audio,.poll,.lcard,input,textarea")) return;
   const c = g(".anc"); if (c && !c.classList.contains("full")) annOpen(c.dataset.aid);
@@ -6795,48 +6815,67 @@ async function annOpen(id, toComments, keep){
   if (!v) { v = document.createElement("div"); v.className = "annv"; document.body.appendChild(v); document.body.classList.add("annlock"); haptic(); }
   v.dataset.id = id;
   const top = keep ? v.querySelector(".avb")?.scrollTop || 0 : 0;
-  v.innerHTML = `<div class="avh"><button id="avx" aria-label="رجوع">${TI("chevron-left")}</button><b>الإعلان</b><button id="avs" aria-label="مشاركة">${TI("share-3")}</button><button id="avm" aria-label="خيارات">${TI("dots-vertical")}</button></div>
+  v.innerHTML = `<div class="avh"><button id="avx" aria-label="رجوع">${TI("chevron-left")}</button><b>الإعلان</b><button id="avcp" aria-label="نسخ">${TI("copy")}</button><button id="avs" aria-label="مشاركة">${TI("share-3")}</button><button id="avm" aria-label="خيارات">${TI("dots-vertical")}</button></div>
     <div class="avb">${annCard(a, true)}<div class="acms" id="acms"><div class="clab">${TI("messages")} النقاش</div><div class="sk"><i class="s"></i><i></i></div></div></div><div class="avc" id="avc"></div>`;
   bindPolls(v);
   const close = () => { v.remove(); document.body.classList.remove("annlock"); if (S.tab === "ann") annDrawList(); };
-  v.querySelector("#avx").onclick = close; v.querySelector("#avs").onclick = () => annShare(id); v.querySelector("#avm").onclick = () => annMenu(id);
+  v.querySelector("#avx").onclick = close;
+  v.querySelector("#avcp").onclick = () => { const txt = [a.title, a.body].filter(Boolean).join("\n\n"); navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => toast("اننسخ نص الإعلان ✅")).catch(() => toast("تعذّر النسخ")) : toast("تعذّر النسخ"); haptic(); };
+  v.querySelector("#avs").onclick = () => annShare(id); v.querySelector("#avm").onclick = () => annMenu(id);
   if (top) v.querySelector(".avb").scrollTop = top;
   await annComments(id, toComments);
 }
 async function annComments(id, focus){
   const v = document.querySelector(`.annv[data-id="${id}"]`); if (!v) return;
-  const a = annById(id); let r, rep = {};
-  try { [r, rep] = await Promise.all([mediaApi("cm_list", { kind: "ann", ref: id }), annApi("cm_meta", { ref: id }).then(x => x.replies).catch(() => ({}))]); }
-  catch(e){ v.querySelector("#acms").innerHTML = `<div class="empty">${esc(e.message)}<br><button class="btn sec" id="acr" style="margin-top:8px">${TI("refresh")} إعادة</button></div>`; v.querySelector("#acr").onclick = () => annComments(id, focus); return; }
-  S.cmc["ann:" + id] = r.comments.length; if (a) a.comments_off = r.off;
-  let replyTo = null;
-  const byId = new Map(r.comments.map(c => [c.id, c]));
-  const roots = r.comments.filter(c => !rep[c.id] || !byId.has(rep[c.id])), kids = c => r.comments.filter(x => rep[x.id] === c.id);
-  const one = (c, sub) => `<div class="acm${c.mine ? " me" : ""}${sub ? " sub" : ""}" data-c="${c.id}"><span class="av" style="background:${nameColor(c.name || "")}">${esc(String(c.name || "؟").trim()[0])}</span><div class="t">
-      <div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="mg adm">مشرف</span>` : c.grp ? grpPill(c.grp) : ""}<small>${agoAr(c.created_at)}</small></div>
-      ${sub && rep[c.id] && byId.get(rep[c.id]) && kids(byId.get(rep[c.id])).length && rep[rep[c.id]] ? "" : ""}<div class="b" dir="auto">${linkify(c.body).replace(/\n/g, "<br>")}</div>
-      <div class="ab">${r.off ? "" : `<button data-cr="${c.id}">${TI("arrow-back-up")} رد</button>`}${!c.mine ? `<button data-crp="${c.id}">${TI("flag")}</button>` : ""}${c.mine || r.admin ? `<button data-cd="${c.id}">${TI("trash")}</button>` : ""}</div></div></div>`;
-  const tree = c => one(c, false) + kids(c).map(k => one(k, true) + kids(k).map(z => one(z, true)).join("")).join("");
-  v.querySelector("#acms").innerHTML = `<div class="clab">${TI("messages")} النقاش • ${r.comments.length}${r.all ? "" : `<small> • ${S.admin ? "كل كروب يشوف تعليقاته" : "تشوف تعليقات كروبك والمشرفين"}</small>`}</div>
-    ${S.admin ? `<div class="apr2"><button class="${r.off ? "" : "on"}" id="acoff">${TI("messages")} ${r.off ? "التعليقات مطفية" : "التعليقات مفعّلة"}</button><button class="${r.all ? "on" : ""}" id="acall">${TI("world")} ${r.all ? "لكل الشعب" : "كل كروب وحده"}</button></div>` : ""}
-    ${r.comments.length ? roots.map(tree).join("") : `<div class="empty" style="padding:16px">${r.off ? "ماكو تعليقات" : "كن أول واحد يعلّق 👋"}</div>`}`;
-  const comp = v.querySelector("#avc");
-  comp.innerHTML = r.off ? `<div class="cnote">${TI("lock")} التعليقات مطفية على هذا الإعلان</div>` : `<div class="rbar" id="acrb" style="display:none"></div><div class="crow"><div class="cinw"><textarea id="act" rows="1" maxlength="800" dir="auto" placeholder="اكتب تعليقك…"></textarea></div><button id="acs" aria-label="إرسال">${TI("send")}</button></div>`;
-  const rb = () => { const b = comp.querySelector("#acrb"); if (!b) return; const c = replyTo && byId.get(replyTo); b.style.display = c ? "flex" : "none"; if (c) { b.innerHTML = `${TI("arrow-back-up")}<span>رد على <b>${esc(c.name)}</b>: ${esc(c.body.slice(0, 60))}</span><button>✕</button>`; b.querySelector("button").onclick = () => { replyTo = null; rb(); }; } };
-  v.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { replyTo = +b.dataset.cr; rb(); const t = comp.querySelector("#act"); if (t) t.focus(); });
-  v.querySelectorAll("[data-crp]").forEach(b => b.onclick = () => annReportSheet(id, byId.get(+b.dataset.crp)));
-  v.querySelectorAll("[data-cd]").forEach(b => b.onclick = async () => { if (!confirm("تحذف التعليق؟")) return; try { await mediaApi("cm_del", { kind: "ann", ref: id, id: +b.dataset.cd }); annComments(id); annRefresh(id); } catch(e){ toast(e.message); } });
-  const ao = v.querySelector("#acoff"); if (ao) ao.onclick = async () => { try { await mediaApi("cm_toggle", { kind: "ann", ref: id, off: !r.off }); annComments(id); } catch(e){ toast(e.message); } };
-  const aa = v.querySelector("#acall"); if (aa) aa.onclick = async () => { try { await mediaApi("cm_toggle", { kind: "ann", ref: id, all: !r.all }); if (a) a.comments_all = !r.all; annComments(id); } catch(e){ toast(e.message); } };
-  const ta = comp.querySelector("#act"), send = comp.querySelector("#acs");
-  if (ta) { ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
-    send.onclick = async () => { const t = ta.value.trim(); if (!t) return; send.disabled = true;
-      try { const before = new Set(r.comments.map(c => c.id)); const x = await mediaApi("cm_add", { kind: "ann", ref: id, body: t });
-        const mine = x.comments.filter(c => c.mine && !before.has(c.id)).pop();
-        if (replyTo && mine) await annApi("cm_reply", { id: mine.id, reply_to: replyTo }).catch(() => {});
-        ta.value = ""; replyTo = null; haptic(); await annComments(id); annRefresh(id); const L = v.querySelector(".avb"); L.scrollTop = L.scrollHeight; }
-      catch(e){ toast(e.message); } finally { send.disabled = false; } }; }
-  if (focus) { const L = v.querySelector(".avb"), c = v.querySelector("#acms"); L.scrollTop = c.offsetTop - 60; }
+  if (!authed()) { v.querySelector("#acms").innerHTML = `<div class="clab">${TI("messages")} النقاش</div><div class="empty" style="padding:16px">سجّل دخولك حتى تشوف وتكتب تعليقات</div>`; return; }
+  const a = annById(id);
+  const cachedCm = (typeof _RAM !== "undefined" && _RAM.annCm && _RAM.annCm[id]) || null;
+  const paint = (r, rep) => {
+    const curV = document.querySelector(`.annv[data-id="${id}"]`); if (!curV) return;
+    S.cmc["ann:" + id] = r.comments.length; if (a) a.comments_off = r.off;
+    let replyTo = null;
+    const byId = new Map(r.comments.map(c => [c.id, c]));
+    const roots = r.comments.filter(c => !rep[c.id] || !byId.has(rep[c.id])), kids = c => r.comments.filter(x => rep[x.id] === c.id);
+    const one = (c, sub) => `<div class="acm${c.mine ? " me" : ""}${sub ? " sub" : ""}" data-c="${c.id}"><span class="av" style="background:${nameColor(c.name || "")}">${esc(String(c.name || "؟").trim()[0])}</span><div class="t">
+        <div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="mg adm">مشرف</span>` : c.grp ? grpPill(c.grp) : ""}<small>${agoAr(c.created_at)}</small></div>
+        <div class="b" dir="auto">${linkify(c.body).replace(/\n/g, "<br>")}</div>
+        <div class="ab">${r.off ? "" : `<button data-cr="${c.id}">${TI("arrow-back-up")} رد</button>`}${!c.mine ? `<button data-crp="${c.id}">${TI("flag")}</button>` : ""}${c.mine || r.admin ? `<button data-cd="${c.id}">${TI("trash")}</button>` : ""}</div></div></div>`;
+    const tree = c => one(c, false) + kids(c).map(k => one(k, true) + kids(k).map(z => one(z, true)).join("")).join("");
+    curV.querySelector("#acms").innerHTML = `<div class="clab">${TI("messages")} النقاش • ${r.comments.length}${r.all ? "" : `<small> • ${S.admin ? "كل كروب يشوف تعليقاته" : "تشوف تعليقات كروبك والمشرفين"}</small>`}</div>
+      ${S.admin ? `<div class="apr2"><button class="${r.off ? "" : "on"}" id="acoff">${TI("messages")} ${r.off ? "التعليقات مطفية" : "التعليقات مفعّلة"}</button><button class="${r.all ? "on" : ""}" id="acall">${TI("world")} ${r.all ? "لكل الشعب" : "كل كروب وحده"}</button></div>` : ""}
+      ${r.comments.length ? roots.map(tree).join("") : `<div class="empty" style="padding:16px">${r.off ? "ماكو تعليقات" : "كن أول واحد يعلّق 👋"}</div>`}`;
+    const comp = curV.querySelector("#avc");
+    comp.innerHTML = r.off ? `<div class="cnote">${TI("lock")} التعليقات مطفية على هذا الإعلان</div>` : `<div class="rbar" id="acrb" style="display:none"></div><div class="crow"><div class="cinw"><textarea id="act" rows="1" maxlength="800" dir="auto" placeholder="اكتب تعليقك…"></textarea></div><button id="acs" aria-label="إرسال">${TI("send")}</button></div>`;
+    const rb = () => { const b = comp.querySelector("#acrb"); if (!b) return; const c = replyTo && byId.get(replyTo); b.style.display = c ? "flex" : "none"; if (c) { b.innerHTML = `${TI("arrow-back-up")}<span>رد على <b>${esc(c.name)}</b>: ${esc(c.body.slice(0, 60))}</span><button>✕</button>`; b.querySelector("button").onclick = () => { replyTo = null; rb(); }; } };
+    curV.querySelectorAll("[data-cr]").forEach(b => b.onclick = () => { replyTo = +b.dataset.cr; rb(); const t = comp.querySelector("#act"); if (t) t.focus(); });
+    curV.querySelectorAll("[data-crp]").forEach(b => b.onclick = () => annReportSheet(id, byId.get(+b.dataset.crp)));
+    curV.querySelectorAll("[data-cd]").forEach(b => b.onclick = async () => { if (!confirm("تحذف التعليق؟")) return; try { await mediaApi("cm_del", { kind: "ann", ref: id, id: +b.dataset.cd }); annComments(id); annRefresh(id); } catch(e){ toast(e.message); } });
+    const ao = curV.querySelector("#acoff"); if (ao) ao.onclick = async () => { try { await mediaApi("cm_toggle", { kind: "ann", ref: id, off: !r.off }); annComments(id); } catch(e){ toast(e.message); } };
+    const aa = curV.querySelector("#acall"); if (aa) aa.onclick = async () => { try { await mediaApi("cm_toggle", { kind: "ann", ref: id, all: !r.all }); if (a) a.comments_all = !r.all; annComments(id); } catch(e){ toast(e.message); } };
+    const ta = comp.querySelector("#act"), send = comp.querySelector("#acs");
+    if (ta) { ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
+      send.onclick = async () => { const t = ta.value.trim(); if (!t) return; send.disabled = true;
+        try { const before = new Set(r.comments.map(c => c.id)); const x = await mediaApi("cm_add", { kind: "ann", ref: id, body: t });
+          const mine = x.comments.filter(c => c.mine && !before.has(c.id)).pop();
+          if (replyTo && mine) await annApi("cm_reply", { id: mine.id, reply_to: replyTo }).catch(() => {});
+          ta.value = ""; replyTo = null; haptic(); await annComments(id); annRefresh(id); const L = curV.querySelector(".avb"); L.scrollTop = L.scrollHeight; }
+        catch(e){ toast(e.message); } finally { send.disabled = false; } }; }
+    if (focus) { const L = curV.querySelector(".avb"), c = curV.querySelector("#acms"); if (L && c) L.scrollTop = c.offsetTop - 60; }
+  };
+  if (cachedCm) paint(cachedCm.r, cachedCm.rep);
+  let r, rep = {};
+  try {
+    const req = Promise.all([mediaApi("cm_list", { kind: "ann", ref: id }), annApi("cm_meta", { ref: id }).then(x => x.replies).catch(() => ({}))]);
+    const tout = new Promise((_, rej) => setTimeout(() => rej(new Error("تأخر الاتصال بالتعليقات")), 6500));
+    [r, rep] = await Promise.race([req, tout]);
+    if (typeof _RAM !== "undefined") { _RAM.annCm = _RAM.annCm || {}; _RAM.annCm[id] = { r, rep }; }
+    paint(r, rep);
+  } catch(e){
+    if (!cachedCm) {
+      v.querySelector("#acms").innerHTML = `<div class="empty">${esc(e.message)}<br><button class="btn sec" id="acr" style="margin-top:8px">${TI("refresh")} إعادة</button></div>`;
+      const rb2 = v.querySelector("#acr"); if (rb2) rb2.onclick = () => annComments(id, focus);
+    }
+  }
 }
 
 // ---------- الفلاتر وتفضيلات الإشعارات ----------
@@ -9429,7 +9468,17 @@ function preloadAllBackground(){
   if (typeof loadStudy === "function") loadStudy();
   if (typeof liveCheck === "function") liveCheck();
 }
-// ===== البحث الشامل الفوري من الرام (0ms) عبر كل الأقسام =====
+// ===== البحث الشامل الفوري من الرام (0ms) + آخر الملفات + اختصارات سريعة =====
+let _RECENTS = (() => { try { return JSON.parse(localStorage.getItem("recent_posts_v1") || "[]"); } catch(e){ return []; } })();
+function recordRecentPost(pid){
+  const p = (S.posts || []).find(x => String(x.id) === String(pid)); if (!p) return;
+  _RECENTS = [{ id: p.id, title: p.title, url: p.url, type: p.type, subject_id: p.subject_id, section: p.section }, ..._RECENTS.filter(x => String(x.id) !== String(p.id))].slice(0, 5);
+  try { localStorage.setItem("recent_posts_v1", JSON.stringify(_RECENTS)); } catch(e){}
+}
+document.addEventListener("click", e => {
+  const it = e.target.closest && e.target.closest("[data-pid]");
+  if (it && it.dataset.pid) recordRecentPost(it.dataset.pid);
+}, true);
 function openGlobalSearch(){
   haptic();
   sheet(`${TI("search")} بحث شامل فوري`, `<div class="gs-box"><input id="gsq" class="gs-inp" type="search" placeholder="ابحث عن محاضرة، مادة، امتحان، إعلان، أو محادثة…" autocomplete="off"></div><div id="gsr"></div>`, (el, close) => {
@@ -9438,7 +9487,32 @@ function openGlobalSearch(){
     const draw = () => {
       const q = norm(inp.value);
       if (!q) {
-        out.innerHTML = `<div class="gs-hint">اكتب أي كلمة للبحث الفوري في الرام بدون انتظار<br><small>المواد • المحاضرات • الامتحانات • الإعلانات • المحادثات</small></div>`;
+        let h = `<div class="gs-sec">${TI("sparkles")} اختصارات سريعة</div>
+          <div class="gs-acts">
+            <button type="button" data-ga="theme">${TI("brightness-half")} تبديل المظهر</button>
+            <button type="button" data-ga="accent">${TI("palette")} ألوان التطبيق</button>
+            <button type="button" data-ga="sched">${TI("calendar-week")} جدول اليوم</button>
+            <button type="button" data-ga="ann">${TI("speakerphone")} آخر الإعلانات</button>
+          </div>`;
+        if (_RECENTS.length) {
+          h += `<div class="gs-sec">${TI("clock")} آخر ما فتحت</div><div class="card">${_RECENTS.map(p => { const sb = subjOf(p.subject_id); return `<div class="item" data-gs="post|${esc(p.id)}"><div class="badge">${TI(ICON[p.type] || "file-text")}</div><div class="t"><b>${esc(p.title)}</b><small>${sb ? esc(sb.name) + " • " : ""}${p.section === "doctor" ? "الدكتور" : "الطلاب"}</small></div><div class="chev">${TI("chevron-left")}</div></div>`; }).join("")}</div>`;
+        } else {
+          h += `<div class="gs-hint">اكتب أي كلمة للبحث الفوري بالرام بدون انتظار<br><small>المواد • المحاضرات • الامتحانات • الإعلانات • المحادثات</small></div>`;
+        }
+        out.innerHTML = h;
+        out.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => {
+          const a = b.dataset.ga; close(); haptic();
+          if (a === "theme" && typeof cycleTheme === "function") cycleTheme();
+          else if (a === "accent" && typeof appearanceSheet === "function") appearanceSheet();
+          else if (a === "sched") switchTab("schedule");
+          else if (a === "ann") switchTab("ann");
+        });
+        out.querySelectorAll("[data-gs]").forEach(row => row.onclick = () => {
+          const [, id] = row.dataset.gs.split("|");
+          close(); haptic();
+          const p = (S.posts || []).find(x => String(x.id) === id) || _RECENTS.find(x => String(x.id) === id);
+          if (p && p.url) openUrl(p.url);
+        });
         return;
       }
       const subjs = (S.subjects || []).filter(s => norm(s.name).includes(q)).slice(0, 5);
@@ -9457,7 +9531,7 @@ function openGlobalSearch(){
         const [kind, id] = row.dataset.gs.split("|");
         close(); haptic();
         if (kind === "subj") { S.subject = id; render(); window.scrollTo(0, 0); }
-        else if (kind === "post") { const p = (S.posts || []).find(x => String(x.id) === id); if (p && p.url) openUrl(p.url); else if (p && p.subject_id) { S.subject = p.subject_id; S.hl = p.id; render(); } }
+        else if (kind === "post") { recordRecentPost(id); const p = (S.posts || []).find(x => String(x.id) === id); if (p && p.url) openUrl(p.url); else if (p && p.subject_id) { S.subject = p.subject_id; S.hl = p.id; render(); } }
         else if (kind === "exam") { switchTab("exams"); }
         else if (kind === "ann") { switchTab("ann"); }
         else if (kind === "room") { S.tab = "chat"; S.subject = null; S.chatRoom = id; render(); window.scrollTo(0, 0); fetchRoom(); }
@@ -9509,12 +9583,21 @@ function openGlobalSearch(){
       else document.body.prepend(el);
     }
     const now = Date.now();
+    const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
     const soonExam = (S.exams || []).filter(x => !x.cancelled_at && new Date(x.exam_at).getTime() > now && new Date(x.exam_at).getTime() - now < 72 * 3600e3)
       .sort((a, b) => new Date(a.exam_at) - new Date(b.exam_at))[0];
     const unread = typeof navCounts === "function" ? (navCounts().chat || 0) : 0;
     const annN = typeof navCounts === "function" ? (navCounts().ann || 0) : 0;
     let cls = "", text = "✨ البوصلة • كل شي محدث وجاهز", act = openGlobalSearch;
-    if (soonExam) {
+    if (nx && !nx.online && nx.live) {
+      cls = "live";
+      text = `🔴 محاضرة الآن: ${arName(nx.l.course)}${nx.l.room ? " • " + nx.l.room : ""}`;
+      act = () => switchTab("schedule");
+    } else if (nx && !nx.online && nx.k === 0 && nx.a - now > 0 && nx.a - now <= 45 * 60e3) {
+      cls = "warn";
+      text = `⏰ بعد ${Math.max(1, Math.round((nx.a - now) / 60e3))} د: ${arName(nx.l.course)}${nx.l.room ? " • " + nx.l.room : ""}`;
+      act = () => switchTab("schedule");
+    } else if (soonExam) {
       const hrs = Math.max(1, Math.round((new Date(soonExam.exam_at).getTime() - now) / 3600e3));
       cls = hrs <= 24 ? "live" : "warn";
       text = `⏳ ${soonExam.title} • بعد ${hrs <= 24 ? hrs + " ساعة" : Math.ceil(hrs / 24) + " أيام"}`;
@@ -9532,8 +9615,20 @@ function openGlobalSearch(){
     el.innerHTML = `<i class="wd"></i><span>${esc(text)}</span>${TI("chevron-left")}`;
     el.onclick = () => { haptic(); act(); };
   }
+  // زر النزول السريع لآخر رسالة داخل المحادثات
+  if (!document.getElementById("cxDown")) {
+    const db = document.createElement("button"); db.id = "cxDown"; db.type = "button"; db.setAttribute("aria-label", "آخر رسالة");
+    db.innerHTML = TI("chevron-left");
+    db.onclick = () => { haptic(); window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }); };
+    document.body.appendChild(db);
+    window.addEventListener("scroll", () => {
+      const inRoom = S.tab === "chat" && !!S.chatRoom && !S.subject;
+      const far = inRoom && (document.documentElement.scrollHeight - (window.innerHeight + window.scrollY) > 280);
+      db.classList.toggle("show", far);
+    }, { passive: true });
+  }
   const _rWow = render;
-  render = function(){ const out = _rWow.apply(this, arguments); try { updateWowIsland(); } catch(e){} return out; };
+  render = function(){ const out = _rWow.apply(this, arguments); try { updateWowIsland(); const db = document.getElementById("cxDown"); if (db && !(S.tab === "chat" && S.chatRoom)) db.classList.remove("show"); } catch(e){} return out; };
 })();
 (async () => {
   const sdk = loadSDK();
