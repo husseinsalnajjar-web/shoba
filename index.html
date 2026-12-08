@@ -1902,7 +1902,7 @@ const cdText = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
 const tsAt = (date, t) => { const d = new Date(date + "T00:00:00"); return d.getTime() + toMin(t) * 6e4; };
 const cdSpan = ts => `<span class="cd" data-cd="${ts}">${cdText((ts - Date.now()) / 1000)}</span>`;
-const subjOf = id => S.subjects.find(s => s.id === id);
+const subjOf = id => (typeof _RAM !== "undefined" && _RAM.subjMap && _RAM.subjMap.get(id)) || (S.subjects || []).find(s => s.id === id);
 const SC_PAL = ["#4f8cff","#2fb37a","#e0703a","#b46be0","#d9a520","#e0507a","#33b6c9","#7f9a2a","#d6614a","#6f7be8"];
 const SC_KW = [[/program|برمج|code|coding/,"device-desktop"],[/math|calcul|رياض|تفاضل/,"calculator"],[/english|انكل|language|لغة/,"language"],[/architect|معمار|logic|digital|منطق/,"cpu"],[/artificial|intellig|ذكاء|\bai\b/,"brain"],[/network|شبك|internet/,"world"],[/discrete|متقطع|منفصل/,"numbers"],[/stat|احصا|prob/,"chart-line"],[/physic|فيزي/,"atom"],[/ethic|human|democr|حقوق|ديمقر|اخلاق|عرب/,"books"]];
 const _sc = {};
@@ -1919,10 +1919,15 @@ function toast(msg){ const t = document.createElement("div"); t.className = "toa
 function haptic(){ try { tg.HapticFeedback.impactOccurred("light"); } catch(e){} }
 
 // ===== API =====
+const _INFLIGHT = new Map();
 async function rest(table, q){
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${q}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-  if (!r.ok) throw new Error(await r.text());
-  return r.json();
+  const k = table + "?" + q;
+  if (_INFLIGHT.has(k)) return _INFLIGHT.get(k);
+  const p = fetch(`${SUPABASE_URL}/rest/v1/${table}?${q}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } })
+    .then(async r => { if (!r.ok) throw new Error(await r.text()); return r.json(); })
+    .finally(() => _INFLIGHT.delete(k));
+  _INFLIGHT.set(k, p);
+  return p;
 }
 async function api(action, payload){
   const r = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
@@ -1977,9 +1982,10 @@ function postHTML(p, showSubj){
   const s = subjOf(p.subject_id);
   const meta = [showSubj && s ? esc(s.name) : "", p.section === "doctor" ? "الدكتور" : "الطلاب", fmtDate(p.created_at),
                 p.source === "ai_translate" ? "" : p.created_by && p.section === "student" ? "@" + esc(p.created_by) : ""].filter(Boolean).join(" • ");
+  const hasTrn = p.section === "doctor" && (_RAM.trnSet ? _RAM.trnSet.has(p.id) : (S.posts || []).some(x => x.translated_from === p.id));
   return `<div class="item${S.hl === p.id ? " hl" : ""}" data-url="${esc(p.url)}" data-pid="${p.id}">
     <div class="badge">${TI(ICON[p.type] || "file-text")}</div>
-    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}${p.translated_from ? '<span class="tag trn">🌐 مترجمة</span>' : ""}${p.section === "doctor" && (S.posts || []).some(x => x.translated_from === p.id) ? '<span class="tag trn">🌐 إلها نسخة مترجمة</span>' : ""}</b>
+    <div class="t"><b>${esc(p.title)}${isNewPost(p) ? '<span class="new">جديد</span>' : ""}${p.source === "classroom" ? '<span class="tag">Classroom</span>' : ""}${p.translated_from ? '<span class="tag trn">🌐 مترجمة</span>' : ""}${hasTrn ? '<span class="tag trn">🌐 إلها نسخة مترجمة</span>' : ""}</b>
       <small>${meta}</small>${p.note ? `<span class="note">${esc(p.note)}</span>` : ""}${NOTES[p.id] ? `<span class="mynote">${TI("notes")} ${esc(NOTES[p.id])}</span>` : ""}</div>
     ${pdfId(p) ? `<button class="fav" data-pdf="${pdfId(p)}" aria-label="تحويل PDF">${TI("file-type-pdf")}</button>` : ""}
     <button class="fav ${FAVS.has(p.id) ? "on" : ""}" data-fav="${p.id}" aria-label="مفضلة">${TI(FAVS.has(p.id) ? "star-f" : "star")}</button>
@@ -8929,8 +8935,35 @@ async function webInstall(){
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#winst")) { e.preventDefault(); webInstall(); } });
 window.addEventListener("appinstalled", () => { try { render(); } catch(e){} });
-// ===== الكاش الذكي + التحميل الصامت بالخلفية + سحب النوافذ للإغلاق =====
+// ===== الكاش الذكي + فهارس الرام O(1) + التحميل الصامت بالخلفية + سحب النوافذ للإغلاق =====
+const _RAM = { subjMap: null, trnSet: null, imgs: new Map() };
+function rebuildRamIndexes(){
+  _RAM.subjMap = new Map((S.subjects || []).map(s => [s.id, s]));
+  const ts = new Set(); (S.posts || []).forEach(p => { if (p && p.translated_from) ts.add(p.translated_from); });
+  _RAM.trnSet = ts;
+}
+function pinImgInRAM(url){
+  if (!url || _RAM.imgs.has(url)) return;
+  if (_RAM.imgs.size >= 80) { const first = _RAM.imgs.keys().next().value; _RAM.imgs.delete(first); }
+  const im = new Image(); im.decoding = "async"; im.src = url;
+  _RAM.imgs.set(url, im);
+}
+{ const _ldR = load; load = async function(){ const r = await _ldR.apply(this, arguments); rebuildRamIndexes(); return r; }; }
+{ const _lcR = loadCache; loadCache = function(){ const ok = _lcR.apply(this, arguments); if (ok) rebuildRamIndexes(); return ok; }; }
+function saveRamExtras(){
+  try { localStorage.setItem("ram_extras_v1", JSON.stringify({ polls: S.polls || [], top: S.top || [], cmc: S.cmc || {}, study: S.study || {}, notes: NOTES || {} })); } catch(e){}
+}
 function hydrateTabCaches(){
+  try {
+    const ex = JSON.parse(localStorage.getItem("ram_extras_v1") || "null");
+    if (ex) {
+      if (Array.isArray(ex.polls) && ex.polls.length) S.polls = ex.polls;
+      if (Array.isArray(ex.top) && ex.top.length) S.top = ex.top;
+      if (ex.cmc && typeof ex.cmc === "object") S.cmc = Object.assign(S.cmc || {}, ex.cmc);
+      if (ex.study && typeof ex.study === "object") Object.assign(S.study, ex.study);
+      if (ex.notes && typeof ex.notes === "object") Object.assign(NOTES, ex.notes);
+    }
+  } catch(e){}
   try {
     const cr = JSON.parse(localStorage.getItem("chat_rooms_v1") || "null");
     if (cr && cr.chat) {
@@ -8952,6 +8985,11 @@ function hydrateTabCaches(){
     if (ev) EV.st = ev;
   } catch(e){}
 }
+{ const _lpR = loadPolls; loadPolls = async function(){ await _lpR.apply(this, arguments); saveRamExtras(); }; }
+{ const _ltR = loadTop; loadTop = async function(){ await _ltR.apply(this, arguments); saveRamExtras(); }; }
+{ const _lnR = loadNotes; loadNotes = async function(){ await _lnR.apply(this, arguments); saveRamExtras(); }; }
+{ const _lsR = loadStudy; loadStudy = async function(){ await _lsR.apply(this, arguments); saveRamExtras(); }; }
+{ const _cmR = cmLoad; cmLoad = async function(){ await _cmR.apply(this, arguments); saveRamExtras(); }; }
 // حفظ كاش المحادثات والإعلانات والمواعيد تلقائياً بعد كل تحديث بالخلفية
 { const _lcr = loadChatRooms; loadChatRooms = async function(){
   await _lcr.apply(this, arguments);
@@ -9041,20 +9079,26 @@ async function prewarmAllChatRooms(){
           if (res.pins) CX.pins[r.id] = res.pins;
           if (res.notif) CX.nroom[r.id] = res.notif;
           if (typeof cxcSave === "function") cxcSave(r.id);
+          // تثبيت صور المحادثة بالرام أيضاً
+          res.msgs.slice(-15).forEach(m => { if (m.media && m.media.t === "image" && m.media.k && typeof fileUrl === "function") pinImgInRAM(fileUrl(m.media.k)); });
         }
       } catch(e){}
-      await new Promise(ok => setTimeout(ok, 250));
+      if (typeof loadMembers === "function") loadMembers(r.id).catch(() => {});
+      await new Promise(ok => setTimeout(ok, 220));
     }
   } catch(e){}
 }
 function warmRecentMedia(){
   try {
     const urls = [];
-    (S.announcements || []).slice(0, 12).forEach(a => {
+    (S.announcements || []).slice(0, 15).forEach(a => {
       (a.files || []).forEach(f => { if (f && f.k === "image" && f.url) urls.push(f.url); });
+      if (typeof annUrls === "function" && typeof ytOf === "function") {
+        annUrls(a).slice(0, 2).forEach(u => { const y = ytOf(u); if (y) urls.push(`https://i.ytimg.com/vi/${y}/hqdefault.jpg`); });
+      }
     });
-    const run = () => urls.slice(0, 18).forEach(u => { const im = new Image(); im.decoding = "async"; im.src = u; });
-    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1200);
+    const run = () => urls.slice(0, 35).forEach(pinImgInRAM);
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2500 }); else setTimeout(run, 900);
   } catch(e){}
 }
 function silentBgSync(force){
@@ -9113,8 +9157,9 @@ function preloadAllBackground(){
   loadChatRooms().then(() => prewarmAllChatRooms()).catch(() => {});
   startRealtime();
   loadPolls(); loadNotes(); loadTop();
-  annLoadMeta(true); evLoad(true);
+  annLoadMeta(true); evLoad(true); cmLoad(true);
   if (typeof loadStudy === "function") loadStudy();
+  if (typeof liveCheck === "function") liveCheck();
 }
 (async () => {
   const sdk = loadSDK();
