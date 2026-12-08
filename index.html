@@ -11532,7 +11532,9 @@ function openGlobalSearch(){
 // ===== شاشة تفعيل الإشعارات: تطلع كل ما يفتح التطبيق للي ما مفعّلها (إشعارات التلي + إشعارات التطبيق)، ويگدر يتخطاها =====
 let _ngDone = false;
 function webTgId(){ try { const p = String(WEBTOK || "").split(".")[0]; return +JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - p.length % 4) % 4))).id || 0; } catch(e){ return 0; } }
-const ngTg = () => S.subscribed === false && (inTG || webTgId() > 0);
+const ngTg = () => S.subscribed === false && (inTG || webTgId() !== 0);
+const ngWebOnly = () => !inTG && webTgId() < 0; // سجّل من الموقع: يربط حسابه بالبوت بضغطة Start
+const BOT_START = "https://t.me/IT_AI_AB_bot?start=web";
 const ngPush = () => { try { return !inTG && pushSupported() && S.pushOn === false && !(isIOS() && !standalone()); } catch(e){ return false; } };
 function ngNeed(){ try { return authed() && (ngTg() || ngPush()); } catch(e){ return false; } }
 function ngFree(){
@@ -11546,14 +11548,16 @@ function notifGate(){
   _ngDone = true;
   const tgN = ngTg(), pN = ngPush();
   const denied = pN && typeof Notification !== "undefined" && Notification.permission === "denied";
-  const can = tgN || (pN && !denied);
+  const wo = ngWebOnly(), pushCan = pN && !denied, tgCan = tgN && !wo;
+  const can = tgCan || pushCan || (tgN && wo);
   const row = (ic, t, st) => `<li>${TI(ic)}<span style="flex:1">${t}</span><small style="color:var(--hint)">${st}</small></li>`;
   const g = document.createElement("div"); g.id = "ngate";
   g.innerHTML = `<div class="ngi">${TI("bell")}</div>
     <h2>فعّل الإشعارات</h2>
     <p>حتى يوصلك كلشي مهم أول بأول: الإعلانات الجديدة، الامتحانات والواجبات قبل موعدها، وتذكير المحاضرات.</p>
-    <ul>${inTG || webTgId() > 0 ? row("brand-telegram", "إشعارات التلي (من البوت)", tgN ? "مطفية" : "✅ مفعّلة") : ""}
+    <ul>${inTG || webTgId() !== 0 ? row("brand-telegram", "إشعارات التلي (من البوت)", !tgN ? "✅ مفعّلة" : wo && pushCan ? `<a href="${BOT_START}" target="_blank" rel="noopener" id="ngbot" style="color:var(--gold);font-weight:600">افتح البوت</a>` : "مطفية") : ""}
       ${!inTG && pushSupported() && !(isIOS() && !standalone()) ? row("bell", "إشعارات التطبيق على الموبايل", denied ? "مقفولة من الإعدادات" : pN ? "مطفية" : "✅ مفعّلة") : ""}</ul>
+    ${tgN && wo ? `<p style="font-size:13px">لإشعارات التلي: افتح البوت واضغط <b>Start</b>، ونربط حسابك تلقائياً باليوزر اللي سجّلت بيه.</p>` : ""}
     ${denied ? `<p style="font-size:13px">إشعارات التطبيق مقفولة من الموبايل: افتح إعدادات الموبايل ← الإشعارات، وفعّلها للبوصلة.</p>` : ""}
     ${can ? `<button class="btn" id="ngok">${TI("bell")} تفعيل الإشعارات</button>` : ""}
     <button class="ngs" id="ngskip">${can ? "بعدين" : "تمام"}</button>`;
@@ -11561,11 +11565,13 @@ function notifGate(){
   document.body.appendChild(g);
   const close = () => { g.style.transition = "opacity .2s"; g.style.opacity = "0"; setTimeout(() => g.remove(), 200); };
   g.querySelector("#ngskip").onclick = () => { haptic(); close(); };
+  const nb = g.querySelector("#ngbot"); if (nb) nb.onclick = () => { haptic(); setTimeout(close, 300); };
   const ok = g.querySelector("#ngok");
   if (ok) ok.onclick = async () => {
     ok.disabled = true; close();
-    if (pN && !denied) await enablePush();
-    if (tgN) {
+    if (tgN && wo && !pushCan) { window.open(BOT_START, "_blank"); return; }
+    if (pushCan) await enablePush();
+    if (tgN && !wo) {
       if (inTG) enableReminders();
       else { try { await api("subscribe"); S.subscribed = true; render(); toast("تفعّلت إشعارات التلي 🔔"); } catch(e){ toast(e.message); } }
     }
