@@ -2451,6 +2451,21 @@
   .cs-foot .btn{margin:0!important;padding:10px!important;font-size:12.5px!important}
   .terms div b[data-spken]{cursor:pointer;display:inline-flex;align-items:center;gap:4px}
   .terms div b[data-spken]::after{content:"🔊";font-size:11px;opacity:.7}
+  #v3PrintArea{display:none}
+  @media print{
+    body > *:not(#v3PrintArea){display:none!important}
+    body::before,body::after{display:none!important}
+    body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important}
+    #v3PrintArea{display:block!important;font-family:Tahoma,Arial,sans-serif;max-width:820px;margin:0 auto;padding:16px;color:#111;line-height:1.65;direction:rtl}
+    #v3PrintArea h1{font-size:21px;border-bottom:2px solid #4f46e5;padding-bottom:8px;margin:0 0 4px;color:#111!important}
+    #v3PrintArea .sub{color:#555;font-size:12.5px;margin-bottom:16px}
+    #v3PrintArea .lec{border:1px solid #d1d5db;border-radius:10px;padding:12px 14px;margin-bottom:12px;break-inside:avoid;page-break-inside:avoid}
+    #v3PrintArea .lec h2{font-size:15.5px;margin:0 0 6px;color:#3730a3!important}
+    #v3PrintArea ul{margin:6px 0;padding-right:20px}
+    #v3PrintArea table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+    #v3PrintArea td,#v3PrintArea th{border:1px solid #e5e7eb;padding:5px 8px;text-align:right}
+    #v3PrintArea .q{background:#f8fafc;border-right:3px solid #4f46e5;padding:6px 10px;margin-top:6px;font-size:12.5px}
+  }
 </style>
 </head>
 <body>
@@ -10587,8 +10602,10 @@ function openGlobalSearch(){
       // الرئيسية (7 خطوات مركّزة)
       { tab: "home", sel: "header.hmhd", ic: "👋", t: "أهلاً بيك بتطبيق البوصلة!", p: "هاي جولة عملية سريعة تعلّمك كل زر وميزة بالتطبيق خطوة بخطوة على الشاشة الحقيقية. تكدر تمشي ويانا بالترتيب أو تضغط على أي قسم من الشريط فوق حتى تتعلّمه مباشرة." },
       { tab: "home", sel: "#wowIsland", ic: "✨", t: "شريط التنبيه الذكي فوق", p: "هذا الشريط يظهرلك أهم شي عليك هاللحظة: إذا عندك محاضرة شغّالة الآن، أو امتحان قريب، أو رسائل وإعلانات جديدة. بس تضغط عليه يوديك للمكان المطلوب مباشرة." },
-      { tab: "home", sel: "#dkSrch, #hmsrch", ic: "🔍", t: "زر البحث الشامل", p: "اضغط على عدسة البحث حتى تدوّر بأي كلمة داخل كل شي بالتطبيق: المواد، المحاضرات، المصطلحات، الامتحانات، الإعلانات، والمحادثات. ويطلّعلك هم آخر 5 ملفات فتحتها للرجوع السريع." },
+      { tab: "home", sel: "#dkPad", ic: "📝", t: "ورقتي السريعة", p: "دفترك الشخصي السريع بأعلى الشاشة دائماً: تسجّل بيه مهامك وواجباتك وملاحظات المحاضرة، وتكدر تحفظ بيه أي إعلان أو محاضرة بضغطة وحدة." },
+      { tab: "home", sel: "#dkSrch, #hmsrch", ic: "🔍", t: "زر البحث الشامل الفوري", p: "اضغط على البحث حتى تدوّر بأي كلمة مع فلاتر وتظليل فوري داخل المواد، المحاضرات، المصطلحات، الامتحانات، الإعلانات، والمحادثات." },
       { tab: "home", sel: "#hmBlitz", ic: "⚡", t: "تحدّي الـ 60 ثانية السريع", p: "لعبة مراجعة سريعة تختبر نفسك بيها بأسئلة من محاضراتك خلال دقيقة وحدة! كل ما تجاوب صح ورا بعض تتضاعف نقاطك وتكسب وقت إضافي، وتكدر تشارك نتيجتك وتتحدى جماعتك بالكروب." },
+      { tab: "home", sel: ".v3-hub", ic: "🚀", t: "بوابة التفوّق الرباعية", p: "أربع أدوات قوية بلمسة وحدة: «ملخص بصفحة» يجمع كل محاضرات المادة بصفحة واحدة للطباعة أو الاختبار الذاتي، «بطاقات 3D» مع نطق صوتي إنجليزي للمصطلحات، «خطة الإنقاذ» لتقسيم المحاضرات قبل الامتحان، و«وضع التركيز» لمؤقت مذاكرة بملء الشاشة." },
       { tab: "home", sel: ".hmday", ic: "🗓️", t: "بطاقة «يومك الدراسي»", p: "أهم بطاقة بالرئيسية: تگلك شنو محاضرتك الجاية وبأي قاعة وشكد باقي عليها، وتعرضلك أقرب امتحان أو واجب عليك مع زر «حضّرني» اللي يجهزلك مراجعة سريعة قبل الامتحان." },
       { tab: "home", sel: ".hmcont", ic: "▶️", t: "كمّل من وين وصلت", p: "يرجّعك بضغطة وحدة لآخر محاضرة أو ملخص كنت تقرأه بدل ما ترجع تدور عليه داخل المواد." },
       { tab: "home", sel: ".hmtools", ic: "🧠", t: "أدوات الدراسة + موجز الشعبة", p: "مجموعة أدوات لمساعدتك بالدراسة: سؤال اليوم، المراجعة اليومية، دفتر أخطائك، تقدّمك، القاموس، مؤقت المذاكرة، وقصة أسبوعك. وتحتها تلقى التصويتات الشغّالة وآخر 3 إعلانات." },
@@ -11117,16 +11134,29 @@ function openGlobalSearch(){
           haptic(); paint();
         };
         if (card) {
-          let sx = 0, swiping = false;
-          card.addEventListener("touchstart", e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; swiping = true; } }, { passive: true });
-          card.addEventListener("touchend", e => {
+          let sx = 0, sy = 0, swiping = false, moved = false;
+          card.addEventListener("touchstart", e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiping = true; moved = false; card.style.transition = "none"; } }, { passive: true });
+          card.addEventListener("touchmove", e => {
+            if (!swiping || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+            if (!moved && Math.abs(dy) > Math.abs(dx)) { swiping = false; card.style.transition = ""; return; }
+            if (Math.abs(dx) > 8) {
+              moved = true;
+              const rot = (flipped ? 180 : 0), tilt = Math.max(-12, Math.min(12, dx / 14));
+              card.style.transform = `translate3d(${dx * 0.55}px,0,0) rotateZ(${tilt * 0.4}deg) rotateY(${rot}deg)`;
+            }
+          }, { passive: true });
+          const endTouch = e => {
             if (!swiping) return; swiping = false;
-            const dx = (e.changedTouches[0]?.clientX || sx) - sx;
+            card.style.transition = ""; card.style.transform = "";
+            const dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : sx) - sx;
             if (dx > 55) actOk();
             else if (dx < -55) actNo();
-          }, { passive: true });
+          };
+          card.addEventListener("touchend", endTouch, { passive: true });
+          card.addEventListener("touchcancel", endTouch, { passive: true });
           card.onclick = e => {
-            if (e.target.closest("#fcSpk")) return;
+            if (moved || e.target.closest("#fcSpk")) return;
             flipped = !flipped; card.classList.toggle("flip", flipped); haptic();
           };
         }
@@ -11318,16 +11348,17 @@ function openGlobalSearch(){
     let selSid = preSubjId && subjs.some(s => String(s.id) === String(preSubjId)) ? String(preSubjId) : String(subjs[0].id);
     let qFilter = "", hideAns = false;
 
+    const arNorm = s => String(s || "").toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
     sheet(`📑 ملخص المادة بصفحة واحدة`, `<div class="cs-wrap" id="csRoot"></div>`, el => {
       const root = el.querySelector("#csRoot");
       const getEntries = () => {
-        const q = qFilter.trim().toLowerCase();
+        const q = arNorm(qFilter);
         return Object.values(S.study || {}).map(st => ({ st, p: st && postById.get(String(st.post_id)) }))
           .filter(x => x.st && x.p && String(x.p.subject_id) === selSid)
           .sort((a, b) => new Date(a.p.created_at) - new Date(b.p.created_at))
           .filter(x => {
             if (!q) return true;
-            const blob = [x.st.title, x.p.title, x.st.summary, ...(x.st.points || []), ...(x.st.terms || []).map(t => t.en + " " + t.ar)].join(" ").toLowerCase();
+            const blob = arNorm([x.st.title, x.p.title, x.st.summary, ...(x.st.points || []), ...(x.st.terms || []).map(t => t.en + " " + t.ar)].join(" "));
             return blob.includes(q);
           });
       };
@@ -11379,24 +11410,37 @@ function openGlobalSearch(){
         };
         root.querySelector("#csPrint").onclick = () => {
           haptic();
-          const w = window.open("", "_blank");
-          if (!w) return toast("اسمح بفتح النافذة لحفظ الـ PDF");
-          const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملخص ${esc(sb ? sb.name : "المادة")}</title>
-            <style>body{font-family:Tahoma,Arial,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#111;line-height:1.65}
-            h1{font-size:22px;border-bottom:2px solid #4f46e5;padding-bottom:8px;margin-bottom:4px}
-            .sub{color:#555;font-size:13px;margin-bottom:18px}.lec{border:1px solid #ddd;border-radius:12px;padding:14px;margin-bottom:14px;page-break-inside:avoid}
-            .lec h2{font-size:16px;margin:0 0 8px;color:#3730a3}ul{margin:6px 0;padding-right:20px}
-            table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}td,th{border:1px solid #e5e7eb;padding:6px 8px}
-            .q{background:#f8fafc;border-right:3px solid #4f46e5;padding:7px 10px;margin-top:6px;font-size:13px}</style></head><body>
-            <h1>📑 ملخص مادة: ${esc(sb ? sb.name : "")}</h1>
+          const bodyInner = `<h1>📑 ملخص مادة: ${esc(sb ? sb.name : "")}</h1>
             <div class="sub">البوصلة • ${list.length} محاضرات • ${totTerms} مصطلح • جاهز للمراجعة والطباعة</div>
             ${list.map((x, i) => `<div class="lec"><h2>${i + 1}. ${esc(x.st.title || x.p.title)}</h2>
               ${x.st.summary ? `<p>${esc(String(x.st.summary).replace(/[*_#`]/g, ""))}</p>` : ""}
               ${(x.st.points || []).length ? `<ul>${x.st.points.map(pt => `<li>${esc(String(pt).replace(/[*_#`]/g, ""))}</li>`).join("")}</ul>` : ""}
               ${(x.st.terms || []).length ? `<table><tr><th>المصطلح</th><th>المعنى</th></tr>${x.st.terms.map(t => `<tr><td dir="ltr"><b>${esc(t.en)}</b></td><td>${esc(t.ar)}</td></tr>`).join("")}</table>` : ""}
               ${(x.st.quiz || []).filter(q => Array.isArray(q.o) && typeof q.a === "number").slice(0, 5).map(q => `<div class="q"><b>س: ${esc(q.q)}</b><br>ج: ${esc(q.o[q.a] || "")}</div>`).join("")}
-            </div>`).join("")}<script>setTimeout(()=>window.print(),250)<\/script></body></html>`;
-          w.document.open(); w.document.write(html); w.document.close();
+            </div>`).join("")}`;
+          // داخل WebView تيليكرام غالباً window.open/window.print مقيدان، فننزّل ملف ملخص مستقل نظيف أو نشغّل الطباعة المباشرة بدون نافذة منبثقة
+          if (typeof inTG !== "undefined" && inTG) {
+            try {
+              const fullDoc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملخص ${esc(sb ? sb.name : "المادة")}</title>
+                <style>body{font-family:Tahoma,Arial,sans-serif;max-width:820px;margin:20px auto;padding:0 14px;color:#111;line-height:1.65}
+                h1{font-size:21px;border-bottom:2px solid #4f46e5;padding-bottom:8px;margin-bottom:4px}.sub{color:#555;font-size:13px;margin-bottom:16px}
+                .lec{border:1px solid #ddd;border-radius:12px;padding:13px;margin-bottom:12px;page-break-inside:avoid}.lec h2{font-size:16px;margin:0 0 8px;color:#3730a3}
+                ul{margin:6px 0;padding-right:20px}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}td,th{border:1px solid #e5e7eb;padding:6px 8px}
+                .q{background:#f8fafc;border-right:3px solid #4f46e5;padding:7px 10px;margin-top:6px;font-size:13px}</style></head><body>${bodyInner}</body></html>`;
+              const blob = new Blob([fullDoc], { type: "text/html;charset=utf-8" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `ملخص-${(sb ? sb.name : "المادة").replace(/\s+/g, "-")}.html`;
+              document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+              toast("انحفظ ملف الملخص بجهازك وجاهز للفتح أو الطباعة 📄");
+              return;
+            } catch(e){}
+          }
+          let pa = document.getElementById("v3PrintArea");
+          if (!pa) { pa = document.createElement("div"); pa.id = "v3PrintArea"; document.body.appendChild(pa); }
+          pa.innerHTML = bodyInner;
+          window.print();
         };
       };
       paint();
