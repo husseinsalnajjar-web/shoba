@@ -2624,13 +2624,13 @@
     color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   .map-compass{position:absolute;top:10px;left:10px;width:32px;height:32px;border-radius:50%;background:var(--navbg);
     border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--gold);z-index:5;pointer-events:none}
-  .map-ctl{position:absolute;bottom:10px;left:10px;display:flex;gap:5px;z-index:5}
-  .map-ctl button{width:34px;height:34px;border-radius:12px;border:1px solid var(--hair);background:var(--navbg);color:var(--text);
-    font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  .map-ctl{position:absolute;bottom:10px;left:10px;display:flex;gap:4px;z-index:5}
+  .map-ctl button{width:31px;height:31px;border-radius:11px;border:1px solid var(--hair);background:var(--navbg);color:var(--text);
+    font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .12s,border-color .15s}
   .map-ctl button:active{transform:scale(.92)}
-  .map-legend{position:absolute;bottom:10px;right:10px;display:flex;gap:6px;padding:4px 9px;border-radius:999px;
-    background:var(--navbg);border:1px solid var(--hair);font-size:10px;font-weight:700;color:var(--hint);z-index:5;pointer-events:none}
+  .map-legend{position:absolute;top:42px;right:10px;display:flex;gap:6px;padding:3px 8px;border-radius:999px;
+    background:var(--navbg);border:1px solid var(--hair);font-size:9.8px;font-weight:700;color:var(--hint);z-index:5;pointer-events:none}
   .map-legend span{display:inline-flex;align-items:center;gap:4px}
   .map-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
 
@@ -2713,6 +2713,56 @@
   .mi-swatches{display:flex;gap:7px;flex-wrap:wrap}
   .mi-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--hair);cursor:pointer}
   .mi-sw.on{border:3px solid var(--gold);transform:scale(1.12)}
+
+  /* ===== القوة الخفية للخريطة: عرض 3D للطابقين + جولة المشي + خط الزمن + نقل فوري من الجدول ===== */
+  .map-timebar{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 0 9px;scrollbar-width:none}
+  .map-timebar::-webkit-scrollbar{display:none}
+  .map-tchip{flex:none;border:1px solid var(--hair);background:var(--sf-card);color:var(--hint);border-radius:10px;
+    padding:4px 7.5px;font-size:10.8px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all .15s}
+  .map-tchip.on{background:color-mix(in srgb,var(--gold) 18%,var(--sf-card));border-color:var(--gold);color:var(--gold)}
+  .map-tstat{margin-inline-start:auto;flex:none;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;
+    background:rgba(16,185,129,.15);color:#10B981;white-space:nowrap}
+
+  .map-stage.is3d{perspective:1150px;background-image:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 65%),linear-gradient(var(--mp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--mp-grid) 1px,transparent 1px)}
+  .map-stage.is3d .map-vp,.map-stage.is3d .map-canvas{transform-style:preserve-3d}
+  .mp3d-world{position:relative;width:1560px;height:540px;transform-style:preserve-3d;
+    transform:rotateX(50deg) rotateZ(var(--mp-rz,-12deg));transition:transform .55s cubic-bezier(.22,1,.36,1)}
+  .mp3d-slab{position:absolute;inset:0;border-radius:20px;background:rgba(10,16,30,.72);
+    border:2px solid var(--mp-wall-hi);box-shadow:0 12px 0 rgba(22,33,54,.92),0 26px 55px rgba(0,0,0,.62);
+    transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s}
+  html[data-theme=light] .mp3d-slab{background:rgba(255,255,255,.88);box-shadow:0 12px 0 rgba(148,163,184,.72),0 24px 48px rgba(15,23,42,.22)}
+  .mp3d-slab.fl-first{top:35px;height:470px;transform:translateZ(145px)}
+  .mp3d-slab.fl-ground{transform:translateZ(0px)}
+  .mp3d-slab.dim3d{opacity:.52}
+  .mp3d-lbl{position:absolute;top:14px;right:18px;padding:6px 14px;border-radius:999px;font-size:15px;font-weight:800;
+    background:rgba(15,23,42,.86);color:#F8FAFC;border:1.5px solid var(--gold);pointer-events:none;z-index:2}
+  html[data-theme=light] .mp3d-lbl{background:rgba(255,255,255,.94);color:#0F172A}
+  .mp3d-beam{position:absolute;width:20px;height:145px;transform-origin:center bottom;
+    transform:translate(-50%,-100%) rotateX(-90deg);border-radius:10px;pointer-events:none;
+    background:linear-gradient(to top,rgba(56,189,248,.18),rgba(56,189,248,.58),rgba(245,158,11,.78));
+    border:1.5px solid rgba(56,189,248,.65);box-shadow:0 0 22px rgba(56,189,248,.45)}
+  .mp3d-beam.active{background:linear-gradient(to top,#38BDF8,#A855F7,#F59E0B);box-shadow:0 0 34px rgba(56,189,248,.95),0 0 18px rgba(245,158,11,.9)}
+
+  .map-ctl button.on{background:var(--goldg);color:var(--btn-text);border-color:transparent;box-shadow:0 4px 14px -4px var(--glow)}
+  .map-ctl button.w3d{width:auto;padding:0 10px;font-size:11.5px;font-weight:800;gap:4px}
+
+  .map-nav-acts{display:flex;gap:6px;margin-bottom:8px}
+  .map-nact{flex:1;border:1px solid var(--hair);background:var(--sf2);color:var(--text);border-radius:11px;padding:7px 9px;
+    font-size:11.8px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .map-nact.pri{background:var(--goldg);color:var(--btn-text);border-color:transparent}
+  .map-steps li.on{background:color-mix(in srgb,var(--gold) 20%,var(--sf2));border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);font-weight:700}
+
+  .mp-walk-ring{fill:rgba(56,189,248,.22);stroke:#38BDF8;stroke-width:3}
+  .mp-walk-core{fill:#FFFFFF;stroke:#0284C7;stroke-width:4}
+  .mp-banner{position:absolute;top:48px;left:50%;transform:translateX(-50%);z-index:6;padding:6px 14px;border-radius:999px;
+    background:rgba(15,23,42,.92);color:#fff;border:1px solid var(--gold);font-size:11.8px;font-weight:800;white-space:nowrap;
+    box-shadow:0 10px 24px rgba(0,0,0,.4);pointer-events:none;animation:fadeIn .2s ease}
+
+  /* شارة النقل الفوري للخريطة داخل بطاقات الجدول */
+  .tt-map-go{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:2px 8px;border-radius:999px;
+    font-size:10.5px;font-weight:800;background:color-mix(in srgb,var(--gold) 18%,var(--sf2));color:var(--gold);
+    border:1px solid color-mix(in srgb,var(--gold) 42%,var(--hair));cursor:pointer;vertical-align:middle}
+  .tt-map-go:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -12595,11 +12645,18 @@ function openGlobalSearch(){
     return { chain, segs, startFloor, endFloor: rFloor, crossFloor, steps, meters, secs, target: endRoom };
   }
 
-  // استخراج حالة الإشغال الحيّة لكل غرفة من جدول S.tt الآن
-  function mapBuildScheduleIndex(roomsData){
+  // استخراج حالة الإشغال الحيّة لكل غرفة من جدول S.tt الآن أو بأي ساعة محددة من خط الزمن
+  function mapBuildScheduleIndex(roomsData, simMin){
     const all = [...roomsData.ground, ...roomsData.first];
     const byId = new Map();
-    const now = Date.now(), todayD = new Date().getDay(), todayIso = typeof isoDate === "function" ? isoDate(0) : "";
+    const dNow = new Date();
+    const todayD = dNow.getDay(), todayIso = typeof isoDate === "function" ? isoDate(0) : "";
+    const curMin = simMin != null ? simMin : (dNow.getHours() * 60 + dNow.getMinutes());
+    const toM = t => {
+      if (!t) return -1;
+      const p = String(t).split(":");
+      return (+p[0] || 0) * 60 + (+p[1] || 0);
+    };
     const busyNow = new Map();
 
     (S.tt || []).filter(r => r && r.room && r.status !== "rejected" && !r.replaces).forEach(r => {
@@ -12610,8 +12667,8 @@ function openGlobalSearch(){
       if (!rid) return;
       const list = byId.get(rid) || [];
       const cname = typeof arName === "function" ? arName(r.course) : r.course;
-      const isNow = r.day === todayD && typeof tsAt === "function" && r.start_time && r.end_time
-        && now >= tsAt(todayIso, r.start_time) && now < tsAt(todayIso, r.end_time);
+      const sm = toM(r.start_time), em = toM(r.end_time);
+      const isNow = r.day === todayD && sm >= 0 && em > sm && curMin >= sm && curMin < em;
       const item = {
         course: cname, day: r.day, dayLbl: typeof dayName === "function" ? dayName(r.day) : "",
         start: r.start_time || "", end: r.end_time || "",
@@ -12772,18 +12829,41 @@ function openGlobalSearch(){
       </g>`;
     }
 
-    return `<svg class="map-svg" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${arch}<g>${roomsHTML}</g>${routeHTML}</svg>`;
+    return `<svg class="map-svg" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${arch}<g>${roomsHTML}</g>${routeHTML}<g id="mpWalker-${floorKey}" pointer-events="none"></g></svg>`;
   }
 
   // حالة الخريطة المشتركة عبر الجلسة
-  const MAP_ST = { floor:"ground", startNode:"g_ent_main", targetId:null, wing:"all", freeOnly:false, query:"" };
+  const MAP_ST = { floor:"ground", startNode:"g_ent_main", targetId:null, wing:"all", freeOnly:false, query:"", is3d:false, rz:-12, simMin:null };
   const mapBdi = t => /^[A-Za-z]/.test(String(t || "").trim()) ? `<bdi dir="ltr">${esc(t)}</bdi>` : esc(t || "");
+
+  // نقل فوري من أي مكان بالتطبيق (الجدول، البحث، أو رابط مشاركة) إلى قاعة محددة بالخريطة
+  function openRoomOnMap(roomIdOrStr){
+    const rooms = mapLoadRooms();
+    const all = [...rooms.ground, ...rooms.first];
+    const direct = all.find(r => r.id === roomIdOrStr);
+    const rid = direct ? direct.id : matchMapRoom(roomIdOrStr, all);
+    if (!rid) { toast("القاعة غير محددة بعد على الخريطة"); return false; }
+    MAP_ST.targetId = rid;
+    MAP_ST.floor = rid.startsWith("f_") ? "first" : "ground";
+    MAP_ST.freeOnly = false;
+    MAP_ST.query = "";
+    haptic();
+    if (S.tab === "map" && !S.subject && window.MAP_API) {
+      window.MAP_API.navigateToRoom(rid);
+    } else {
+      S.subject = null;
+      switchTab("map");
+      setTimeout(() => { window.MAP_API && window.MAP_API.navigateToRoom(rid); }, 80);
+    }
+    return true;
+  }
+  window.openRoomOnMap = openRoomOnMap;
 
   function pageMap(){
     let roomsData = mapLoadRooms();
     let allRooms = () => [...roomsData.ground, ...roomsData.first];
     const findRoom = id => allRooms().find(r => r.id === id) || null;
-    let schedIdx = mapBuildScheduleIndex(roomsData);
+    let schedIdx = mapBuildScheduleIndex(roomsData, MAP_ST.simMin);
 
     const nx = typeof v3NextLec === "function" ? v3NextLec() : null;
     const nxRoomStr = nx && nx.l ? (changeOf(nx.l.id, nx.date)?.new_room || nx.l.room || "") : "";
@@ -12833,8 +12913,17 @@ function openGlobalSearch(){
           <button type="button" class="map-chip" data-w="doc">👨‍🏫 الدكاترة</button>
         </div>
 
+        <div class="map-timebar" id="mpTimeBar">
+          <button type="button" class="map-tchip${MAP_ST.simMin == null ? " on" : ""}" data-tm="">● الآن</button>
+          <button type="button" class="map-tchip${MAP_ST.simMin === 510 ? " on" : ""}" data-tm="510">8:30 ص</button>
+          <button type="button" class="map-tchip${MAP_ST.simMin === 630 ? " on" : ""}" data-tm="630">10:30 ص</button>
+          <button type="button" class="map-tchip${MAP_ST.simMin === 750 ? " on" : ""}" data-tm="750">12:30 ظ</button>
+          <button type="button" class="map-tchip${MAP_ST.simMin === 870 ? " on" : ""}" data-tm="870">2:30 م</button>
+          <span class="map-tstat" id="mpFreeStat">🟢 متاح</span>
+        </div>
+
         <div id="mpStageHost">
-          <div class="map-stage" id="mapStage">
+          <div class="map-stage${MAP_ST.is3d ? " is3d" : ""}" id="mapStage">
             <div class="map-hud-tr"><span class="map-pill" id="mpPill">🗺️ الطابق الأرضي • اضغط أي قاعة</span></div>
             <div class="map-compass" title="الشمال">N▲</div>
             <div class="map-vp"><div class="map-canvas" id="mapCanvas"></div></div>
@@ -12847,6 +12936,8 @@ function openGlobalSearch(){
               <button type="button" id="mZIn" aria-label="تكبير">+</button>
               <button type="button" id="mZOut" aria-label="تصغير">−</button>
               <button type="button" id="mZRst" aria-label="إعادة الضبط">↺</button>
+              <button type="button" id="m3D" class="w3d${MAP_ST.is3d ? " on" : ""}" aria-label="عرض ثلاثي الأبعاد للطابقين">🧊 3D</button>
+              <button type="button" id="mRot" style="display:${MAP_ST.is3d ? "flex" : "none"}" aria-label="تدوير زاوية ثلاثي الأبعاد">↻</button>
               <button type="button" id="mFull" aria-label="ملء الشاشة">⛶</button>
             </div>
           </div>
@@ -12991,30 +13082,178 @@ function openGlobalSearch(){
       if (g) { haptic(); openRoomInspector(g.dataset.rid); }
     });
 
-    // حساب المسار الحالي
+    // حساب المسار الحالي + محرك جولة المشي الحيّة (Live Animated Walkthrough)
     let activeRoute = null;
+    let walkRAF = null, walking = false;
+    const showStageBanner = (msg, ms = 2200) => {
+      stg.querySelectorAll(".mp-banner").forEach(x => x.remove());
+      const b = document.createElement("div");
+      b.className = "mp-banner";
+      b.textContent = msg;
+      stg.appendChild(b);
+      if (ms > 0) setTimeout(() => b.remove(), ms);
+    };
+    const stopWalk = () => {
+      if (walkRAF) { cancelAnimationFrame(walkRAF); walkRAF = null; }
+      walking = false;
+      const wb = document.getElementById("mpWalkBtn");
+      if (wb) wb.textContent = "▶️ امشِ وياي";
+      cv.querySelectorAll('[id^="mpWalker-"]').forEach(g => { g.innerHTML = ""; });
+    };
+    const startWalk = () => {
+      if (!activeRoute) return;
+      if (walking) { stopWalk(); return; }
+      walking = true;
+      if (MAP_ST.is3d) { MAP_ST.is3d = false; stg.classList.remove("is3d"); document.getElementById("m3D")?.classList.remove("on"); const rb = document.getElementById("mRot"); if (rb) rb.style.display = "none"; }
+      const wb = document.getElementById("mpWalkBtn");
+      if (wb) wb.textContent = "⏹ إيقاف الجولة";
+
+      const phases = [];
+      const sf = activeRoute.startFloor, ef = activeRoute.endFloor;
+      if (activeRoute.segs[sf] && activeRoute.segs[sf].length >= 2) phases.push({ fl: sf, pts: activeRoute.segs[sf] });
+      if (activeRoute.crossFloor && activeRoute.segs[ef] && activeRoute.segs[ef].length >= 2) phases.push({ fl: ef, pts: activeRoute.segs[ef] });
+
+      let pi = 0;
+      const runPhase = () => {
+        if (!walking || pi >= phases.length) {
+          stopWalk();
+          haptic();
+          showStageBanner(`🎯 وصلت بالسلامة إلى ${activeRoute.target.title || "وجهتك"}!`, 2800);
+          return;
+        }
+        const ph = phases[pi];
+        if (MAP_ST.floor !== ph.fl) {
+          MAP_ST.floor = ph.fl;
+          drawAll("none");
+          const wb2 = document.getElementById("mpWalkBtn");
+          if (wb2) wb2.textContent = "⏹ إيقاف الجولة";
+        }
+        // حساب أطوال مقاطع البوليلاين للحركة بسرعة ثابتة
+        const pts = ph.pts, lens = [0];
+        let total = 0;
+        for (let i = 1; i < pts.length; i++) { total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); lens.push(total); }
+        const dur = Math.max(1800, Math.min(4800, total * 4.2));
+        const t0 = performance.now();
+        const wg = document.getElementById(`mpWalker-${ph.fl}`);
+        if (wg) wg.innerHTML = `<circle r="18" class="mp-walk-ring"/><circle r="8.5" class="mp-walk-core"/>`;
+
+        const stepEls = document.querySelectorAll("#mpNavBox .map-steps li");
+        const tick = now => {
+          if (!walking) return;
+          const u = Math.min(1, (now - t0) / dur);
+          const d = u * total;
+          let segI = 0;
+          while (segI < lens.length - 2 && lens[segI + 1] < d) segI++;
+          const segLen = Math.max(1, lens[segI + 1] - lens[segI]);
+          const f = (d - lens[segI]) / segLen;
+          const x = pts[segI].x + (pts[segI + 1].x - pts[segI].x) * f;
+          const y = pts[segI].y + (pts[segI + 1].y - pts[segI].y) * f;
+          if (wg) wg.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+
+          // تتبع الكاميرا الناعم للمشّاء + تظليل الخطوة الحالية
+          const r = stg.getBoundingClientRect();
+          const targetSc = Math.max(fitScale() * 1.85, 0.56);
+          sc = sc + (targetSc - sc) * 0.14;
+          tx = tx + ((r.width / 2 - x * sc) - tx) * 0.18;
+          ty = ty + ((r.height / 2 - y * sc) - ty) * 0.18;
+          clampCam(); applyCam(false);
+
+          if (stepEls.length) {
+            const globalP = (pi + u) / phases.length;
+            const activeIdx = Math.min(stepEls.length - 1, Math.floor(globalP * stepEls.length));
+            stepEls.forEach((li, idx) => li.classList.toggle("on", idx === activeIdx));
+          }
+
+          if (u < 1) {
+            walkRAF = requestAnimationFrame(tick);
+          } else {
+            pi++;
+            if (pi < phases.length) {
+              const up = ph.fl === "ground" && phases[pi].fl === "first";
+              showStageBanner(up ? "🪜 جاري الصعود للطابق الأول…" : "🪜 جاري النزول للطابق الأرضي…", 1300);
+              haptic();
+              setTimeout(runPhase, 750);
+            } else {
+              runPhase();
+            }
+          }
+        };
+        walkRAF = requestAnimationFrame(tick);
+      };
+      runPhase();
+    };
+
+    // مشاركة القاعة أو المسار برابط مباشر لصديق
+    const shareRoomGuide = (rm, routeObj) => {
+      if (!rm) return;
+      const flLbl = rm.id.startsWith("f_") ? "الطابق الأول" : "الطابق الأرضي";
+      const rt = routeObj || mapShortestPath(MAP_ST.startNode, rm, allRooms());
+      let link = "";
+      try { const u = new URL(location.href); u.searchParams.set("tab", "map"); u.searchParams.set("room", rm.id); link = u.toString(); } catch(e){}
+      const text = `📍 ${rm.title || "قاعة"} — ${flLbl}`
+        + (rt ? `\n🧭 المسار (~${rt.secs} ث • ${rt.meters}م):\n${rt.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}` : "")
+        + (link ? `\n🔗 ${link}` : "");
+      if (navigator.share) {
+        navigator.share({ title: `موقع ${rm.title || "القاعة"} — البوصلة`, text }).catch(() => {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast("✅ اننسخ رابط ووصف الطريق لصديقك!")).catch(() => toast("📍 تم تجهيز الوصف"));
+      } else {
+        toast("📍 " + (rm.title || "القاعة"));
+      }
+    };
+
     const computeRoute = () => {
       const target = MAP_ST.targetId ? findRoom(MAP_ST.targetId) : null;
       activeRoute = target ? mapShortestPath(MAP_ST.startNode, target, allRooms()) : null;
     };
 
-    // تحديث الخريطة والبطاقات
+    // تحديث الخريطة والبطاقات (2D + 3D Dual-Floor Stacked)
     const drawAll = (autoFocusMode = "none") => {
+      if (autoFocusMode !== "none") stopWalk();
+      schedIdx = mapBuildScheduleIndex(roomsData, MAP_ST.simMin);
       computeRoute();
       const q = (MAP_ST.query || "").trim().toLowerCase();
       const flRooms = roomsData[MAP_ST.floor];
       const seg = activeRoute ? activeRoute.segs[MAP_ST.floor] : null;
       const startPt = MAP_NODES[MAP_ST.startNode] || null;
 
-      cv.innerHTML = mapFloorSVG(MAP_ST.floor, flRooms, {
-        busyNow: schedIdx.busyNow,
-        nextRoomId: nxRoomId,
-        selId: MAP_ST.targetId,
-        query: q,
-        freeOnly: MAP_ST.freeOnly,
-        routeSeg: seg,
-        startPt
-      });
+      stg.classList.toggle("is3d", !!MAP_ST.is3d);
+      document.getElementById("m3D")?.classList.toggle("on", !!MAP_ST.is3d);
+      const rotBtn = document.getElementById("mRot");
+      if (rotBtn) rotBtn.style.display = MAP_ST.is3d ? "flex" : "none";
+
+      if (MAP_ST.is3d) {
+        const gSvg = mapFloorSVG("ground", roomsData.ground, {
+          busyNow: schedIdx.busyNow, nextRoomId: nxRoomId, selId: MAP_ST.targetId, query: q,
+          freeOnly: MAP_ST.freeOnly, routeSeg: activeRoute ? activeRoute.segs.ground : null, startPt
+        });
+        const fSvg = mapFloorSVG("first", roomsData.first, {
+          busyNow: schedIdx.busyNow, nextRoomId: nxRoomId, selId: MAP_ST.targetId, query: q,
+          freeOnly: MAP_ST.freeOnly, routeSeg: activeRoute ? activeRoute.segs.first : null, startPt
+        });
+        const useMain = activeRoute && activeRoute.crossFloor && activeRoute.chain.includes("g_stair_main");
+        const useEast = activeRoute && activeRoute.crossFloor && activeRoute.chain.includes("g_stair_cyb");
+        cv.innerHTML = `<div class="mp3d-world" style="--mp-rz:${MAP_ST.rz}deg">
+          <div class="mp3d-slab fl-ground${MAP_ST.floor === "first" ? " dim3d" : ""}">
+            <span class="mp3d-lbl">الطابق الأرضي • G</span>${gSvg}
+          </div>
+          <div class="mp3d-beam${useMain ? " active" : ""}" style="left:640px;top:218px" title="الدرج الرئيسي"></div>
+          <div class="mp3d-beam${useEast ? " active" : ""}" style="left:1280px;top:232px" title="الدرج الشرقي"></div>
+          <div class="mp3d-slab fl-first${MAP_ST.floor === "ground" ? " dim3d" : ""}">
+            <span class="mp3d-lbl">الطابق الأول • F1</span>${fSvg}
+          </div>
+        </div>`;
+      } else {
+        cv.innerHTML = mapFloorSVG(MAP_ST.floor, flRooms, {
+          busyNow: schedIdx.busyNow, nextRoomId: nxRoomId, selId: MAP_ST.targetId, query: q,
+          freeOnly: MAP_ST.freeOnly, routeSeg: seg, startPt
+        });
+      }
+
+      // عدّاد القاعات الفارغة الحيّة في خط الزمن
+      const freeTotal = allRooms().filter(r => !schedIdx.busyNow.has(r.id) && r.status === "متاح" && !["adm", "fac", "doc"].includes(r.cat)).length;
+      const fsEl = document.getElementById("mpFreeStat");
+      if (fsEl) fsEl.textContent = `🟢 ${freeTotal} فارغة`;
 
       // عدّاد المطابقات لكل طابق
       const countMatch = fl => roomsData[fl].filter(r => {
@@ -13031,10 +13270,10 @@ function openGlobalSearch(){
       // تحديث شارة HUD
       const pill = document.getElementById("mpPill");
       if (pill) {
-        const flName = MAP_ST.floor === "ground" ? "الطابق الأرضي" : "الطابق الأول";
+        const flName = MAP_ST.is3d ? "عرض 3D للطابقين" : (MAP_ST.floor === "ground" ? "الطابق الأرضي" : "الطابق الأول");
         pill.innerHTML = activeRoute
           ? `🧭 ${flName} ← ${mapBdi(activeRoute.target.title || "وجهتك")} (~${activeRoute.secs} ث)`
-          : (MAP_ST.freeOnly ? `🟢 ${flName} • القاعات الفارغة الآن` : `🗺️ ${flName} • اضغط أي قاعة للتوجيه`);
+          : (MAP_ST.freeOnly ? `🟢 ${flName} • القاعات الفارغة` : `🗺️ ${flName} • اضغط أي قاعة للتوجيه`);
       }
 
       // تحديث أزرار الطابق (سواء بالصفحة أو بملء الشاشة)
@@ -13056,16 +13295,22 @@ function openGlobalSearch(){
               <span>من:</span>
               <select id="mpStartSel" aria-label="نقطة الانطلاق">${optsHTML}</select>
             </div>
+            <div class="map-nav-acts">
+              <button type="button" class="map-nact pri" id="mpWalkBtn">${walking ? "⏹ إيقاف الجولة" : "▶️ امشِ وياي"}</button>
+              <button type="button" class="map-nact" id="mpShareBtn">📤 شارك الطريق</button>
+            </div>
             ${activeRoute.crossFloor ? `<div class="map-stages">
               <button type="button" class="map-stgbtn${MAP_ST.floor === activeRoute.startFloor ? " on" : ""}" data-stfl="${activeRoute.startFloor}">1️⃣ ${activeRoute.startFloor === "ground" ? "الطابق الأرضي" : "الطابق الأول"}</button>
               <button type="button" class="map-stgbtn${MAP_ST.floor === activeRoute.endFloor ? " on" : ""}" data-stfl="${activeRoute.endFloor}">2️⃣ ${activeRoute.endFloor === "first" ? "الطابق الأول 🪜" : "الطابق الأرضي 🪜"}</button>
             </div>` : ""}
             <ol class="map-steps">${activeRoute.steps.map((s, i) => `<li><em>${i + 1}</em><span>${esc(s)}</span></li>`).join("")}</ol>
           </div>`;
-          document.getElementById("mpClearRoute").onclick = () => { MAP_ST.targetId = null; haptic(); drawAll("reset"); };
-          document.getElementById("mpStartSel").onchange = e => { MAP_ST.startNode = e.target.value; haptic(); drawAll("route"); };
+          document.getElementById("mpClearRoute").onclick = () => { stopWalk(); MAP_ST.targetId = null; haptic(); drawAll("reset"); };
+          document.getElementById("mpStartSel").onchange = e => { stopWalk(); MAP_ST.startNode = e.target.value; haptic(); drawAll("route"); };
+          document.getElementById("mpWalkBtn").onclick = () => { haptic(); startWalk(); };
+          document.getElementById("mpShareBtn").onclick = () => { haptic(); shareRoomGuide(activeRoute.target, activeRoute); };
           navBox.querySelectorAll("[data-stfl]").forEach(b => b.onclick = () => {
-            MAP_ST.floor = b.dataset.stfl; haptic(); drawAll("route");
+            stopWalk(); MAP_ST.floor = b.dataset.stfl; haptic(); drawAll("route");
           });
         } else {
           navBox.innerHTML = "";
@@ -13176,6 +13421,7 @@ function openGlobalSearch(){
           <button type="button" class="mi-btn pri" id="miNav">🧭 وجّهني لهنا</button>
           <button type="button" class="mi-btn" id="miHere">📍 أنا هنا الآن</button>
         </div>
+        <button type="button" class="mi-btn" id="miShare" style="width:100%;margin-bottom:12px">📤 شارك موقع القاعة والطريق لصديقك</button>
         <div class="mi-sched">
           <b style="font-size:12.5px;color:var(--gold)">📅 المحاضرات المسجّلة بهذه القاعة (${lecs.length})</b>
           ${lecs.length ? lecs.map(l => `<div class="mi-lec${l.isNow ? " now" : ""}">
@@ -13204,6 +13450,7 @@ function openGlobalSearch(){
         </details>
       `, (el, close) => {
         el.querySelector("#miNav").onclick = () => { close(); navigateToRoom(rid); };
+        el.querySelector("#miShare").onclick = () => { haptic(); shareRoomGuide(rm, null); };
         el.querySelector("#miHere").onclick = () => {
           MAP_ST.startNode = rm.wp;
           toast(`📍 تم تحديد موقعك عند ${rm.title || "هذه الغرفة"}`);
@@ -13277,9 +13524,40 @@ function openGlobalSearch(){
       else openFullscreen();
     };
 
-    // ربط أزرار الطوابق والأجنحة والبحث وزر محاضرتك الجاية
+    // ربط أزرار 3D والتدوير وخط الزمن والطوابق والأجنحة والبحث
+    const toggle3D = (forceVal) => {
+      MAP_ST.is3d = typeof forceVal === "boolean" ? forceVal : !MAP_ST.is3d;
+      haptic();
+      drawAll("none");
+      requestAnimationFrame(() => {
+        if (MAP_ST.is3d) {
+          const r = stg.getBoundingClientRect();
+          sc = Math.min(r.width / 1560, r.height / 540) * (r.width < 520 ? 1.15 : 0.92);
+          tx = r.width / 2 - 780 * sc;
+          ty = r.height / 2 - 270 * sc + 18;
+          applyCam(true);
+        } else {
+          activeRoute ? drawAll("route") : resetView(true);
+        }
+      });
+    };
+    document.getElementById("m3D").onclick = () => toggle3D();
+    document.getElementById("mRot").onclick = () => {
+      MAP_ST.rz = MAP_ST.rz < 0 ? 12 : -12;
+      haptic();
+      const w = cv.querySelector(".mp3d-world");
+      if (w) w.style.setProperty("--mp-rz", MAP_ST.rz + "deg");
+    };
+
+    app.querySelectorAll("#mpTimeBar .map-tchip").forEach(b => b.onclick = () => {
+      haptic();
+      MAP_ST.simMin = b.dataset.tm ? +b.dataset.tm : null;
+      app.querySelectorAll("#mpTimeBar .map-tchip").forEach(x => x.classList.toggle("on", x === b));
+      drawAll("none");
+    });
+
     app.querySelectorAll(".map-flbtn").forEach(b => b.onclick = () => {
-      MAP_ST.floor = b.dataset.fl; haptic(); drawAll("reset");
+      MAP_ST.floor = b.dataset.fl; haptic(); drawAll(MAP_ST.is3d ? "none" : "reset");
     });
 
     const wingTargets = {
@@ -13325,7 +13603,7 @@ function openGlobalSearch(){
     };
 
     // تصدير واجهة نظيفة للتحقق البرمجي
-    window.MAP_API = { matchMapRoom, mapShortestPath, rooms: allRooms, navigateToRoom, openRoomInspector, openFullscreen, state: MAP_ST, setFloor: fl => { MAP_ST.floor = fl; drawAll("reset"); } };
+    window.MAP_API = { matchMapRoom, mapShortestPath, rooms: allRooms, navigateToRoom, openRoomInspector, openFullscreen, toggle3D, startWalk, stopWalk, state: MAP_ST, setFloor: fl => { MAP_ST.floor = fl; drawAll(MAP_ST.is3d ? "none" : "reset"); }, setSimMin: m => { MAP_ST.simMin = m; drawAll("none"); } };
 
     drawAll("none");
     requestAnimationFrame(() => {
@@ -13410,8 +13688,50 @@ function openGlobalSearch(){
           nav.querySelectorAll("button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === "hub"));
         }
       }
+      // نقل فوري من بطاقات الجدول إلى الخريطة (🗺️ دلّيني) بدون تعديل دالة الجدول الأصلية
+      if (!S.subject && S.tab === "schedule") {
+        try {
+          const allRm = [...MAP_DEFAULT_ROOMS.ground, ...MAP_DEFAULT_ROOMS.first];
+          app.querySelectorAll(".ttc[data-tl]").forEach(btn => {
+            if (btn.querySelector(".tt-map-go")) return;
+            const [lid, date] = (btn.dataset.tl || "").split("|");
+            const lec = (S.tt || []).find(x => String(x.id) === String(lid));
+            if (!lec) return;
+            const ch = typeof changeOf === "function" ? changeOf(lec.id, date) : null;
+            const effRoom = (ch && ch.type === "moved" && ch.new_room) || lec.room;
+            const rid = matchMapRoom(effRoom, allRm);
+            const sm = btn.querySelector("small");
+            if (!rid || !sm) return;
+            const chip = document.createElement("span");
+            chip.className = "tt-map-go";
+            chip.setAttribute("role", "button");
+            chip.setAttribute("tabindex", "0");
+            chip.dataset.ttRid = rid;
+            chip.textContent = "🗺️ دلّيني";
+            sm.appendChild(chip);
+          });
+        } catch(e){}
+      }
       return out;
     }; }
+
+  // التقاط نقر «🗺️ دلّيني» قبل مستمع document capture في الجدول بدون تعديل كود الجدول الأصلي
+  window.addEventListener("click", ev => {
+    const chip = ev.target && ev.target.closest ? ev.target.closest(".tt-map-go[data-tt-rid]") : null;
+    if (!chip) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    openRoomOnMap(chip.dataset.ttRid);
+  }, true);
+
+  // فتح رابط مشاركة قاعة مباشرة (?tab=map&room=g_cyb_2)
+  try {
+    const usp = new URLSearchParams(location.search);
+    const urlRm = usp.get("room");
+    if (urlRm) {
+      setTimeout(() => { openRoomOnMap(urlRm); }, 450);
+    }
+  } catch(e){}
 
   { const _rnHub = renderNav; renderNav = function(){
       const out = _rnHub.apply(this, arguments);
