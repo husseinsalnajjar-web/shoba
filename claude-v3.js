@@ -2,7 +2,7 @@
 // البوصلة — إضافات Claude v3 (ملف منفصل حتى يندمج بسهولة ويه أي فرع)
 // - حاسبة المعدل (فصلي + تراكمي + التقدير)
 // - شگد أحتاج بالنهائي حتى أنجح أو أوصل لهدفي
-// - غياباتي: عدّاد غياب بالساعات حسب تعليمات بولونيا (تنبيه أسبوع، إنذار أسبوعين، عذر 3 أسابيع)
+// - غياباتي: عدّاد غياب بالساعات حسب تعليمات بولونيا (أي غياب تنبيه، إنذار نهائي عند ساعات أسبوعين، رسوب إذا تجاوزها)
 // - اختصارات كيبورد للحاسبة + اختصارات أيقونة التطبيق (?tab=)
 // كل البيانات تنحفظ بجهاز الطالب بس (localStorage). ما يلمس Supabase ولا تسجيل الدخول.
 // ═══════════════════════════════════════════════════════════════
@@ -114,17 +114,16 @@
   // ───────── غياباتي (نظام بولونيا، الغياب بالساعات) ─────────
   // حسب تعليمات الغياب لنظام بولونيا مثل ما نشرها القسم، والغياب ينحسب بالساعات:
   //  • أي غياب = تنبيه (ماكو غياب «بلا تنبيه»؛ إذا الكشف ما بيه تنبيه فهذا لأن ما انكتب، مو لأنه ما محسوب)
-  //  • إنذار نهائي لما يوصل ساعات المادة بأسبوعين (≈14%) بدون عذر رسمي
-  //  • مجلس الكلية يگدر يرفع الحد لساعات 3 أسابيع (≈21%) إذا الطالب قدّم عذر مشروع
-  //  • إذا تجاوز الحد يعد راسب بالغياب بالمادة ويعيدها دوام وامتحان، ويكمل باقي مواده
+  //  • إنذار نهائي لما يوصل ساعات المادة بأسبوعين (≈14%)
+  //  • إذا تجاوز ساعات الأسبوعين يعد راسب بالغياب بالمادة ويعيدها دوام وامتحان، ويكمل باقي مواده
   const AK = "cv3.att2";
   const RANK = { none: 0, warn: 2, final: 3, fail: 4 };
   const half = (x) => Math.round(x * 2) / 2;
-  function attStatus(h, W, ex) {
+  function attStatus(h, W) {
     W = +W > 0 ? +W : 2; h = Math.max(0, +h || 0);
-    const fin = 2 * W, lim = (ex ? 3 : 2) * W;
-    const lv = h > lim ? "fail" : h >= fin ? "final" : h > 0 ? "warn" : "none";
-    return { h, W, fin, lim, lv, ex: !!ex, weeks: h / W };
+    const lim = 2 * W;
+    const lv = h > lim ? "fail" : h >= lim ? "final" : h > 0 ? "warn" : "none";
+    return { h, W, lim, lv, weeks: h / W };
   }
   window.cv3AttStatus = attStatus;
   const durH = (r) => { const p = (s) => { const m = String(s || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : NaN; }; const d = (p(r.end_time) - p(r.start_time)) / 60; return isFinite(d) && d > 0 && d <= 8 ? d : 2; };
@@ -151,8 +150,8 @@
     list.forEach((c) => { const o = d && d.w && +d.w[c.key]; c.W = o > 0 ? o : c.auto; c.custom = o > 0; });
     return list.sort((a, b) => a.name.localeCompare(b.name));
   }
-  function attState() { const d = load(AK, null); return d && d.h ? Object.assign({ ex: {}, w: {} }, d) : { h: {}, ex: {}, w: {} }; }
-  const attOf = (d, c) => attStatus(+d.h[c.key] || 0, c.W, !!d.ex[c.key]);
+  function attState() { const d = load(AK, null); if (!d || !d.h) return { h: {}, w: {} }; return Object.assign({ w: {} }, d); }
+  const attOf = (d, c) => attStatus(+d.h[c.key] || 0, c.W);
   function attWorst() {
     const d = attState(); let w = null;
     attCourses(d).forEach((c) => { const i = attOf(d, c); if (i.h && (!w || i.h / i.lim > w.i.h / w.i.lim)) w = { c, i }; });
@@ -162,8 +161,8 @@
   const wks = (x) => { x = r1(x); return { 0.5: "نص أسبوع", 1: "أسبوع", 1.5: "أسبوع ونص", 2: "أسبوعين", 2.5: "أسبوعين ونص" }[x] || (x >= 3 && x <= 10 && x % 1 === 0 ? `${x} أسابيع` : `${x} أسبوع`); };
   function attLabel(i) {
     if (i.lv === "none") return "ما غايب ولا ساعة 👏";
-    if (i.lv === "warn") return `⚠️ تنبيه. باقيلك ${hrs(i.fin - i.h)} على الإنذار النهائي`;
-    if (i.lv === "final") return i.h >= i.lim ? `⛔ إنذار نهائي${i.ex ? " وآخر حد ويه العذر" : ""}. أي غياب بعد = رسوب بالمادة` : `⛔ إنذار نهائي. ويه العذر باقيلك ${hrs(i.lim - i.h)}`;
+    if (i.lv === "warn") return `⚠️ تنبيه. باقيلك ${hrs(i.lim - i.h)} على الإنذار النهائي`;
+    if (i.lv === "final") return `⛔ إنذار نهائي. أي غياب بعد = رسوب بالمادة`;
     return `❌ تجاوزت الحد، وحسب التعليمات تنحسب راسب بالغياب بهالمادة. راجع رئاسة القسم والمقرر`;
   }
   const DISC = `<div class="cv3disc"><b>⚠️ للمساعدة بس، مو حساب رسمي</b>
@@ -175,13 +174,12 @@
     <p><b>ساعات المادة بالأسبوع</b> = مجموع ساعاتها بأسبوع واحد (نظري + عملي). مثلاً مادة بيها نظري ساعتين وعملي ساعتين = 4 ساعات بالأسبوع.</p>
     <ul>
       <li><b>أي غياب = تنبيه</b>، من أول محاضرة. ماكو غياب «بلا تنبيه»: إذا الدكتور ما كتب تنبيه بالكشف فالغياب بعده محسوب عليك وممكن ينكتب بأي وقت.</li>
-      <li>لما يوصل غيابك <b>ساعات أسبوعين</b> (تقريباً 14%) بدون عذر رسمي: <b>إنذار نهائي</b>.</li>
+      <li>لما يوصل غيابك <b>ساعات أسبوعين</b> (تقريباً 14%): <b>إنذار نهائي</b>.</li>
       <li>إذا <b>تجاوزت</b> ساعات الأسبوعين: تنحسب <b>راسب بالغياب</b> بهاي المادة، وتعيدها دوام وامتحان. باقي موادك تكملها وتمتحن بيها عادي.</li>
-      <li>إذا عندك <b>عذر مشروع</b> وقدّمته وانقبل، مجلس الكلية يگدر يرفع الحد لـ <b>ساعات 3 أسابيع</b> (تقريباً 21%). فعّل «عندي عذر مقبول» بس إذا القسم فعلاً وافق.</li>
     </ul>
-    <p><b>مثال:</b> مادة 4 ساعات بالأسبوع (نظري ساعتين + عملي ساعتين): أول غياب (ساعتين) = تنبيه، والإنذار النهائي عند 8 ساعات، وإذا صار 10 تنحسب راسب (ويه العذر الحد يصير 12).</p>
+    <p><b>مثال:</b> مادة 4 ساعات بالأسبوع (نظري ساعتين + عملي ساعتين): أول غياب (ساعتين) = تنبيه، والإنذار النهائي عند 8 ساعات، وإذا صار 10 تنحسب راسب.</p>
     <p><b>مثال ثاني:</b> مادة ساعتين بالأسبوع: أول غياب (ساعتين) = تنبيه، والإنذار النهائي عند 4، والرسوب عند 6.</p>
-    <p class="cv3note" style="margin:6px 0 0">ساعات كل مادة ناخذها من الجدول بالتطبيق، وتگدر تعدّلها من «ساعات المواد» جوه. أي تفصيل ثاني (مثل تخفيض الساعات بعد قبول العذر) يرجع لرئاسة القسم والمقرر.</p></div></details>`;
+    <p class="cv3note" style="margin:6px 0 0">ساعات كل مادة ناخذها من الجدول بالتطبيق، وتگدر تعدّلها من «ساعات المواد» جوه. أي تفصيل ثاني يرجع لرئاسة القسم والمقرر.</p></div></details>`;
   function openAtt() {
     _hap();
     const d = attState();
@@ -193,12 +191,10 @@
         box.innerHTML = DISC + HOW
           + (S.grp ? "" : `<p class="cv3note" style="margin:0 2px 10px">${guess ? "ما لگينا جدول، فحطينا ساعتين بالأسبوع لكل مادة. عدّلها من «ساعات المواد» تحت." : "ما مختار كروب، فالساعات من الجدول العام. اختار كروبك من الإعدادات حتى تكون أدق."}</p>`)
           + `<div class="cv3att">${list.map((c) => { const i = attOf(d, c), cls = i.lv === "warn" ? "warn" : i.lv === "final" ? "bad" : i.lv === "fail" ? "bad fail" : "";
-            const mk = (v) => `<em class="mk" style="inset-inline-start:${Math.min(100, v / i.lim * 100).toFixed(1)}%"></em>`;
             return `<div class="cv3a ${cls}" data-k="${_esc(c.key)}"><div class="top"><div class="nm"><b dir="auto">${_esc(c.name)}</b><small>${hrs(c.W)} بالأسبوع${c.custom ? " (معدّلة)" : ""}${c.step !== 2 ? ` • المحاضرة ${hrs(c.step)}` : ""}</small></div>
             <div class="ctr"><button data-d="-1" aria-label="نقّص غياب محاضرة">−</button><output><b>${r1(i.h)}</b><small>من ${r1(i.lim)} س</small></output><button class="plus" data-d="1" aria-label="زيد غياب محاضرة">+</button></div></div>
-            <div class="bar"><i style="width:${Math.min(100, i.h / i.lim * 100).toFixed(1)}%"></i>${i.ex ? mk(i.fin) : ""}</div>
-            <div class="lbl"><span>${attLabel(i)}</span><span>${i.h ? `= ${wks(i.weeks)}` : ""}</span></div>
-            ${i.lv === "warn" || i.lv === "final" || i.lv === "fail" || i.ex ? `<button class="ex ${i.ex ? "on" : ""}" data-ex>${i.ex ? "✓ عندي عذر رسمي مقبول (الحد 3 أسابيع)" : "عندي عذر رسمي مقبول؟"}</button>` : ""}</div>`; }).join("")}</div>
+            <div class="bar"><i style="width:${Math.min(100, i.h / i.lim * 100).toFixed(1)}%"></i></div>
+            <div class="lbl"><span>${attLabel(i)}</span><span>${i.h ? `= ${wks(i.weeks)}` : ""}</span></div></div>`; }).join("")}</div>
           <details class="cv3how" id="cv3hrs"${hoursOpen ? " open" : ""}><summary>ساعات المواد بالأسبوع (إذا الجدول غلط)</summary><div class="cv3hrs">
             ${list.map((c) => `<label><span dir="auto">${_esc(c.name)}</span><input data-w="${_esc(c.key)}" type="text" dir="ltr" data-num="1" inputmode="decimal" placeholder="${r1(c.auto)}" value="${c.custom ? _esc(r1(c.W)) : ""}"></label>`).join("")}
             <p class="cv3note" style="margin:6px 0 0">اتركها فارغة حتى تنحسب من الجدول (${S.grp ? `كروب ${_esc(S.grp)}` : "الجدول العام"}).</p></div></details>
@@ -213,15 +209,10 @@
           if (+b.dataset.d > 0 && RANK[i.lv] > RANK[before.lv]) {
             if (i.lv === "fail") _toast(`❌ ${c.name}: تجاوزت حد الغياب. راجع رئاسة القسم والمقرر`);
             else if (i.lv === "final") _toast(`⛔ ${c.name}: إنذار نهائي! أي غياب بعد = رسوب بالمادة`);
-            else if (i.lv === "warn") _toast(`⚠️ ${c.name}: انحسب عليك تنبيه. باقيلك ${hrs(i.fin - i.h)} على الإنذار النهائي`);
+            else if (i.lv === "warn") _toast(`⚠️ ${c.name}: انحسب عليك تنبيه. باقيلك ${hrs(i.lim - i.h)} على الإنذار النهائي`);
           }
           draw();
           const nc = box.querySelector(`.cv3a[data-k="${CSS.escape(k)}"]`); if (nc && RANK[i.lv] >= 2 && +b.dataset.d > 0) { nc.classList.add("shake"); setTimeout(() => nc.classList.remove("shake"), 420); }
-        });
-        box.querySelectorAll(".cv3a [data-ex]").forEach((b) => b.onclick = () => {
-          const k = b.closest(".cv3a").dataset.k; _hap();
-          if (d.ex[k]) delete d.ex[k]; else d.ex[k] = true;
-          save(AK, d); draw();
         });
         box.querySelectorAll("[data-w]").forEach((inp) => inp.addEventListener("change", () => {
           const k = inp.dataset.w, v = num(inp.value);

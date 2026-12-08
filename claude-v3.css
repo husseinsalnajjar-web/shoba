@@ -68,10 +68,7 @@
 .cv3a .ctr output b{display:block;font-size:17px;font-weight:700}
 .cv3a .ctr output small{display:block;font-size:10.5px;color:var(--hint);white-space:nowrap}
 .cv3a .bar{position:relative;height:6px;border-radius:6px;background:color-mix(in srgb,var(--hint) 16%,transparent);margin-top:10px;overflow:hidden}
-.cv3a .bar .mk{position:absolute;top:0;bottom:0;width:2px;margin-inline-start:-1px;background:var(--text);opacity:.45}
 .cv3a.fail{border-color:#f05252;background:color-mix(in srgb,#f05252 9%,var(--sf2,var(--bg3)))}
-.cv3a .ex{margin-top:8px;width:100%;padding:7px 10px;border-radius:12px;border:1px dashed var(--hair,var(--line));background:none;color:var(--hint);font:inherit;font-size:12px;cursor:pointer;text-align:center}
-.cv3a .ex.on{border-style:solid;border-color:color-mix(in srgb,#3ecf8e 55%,transparent);color:#3ecf8e;font-weight:700;background:color-mix(in srgb,#3ecf8e 9%,transparent)}
 
 /* تنبيه «للمساعدة بس» + «شلون ينحسب؟» */
 .cv3 .cv3disc{font-size:12px;line-height:1.75;color:var(--text);padding:11px 13px;border-radius:16px;margin:0 0 10px;
@@ -90,7 +87,8 @@
 .cv3 #cv3hrs{margin-top:12px}
 .cv3a .bar i{display:block;height:100%;border-radius:6px;background:#3ecf8e;transition:width .45s cubic-bezier(.2,.9,.25,1),background .3s}
 .cv3a.warn .bar i{background:#f5a524}.cv3a.bad .bar i{background:#f05252}
-.cv3a .lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--hint);margin-top:6px}
+.cv3a .lbl{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--hint);margin-top:6px}
+.cv3a .lbl span:last-child{flex:none;white-space:nowrap}
 .cv3a.bad .lbl span:first-child{color:#f05252;font-weight:700}.cv3a.warn .lbl span:first-child{color:#f5a524;font-weight:700}
 @keyframes cv3shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 .cv3a.shake{animation:cv3shake .4s}
