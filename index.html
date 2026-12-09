@@ -8617,8 +8617,10 @@ function ttDetail(id, date){
       <div>${TI("user")}<span>المدرّس</span><b dir="auto">${esc(l.teacher || "—")}</b></div>
       <div>${TI("users")}<span>الكروبات</span><b>${(l.groups || []).join("، ") || "—"}</b></div>
     </div>
+    ${window.openRoomOnMap && !isOnlineLec(l) && ((ch && ch.type === "moved" && ch.new_room) || l.room) ? `<button class="btn" data-ttmap style="margin-top:12px">🗺️ دلّيني على القاعة</button>` : ""}
     ${S.admin ? `<div class="evact adm"><button data-ta="chg">${TI("alert-triangle")} إلغاء/تأجيل/قاعة</button><button data-ta="edit">${TI("pencil")} تعديل</button>${ch && isHigh() ? `<button data-ta="undo">${TI("arrow-back-up")} تراجع عن التغيير</button>` : ""}${canDelC() ? `<button data-ta="del" class="danger">${TI("trash")} حذف</button>` : ""}</div>` : ""}
   </div>`, (el, close) => {
+    const mg = el.querySelector("[data-ttmap]"); if (mg) mg.onclick = () => { close(); window.openRoomOnMap((ch && ch.type === "moved" && ch.new_room) || l.room); };
     el.querySelectorAll("[data-ta]").forEach(b => b.onclick = async () => { const a = b.dataset.ta; close();
       if (a === "chg") changeForm(l, date); else if (a === "edit") lectureForm(l);
       else if (a === "undo") { if (!confirm("إلغاء هذا التغيير؟")) return; try { await api("lecture_change_undo", { id: ch.id }); S.ttc = S.ttc.filter(c => c.id !== ch.id); toast("رجعت المحاضرة ✅"); render(); } catch(e){ toast(e.message); } }
@@ -13858,7 +13860,8 @@ function openGlobalSearch(){
             const ch = typeof changeOf === "function" ? changeOf(lec.id, date) : null;
             const effRoom = (ch && ch.type === "moved" && ch.new_room) || lec.room;
             const rid = matchMapRoom(effRoom, allRm);
-            const sm = btn.querySelector("small");
+            // البطاقة المختصرة (cp) ما بيها سطر القاعة، فالزر ينحط بسطر الوسوم
+            const sm = btn.querySelector("small") || btn.querySelector(".ttm");
             if (!rid || !sm) return;
             const chip = document.createElement("span");
             chip.className = "tt-map-go";
