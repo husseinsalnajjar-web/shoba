@@ -154,6 +154,28 @@ label.l{display:block;margin:14px 0 6px;font-size:13px;color:var(--hint);font-we
 .kpis.k3{grid-template-columns:repeat(3,1fr)}.kpis.k3 .kpi b{font-size:19px}
 .sw{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px}
 
+/* ====== إدارة واستيراد الجدول (إضافة/حذف + استيراد ملف/صورة) ====== */
+.dlg.wide{width:min(940px,100%);max-height:92vh}
+.imp-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 16px;
+  border:2px dashed var(--line);border-radius:16px;background:var(--card);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.imp-drop:hover,.imp-drop.over{border-color:var(--gold);background:var(--gold-soft)}
+.imp-drop b{font-size:15px}.imp-drop small{color:var(--hint);font-size:12.5px}
+.imp-img{width:100%;max-height:240px;object-fit:contain;border-radius:14px;border:1px solid var(--line);background:#0004;margin:10px 0;cursor:zoom-in}
+.imp-img.big{max-height:70vh;cursor:zoom-out}
+.imp-stat{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.imp-tblw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:10px 0;max-height:320px;overflow-y:auto}
+.imp-tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:790px}
+.imp-tbl td:nth-child(1){min-width:86px}.imp-tbl td:nth-child(7){min-width:76px}
+.imp-tbl th{position:sticky;top:0;background:var(--bg2);color:var(--hint);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.imp-tbl td{padding:5px 4px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.imp-tbl tr.bad td{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.imp-tbl input,.imp-tbl select{width:100%;padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:12.5px;outline:0}
+.imp-tbl input:focus,.imp-tbl select:focus{border-color:var(--gold)}
+.imp-prog{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0}
+.imp-prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .18s}
+.lec-acts{display:flex;gap:5px;flex-wrap:wrap;flex:none}
+.btn.ic-only{padding:7px 9px;min-width:34px}
+
 /* ====== الموبايل ====== */
 .mtop{display:none}.tabs{display:none}
 @media (max-width:820px){
@@ -233,6 +255,7 @@ const IC = {
   poll: '<path d="M4 20h16M7 16V10M12 16V5M17 16v-3"/>',
   gear: '<path d="M10.33 4.32c.43-1.76 2.93-1.76 3.35 0a1.72 1.72 0 0 0 2.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 0 0 1.07 2.57c1.76.43 1.76 2.93 0 3.35a1.72 1.72 0 0 0-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 0 0-2.57 1.07c-.43 1.76-2.93 1.76-3.35 0a1.72 1.72 0 0 0-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 0 0-1.07-2.57c-1.76-.43-1.76-2.93 0-3.35a1.72 1.72 0 0 0 1.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.07z"/><circle cx="12" cy="12" r="3"/>',
   down: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12"/>',
+  up: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12"/>',
   fwd: '<path d="M15 14l4-4-4-4"/><path d="M19 10H8a4 4 0 0 0 0 8h1"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 4v4M9 13v.01M15 13v.01M10 17h4"/>'
@@ -490,18 +513,23 @@ function dayLectures(date){
     return { l, ch, a, b, st };
   }).sort((x, y) => x.a - y.a);
 }
-function lecRow(x, date, withAct = true){
+function lecRow(x, date, withAct = true, withCrud = false){
   const { l, ch } = x, st = x.st;
   const tag = ch ? `<span class="tag ${CH_AR[ch.type][1]}">${CH_AR[ch.type][0]}${ch.type === "moved" && ch.new_room ? " ← " + esc(ch.new_room) : ""}</span>`
     : st === "live" ? `<span class="tag live">● هسه</span>` : st === "done" ? `<span class="tag">خلصت</span>` : "";
+  const crud = withCrud && isHigh()
+    ? `<button class="btn gh sm ic-only" data-ledit="${esc(l.id)}" title="تعديل المحاضرة بالجدول">${I("edit", "sm")}</button><button class="btn gh sm ic-only" data-ldel="${esc(l.id)}" title="حذف المحاضرة من الجدول" style="color:var(--bad)">${I("x", "sm")}</button>`
+    : "";
   return `<div class="row"><div class="tm">${fmt12(l.start_time)}</div>
     <div class="t"><b dir="auto">${esc(l.course)}</b><small>${gchips(l.groups)} ${roomTxt(l)}${l.teacher ? " • " + esc(l.teacher) : ""}${ch && ch.note ? " • " + esc(ch.note) : ""}</small></div>
     ${tag}
-    ${withAct ? (ch ? `<button class="btn gh sm" data-undo="${esc(ch.id)}">${I("undo", "sm")} رجّعها</button>` : `<button class="btn gh sm" data-chg="${esc(l.id)}" data-date="${date}">${I("edit", "sm")} تغيير</button>`) : ""}</div>`;
+    <div class="lec-acts">${withAct ? (ch ? `<button class="btn gh sm" data-undo="${esc(ch.id)}">${I("undo", "sm")} رجّعها</button>` : `<button class="btn gh sm" data-chg="${esc(l.id)}" data-date="${date}">${I("clock", "sm")} طارئ</button>`) : ""}${crud}</div></div>`;
 }
 function bindLec(m){
   m.querySelectorAll("[data-chg]").forEach(b => b.onclick = () => changeForm(lecById(b.dataset.chg), b.dataset.date));
   m.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => undoChange(b.dataset.undo));
+  m.querySelectorAll("[data-ledit]").forEach(b => b.onclick = () => lectureModal(lecById(b.dataset.ledit)));
+  m.querySelectorAll("[data-ldel]").forEach(b => b.onclick = () => deleteLecture(lecById(b.dataset.ldel)));
 }
 async function undoChange(id){
   if (!await ask("رجوع المحاضرة", "نلغي هذا التغيير وترجع المحاضرة مثل جدولها؟ يوصل للطلاب تحديث.", "رجّعها")) return;
@@ -589,6 +617,493 @@ function changeForm(l, date){
   });
 }
 
+// ====== إضافة / تعديل / حذف محاضرة + استيراد جدول ذكي (ملف Excel/CSV/JSON أو صورة) ======
+const TT_PRESETS = [
+  { p: 1, s: "08:30", e: "10:30" },
+  { p: 2, s: "10:30", e: "12:30" },
+  { p: 3, s: "12:30", e: "14:30" },
+  { p: 4, s: "14:30", e: "16:30" }
+];
+const arDig = s => String(s ?? "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function parseDayVal(v){
+  if (v === 0 || v === "0") return 0;
+  const s = norm(arDig(v));
+  if (!s) return null;
+  if (/^(0|احد|الاحد|sun)/.test(s)) return 0;
+  if (/^(1|اثنين|الاثنين|mon)/.test(s)) return 1;
+  if (/^(2|ثلاثاء|الثلاثاء|tue)/.test(s)) return 2;
+  if (/^(3|اربعاء|الاربعاء|wed)/.test(s)) return 3;
+  if (/^(4|خميس|الخميس|thu)/.test(s)) return 4;
+  if (/^(6|سبت|السبت|sat)/.test(s)) return 6;
+  return null;
+}
+function parseTimeVal(v){
+  if (v == null || v === "") return "";
+  if (typeof v === "number" && v > 0 && v < 1) {
+    const mins = Math.round(v * 24 * 60);
+    return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+  }
+  const s = arDig(v).trim();
+  const m = s.match(/(\d{1,2})\s*[:.]\s*(\d{2})\s*(ص|م|am|pm)?/i) || s.match(/^(\d{1,2})\s*(ص|م|am|pm)$/i);
+  if (!m) return "";
+  let h = +m[1], mn = m[3] ? +m[2] : (m[2] && /^\d+$/.test(m[2]) ? +m[2] : 0);
+  const ap = (m[3] || (!/^\d+$/.test(m[2] || "") ? m[2] : "") || "").toLowerCase();
+  if ((ap === "م" || ap === "pm") && h < 12) h += 12;
+  else if ((ap === "ص" || ap === "am") && h === 12) h = 0;
+  else if (!ap && h >= 1 && h <= 6) h += 12; // 1:30–6:00 بالجامعة دوماً مساءً
+  if (h < 0 || h > 23 || mn < 0 || mn > 59) return "";
+  return `${pad(h)}:${pad(mn)}`;
+}
+function parseGroupsVal(v){
+  const s = arDig(v).toUpperCase();
+  if (!s.trim()) return [];
+  if (/الكل|ALL|جميع/.test(s)) return GROUPS.slice();
+  const set = new Set();
+  if (/شعبة\s*1|سكشن\s*1|SEC(?:TION)?\s*1/.test(s)) { set.add("A"); set.add("B"); }
+  if (/شعبة\s*2|سكشن\s*2|SEC(?:TION)?\s*2/.test(s)) { set.add("C"); set.add("D"); }
+  if (/شعبة\s*3|سكشن\s*3|SEC(?:TION)?\s*3/.test(s)) { set.add("E"); set.add("F"); }
+  const cleaned = s.replace(/ROOM|LAB|SW|NET|CYB|SECTION|SEC|GROUP|GRP|AM|PM/g, " ");
+  for (const g of GROUPS) {
+    if (new RegExp(`(^|[^A-Z])${g}([^A-Z]|$)`).test(cleaned) || new RegExp(`[A-F]\\s*[+,/&\\-]\\s*${g}|${g}\\s*[+,/&\\-]\\s*[A-F]`).test(cleaned)) set.add(g);
+  }
+  return GROUPS.filter(g => set.has(g));
+}
+function guessPeriod(start){
+  const m = toMin(start);
+  if (m < 10 * 60) return 1;
+  if (m < 12 * 60) return 2;
+  if (m < 14 * 60) return 3;
+  return 4;
+}
+function findRowClashes(row, list, skipId = null){
+  if (isOnl(row)) return [];
+  const s1 = toMin(row.start_time), e1 = toMin(row.end_time), out = [];
+  const rn1 = norm(row.room || "").replace(/\s+/g, "");
+  for (const x of list) {
+    if (!x || (skipId && String(x.id) === String(skipId)) || isOnl(x) || x.day !== row.day) continue;
+    const s2 = toMin(x.start_time), e2 = toMin(x.end_time);
+    if (!(s1 < e2 && s2 < e1)) continue;
+    const sharedG = (row.groups || []).filter(g => (x.groups || []).includes(g));
+    if (sharedG.length) out.push(`تعارض كروب (${sharedG.join("،")}) مع «${x.course}»`);
+    const rn2 = norm(x.room || "").replace(/\s+/g, "");
+    if (rn1 && rn2 && rn1 === rn2) out.push(`تعارض قاعة (${row.room}) مع «${x.course}»`);
+  }
+  return out;
+}
+
+function lectureModal(l = null){
+  const isEdit = !!(l && l.id);
+  const curDay = l && l.day != null ? l.day : (S.day != null ? S.day : 0);
+  const curStart = (l && l.start_time ? String(l.start_time).slice(0, 5) : "08:30");
+  const curEnd = (l && l.end_time ? String(l.end_time).slice(0, 5) : "10:30");
+  const curGrps = new Set(l && l.groups ? l.groups : (S.grp ? [S.grp] : ["A", "B"]));
+  const curOnl = l ? isOnl(l) : false;
+
+  dialog(isEdit ? "تعديل محاضرة بالجدول" : "إضافة محاضرة جديدة للجدول", `
+    <label class="l">اسم المادة *</label>
+    <input class="f" id="lmC" value="${esc(l?.course || "")}" placeholder="مثال: هياكل البيانات" dir="auto">
+    <div class="grid2" style="gap:10px">
+      <div><label class="l">اليوم *</label><select class="f" id="lmD">${DAYS.map(([d, n]) => `<option value="${d}"${d === curDay ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div><label class="l">النوع</label><select class="f" id="lmK"><option value="theory"${l?.kind !== "practical" ? " selected" : ""}>نظري</option><option value="practical"${l?.kind === "practical" ? " selected" : ""}>عملي</option></select></div>
+    </div>
+    <label class="l">الفترة الزمنية (اختر سريع أو عدّل الوقت)</label>
+    <div class="chips" id="lmPre" style="margin-bottom:8px">${TT_PRESETS.map(p => `<button type="button" data-ps="${p.s}" data-pe="${p.e}" class="${curStart === p.s && curEnd === p.e ? "on" : ""}">${fmt12(p.s)} – ${fmt12(p.e)}</button>`).join("")}</div>
+    <div class="grid2" style="gap:10px">
+      <div><label class="l" style="margin-top:4px">من الساعة</label><input class="f" id="lmS" type="time" value="${esc(curStart)}"></div>
+      <div><label class="l" style="margin-top:4px">إلى الساعة</label><input class="f" id="lmE" type="time" value="${esc(curEnd)}"></div>
+    </div>
+    <label class="l">الكروبات / الشعب *</label>
+    <div class="chips" id="lmSec" style="margin-bottom:6px">
+      <button type="button" data-sec="AB">شعبة 1 (A+B)</button>
+      <button type="button" data-sec="CD">شعبة 2 (C+D)</button>
+      <button type="button" data-sec="EF">شعبة 3 (E+F)</button>
+      <button type="button" data-sec="ABCDEF">كل الشعب</button>
+    </div>
+    <div class="chips" id="lmG">${GROUPS.map(g => `<button type="button" data-lg="${g}" class="${curGrps.has(g) ? "on" : ""}"><span class="gp" style="background:${GRP_C[g]}">${g}</span></button>`).join("")}</div>
+    <div class="grid2" style="gap:10px">
+      <div>
+        <label class="l">القاعة</label>
+        <input class="f" id="lmR" value="${esc(l?.room || "")}" placeholder="مثال: Room 5 (NET)" dir="auto">
+      </div>
+      <div>
+        <label class="l">الأستاذ (اختياري)</label>
+        <input class="f" id="lmT" value="${esc(l?.teacher || "")}" placeholder="مثال: د. علي" dir="auto">
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;cursor:pointer">
+      <input type="checkbox" id="lmOnl"${curOnl ? " checked" : ""}> 🌐 محاضرة أونلاين (تبقى تطلع بيوم العطلة وما تتعارض ويه الحضوري)
+    </label>
+    <div id="lmCl" style="margin-top:10px"></div>
+    <div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="lmGo">${I("check", "sm")} ${isEdit ? "حفظ التعديل" : "إضافة للجدول"}</button></div>
+  `, (el, close) => {
+    const syncG = () => el.querySelectorAll("#lmG [data-lg]").forEach(b => b.classList.toggle("on", curGrps.has(b.dataset.lg)));
+    const readRow = () => {
+      const s = $("#lmS", el).value || "08:30", e = $("#lmE", el).value || "10:30";
+      const onl = $("#lmOnl", el).checked;
+      const rm = onl ? "أونلاين" : ($("#lmR", el).value.trim() || null);
+      const gs = GROUPS.filter(g => curGrps.has(g));
+      const row = { day: +$("#lmD", el).value, period: guessPeriod(s), start_time: s, end_time: e, course: $("#lmC", el).value.trim(),
+        kind: $("#lmK", el).value, groups: gs, room: rm, teacher: $("#lmT", el).value.trim() || null, label: gs.length ? "Group " + gs.join("+") : null };
+      if (isEdit) row.id = l.id;
+      return row;
+    };
+    const checkCl = () => {
+      const cs = findRowClashes(readRow(), S.tt, isEdit ? l.id : null);
+      $("#lmCl", el).innerHTML = cs.length ? `<div class="clash" style="margin:0">${I("alert")}<div><b>تنبيه تعارض:</b><br>${cs.map(esc).join("<br>")}</div></div>` : "";
+    };
+    el.querySelectorAll("#lmPre button").forEach(b => b.onclick = () => {
+      $("#lmS", el).value = b.dataset.ps; $("#lmE", el).value = b.dataset.pe;
+      el.querySelectorAll("#lmPre button").forEach(x => x.classList.toggle("on", x === b)); checkCl();
+    });
+    el.querySelectorAll("#lmSec button").forEach(b => b.onclick = () => {
+      curGrps.clear(); b.dataset.sec.split("").forEach(g => curGrps.add(g)); syncG(); checkCl();
+    });
+    el.querySelectorAll("#lmG [data-lg]").forEach(b => b.onclick = () => {
+      if (curGrps.has(b.dataset.lg)) curGrps.delete(b.dataset.lg); else curGrps.add(b.dataset.lg); syncG(); checkCl();
+    });
+    $("#lmOnl", el).onchange = () => { if ($("#lmOnl", el).checked) $("#lmR", el).value = "أونلاين"; else if (isOnl({ room: $("#lmR", el).value })) $("#lmR", el).value = ""; checkCl(); };
+    ["#lmD", "#lmS", "#lmE", "#lmR"].forEach(id => $(id, el).addEventListener("change", checkCl));
+    el.querySelector("[data-x]").onclick = close;
+    checkCl();
+
+    $("#lmGo", el).onclick = async () => {
+      const row = readRow();
+      if (!row.course) return toast("اكتب اسم المادة");
+      if (!row.groups.length) return toast("اختار كروب واحد على الأقل");
+      if (toMin(row.end_time) <= toMin(row.start_time)) return toast("وقت النهاية لازم بعد وقت البدء");
+      const btn = $("#lmGo", el); btn.disabled = true; btn.textContent = "يحفظ…";
+      try {
+        const { data } = await api("save", { table: "timetable", row });
+        if (data && data.status === "pending") toast("انرسل للمالك للموافقة ⏳");
+        else if (data) { S.tt = isEdit ? S.tt.map(x => String(x.id) === String(l.id) ? data : x) : [...S.tt, data]; toast(isEdit ? "انحفظ التعديل ✅" : "انضافت المحاضرة للجدول ✅"); }
+        close(); page();
+      } catch(e){ btn.disabled = false; btn.innerHTML = `${I("check", "sm")} حفظ`; toast("❌ " + e.message); }
+    };
+  });
+}
+
+async function deleteLecture(l){
+  if (!l) return;
+  if (!await ask("حذف محاضرة نهائياً", `متأكد نحذف محاضرة «<b>${esc(l.course)}</b>» (${DAY_AR[l.day] || ""} ${fmt12(l.start_time)}) من جدول كل الطلاب؟`, "احذف نهائياً", true)) return;
+  try {
+    await api("delete", { table: "timetable", id: l.id });
+    S.tt = S.tt.filter(x => String(x.id) !== String(l.id));
+    toast("انحذفت المحاضرة من الجدول ✅"); page();
+  } catch(e){ toast("❌ " + e.message); }
+}
+
+function loadExtScript(src, globalName){
+  return new Promise((res, rej) => {
+    if (window[globalName]) return res(window[globalName]);
+    const s = document.createElement("script"); s.src = src;
+    s.onload = () => window[globalName] ? res(window[globalName]) : rej(new Error("تعذّر تحميل المكتبة"));
+    s.onerror = () => rej(new Error("تعذّر تحميل المكتبة — تأكد من الإنترنت"));
+    document.head.append(s);
+  });
+}
+
+function parseCsvText(txt){
+  const rows = []; let row = [], cur = "", inQ = false;
+  const s = String(txt || "").replace(/^\uFEFF/, "");
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQ) { if (ch === '"' && s[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') inQ = false; else cur += ch; }
+    else if (ch === '"') inQ = true;
+    else if (ch === "," || ch === ";" || ch === "\t") { row.push(cur.trim()); cur = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && s[i + 1] === "\n") i++; row.push(cur.trim()); if (row.some(Boolean)) rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  row.push(cur.trim()); if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+
+// تحويل جدول 2D (أعمدة أو شبكة أيام×ساعات) إلى صفوف محاضرات معيارية 100%
+function matrixToLectures(matrix){
+  if (!matrix || !matrix.length) return [];
+  const headIdx = matrix.findIndex(r => r.some(c => /مادة|course|subject|يوم|day/i.test(norm(c))));
+  const out = [];
+  if (headIdx >= 0) {
+    const hdr = matrix[headIdx].map(c => norm(c));
+    const col = rx => hdr.findIndex(h => rx.test(h));
+    const iDay = col(/يوم|day/), iSt = col(/بدء|بدايه|من|start|وقت|time/), iEn = col(/نهايه|الى|end/),
+          iCrs = col(/ماده|مادة|درس|course|subject/), iGrp = col(/كروب|شعبه|شعبة|group|sec/),
+          iRm = col(/قاعه|قاعة|مختبر|room|lab/), iKnd = col(/نوع|kind|type/), iTch = col(/استاذ|مدرس|دكتور|teacher/);
+    if (iCrs >= 0) {
+      let lastDay = 0;
+      for (let r = headIdx + 1; r < matrix.length; r++) {
+        const line = matrix[r];
+        const course = String(line[iCrs] || "").trim();
+        if (!course) continue;
+        const d = iDay >= 0 ? parseDayVal(line[iDay]) : null;
+        if (d != null) lastDay = d;
+        const rawT = iSt >= 0 ? String(line[iSt] || "") : "";
+        let st = "", en = "";
+        if (rawT.includes("-") || rawT.includes("–") || rawT.includes("—")) {
+          const parts = rawT.split(/[-–—]/); st = parseTimeVal(parts[0]); en = parseTimeVal(parts[1]);
+        } else {
+          st = parseTimeVal(rawT);
+          en = iEn >= 0 ? parseTimeVal(line[iEn]) : "";
+        }
+        if (st && !en) { const m = toMin(st) + 120; en = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; }
+        const gs = iGrp >= 0 ? parseGroupsVal(line[iGrp]) : [];
+        const rm = iRm >= 0 ? String(line[iRm] || "").trim() : "";
+        const kndRaw = iKnd >= 0 ? norm(line[iKnd]) : "";
+        const kind = /عملي|lab|prac/.test(kndRaw) || /lab/i.test(rm) ? "practical" : "theory";
+        const teacher = iTch >= 0 ? String(line[iTch] || "").trim() : "";
+        out.push({ day: d != null ? d : lastDay, start_time: st || "08:30", end_time: en || "10:30", course, groups: gs.length ? gs : ["A"], room: rm, kind, teacher });
+      }
+      if (out.length) return out;
+    }
+  }
+  // محاولة قراءة شبكة جامعية (الأيام صفوف والأوقات أعمدة)
+  const timeCols = [];
+  for (let r = 0; r < Math.min(4, matrix.length); r++) {
+    matrix[r].forEach((cell, ci) => {
+      const m = arDig(cell).match(/(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/);
+      if (m) timeCols.push({ ci, s: parseTimeVal(m[1]), e: parseTimeVal(m[2]) });
+    });
+    if (timeCols.length) break;
+  }
+  if (timeCols.length) {
+    let curD = null;
+    for (const line of matrix) {
+      const d = parseDayVal(line[0]); if (d != null) curD = d;
+      if (curD == null) continue;
+      for (const tc of timeCols) {
+        const cell = String(line[tc.ci] || "").trim();
+        if (!cell || cell.length < 3 || /^\d{1,2}[:.]\d{2}/.test(arDig(cell))) continue;
+        const gs = parseGroupsVal(cell);
+        const rmM = cell.match(/(?:Room|Lab)\s*[-–]?\s*\d*\s*\(?(?:NET|SW|CYB)\)?\s*\d*|أونلاين|اونلاين/i);
+        const rm = rmM ? rmM[0].trim() : "";
+        const course = cell.replace(rm, "").replace(/\b(Group|Sec|Section)\s*[A-F0-9+,\s]+/gi, "").replace(/\s+/g, " ").trim();
+        if (course) out.push({ day: curD, start_time: tc.s || "08:30", end_time: tc.e || "10:30", course, groups: gs.length ? gs : ["A"], room: rm, kind: /lab|عملي/i.test(cell) ? "practical" : "theory", teacher: "" });
+      }
+    }
+  }
+  return out;
+}
+
+function parseOcrText(text){
+  const lines = String(text || "").split(/\r?\n/).map(x => x.trim()).filter(x => x.length > 3);
+  const out = []; let curDay = 0;
+  for (const ln of lines) {
+    const d = parseDayVal(ln); if (d != null) curDay = d;
+    const tm = arDig(ln).match(/(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/);
+    const rmM = ln.match(/(?:Room|Lab)\s*[-–]?\s*\d*\s*\(?(?:NET|SW|CYB)\)?\s*\d*|أونلاين|اونلاين/i);
+    if (tm || rmM) {
+      const st = tm ? parseTimeVal(tm[1]) : "08:30", en = tm ? parseTimeVal(tm[2]) : "10:30";
+      const rm = rmM ? rmM[0].trim() : "";
+      const gs = parseGroupsVal(ln);
+      const course = ln.replace(tm ? tm[0] : "", "").replace(rm, "").replace(/الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|السبت/g, "").replace(/\s+/g, " ").trim();
+      if (course.length >= 2) out.push({ day: curDay, start_time: st || "08:30", end_time: en || "10:30", course, groups: gs.length ? gs : ["A"], room: rm, kind: /lab|عملي/i.test(ln) ? "practical" : "theory", teacher: "" });
+    }
+  }
+  return out;
+}
+
+function downloadScheduleTemplate(){
+  const csv = "\uFEFFاليوم,البدء,النهاية,المادة,الكروبات,القاعة,النوع,الأستاذ\n"
+    + "الأحد,08:30,10:30,هياكل البيانات,A+B,Room 5 (NET),نظري,د. علي\n"
+    + "الأحد,10:30,12:30,البرمجة الكائنية,A,Lab 1 (SW),عملي,م. سارة\n"
+    + "الاثنين,08:30,10:30,مهارات الحاسوب,الكل,أونلاين,نظري,م. نور\n";
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "قالب-جدول-البوصلة.csv";
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("✅ نزل قالب الجدول — عبّيه وارفعه");
+}
+
+function openTimetableImporter(){
+  let rows = [], imgUrl = "", mode = "replace";
+  dialog("استيراد وتحديث الجدول (ملف أو صورة)", `
+    <p class="sub" style="margin:0 0 10px">ارفع ملف <b>Excel / CSV / JSON</b> أو <b>صورة الجدول</b> — راجع كل صف وتأكد منه 100% قبل النشر للطلاب.</p>
+    <div class="tools" style="margin-bottom:10px">
+      <button type="button" class="btn gh sm" id="impTpl">${I("down", "sm")} تحميل قالب Excel/CSV جاهز</button>
+      <button type="button" class="btn gh sm" id="impAddRow">＋ إضافة صف يدوي</button>
+    </div>
+    <label class="imp-drop" id="impDrop">
+      <input type="file" id="impFile" accept=".xlsx,.xls,.csv,.json,image/*" style="display:none">
+      ${I("up")}
+      <b>اضغط لاختيار ملف أو صورة الجدول (أو اسحبها هنا)</b>
+      <small>يدعم: Excel (.xlsx / .xls) • CSV • JSON (نسخة احتياطية) • صور الجدول (PNG / JPG)</small>
+    </label>
+    <div id="impMsg" style="margin-top:8px;font-size:13px;color:var(--gold)"></div>
+    <div id="impImgBox"></div>
+    <div id="impReview" style="display:none">
+      <div class="imp-stat" id="impStat"></div>
+      <div class="imp-tblw"><table class="imp-tbl">
+        <thead><tr><th>اليوم</th><th>من</th><th>إلى</th><th>المادة *</th><th>الكروبات *</th><th>القاعة</th><th>النوع</th><th>الأستاذ</th><th></th></tr></thead>
+        <tbody id="impBody"></tbody>
+      </table></div>
+      <label class="l" style="margin-top:8px">طريقة النشر للطلاب:</label>
+      <div class="chips" id="impMode">
+        <button type="button" data-m="replace" class="on">🔄 استبدال الجدول بالكامل (مع نسخة احتياطية تلقائية)</button>
+        <button type="button" data-m="append">➕ إضافة فوق الجدول الحالي</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;font-weight:700;cursor:pointer">
+        <input type="checkbox" id="impConfirm"> راجعت كل الصفوف وتأكدت إن الجدول مطابق 100% للجدول الرسمي
+      </label>
+      <div id="impProgWrap" style="display:none"><div class="imp-prog"><i id="impProgBar"></i></div><small id="impProgTxt" style="color:var(--hint)"></small></div>
+    </div>
+    <div class="acts"><button class="btn gh" data-x>إغلاق</button><button class="btn" id="impPub" disabled>${I("check", "sm")} نشر الجدول للطلاب</button></div>
+  `, (el, close) => {
+    el.classList.add("wide");
+    const msg = $("#impMsg", el), rev = $("#impReview", el), tbody = $("#impBody", el), stat = $("#impStat", el), pub = $("#impPub", el), cfm = $("#impConfirm", el);
+
+    const validateAll = () => {
+      let valid = 0, bad = 0, clashes = 0;
+      const baseList = mode === "append" ? S.tt : [];
+      const built = rows.map(r => ({ ...r, groups: Array.isArray(r.groups) ? r.groups : parseGroupsVal(r.groups) }));
+      built.forEach((r, idx) => {
+        const ok = r.day != null && r.course && r.course.trim() && r.groups.length && toMin(r.end_time) > toMin(r.start_time);
+        if (ok) valid++; else bad++;
+        const others = [...baseList, ...built.slice(0, idx)];
+        if (ok && findRowClashes(r, others).length) clashes++;
+      });
+      stat.innerHTML = `<span class="tag ok">✅ ${valid} محاضرة صالحة</span>`
+        + (bad ? `<span class="tag x">⚠️ ${bad} صف ناقص أو وقت غير صحيح</span>` : "")
+        + (clashes ? `<span class="tag pp">🚨 ${clashes} تعارض بالوقت أو القاعة</span>` : `<span class="tag ok">✓ صفر تعارضات</span>`);
+      pub.disabled = !(rows.length > 0 && bad === 0 && cfm.checked);
+      return { valid, bad, clashes, built };
+    };
+
+    const drawTable = () => {
+      rev.style.display = rows.length ? "block" : "none";
+      tbody.innerHTML = rows.map((r, i) => {
+        const gsStr = Array.isArray(r.groups) ? r.groups.join("+") : String(r.groups || "");
+        const ok = r.day != null && r.course && r.course.trim() && parseGroupsVal(gsStr).length && toMin(r.end_time) > toMin(r.start_time);
+        return `<tr class="${ok ? "" : "bad"}" data-ri="${i}">
+          <td><select data-f="day">${DAYS.map(([d, n]) => `<option value="${d}"${d === r.day ? " selected" : ""}>${n}</option>`).join("")}</select></td>
+          <td><input type="time" data-f="start_time" value="${esc(r.start_time || "08:30")}"></td>
+          <td><input type="time" data-f="end_time" value="${esc(r.end_time || "10:30")}"></td>
+          <td><input data-f="course" value="${esc(r.course || "")}" placeholder="المادة"></td>
+          <td><input data-f="groups" dir="ltr" value="${esc(gsStr)}" placeholder="A+B"></td>
+          <td><input data-f="room" dir="auto" value="${esc(r.room || "")}" placeholder="Room 5 (NET)"></td>
+          <td><select data-f="kind"><option value="theory"${r.kind !== "practical" ? " selected" : ""}>نظري</option><option value="practical"${r.kind === "practical" ? " selected" : ""}>عملي</option></select></td>
+          <td><input data-f="teacher" value="${esc(r.teacher || "")}" placeholder="الأستاذ"></td>
+          <td><button type="button" class="btn gh sm ic-only" data-rdel="${i}" style="color:var(--bad)">✕</button></td>
+        </tr>`;
+      }).join("");
+      tbody.querySelectorAll("[data-f]").forEach(inp => inp.onchange = () => {
+        const i = +inp.closest("tr").dataset.ri, f = inp.dataset.f;
+        rows[i][f] = f === "day" ? +inp.value : (f === "groups" ? parseGroupsVal(inp.value) : inp.value.trim());
+        drawTable();
+      });
+      tbody.querySelectorAll("[data-rdel]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.rdel, 1); drawTable(); });
+      validateAll();
+    };
+
+    const handleFile = async file => {
+      if (!file) return;
+      msg.textContent = `⏳ جاري قراءة «${file.name}»…`;
+      $("#impImgBox", el).innerHTML = "";
+      try {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        if (ext === "json") {
+          const j = JSON.parse(await file.text());
+          const arr = Array.isArray(j) ? j : (j.tables && j.tables.timetable) || j.timetable || [];
+          rows = arr.map(x => ({
+            day: parseDayVal(x.day) ?? 0,
+            start_time: parseTimeVal(x.start_time) || "08:30",
+            end_time: parseTimeVal(x.end_time) || "10:30",
+            course: String(x.course || "").trim(),
+            groups: Array.isArray(x.groups) ? x.groups : parseGroupsVal(x.groups),
+            room: String(x.room || "").trim(),
+            kind: x.kind === "practical" ? "practical" : "theory",
+            teacher: String(x.teacher || "").trim()
+          })).filter(x => x.course);
+          msg.textContent = `✅ انقرأت ${rows.length} محاضرة من ملف JSON — راجعها واضغط نشر.`;
+        } else if (ext === "csv" || ext === "txt") {
+          rows = matrixToLectures(parseCsvText(await file.text()));
+          msg.textContent = rows.length ? `✅ انقرأت ${rows.length} محاضرة من CSV — راجعها بدقة قبل النشر.` : "⚠️ ما لگينا صفوف واضحة بالملف، نزّل القالب الجاهز أو ضيف صفوف يدوياً.";
+        } else if (ext === "xlsx" || ext === "xls") {
+          msg.textContent = "⏳ جاري تحميل قارئ Excel…";
+          const XLSX = await loadExtScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX");
+          const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const mat = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+          rows = matrixToLectures(mat);
+          msg.textContent = rows.length ? `✅ انقرأت ${rows.length} محاضرة من Excel — راجعها بدقة قبل النشر.` : "⚠️ تنسيق ملف Excel غير قياسي — جرّب «تحميل قالب Excel/CSV جاهز» أو عدّل يدوياً.";
+        } else if (file.type.startsWith("image/")) {
+          if (imgUrl) URL.revokeObjectURL(imgUrl);
+          imgUrl = URL.createObjectURL(file);
+          $("#impImgBox", el).innerHTML = `<img src="${imgUrl}" class="imp-img" id="impPrevImg" alt="صورة الجدول" title="اضغط للتكبير">`;
+          $("#impPrevImg", el).onclick = ev => ev.target.classList.toggle("big");
+          msg.textContent = "⏳ جاري قراءة النص من صورة الجدول (OCR عربي + إنكليزي)…";
+          try {
+            const Tesseract = await loadExtScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
+            const res = await Tesseract.recognize(file, "ara+eng", { logger: m => { if (m.status === "recognizing text") msg.textContent = `⏳ جاري استخراج الجدول من الصورة… ${Math.round((m.progress || 0) * 100)}%`; } });
+            rows = parseOcrText(res && res.data ? res.data.text : "");
+            if (!rows.length) rows = [{ day: 0, start_time: "08:30", end_time: "10:30", course: "", groups: ["A", "B"], room: "", kind: "theory", teacher: "" }];
+            msg.textContent = "🖼️ الصورة گدامك — راجع الصفوف المستخرجة وعدّل أي خلية حتى تكون مطابقة 100% للصورة (أو ارفع ملف Excel للدقة الفورية).";
+          } catch(oe) {
+            rows = [{ day: 0, start_time: "08:30", end_time: "10:30", course: "", groups: ["A", "B"], room: "", kind: "theory", teacher: "" }];
+            msg.textContent = "🖼️ الصورة انعرضت گدامك — تگدر تنقل المحاضرات بالجدول جوّه، أو ترفع ملف Excel/CSV للقراءة التلقائية 100%.";
+          }
+        } else {
+          msg.textContent = "❌ صيغة غير مدعومة. ارفع Excel أو CSV أو JSON أو صورة.";
+          return;
+        }
+        drawTable();
+      } catch(e){ msg.textContent = "❌ " + e.message; }
+    };
+
+    $("#impTpl", el).onclick = downloadScheduleTemplate;
+    $("#impAddRow", el).onclick = () => { rows.push({ day: S.day ?? 0, start_time: "08:30", end_time: "10:30", course: "", groups: ["A", "B"], room: "", kind: "theory", teacher: "" }); drawTable(); };
+    $("#impFile", el).onchange = e => handleFile(e.target.files && e.target.files[0]);
+    const drop = $("#impDrop", el);
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); handleFile(e.dataTransfer.files && e.dataTransfer.files[0]); };
+    el.querySelectorAll("#impMode button").forEach(b => b.onclick = () => { mode = b.dataset.m; el.querySelectorAll("#impMode button").forEach(x => x.classList.toggle("on", x === b)); validateAll(); });
+    cfm.onchange = validateAll;
+    el.querySelector("[data-x]").onclick = () => { if (imgUrl) URL.revokeObjectURL(imgUrl); close(); };
+
+    pub.onclick = async () => {
+      const { bad, built } = validateAll();
+      if (bad || !built.length) return toast("أصلح الصفوف الناقصة أولاً");
+      if (mode === "replace" && !await ask("استبدال جدول الطلاب بالكامل", `راح ننزل نسخة احتياطية من الجدول القديم (${S.tt.length} محاضرة)، ونستبدله بـ <b>${built.length} محاضرة</b> جديدة لكل الطلاب. متأكد؟`, "نعم، استبدل وانشر", true)) return;
+
+      pub.disabled = true;
+      $("#impProgWrap", el).style.display = "block";
+      const bar = $("#impProgBar", el), ptxt = $("#impProgTxt", el);
+      try {
+        if (mode === "replace") {
+          // تنزيل نسخة احتياطية تلقائية للجدول القديم قبل الاستبدال
+          if (S.tt.length) {
+            const bk = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), timetable: S.tt }, null, 2)], { type: "application/json" });
+            const a = document.createElement("a"); a.href = URL.createObjectURL(bk); a.download = `shoba-timetable-backup-${isoDate(0)}.json`;
+            document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          }
+          ptxt.textContent = "جاري تفريغ الجدول القديم…";
+          await api("clear_timetable");
+          S.tt = [];
+        }
+        let saved = 0;
+        for (let i = 0; i < built.length; i++) {
+          const r = built[i];
+          const row = {
+            day: r.day, period: guessPeriod(r.start_time), start_time: r.start_time, end_time: r.end_time,
+            course: r.course.trim(), kind: r.kind || "theory", groups: r.groups,
+            room: r.room ? r.room.trim() : null, teacher: r.teacher ? r.teacher.trim() : null,
+            label: "Group " + r.groups.join("+")
+          };
+          const res = await api("save", { table: "timetable", row });
+          if (res && res.data) S.tt.push(res.data);
+          saved++;
+          bar.style.width = Math.round(saved / built.length * 100) + "%";
+          ptxt.textContent = `جاري حفظ المحاضرات للطلاب: ${saved} / ${built.length}…`;
+        }
+        toast(`✅ تم نشر ${saved} محاضرة للطلاب بنجاح!`);
+        if (imgUrl) URL.revokeObjectURL(imgUrl);
+        close(); page();
+      } catch(e){
+        pub.disabled = false;
+        toast("❌ " + e.message);
+      }
+    };
+  });
+}
+
 // ====== الجدول ======
 function nextDateOf(day){ for (let i = 0; i < 7; i++) { const d = new Date(Date.now() + i * 864e5); if (d.getDay() === day) return isoDate(i); } return isoDate(0); }
 function pSchedule(m){
@@ -596,15 +1111,22 @@ function pSchedule(m){
   const date = nextDateOf(S.day), hol = holidayOn(date);
   const L = dayLectures(date).filter(x => !S.grp || (x.l.groups || []).includes(S.grp));
   const upc = S.ttc.filter(c => c.date >= isoDate(0)).sort((a, b) => a.date.localeCompare(b.date));
-  m.innerHTML = `${head("الجدول", "أي تغيير تسويه هنا يوصل للطلاب إشعار، ويتحدث جدولهم والخريطة وحدهم.")}
+  const own = isHigh();
+  m.innerHTML = `${head("الجدول", "أضف أو عدّل أو استورد الجدول من ملف/صورة — وأي تغيير يتحدث فوراً عند كل الطلاب.")}
+    ${own ? `<div class="tools" style="margin-bottom:14px">
+      <button type="button" class="btn sm" id="ttAddBtn">＋ محاضرة جديدة</button>
+      <button type="button" class="btn gh sm" id="ttImpBtn">${I("up", "sm")} استيراد جدول (ملف / صورة)</button>
+    </div>` : ""}
     <div class="tools"><div class="chips" id="dd">${DAYS.map(([d, n]) => `<button data-d="${d}" class="${d === S.day ? "on" : ""}">${n}</button>`).join("")}</div></div>
     <div class="tools"><div class="chips" id="gg"><button data-g="" class="${!S.grp ? "on" : ""}">كل الشعب</button>${GROUPS.map(g => `<button data-g="${g}" class="${S.grp === g ? "on" : ""}"><span class="gp" style="background:${GRP_C[g]}">${g}</span></button>`).join("")}</div></div>
     <p class="sub" style="margin:0 0 10px">${DAY_AR[S.day]} ${date.split("-").reverse().join("/")}${hol ? ` • 🎉 عطلة${hol.title ? " — " + esc(hol.title) : ""} (يطلع الأونلاين بس)` : ""}</p>
-    <div class="card">${L.length ? L.map(x => lecRow(x, date)).join("") : `<div class="empty">ماكو محاضرات</div>`}</div>
+    <div class="card">${L.length ? L.map(x => lecRow(x, date, true, own)).join("") : `<div class="empty">ماكو محاضرات</div>`}</div>
     <h2>${I("alert")} التغييرات الجاية</h2><div class="card">${upc.length ? upc.map(c => { const l = lecById(c.lecture_id) || {};
       return `<div class="row"><div class="tm">${esc(c.date.slice(5).split("-").reverse().join("/"))}</div><div class="t"><b dir="auto">${esc(l.course || "محاضرة")}</b><small>${gchips(l.groups)} ${fmt12(l.start_time)}${c.note ? " • " + esc(c.note) : ""}</small></div><span class="tag ${CH_AR[c.type][1]}">${CH_AR[c.type][0]}${c.new_room ? " ← " + esc(c.new_room) : ""}</span><button class="btn gh sm" data-undo="${esc(c.id)}">${I("undo", "sm")} رجّعها</button></div>`; }).join("") : `<div class="empty">ماكو تغييرات</div>`}</div>`;
   m.querySelectorAll("#dd [data-d]").forEach(b => b.onclick = () => { S.day = +b.dataset.d; page(); });
   m.querySelectorAll("#gg [data-g]").forEach(b => b.onclick = () => { S.grp = b.dataset.g; page(); });
+  if ($("#ttAddBtn", m)) $("#ttAddBtn", m).onclick = () => lectureModal();
+  if ($("#ttImpBtn", m)) $("#ttImpBtn", m).onclick = () => openTimetableImporter();
   bindLec(m);
 }
 
