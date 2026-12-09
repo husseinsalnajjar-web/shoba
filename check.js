@@ -27,8 +27,25 @@ for (const f of jsFiles) {
 }
 if (jsFiles.length) console.log(`✔ انفحصت ${jsFiles.length} ملف JS منفصل`);
 
+// 1ج) فحص صياغة office/index.html إذا موجود
+if (fs.existsSync("office/index.html")) {
+  const off = fs.readFileSync("office/index.html", "utf8");
+  const reO = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+  let mo, no = 0;
+  while ((mo = reO.exec(off))) {
+    const attrs = mo[1] || "";
+    if (/\bsrc=/.test(attrs) || /type=["']?(application\/(ld\+)?json|module|text\/template)/i.test(attrs)) continue;
+    no++;
+    const line = off.slice(0, mo.index).split("\n").length;
+    try { new vm.Script(mo[2], { filename: `office/index.html (script يبدي بسطر ${line})` }); }
+    catch (e) { bad++; console.log(`❌ خطأ صياغة في office/index.html بسطر ${line}: ${e.message}`); }
+  }
+  console.log(`✔ انفحصت ${no} سكربتات في office/index.html`);
+  if (!/<\/html>\s*$/i.test(off)) { bad++; console.log("❌ office/index.html ما ينتهي بـ </html>"); }
+}
+
 // 2) فحص الأسرار
-const files = ["index.html", "sw.js", "manifest.webmanifest", ...fs.readdirSync(".").filter((f) => /\.(js|css)$/.test(f) && !["sw.js", "check.js"].includes(f))].filter((f) => fs.existsSync(f));
+const files = ["index.html", "office/index.html", "sw.js", "manifest.webmanifest", ...fs.readdirSync(".").filter((f) => /\.(js|css)$/.test(f) && !["sw.js", "check.js"].includes(f))].filter((f) => fs.existsSync(f));
 const secrets = [
   [/\b\d{8,10}:[A-Za-z0-9_-]{35}\b/, "توكن بوت تيليجرام"],
   [/service_role/i, "مفتاح SERVICE_ROLE"],

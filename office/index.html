@@ -239,8 +239,9 @@ const IC = {
 };
 const I = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ""}</svg>`;
 // الشعار: logo.png إذا موجود، وإلا أيقونة المبنى
-function logoFail(img){ const p = img.parentNode; img.remove(); if (p) p.insertAdjacentHTML("beforeend", I("bldg", "lg")); }
-const LOGO = (c = "") => `<span class="logo ${c}"><img src="logo.png" alt="" onerror="logoFail(this)"></span>`;
+let LOGO_MISS = false;
+function logoFail(img){ LOGO_MISS = true; const p = img.parentNode; img.remove(); if (p) p.insertAdjacentHTML("beforeend", I("bldg", "lg")); }
+const LOGO = (c = "") => `<span class="logo ${c}">${LOGO_MISS ? I("bldg", "lg") : `<img src="logo.png" alt="" onerror="logoFail(this)">`}</span>`;
 
 // ====== بيانات تجريبية (للميزات اللي بعدها بدون سيرفر) — Claude يبدّل المصدر بس ======
 const DEMO = {
@@ -335,12 +336,14 @@ const demoNote = (what = "") => `<div class="demo">${I("spark")}<div><b>قريب
 const agoISO = h => new Date(Date.now() - h * 36e5).toISOString();
 function loadTG(){
   return new Promise(res => {
+    const maybeTG = /[?&#]tgWebApp|tgWebAppData/i.test(location.href) || !!window.TelegramWebviewProxy || /Telegram/i.test(navigator.userAgent);
+    if (!maybeTG) { applyTheme(); return res(); }
     const s = document.createElement("script"); s.src = "https://telegram.org/js/telegram-web-app.js";
     let done = false;
     const fin = () => { if (done) return; done = true; tg = (window.Telegram && window.Telegram.WebApp) || null; inTG = !!(tg && tg.initData);
       if (inTG) { try { tg.ready(); tg.expand(); } catch(e){} if (!localStorage.getItem("office_theme") && tg.colorScheme) document.documentElement.dataset.theme = tg.colorScheme === "light" ? "light" : "dark"; }
       applyTheme(); res(); };
-    s.onload = fin; s.onerror = fin; document.head.append(s); setTimeout(fin, 4000);
+    s.onload = fin; s.onerror = fin; document.head.append(s); setTimeout(fin, 1800);
   });
 }
 
@@ -534,7 +537,7 @@ function pToday(m){
   const clashes = findClashes();
   m.innerHTML = `${head("القسم اليوم", `${DAY_AR[d.getDay()] || "الجمعة"} ${d.getDate()} ${MONTHS_IQ[d.getMonth()]} ${d.getFullYear()}${hol ? ` • 🎉 عطلة${hol.title ? " — " + esc(hol.title) : ""}` : ""}`)}
     <div class="kpis">
-      <div class="kpi"><span class="ki">${I("users")}</span><b data-n="${S.stats ? S.stats.total : 0}">${S.stats ? S.stats.total : "—"}</b><small>طالب مسجّل</small></div>
+      <div class="kpi"><span class="ki">${I("users")}</span><b data-n="${S.stats && S.stats.total != null ? S.stats.total : 0}">${S.stats && S.stats.total != null ? S.stats.total : "—"}</b><small>طالب مسجّل</small></div>
       <div class="kpi"><span class="ki">${I("cal")}</span><b data-n="${L.length}">${L.length}</b><small>محاضرة اليوم${live ? ` • ${live} هسه` : ""}</small></div>
       <div class="kpi"><span class="ki">${I("alert")}</span><b data-n="${chg}">${chg}</b><small>ملغاة أو متغيّرة</small></div>
       <div class="kpi"><span class="ki">${I("file")}</span><b data-n="${wk.length}">${wk.length}</b><small>امتحان وواجب هالأسبوع</small></div>
