@@ -11086,7 +11086,7 @@ function openGlobalSearch(){
       if ((!inTG && !WEBTOK) || document.getElementById("wgate")) return;
       // اللي فتح من رابط قاعة شاركها صديقه جاي يدوّر طريقه، فما نقاطعه بالجولة هالمرة
       let dsp = ""; try { dsp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ""; } catch(e){}
-      if (/^mr_/.test(dsp) || /[?&]room=/.test(location.search)) return;
+      if (/^(mr_|office_)/.test(dsp) || /[?&]room=/.test(location.search)) return;
       const sp = document.getElementById("splash");
       if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
       // ننتظر لحد ما تنسد أي نافذة (مثل اختيار الكروب) وما يكون داخل محادثة أو مادة، حتى ما نقاطعه

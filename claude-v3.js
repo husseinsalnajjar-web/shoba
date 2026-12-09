@@ -238,6 +238,14 @@
 
   // ───────── طلب رسمي + طلباتي (يوصل لمكتب القسم) ─────────
   const NOT_READY = /طلب غير معروف|unknown action|not implemented/i;
+  // ميزات مكتب القسم بدالة منفصلة (office) — نفس مصادقة api
+  async function offApi(action, payload) {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/office`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+    const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+    if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+    return j;
+  }
   const SOON = `<span class="cv3soon">قريباً</span>`;
   const REQ_T = { endorsement: "📄 كتاب تأييد", inquiry: "❔ استفسار", other: "📝 أخرى" };
   const REQ_ST = { new: ["وصل للقسم", ""], received: ["استلمنا", "rc"], in_progress: ["قيد الإنجاز", "warn"], ready: ["جاهز ✓", "ok"], rejected: ["مرفوض", "bad"] };
@@ -248,7 +256,7 @@
     sheet(`<span style="display:inline-flex;align-items:center;gap:6px">📨 طلب رسمي</span>`, `<div class="cv3" id="cv3req"></div>`, (el) => {
       const box = el.querySelector("#cv3req");
       const load = async () => {
-        try { const r = await api("req_mine"); mine = r.requests || []; ready = true; }
+        try { const r = await offApi("req_mine"); mine = r.requests || []; ready = true; }
         catch (e) { mine = []; ready = NOT_READY.test(e.message) ? false : e.message; }
         draw();
       };
@@ -268,7 +276,7 @@
             const body = box.querySelector("#cv3rb").value.trim();
             if (body.length < 5) return _toast("اكتب تفاصيل الطلب");
             send.disabled = true; send.textContent = "يرسل…";
-            try { await api("req_create", { type, body }); _toast("وصل طلبك للقسم ✅"); mode = "mine"; await load(); }
+            try { await offApi("req_create", { type, body }); _toast("وصل طلبك للقسم ✅"); mode = "mine"; await load(); }
             catch (e) { send.disabled = false; send.textContent = "إرسال للقسم"; _toast(NOT_READY.test(e.message) ? "الطلبات الرسمية قريباً 🚧" : "❌ " + e.message); }
           };
         } else {
@@ -412,6 +420,28 @@
       };
       setTimeout(go, 900);
     }
+  } catch (e) {}
+
+  // ───────── الدخول لمكتب القسم من الحاسبة: الرابط يفتح هنا (startapp=office_<رمز>) والعضو يأكّد ─────────
+  try {
+    let n = 0;
+    const offGo = () => {
+      let sp = ""; try { sp = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.start_param) || ""; } catch (e) {}
+      if (!sp) { if (++n < 30) setTimeout(offGo, 300); return; }
+      const m = /^office_([0-9a-f]{32})$/.exec(sp); if (!m) return;
+      if (document.querySelector("#wgate,.sheet-bg,#tourLayer,#splash:not([data-gone])") || !document.querySelector("nav button")) { if (++n < 200) setTimeout(offGo, 600); return; }
+      sheet(`<span style="display:inline-flex;align-items:center;gap:6px">🏛️ دخول مكتب القسم</span>`, `<div class="cv3" id="cv3off">
+        <div class="cv3disc"><b>تأكيد الدخول من الحاسبة</b>أحد طلب يفتح «مكتب القسم» بحسابك على حاسبة. إذا إنت اللي طلبته اضغط تأكيد، وإذا لا، سد هالنافذة.</div>
+        <button class="btn" id="cv3offy">✅ نعم، أنا. افتح المكتب على الحاسبة</button><p class="cv3note" id="cv3offs"></p></div>`, (el) => {
+        const b = el.querySelector("#cv3offy"), s = el.querySelector("#cv3offs");
+        b.onclick = async () => {
+          b.disabled = true; b.textContent = "يأكّد…";
+          try { await offApi("office_login_confirm", { code: m[1] }); b.textContent = "تم ✅"; s.textContent = "ارجع للحاسبة، المكتب راح يفتح وحده خلال ثواني."; _hap(); }
+          catch (e) { b.disabled = false; b.textContent = "✅ نعم، أنا. افتح المكتب على الحاسبة"; s.textContent = "❌ " + e.message; }
+        };
+      });
+    };
+    setTimeout(offGo, 1200);
   } catch (e) {}
 
   inject();

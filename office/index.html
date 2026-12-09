@@ -307,8 +307,8 @@ async function edu(action, payload){
     body: JSON.stringify({ action, payload, initData: inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
 }
-// ميزات المكتب الجديدة: نفس دالة السيرفر (api)، والاسم بمكان واحد إذا انفصلت بدالة خاصة
-const OFFICE_FN = "api";
+// ميزات المكتب الجديدة بدالة منفصلة (office) حتى ما نلمس api
+const OFFICE_FN = "office";
 async function officeApi(action, payload){
   if (OFFICE_FN === "api") return api(action, payload);
   const r = await fetch(`${SUPABASE_URL}/functions/v1/${OFFICE_FN}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
@@ -923,8 +923,9 @@ function pBackup(m){
 function botLogin(btn, st){
   const a = new Uint8Array(16); crypto.getRandomValues(a);
   const code = [...a].map(x => x.toString(16).padStart(2, "0")).join("");
-  window.open(`https://t.me/IT_AI_AB_bot?start=office_${code}`, "_blank", "noopener");
-  btn.disabled = true; st.textContent = "⏳ افتح البوت واضغط «ابدأ»، وارجع هنا… الصفحة تنتظرك";
+  // يفتح البوصلة داخل تيليكرام (موبايلك أو تيليكرام الحاسبة)، وهناك تأكّد إنك إنت
+  window.open(`https://t.me/IT_AI_AB_bot/app?startapp=office_${code}`, "_blank", "noopener");
+  btn.disabled = true; st.textContent = "⏳ بتيليكرام اضغط «نعم، أنا» بنافذة دخول المكتب، وارجع هنا… الصفحة تنتظرك";
   const t0 = Date.now();
   const poll = async () => {
     if (Date.now() - t0 > 5 * 60e3) { btn.disabled = false; st.textContent = "انتهى الوقت، جرّب مرة ثانية"; return; }
