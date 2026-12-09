@@ -231,7 +231,78 @@
     const aT = w ? `<span class="cv3big ${w.i.lv === "warn" ? "warn" : w.i.lv === "final" || w.i.lv === "fail" ? "bad" : "ok"}">${r1(w.i.h)}/${r1(w.i.lim)} س</span><small dir="auto">${_esc(w.c.name.length > 22 ? w.c.name.slice(0, 21) + "…" : w.c.name)}</small>` : `<small>عدّاد غياب بالساعات حسب نظام بولونيا، ينبهك قبل الإنذار</small>`;
     return `<section id="cv3tools"><div class="cv3h">أدوات الطالب</div><div class="cv3g">
       <button type="button" class="cv3tile" id="cv3t1"><span class="cv3i">🎓</span><b>حاسبة المعدل</b>${gT}</button>
-      <button type="button" class="cv3tile" id="cv3t2"><span class="cv3i">📋</span><b>غياباتي</b>${aT}</button></div></section>`;
+      <button type="button" class="cv3tile" id="cv3t2"><span class="cv3i">📋</span><b>غياباتي</b>${aT}</button>
+      <button type="button" class="cv3tile" id="cv3t3"><span class="cv3i">📨</span><b>طلب رسمي</b><small>كتاب تأييد أو استفسار للقسم، وتابع حالته</small></button>
+      <button type="button" class="cv3tile" id="cv3t4"><span class="cv3i">❓</span><b>أسئلة شائعة</b><small>جواب أغلب الأسئلة بسرعة</small></button></div></section>`;
+  }
+
+  // ───────── طلب رسمي + طلباتي (يوصل لمكتب القسم) ─────────
+  const NOT_READY = /طلب غير معروف|unknown action|not implemented/i;
+  const SOON = `<span class="cv3soon">قريباً</span>`;
+  const REQ_T = { endorsement: "📄 كتاب تأييد", inquiry: "❔ استفسار", other: "📝 أخرى" };
+  const REQ_ST = { new: ["وصل للقسم", ""], received: ["استلمنا", "rc"], in_progress: ["قيد الإنجاز", "warn"], ready: ["جاهز ✓", "ok"], rejected: ["مرفوض", "bad"] };
+  const fmtD = (iso) => { try { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1} • ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() >= 12 ? "م" : "ص"}`; } catch (e) { return ""; } };
+  function openReq(tabName) {
+    _hap();
+    let mode = tabName === "mine" ? "mine" : "new", type = "endorsement", ready = null, mine = null;
+    sheet(`<span style="display:inline-flex;align-items:center;gap:6px">📨 طلب رسمي</span>`, `<div class="cv3" id="cv3req"></div>`, (el) => {
+      const box = el.querySelector("#cv3req");
+      const load = async () => {
+        try { const r = await api("req_mine"); mine = r.requests || []; ready = true; }
+        catch (e) { mine = []; ready = NOT_READY.test(e.message) ? false : e.message; }
+        draw();
+      };
+      const draw = () => {
+        const seg = `<div class="seg"><button data-m="new" class="${mode === "new" ? "on" : ""}">طلب جديد</button><button data-m="mine" class="${mode === "mine" ? "on" : ""}">طلباتي${mine && mine.length ? ` (${mine.length})` : ""}</button></div>`;
+        const soonBox = ready === false ? `<div class="cv3disc"><b>🚧 ${SOON} الطلبات الرسمية</b>هالميزة تشتغل أول ما يجهز تحديث السيرفر. لحد ذاك راجع السكرتارية مباشرة.</div>` : typeof ready === "string" ? `<div class="cv3disc"><b>تعذّر الاتصال</b>${_esc(ready)}</div>` : "";
+        if (mode === "new") {
+          box.innerHTML = seg + soonBox + `<span class="cv3lab">نوع الطلب</span>
+            <div class="seg" id="cv3rt">${Object.entries(REQ_T).map(([k, v]) => `<button data-t="${k}" class="${type === k ? "on" : ""}">${v}</button>`).join("")}</div>
+            <span class="cv3lab">التفاصيل</span>
+            <textarea id="cv3rb" class="cv3ta" dir="auto" maxlength="1000" placeholder="${type === "endorsement" ? "مثال: كتاب تأييد استمرار بالدوام إلى دائرة الجوازات" : type === "inquiry" ? "اكتب سؤالك للقسم بوضوح" : "اكتب طلبك"}"></textarea>
+            <button class="btn" id="cv3rs"${ready === true ? "" : " disabled"}>${ready === null ? "يتأكد…" : "إرسال للقسم"}</button>
+            <p class="cv3note">يوصل طلبك لمكتب القسم باسمك وكروبك، وتتابع حالته من «طلباتي». الطلبات الرسمية بس، مو للدردشة.</p>`;
+          box.querySelectorAll("#cv3rt [data-t]").forEach((b) => b.onclick = () => { _hap(); const v = box.querySelector("#cv3rb").value; type = b.dataset.t; draw(); box.querySelector("#cv3rb").value = v; });
+          const send = box.querySelector("#cv3rs");
+          send.onclick = async () => {
+            const body = box.querySelector("#cv3rb").value.trim();
+            if (body.length < 5) return _toast("اكتب تفاصيل الطلب");
+            send.disabled = true; send.textContent = "يرسل…";
+            try { await api("req_create", { type, body }); _toast("وصل طلبك للقسم ✅"); mode = "mine"; await load(); }
+            catch (e) { send.disabled = false; send.textContent = "إرسال للقسم"; _toast(NOT_READY.test(e.message) ? "الطلبات الرسمية قريباً 🚧" : "❌ " + e.message); }
+          };
+        } else {
+          box.innerHTML = seg + soonBox + (mine && mine.length ? `<div class="cv3reqs">${mine.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map((r) => { const st = REQ_ST[r.status] || [_esc(r.status), ""];
+            return `<div class="cv3rq"><div class="top"><b>${REQ_T[r.type] || _esc(r.type)}</b><span class="cv3st ${st[1]}">${st[0]}</span></div>
+              <div class="bd" dir="auto">${_esc(r.body)}</div>${r.note ? `<div class="nt" dir="auto">📝 ${_esc(r.note)}</div>` : ""}<small>${r.created_at ? fmtD(r.created_at) : ""}</small></div>`; }).join("")}</div>`
+            : `<p class="cv3note" style="text-align:center;margin:20px 0">${ready === null ? "يحمّل…" : "ما عندك طلبات بعد"}</p>`);
+        }
+        box.querySelectorAll(".seg [data-m]").forEach((b) => b.onclick = () => { _hap(); mode = b.dataset.m; draw(); });
+      };
+      draw(); load();
+    });
+  }
+
+  // ───────── أسئلة شائعة (المكتب يكتبها، والطالب يدوّر بيها) ─────────
+  const norm = (s) => String(s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+  function openFaq() {
+    _hap();
+    sheet(`<span style="display:inline-flex;align-items:center;gap:6px">❓ أسئلة شائعة</span>`, `<div class="cv3" id="cv3faq"><p class="cv3note" style="text-align:center">يحمّل…</p></div>`, async (el) => {
+      const box = el.querySelector("#cv3faq");
+      let F = [], soon = false;
+      try { F = await rest("faq", "select=*&order=id.asc"); } catch (e) { soon = true; }
+      let q = "";
+      box.innerHTML = (soon ? `<div class="cv3disc"><b>🚧 ${SOON}</b>الأسئلة الشائعة يكتبها مكتب القسم، وتنزل هنا أول ما تجهز.</div>` : "")
+        + `<input id="cv3fq" class="cv3srch" type="search" dir="auto" placeholder="🔎 دوّر بسؤالك…" autocomplete="off"><div id="cv3fl"></div>`;
+      const list = box.querySelector("#cv3fl");
+      const draw = () => {
+        const nq = norm(q), L = F.filter((f) => !nq || norm(f.q + " " + f.a).includes(nq));
+        list.innerHTML = L.length ? L.map((f) => `<details class="cv3how"><summary dir="auto">${_esc(f.q)}</summary><div dir="auto" style="white-space:pre-wrap">${_esc(f.a)}</div></details>`).join("")
+          : `<p class="cv3note" style="text-align:center">${soon ? "" : q ? "ماكو سؤال يطابق بحثك. جرّب «طلب رسمي» وتسأل القسم مباشرة." : "ماكو أسئلة بعد"}</p>`;
+      };
+      box.querySelector("#cv3fq").addEventListener("input", (e) => { q = e.target.value; draw(); });
+      draw();
+    });
   }
   function inject() {
     try {
@@ -242,12 +313,14 @@
       anchor.insertAdjacentHTML("afterend", toolsHTML());
       app.querySelector("#cv3t1").onclick = () => openGpa();
       app.querySelector("#cv3t2").onclick = () => openAtt();
+      app.querySelector("#cv3t3").onclick = () => openReq();
+      app.querySelector("#cv3t4").onclick = () => openFaq();
     } catch (e) {}
   }
   const _r = render; render = function () { const out = _r.apply(this, arguments); inject(); return out; };
   // نحدّث أرقام البطاقة لما تنسد النافذة
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".sheet-bg") && document.getElementById("cv3tools")) setTimeout(() => { const t = document.getElementById("cv3tools"); if (t && !document.querySelector(".cv3")) { t.remove(); inject(); } }, 60); }, true);
-  window.openGpaCalc = openGpa; window.openAttendance = openAtt;
+  window.openGpaCalc = openGpa; window.openAttendance = openAtt; window.openOfficialRequest = openReq; window.openFaq = openFaq;
 
   // ───────── اختصارات الكيبورد (للحاسبة) ─────────
   const typing = (t) => !!(t && t.closest && t.closest("input,textarea,select,[contenteditable=true],[contenteditable=''],[contenteditable=plaintext-only]"));

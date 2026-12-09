@@ -103,4 +103,23 @@
 .wn .badge.wn3i{font-size:19px;line-height:1}
 .sheet .btn.wn3tour{display:block;margin:10px 16px 0!important;width:calc(100% - 32px)!important}
 
+/* طلب رسمي + أسئلة شائعة */
+.cv3soon{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;background:#f5a524;color:#1a1200;margin-inline-end:4px}
+.cv3 .cv3ta,.cv3 .cv3srch{width:100%;min-width:0;border:1px solid var(--hair,var(--line));background:var(--bg);color:var(--text);border-radius:14px;padding:11px 12px;font:inherit;font-size:14px;outline:none}
+.cv3 .cv3ta{min-height:120px;resize:vertical;line-height:1.7}
+.cv3 .cv3ta:focus,.cv3 .cv3srch:focus{border-color:var(--gold)}
+.cv3 .cv3srch{margin-bottom:10px}
+.cv3 #cv3rt button{font-size:12.5px}
+.cv3 #cv3rs{margin:12px 0 0!important;width:100%!important}
+.cv3 #cv3rs:disabled{opacity:.5}
+.cv3reqs{display:grid;gap:8px}
+.cv3rq{padding:12px;border-radius:16px;background:var(--sf2,var(--bg3));border:1px solid var(--hair,var(--line2));min-width:0}
+.cv3rq .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.cv3rq .bd{font-size:13px;line-height:1.7;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv3rq .nt{font-size:12.5px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--gold) 10%,transparent);margin-bottom:6px;overflow-wrap:anywhere}
+.cv3rq small{color:var(--hint);font-size:11.5px}
+.cv3st{flex:none;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--hint) 16%,transparent);color:var(--hint)}
+.cv3st.rc{background:color-mix(in srgb,#3b82f6 18%,transparent);color:#60a5fa}.cv3st.warn{background:color-mix(in srgb,#f5a524 18%,transparent);color:#f5a524}
+.cv3st.ok{background:color-mix(in srgb,#3ecf8e 18%,transparent);color:#3ecf8e}.cv3st.bad{background:color-mix(in srgb,#f05252 18%,transparent);color:#f05252}
+
 @media (prefers-reduced-motion:reduce){.cv3a.shake{animation:none}.cv3tile,.cv3a .ctr button{transition:none}}

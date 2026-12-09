@@ -140,12 +140,23 @@ label.l{display:block;margin:14px 0 6px;font-size:13px;color:var(--hint);font-we
 .tline{position:relative;padding-inline-start:26px}.tline::before{content:"";position:absolute;inset-inline-start:11px;top:6px;bottom:6px;width:2px;background:var(--line)}
 .tline .it{position:relative;margin-bottom:12px}.tline .it .dot{position:absolute;inset-inline-start:-26px;top:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--gold);border:1px solid var(--line)}
 
+/* ====== الطلبات، الأسئلة، الاستطلاعات، الإعدادات ====== */
+.demo{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--gold-soft);border:1px solid var(--line);margin-bottom:14px;font-size:13.5px;line-height:1.8}.demo .ic{color:var(--gold);margin-top:3px}
+.row.top{align-items:flex-start}.row .body{margin-top:6px;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.acts2{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.pbar{position:relative;margin-top:8px;border-radius:10px;background:var(--card2);overflow:hidden;min-height:40px}
+.pbar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--gold-soft);border-inline-end:2px solid var(--gold)}
+.pbar span{position:relative;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px}.pbar small{color:var(--hint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}.kpis.k3 .kpi b{font-size:19px}
+.sw{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px}
+
 /* ====== الموبايل ====== */
 .mtop{display:none}.tabs{display:none}
 @media (max-width:820px){
   .app,html.col .app{grid-template-columns:1fr}.side{display:none}
   main{padding:12px 14px calc(96px + env(safe-area-inset-bottom))}
-  .kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}.kpis.k3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}
+  .row.top{flex-wrap:wrap}.row.top .acts2{width:100%}
   h1{font-size:22px}
   .mtop{display:flex;align-items:center;gap:10px;margin:0 0 14px;position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0}
   .mtop .logo{width:36px;height:36px;border-radius:10px}.mtop .tt{flex:1;min-width:0}.mtop .tt b{display:block;font-size:15px}.mtop .tt small{color:var(--hint);font-size:11.5px}
@@ -212,7 +223,15 @@ const IC = {
   chev: '<path d="m15 6-6 6 6 6"/>',
   side: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M15 4v16"/>',
   bulb: '<path d="M3 12h1m8-9v1m8 8h1M5.6 5.6l.7.7m12.1-.7-.7.7"/><path d="M9 16a5 5 0 1 1 6 0 3.5 3.5 0 0 0-1 3 2 2 0 0 1-4 0 3.5 3.5 0 0 0-1-3M9.7 17h4.6"/>',
-  spark: '<path d="M16 18a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6 6 6 0 0 1-6-6 6 6 0 0 1-6 6 6 6 0 0 1 6 6z"/>'
+  spark: '<path d="M16 18a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6 6 6 0 0 1-6-6 6 6 0 0 1-6 6 6 6 0 0 1 6 6z"/>',
+  inbox: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 13h3l3 3h4l3-3h3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5 2.6 2.6 0 1 0-3-4"/>',
+  poll: '<path d="M4 20h16M7 16V10M12 16V5M17 16v-3"/>',
+  gear: '<path d="M10.33 4.32c.43-1.76 2.93-1.76 3.35 0a1.72 1.72 0 0 0 2.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 0 0 1.07 2.57c1.76.43 1.76 2.93 0 3.35a1.72 1.72 0 0 0-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 0 0-2.57 1.07c-.43 1.76-2.93 1.76-3.35 0a1.72 1.72 0 0 0-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 0 0-1.07-2.57c-1.76-.43-1.76-2.93 0-3.35a1.72 1.72 0 0 0 1.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.07z"/><circle cx="12" cy="12" r="3"/>',
+  down: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12"/>',
+  fwd: '<path d="M15 14l4-4-4-4"/><path d="M19 10H8a4 4 0 0 0 0 8h1"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 4v4M9 13v.01M15 13v.01M10 17h4"/>'
 };
 const I = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ""}</svg>`;
 // الشعار: logo.png إذا موجود، وإلا أيقونة المبنى
@@ -288,6 +307,28 @@ async function edu(action, payload){
     body: JSON.stringify({ action, payload, initData: inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
 }
+// ميزات المكتب الجديدة: نفس دالة السيرفر (api)، والاسم بمكان واحد إذا انفصلت بدالة خاصة
+const OFFICE_FN = "api";
+async function officeApi(action, payload){
+  if (OFFICE_FN === "api") return api(action, payload);
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${OFFICE_FN}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+// نداء بدون أي مصادقة (للدخول عن طريق البوت بس)
+async function officeApi_public(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${OFFICE_FN}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload }) });
+  const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+// إذا السيرفر بعده ما يعرف الـ action: نرجّع بيانات تجريبية (DEMO) والصفحة تطلع شارة «قريباً»
+const NOT_READY = /طلب غير معروف|unknown action|not implemented/i;
+async function tryOffice(action, payload, demo){
+  try { const r = await officeApi(action, payload); return Object.assign({}, r, { _demo: false }); }
+  catch(e){ if (demo !== undefined && NOT_READY.test(e.message)) return Object.assign({}, typeof demo === "function" ? demo() : demo, { _demo: true }); throw e; }
+}
+const demoNote = (what = "") => `<div class="demo">${I("spark")}<div><b>قريباً</b> — ${what || "هالميزة تنتظر تحديث السيرفر"}. اللي تشوفه هسه <b>بيانات تجريبية (DEMO)</b>، وأي تغيير تسويه ما ينحفظ.</div></div>`;
+const agoISO = h => new Date(Date.now() - h * 36e5).toISOString();
 function loadTG(){
   return new Promise(res => {
     const s = document.createElement("script"); s.src = "https://telegram.org/js/telegram-web-app.js";
@@ -328,8 +369,11 @@ async function loadData(){
 async function loadAdminBits(){
   const jobs = [api("group_stats").then(r => S.stats = r).catch(() => {}), api("grp_requests").then(r => S.grpReq = r.requests || []).catch(() => {})];
   if (isHigh()) jobs.push(api("pending").then(r => S.pending = r).catch(() => {}));
+  jobs.push(tryOffice("req_list", {}, () => ({ requests: S.reqDemo && S.reqs ? S.reqs : DEMO_REQS() })).then(r => { S.reqs = r.requests || []; S.reqDemo = r._demo; }).catch(() => {}));
   await Promise.all(jobs);
 }
+// عدّاد الطلبات الجديدة (البيانات التجريبية ما تنحسب)
+const newReqN = () => S.reqDemo ? 0 : (S.reqs || []).filter(r => r.status === "new").length;
 const pendingN = () => { const p = S.pending; return p ? (p.posts || []).length + (p.announcements || []).length + (p.exams || []).length + (p.timetable || []).length : 0; };
 const attnN = () => pendingN() + S.grpReq.length;
 const changeOf = (id, date) => S.ttc.find(c => c.lecture_id === id && c.date === date);
@@ -341,15 +385,22 @@ const MAIN_TABS = () => [
   ["today", "home", "القسم اليوم"],
   ["schedule", "cal", "الجدول"],
   ["students", "users", "الطلاب", isHigh()],
+  ["requests", "inbox", "الطلبات", true, newReqN()],
   ["broadcast", "mega", "التبليغ"],
   ["approve", "check", "الموافقات", true, attnN()],
   ["team", "shield", "فريق الإدارة"]
 ].filter(t => t[3] !== false);
+const TOOL_TABS = () => [
+  ["faq", "help", "أسئلة شائعة"],
+  ["polls", "poll", "استطلاعات"],
+  ["settings", "gear", "إعدادات"],
+  ["backup", "down", "نسخة احتياطية", S.me && S.me.role === "owner"]
+].filter(t => t[3] !== false);
 const SOON_TABS = [["exams", "file", "جدول الامتحانات"], ["calendar", "calev", "التقويم الأكاديمي"], ["makeup", "refresh", "المحاضرة التعويضية"], ["suggest", "msg", "المقترحات"], ["audit", "hist", "سجل النشاط"]];
-const ALL_TABS = () => [...MAIN_TABS(), ...SOON_TABS];
+const ALL_TABS = () => [...MAIN_TABS(), ...TOOL_TABS(), ...SOON_TABS];
 const titleOf = k => (ALL_TABS().find(t => t[0] === k) || [])[2] || "";
-// الموبايل: 4 رئيسية + «المزيد»
-const MOBILE_TABS = () => { const m = MAIN_TABS().filter(t => ["today", "schedule", "students", "broadcast", "approve"].includes(t[0])).slice(0, 4); return m; };
+// الموبايل: 5 رئيسية + «المزيد»
+const MOBILE_TABS = () => MAIN_TABS().filter(t => ["today", "schedule", "requests", "broadcast", "approve"].includes(t[0])).slice(0, 5);
 
 function shell(){
   const nv = t => `<button class="nv${S.tab === t[0] ? " on" : ""}" data-tab="${t[0]}" data-tip="${esc(t[2])}">${I(t[1])}<span class="lb">${t[2]}</span>${t[4] ? `<span class="n">${t[4]}</span>` : ""}</button>`;
@@ -358,6 +409,7 @@ function shell(){
     <aside class="side">
       <div class="brand">${LOGO()}<div class="bt"><b>مكتب القسم</b><small>البوصلة • الإدارة</small></div></div>
       <div class="sgrp">إدارة القسم</div>${MAIN_TABS().map(nv).join("")}
+      <div class="sgrp">أدوات</div>${TOOL_TABS().map(nv).join("")}
       <div class="sgrp">ميزات قادمة</div>${SOON_TABS.map(t => nv(t).replace("</span>", "</span>").replace(/<\/button>$/, `<span class="soon">قريباً</span></button>`)).join("")}
       <div class="sp"></div>
       <div class="sfoot">
@@ -378,7 +430,7 @@ function shell(){
 function go(tab){ S.tab = tab; try { history.replaceState(null, "", "#" + tab); } catch(e){} shell(); scrollTo(0, 0); }
 function moreSheet(){
   const mob = MOBILE_TABS().map(t => t[0]);
-  const rest_ = [...MAIN_TABS().filter(t => !mob.includes(t[0])), ...SOON_TABS.map(t => [...t, true, 0, true])];
+  const rest_ = [...MAIN_TABS().filter(t => !mob.includes(t[0])), ...TOOL_TABS(), ...SOON_TABS.map(t => [...t, true, 0, true])];
   dialog("المزيد", `<div class="card" style="box-shadow:none">${rest_.map(t => `<button class="row" style="width:100%;border:0;background:transparent;color:var(--text);cursor:pointer;text-align:start" data-mt="${t[0]}">
       <span class="ki" style="color:var(--gold)">${I(t[1])}</span><span class="t"><b>${t[2]}</b></span>${t[4] ? `<span class="tag x">${t[4]}</span>` : ""}${t[5] ? `<span class="soon">قريباً</span>` : I("chev", "sm")}</button>`).join("")}</div>`, (el, close) => {
     el.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { close(); go(b.dataset.mt); });
@@ -393,6 +445,7 @@ const skel = (n = 4) => `<div class="card">${Array.from({ length: n }, () => `<d
 function page(){
   const m = $("#main"); m.className = "page";
   const P = { today: pToday, schedule: pSchedule, students: pStudents, broadcast: pBroadcast, approve: pApprove, team: pTeam,
+    requests: pRequests, faq: pFaq, polls: pPolls, settings: pSettings, backup: pBackup,
     exams: pExams, calendar: pCalendar, makeup: pMakeup, suggest: pSuggest, audit: pAudit }[S.tab] || pToday;
   P(m);
 }
@@ -465,6 +518,7 @@ function pToday(m){
     </div>
     ${pn ? `<button class="attn" data-go="approve"><span class="ki">${I("bulb")}</span><span><b>${pn} ${pn === 1 ? "شغلة تحتاج" : "شغلات تحتاج"} قرارك</b><small>موافقات محتوى وطلبات نقل شعبة</small></span><span class="go">افتح ←</span></button>` : ""}
     ${clashes.length ? `<div class="clash" style="margin-top:14px">${I("alert")}<span><b>${clashes.length} تعارض بالجدول</b><br><small style="color:var(--hint)">${clashes.slice(0, 3).map(esc).join(" • ")}</small></span></div>` : ""}
+    <div id="ins"></div>
     <h2>${I("clock")} محاضرات اليوم على الوقت</h2>${timeline(date)}
     <div class="grid2">
       <div><h2>${I("cal")} القائمة</h2><div class="card">${L.length ? L.map(x => lecRow(x, date)).join("") : `<div class="empty">ماكو محاضرات اليوم</div>`}</div></div>
@@ -472,7 +526,7 @@ function pToday(m){
         <h2>${I("mega")} آخر الإعلانات</h2><div class="card">${S.ann.length ? S.ann.map(a => `<div class="row"><div class="t"><b dir="auto">${a.pinned ? "📌 " : ""}${esc(a.title)}</b><small>${fmtDT(a.created_at)}${a.created_by ? " • @" + esc(a.created_by) : ""}</small></div></div>`).join("") : `<div class="empty">ماكو إعلانات</div>`}</div></div>
     </div>`;
   m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
-  bindLec(m); bindTimeline(m, date); countUp(m);
+  bindLec(m); bindTimeline(m, date); countUp(m); fillInsights(m);
 }
 // تعارضات الجدول الأسبوعي: نفس القاعة أو نفس الأستاذ أو نفس الشعبة بنفس الوقت (الأونلاين مستثنى)
 function findClashes(){
@@ -622,6 +676,10 @@ function refreshBadges(){
   document.querySelectorAll('.side [data-tab="approve"], .tabs [data-tab="approve"]').forEach(b => b.insertAdjacentHTML("beforeend", `<span class="n">${n}</span>`));
   if (!MOBILE_TABS().some(t => t[0] === "approve")) { const mb = $("#moreB"); if (mb) mb.insertAdjacentHTML("beforeend", `<span class="n">${n}</span>`); }
 }
+function refreshReqBadge(){
+  const n = newReqN(); document.querySelectorAll('[data-tab="requests"] .n').forEach(x => x.remove());
+  if (n) document.querySelectorAll('.side [data-tab="requests"], .tabs [data-tab="requests"]').forEach(b => b.insertAdjacentHTML("beforeend", `<span class="n">${n}</span>`));
+}
 
 // ====== فريق الإدارة ======
 async function pTeam(m){
@@ -640,6 +698,247 @@ async function pTeam(m){
   if (g) g.onclick = async () => { const v = $("#nu", m).value.trim(); if (!v) return; try { await api("admin_add", { username: v }); toast("انضاف ✅"); pTeam(m); } catch(e){ toast("❌ " + e.message); } };
   m.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!await ask("إزالة", `نشيل @${esc(b.dataset.rm)} من الإدارة؟`, "إزالة", true)) return;
     try { await api("admin_remove", { username: b.dataset.rm }); toast("انشال"); pTeam(m); } catch(e){ toast("❌ " + e.message); } });
+}
+
+// ====== 11) الطلبات الرسمية ======
+const REQ_T = { endorsement: "📄 كتاب تأييد", inquiry: "❔ استفسار", other: "📝 أخرى" };
+const REQ_ST = { new: ["جديد", "on"], received: ["استلمنا", "mv"], in_progress: ["قيد الإنجاز", "pp"], ready: ["جاهز", "ok"], rejected: ["مرفوض", "x"] };
+const DEMO_REQS = () => [
+  { id: "demo-1", type: "endorsement", body: "أحتاج كتاب تأييد استمرار بالدوام (مثال تجريبي)", status: "new", full_name: "طالب تجريبي ١", grp: "A", created_at: agoISO(3) },
+  { id: "demo-2", type: "inquiry", body: "شوكت تنزل درجات الامتحان الشهري؟ (مثال تجريبي)", status: "in_progress", note: "ننتظر رد أستاذ المادة", assigned_to: "demo_admin", full_name: "طالب تجريبي ٢", grp: "D", created_at: agoISO(27) },
+  { id: "demo-3", type: "other", body: "طلب تعديل اسمي بالقوائم (مثال تجريبي)", status: "ready", note: "راجع السكرتارية", full_name: "طالب تجريبي ٣", grp: "F", created_at: agoISO(70) }
+];
+let reqF = "";
+async function pRequests(m){
+  const sub = "الطلبات الرسمية اللي يرسلها الطلاب من التطبيق (كتاب تأييد، استفسار، أخرى).";
+  m.innerHTML = `${head("الطلبات", sub)}${skel(3)}`;
+  try { const r = await tryOffice("req_list", {}, () => ({ requests: S.reqDemo && S.reqs ? S.reqs : DEMO_REQS() })); S.reqs = r.requests || []; S.reqDemo = r._demo; }
+  catch(e){ m.innerHTML = `${head("الطلبات")}<div class="card"><div class="empty">❌ ${esc(e.message)}</div></div>`; return; }
+  if (S.tab !== "requests") return;
+  refreshReqBadge();
+  const R = S.reqs, cnt = k => R.filter(r => r.status === k).length;
+  const L = R.filter(r => !reqF || r.status === reqF).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  m.innerHTML = `${head("الطلبات", sub, S.reqDemo ? soonBadge : "")}
+    ${S.reqDemo ? demoNote("الطلبات الرسمية تنتظر تحديث السيرفر") : ""}
+    <div class="tools"><div class="chips" id="rf"><button data-f="" class="${!reqF ? "on" : ""}">الكل (${R.length})</button>${Object.entries(REQ_ST).map(([k, v]) => `<button data-f="${k}" class="${reqF === k ? "on" : ""}">${v[0]} (${cnt(k)})</button>`).join("")}</div></div>
+    <div class="card">${L.length ? L.map(r => `<div class="row top" data-r="${esc(r.id)}"><span class="ki" style="color:var(--gold)">${I("inbox")}</span>
+      <div class="t"><b dir="auto">${REQ_T[r.type] || esc(r.type)} • ${esc(r.full_name || "طالب")} ${r.grp ? gchips([r.grp]) : ""}</b>
+        <small>${r.username ? `<bdi dir="ltr">@${esc(r.username)}</bdi> • ` : ""}${r.created_at ? fmtDT(r.created_at) : ""}${r.assigned_to ? ` • مسلّم لـ <bdi dir="ltr">@${esc(r.assigned_to)}</bdi>` : ""}</small>
+        <div class="body" dir="auto">${esc(r.body)}</div>${r.note ? `<small style="margin-top:6px">📝 ملاحظة: ${esc(r.note)}</small>` : ""}</div>
+      <span class="tag ${(REQ_ST[r.status] || ["", ""])[1]}">${(REQ_ST[r.status] || [esc(r.status)])[0]}</span>
+      <div class="acts2"><button class="btn sm" data-st>${I("edit", "sm")} تغيير الحالة</button><button class="btn gh sm" data-as>${I("fwd", "sm")} حوّل إلى…</button></div></div>`).join("") : `<div class="empty">ماكو طلبات${reqF ? " بهالحالة" : ""}</div>`}</div>`;
+  m.querySelectorAll("#rf [data-f]").forEach(b => b.onclick = () => { reqF = b.dataset.f; pRequests(m); });
+  m.querySelectorAll("[data-r]").forEach(row => {
+    const r = R.find(x => String(x.id) === row.dataset.r);
+    row.querySelector("[data-st]").onclick = () => reqStatusDlg(r, m);
+    row.querySelector("[data-as]").onclick = () => assignDlg("req", r);
+  });
+}
+function reqStatusDlg(r, m){
+  let st = r.status === "new" ? "received" : r.status;
+  dialog("تغيير حالة الطلب", `<div style="color:var(--hint);font-size:13.5px">${REQ_T[r.type] || ""} • ${esc(r.full_name || "طالب")}</div>
+    <label class="l">الحالة</label><div class="chips" id="ss">${Object.entries(REQ_ST).filter(([k]) => k !== "new").map(([k, v]) => `<button data-v="${k}" class="${st === k ? "on" : ""}">${v[0]}</button>`).join("")}</div>
+    <label class="l">ملاحظة للطالب (اختياري)</label><input class="f" id="sn" dir="auto" maxlength="300" value="${esc(r.note || "")}" placeholder="مثال: الكتاب جاهز، استلمه من السكرتارية">
+    <p class="sub" style="margin:10px 0 0;font-size:12.5px">الطالب يشوف الحالة والملاحظة بـ«طلباتي» بالتطبيق.</p>
+    <div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="sgo">حفظ</button></div>`, (el, close) => {
+    el.querySelectorAll("#ss [data-v]").forEach(b => b.onclick = () => { st = b.dataset.v; el.querySelectorAll("#ss [data-v]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelector("[data-x]").onclick = close;
+    el.querySelector("#sgo").onclick = async () => {
+      const note = el.querySelector("#sn").value.trim() || null, b = el.querySelector("#sgo"); b.disabled = true;
+      try { const res = await tryOffice("req_status", { id: r.id, status: st, note }, { ok: true });
+        Object.assign(r, { status: st, note }); close(); toast(res._demo ? "تجريبي: ما انحفظ بالسيرفر" : "انحفظت الحالة ✅"); pRequests(m); }
+      catch(e){ b.disabled = false; toast("❌ " + e.message); }
+    };
+  });
+}
+// ====== 16) حوّل إلى… ======
+async function assignDlg(kind, item){
+  let list = []; try { list = (await api("admins")).data || []; } catch(e){ return toast("❌ " + e.message); }
+  list = list.filter(a => a.username);
+  dialog("حوّل إلى…", `<p class="sub" style="margin:0 0 10px">اختار منو من الإدارة يتابع هذا.</p>
+    <div class="card" style="box-shadow:none">${list.map(a => `<button class="row" style="width:100%;border:0;background:transparent;color:var(--text);cursor:pointer;text-align:start" data-u="${esc(a.username)}"><span class="ki" style="color:var(--gold)">${I(a.role === "owner" ? "bldg" : "shield")}</span><span class="t"><b dir="ltr" style="text-align:right">@${esc(a.username)}</b><small>${esc(ROLE_AR[a.role] || "مشرف")}</small></span>${item.assigned_to === a.username ? `<span class="tag ok">الحالي</span>` : ""}</button>`).join("") || `<div class="empty">ماكو أحد</div>`}</div>
+    <div class="acts"><button class="btn gh" data-x>رجوع</button></div>`, (el, close) => {
+    el.querySelector("[data-x]").onclick = close;
+    el.querySelectorAll("[data-u]").forEach(rw => rw.onclick = async () => {
+      try { const res = await tryOffice("assign", { kind, id: item.id, to: rw.dataset.u }, { ok: true });
+        item.assigned_to = rw.dataset.u; close(); toast(res._demo ? "تجريبي: ما انحفظ بالسيرفر" : `انسلّم لـ @${rw.dataset.u} ✅`); page(); }
+      catch(e){ toast("❌ " + e.message); }
+    });
+  });
+}
+
+// ====== 12) الأسئلة الشائعة ======
+const DEMO_FAQ = () => [
+  { id: "demo-1", q: "شلون أغيّر كروبي؟ (مثال)", a: "من الإعدادات ← تغيير الكروب، تختار الكروب الجديد ويوصل طلبك للمشرف." },
+  { id: "demo-2", q: "ليش ما يوصلني إشعار المحاضرات؟ (مثال)", a: "فعّل الإشعارات من الإعدادات، وتأكد إنك مختار كروبك." }
+];
+async function pFaq(m){
+  const sub = "الطلاب يشوفونها بصفحة «أسئلة شائعة» بالتطبيق ويدوّرون بيها.";
+  m.innerHTML = `${head("أسئلة شائعة", sub)}${skel(3)}`;
+  let F, demo = false;
+  try { F = await rest("faq", "select=*&order=id.asc"); } catch(e){ F = S.faqDemo || DEMO_FAQ(); demo = true; S.faqDemo = F; }
+  if (S.tab !== "faq") return;
+  m.innerHTML = `${head("أسئلة شائعة", sub, demo ? soonBadge : "")}
+    ${demo ? demoNote("جدول الأسئلة الشائعة بعده ما موجود بالسيرفر") : ""}
+    <div class="tools"><button class="btn" id="fnew">${I("plus", "sm")} سؤال جديد</button></div>
+    <div class="card">${F.length ? F.map(f => `<div class="row top" data-f="${esc(f.id)}"><span class="ki" style="color:var(--gold)">${I("help")}</span><div class="t"><b dir="auto" style="white-space:normal">${esc(f.q)}</b><div class="body" dir="auto" style="color:var(--hint)">${esc(f.a)}</div></div>
+      <div class="acts2"><button class="btn gh sm" data-ed>${I("edit", "sm")} تعديل</button><button class="btn gh sm" data-dl>${I("trash", "sm")} حذف</button></div></div>`).join("") : `<div class="empty">ماكو أسئلة بعد</div>`}</div>`;
+  const edit = f => dialog(f ? "تعديل سؤال" : "سؤال جديد", `<label class="l" style="margin-top:0">السؤال</label><input class="f" id="fq" dir="auto" maxlength="200" value="${esc(f ? f.q : "")}">
+    <label class="l">الجواب</label><textarea class="f" id="fa" dir="auto" maxlength="2000">${esc(f ? f.a : "")}</textarea>
+    <div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="fgo">حفظ</button></div>`, (el, close) => {
+    el.querySelector("[data-x]").onclick = close;
+    el.querySelector("#fgo").onclick = async () => {
+      const q = el.querySelector("#fq").value.trim(), a = el.querySelector("#fa").value.trim();
+      if (!q || !a) return toast("اكتب السؤال والجواب");
+      const p = f ? { id: f.id, q, a } : { q, a };
+      try { const r = await tryOffice("faq_save", p, () => ({ ok: true, data: { id: f ? f.id : "demo-" + Date.now(), q, a } }));
+        if (r._demo || demo) { const L = S.faqDemo || (S.faqDemo = DEMO_FAQ()); const i = L.findIndex(x => f && x.id === f.id); if (i >= 0) L[i] = { ...L[i], q, a }; else L.push(r.data || { id: "demo-" + Date.now(), q, a }); }
+        close(); toast(r._demo ? "تجريبي: ما انحفظ بالسيرفر" : "انحفظ ✅"); pFaq(m); }
+      catch(e){ toast("❌ " + e.message); }
+    };
+  });
+  $("#fnew", m).onclick = () => edit(null);
+  m.querySelectorAll("[data-f]").forEach(row => {
+    const f = F.find(x => String(x.id) === row.dataset.f);
+    row.querySelector("[data-ed]").onclick = () => edit(f);
+    row.querySelector("[data-dl]").onclick = async () => {
+      if (!await ask("حذف السؤال", `نحذف «${esc(f.q)}»؟`, "حذف", true)) return;
+      try { const r = await tryOffice("faq_delete", { id: f.id }, { ok: true });
+        if (r._demo || demo) S.faqDemo = (S.faqDemo || []).filter(x => x.id !== f.id);
+        toast(r._demo ? "تجريبي: ما انحذف بالسيرفر" : "انحذف"); pFaq(m); }
+      catch(e){ toast("❌ " + e.message); }
+    };
+  });
+}
+
+// ====== 13) الاستطلاعات (نفس نظام التصويت الموجود) ======
+async function pPolls(m){
+  const sub = "استطلاع رأي للطلاب. النتيجة أرقام ونسب بس، بدون أسماء.";
+  m.innerHTML = `${head("استطلاعات", sub)}${skel(2)}`;
+  let P = []; try { P = (await api("polls")).polls || []; } catch(e){ m.innerHTML = `${head("استطلاعات")}<div class="card"><div class="empty">❌ ${esc(e.message)}</div></div>`; return; }
+  if (S.tab !== "polls") return;
+  const own = S.me.role === "owner";
+  const res = p => { const tot = p.total || 0, c = Array.isArray(p.counts) ? p.counts : null;
+    return (p.options || []).map((o, i) => { const n = c ? c[i] || 0 : null, pc = c && tot ? Math.round(n / tot * 100) : 0;
+      return `<div class="pbar"><i style="width:${pc}%"></i><span><b dir="auto">${esc(o)}</b><small>${c ? `${pc}٪ • ${n}` : "—"}</small></span></div>`; }).join(""); };
+  m.innerHTML = `${head("استطلاعات", sub, own ? `<button class="btn" id="pnew">${I("plus", "sm")} استطلاع جديد</button>` : "")}
+    ${own ? "" : `<p class="sub" style="margin-top:-8px">إنشاء الاستطلاعات للمالك بس.</p>`}
+    ${P.length ? P.map(p => `<div class="card" style="padding:16px;margin-bottom:12px" data-p="${esc(p.id)}">
+      <div style="display:flex;gap:10px;align-items:flex-start"><span class="ki" style="color:var(--gold)">${I("poll")}</span><b dir="auto" style="flex:1;line-height:1.6">${esc(p.question)}</b><span class="tag ${p.closed ? "" : "ok"}">${p.closed ? "منتهي" : "شغّال"}</span></div>
+      <small style="color:var(--hint);display:block;margin-top:6px">${p.total || 0} صوت${p.groups && p.groups.length ? " • " + gchips(p.groups) : " • كل الطلاب"}${p.closes_at && !p.closed ? " • ينتهي " + fmtDT(p.closes_at) : ""}</small>
+      ${res(p)}
+      ${own ? `<div style="display:flex;gap:8px;margin-top:12px">${p.closed ? "" : `<button class="btn gh sm" data-cl>إنهاء التصويت</button>`}<button class="btn gh sm" data-dl>${I("trash", "sm")} حذف</button></div>` : ""}</div>`).join("") : `<div class="card"><div class="empty">ماكو استطلاعات</div></div>`}`;
+  m.querySelectorAll("[data-p]").forEach(c => {
+    const id = isNaN(+c.dataset.p) ? c.dataset.p : +c.dataset.p;
+    const cl = c.querySelector("[data-cl]"); if (cl) cl.onclick = async () => { if (!await ask("إنهاء التصويت", "محد يكدر يصوّت بعدها. متأكد؟", "إنهاء")) return; try { await api("poll_close", { id }); toast("انتهى التصويت"); pPolls(m); } catch(e){ toast("❌ " + e.message); } };
+    const dl = c.querySelector("[data-dl]"); if (dl) dl.onclick = async () => { if (!await ask("حذف الاستطلاع", "ينحذف الاستطلاع ونتائجه نهائياً.", "حذف", true)) return; try { await api("poll_delete", { id }); toast("انحذف"); pPolls(m); } catch(e){ toast("❌ " + e.message); } };
+  });
+  const nb = $("#pnew", m); if (nb) nb.onclick = () => {
+    let sel = [], opts = ["", ""];
+    dialog("استطلاع جديد", `<label class="l" style="margin-top:0">السؤال</label><input class="f" id="pq" dir="auto" maxlength="200" placeholder="مثال: أي يوم يناسبكم للامتحان التعويضي؟">
+      <label class="l">الخيارات (2 إلى 6)</label><div id="po"></div><button class="btn gh sm" id="padd" style="margin-top:8px">${I("plus", "sm")} خيار</button>
+      <label class="l">لمنو؟</label><div class="chips" id="pg"><button data-g="" class="on">كل الطلاب</button>${GROUPS.map(g => `<button data-g="${g}">${g}</button>`).join("")}</div>
+      <label class="l">ينتهي بعد</label><select class="f" id="ph"><option value="24">يوم</option><option value="72" selected>3 أيام</option><option value="168">أسبوع</option><option value="0">بدون نهاية</option></select>
+      <p class="sub" style="margin:10px 0 0;font-size:12.5px">يوصل تبليغ بالبوت للطلاب المعنيين. النتيجة تطلع أرقام ونسب بس.</p>
+      <div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="pgo">${I("send", "sm")} نشر</button></div>`, (el, close) => {
+      const po = el.querySelector("#po");
+      const drawO = () => { po.innerHTML = opts.map((o, i) => `<input class="f" data-o="${i}" dir="auto" maxlength="80" style="margin-top:6px" placeholder="الخيار ${i + 1}" value="${esc(o)}">`).join("");
+        po.querySelectorAll("[data-o]").forEach(i => i.oninput = () => { opts[+i.dataset.o] = i.value; }); el.querySelector("#padd").style.display = opts.length >= 6 ? "none" : ""; };
+      drawO();
+      el.querySelector("#padd").onclick = () => { if (opts.length < 6) { opts.push(""); drawO(); } };
+      el.querySelectorAll("#pg [data-g]").forEach(b => b.onclick = () => { const g = b.dataset.g; sel = !g ? [] : sel.includes(g) ? sel.filter(x => x !== g) : [...sel, g].sort();
+        el.querySelectorAll("#pg [data-g]").forEach(x => x.classList.toggle("on", x.dataset.g ? sel.includes(x.dataset.g) : !sel.length)); });
+      el.querySelector("[data-x]").onclick = close;
+      el.querySelector("#pgo").onclick = async () => {
+        const question = el.querySelector("#pq").value.trim(), options = opts.map(x => x.trim()).filter(Boolean);
+        if (!question) return toast("اكتب السؤال"); if (options.length < 2) return toast("اكتب خيارين على الأقل");
+        if (!await ask("نشر الاستطلاع", `يوصل تبليغ لـ${sel.length ? " شعبة " + sel.join(" + ") : " كل الطلاب"}. متأكد؟`, "نشر")) return;
+        try { const r = await api("poll_create", { question, options, groups: sel, hours: +el.querySelector("#ph").value }); close(); toast(`انشر ✅ ووصل تبليغ لـ ${r.notified ?? 0} طالب`); pPolls(m); }
+        catch(e){ toast("❌ " + e.message); }
+      };
+    });
+  };
+}
+
+// ====== 14) الإعدادات: ملخص الخميس ======
+async function pSettings(m){
+  const sub = "إعداداتك الشخصية بمكتب القسم.";
+  m.innerHTML = `${head("إعدادات", sub)}${skel(1)}`;
+  const local = () => { try { return localStorage.getItem("off_weekly") === "1"; } catch(e){ return false; } };
+  let r; try { r = await tryOffice("digest_pref", {}, () => ({ weekly: local() })); } catch(e){ m.innerHTML = `${head("إعدادات")}<div class="card"><div class="empty">❌ ${esc(e.message)}</div></div>`; return; }
+  if (S.tab !== "settings") return;
+  let on = !!r.weekly; const demo = r._demo;
+  const btn = () => `<button class="btn ${on ? "" : "gh"} sm" id="dw">${on ? "مفعّل ✓" : "متوقف"}</button>`;
+  m.innerHTML = `${head("إعدادات", sub, demo ? soonBadge : "")}
+    ${demo ? demoNote("إرسال الملخص بالبوت ينتظر تحديث السيرفر") : ""}
+    <div class="card" style="max-width:680px"><div class="sw"><span class="ki" style="color:var(--gold)">${I("cal")}</span><div style="flex:1"><b>ملخص الخميس بالبوت</b><br><small style="color:var(--hint);line-height:1.7">كل خميس يوصلك على البوت ملخص الأسبوع: تغييرات المحاضرات، الطلبات، والموافقات اللي تنتظرك.</small></div>${btn()}</div>
+      <div class="sw" style="border-top:1px solid var(--line2)"><span class="ki" style="color:var(--gold)">${themeIc()}</span><div style="flex:1"><b>المظهر</b><br><small style="color:var(--hint)">فاتح أو غامق</small></div><button class="btn gh sm" id="thS">تبديل</button></div></div>`;
+  $("#thS", m).onclick = () => { toggleTheme(); page(); };
+  $("#dw", m).onclick = async () => {
+    const v = !on, b = $("#dw", m); b.disabled = true;
+    try { const x = await tryOffice("digest_pref", { weekly: v }, { ok: true, weekly: v }); on = x.weekly !== undefined ? !!x.weekly : v;
+      try { localStorage.setItem("off_weekly", on ? "1" : "0"); } catch(e){}
+      b.className = `btn ${on ? "" : "gh"} sm`; b.textContent = on ? "مفعّل ✓" : "متوقف"; toast(x._demo ? "تجريبي: ما انحفظ بالسيرفر" : on ? "راح يوصلك ملخص كل خميس ✅" : "انوقف الملخص"); }
+    catch(e){ toast("❌ " + e.message); }
+    b.disabled = false;
+  };
+}
+
+// ====== 15) أكثر شغلة تتكرر (بطاقة بصفحة اليوم) ======
+const CHG_T = { cancelled: "إلغاء", postponed: "تأجيل", moved: "تغيير قاعة" };
+async function fillInsights(m){
+  const box = $("#ins", m); if (!box) return;
+  const course = (S.tt[0] || {}).course || "—";
+  let r; try { r = await tryOffice("insights", {}, () => ({ top_change_type: "cancelled", top_course: course, top_req_type: "endorsement", counts: { changes: 7, requests: 5 } })); } catch(e){ return; }
+  if (!box.isConnected) return;
+  const c = r.counts || {};
+  box.innerHTML = `<h2>${I("trend")} أكثر شغلة تتكرر هالشهر ${r._demo ? soonBadge : ""}</h2>${r._demo ? demoNote("الإحصائيات تنتظر تحديث السيرفر") : ""}<div class="kpis k3">
+    <div class="kpi"><small>أكثر نوع تغيير محاضرة</small><b>${esc(CHG_T[r.top_change_type] || r.top_change_type || "—")}</b>${c.changes != null ? `<small>${c.changes} تغيير هالشهر</small>` : ""}</div>
+    <div class="kpi"><small>أكثر مادة تتغيّر</small><b dir="auto" style="font-size:16px">${esc(r.top_course || "—")}</b></div>
+    <div class="kpi"><small>أكثر نوع طلب</small><b>${esc(REQ_T[r.top_req_type] || r.top_req_type || "—")}</b>${c.requests != null ? `<small>${c.requests} طلب هالشهر</small>` : ""}</div></div>`;
+}
+
+// ====== 17) نسخة احتياطية (للمالك بس) ======
+function pBackup(m){
+  if (S.me.role !== "owner") return go("today");
+  m.innerHTML = `${head("نسخة احتياطية", "تنزّل كل بيانات التطبيق (المواد، الملفات، الإعلانات، الجدول، الطلاب…) كملف JSON واحد. احفظه بمكان آمن لأن بيه بيانات الطلاب.")}
+    <div class="card" style="padding:18px;max-width:560px"><button class="btn" id="bk">${I("down", "sm")} تنزيل نسخة احتياطية</button><p class="sub" id="bks" style="margin:12px 0 0"></p></div>`;
+  $("#bk", m).onclick = async () => {
+    const b = $("#bk", m), s = $("#bks", m); b.disabled = true; b.textContent = "يجهّز… (ممكن ياخذ دقيقة)"; s.textContent = "";
+    try {
+      const r = await officeApi("backup_export");
+      if (!r || typeof r.tables !== "object" || !r.tables) throw new Error("شكل الرد مو مثل المتوقع (ماكو tables)");
+      const blob = new Blob([JSON.stringify(r, null, 1)], { type: "application/json" }), a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = `shoba-backup-${isoDate(0)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const n = Object.values(r.tables).reduce((x, t) => x + (Array.isArray(t) ? t.length : 0), 0);
+      s.textContent = `✅ تنزّلت: ${Object.keys(r.tables).length} جدول • ${n} صف`;
+    } catch(e){
+      s.innerHTML = /unauthorized|غير معروف|غير مصرح/i.test(e.message) ? `${soonBadge} النسخة الاحتياطية من المكتب تنتظر تحديث بالسيرفر (هسه تشتغل بس من النظام الداخلي).` : "❌ " + esc(e.message);
+    }
+    b.disabled = false; b.innerHTML = `${I("down", "sm")} تنزيل نسخة احتياطية`;
+  };
+}
+
+// ====== 18) الدخول من الحاسبة عن طريق البوت ======
+function botLogin(btn, st){
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  const code = [...a].map(x => x.toString(16).padStart(2, "0")).join("");
+  window.open(`https://t.me/IT_AI_AB_bot?start=office_${code}`, "_blank", "noopener");
+  btn.disabled = true; st.textContent = "⏳ افتح البوت واضغط «ابدأ»، وارجع هنا… الصفحة تنتظرك";
+  const t0 = Date.now();
+  const poll = async () => {
+    if (Date.now() - t0 > 5 * 60e3) { btn.disabled = false; st.textContent = "انتهى الوقت، جرّب مرة ثانية"; return; }
+    try {
+      const r = await officeApi_public("office_login_poll", { code });
+      if (r && r.token) { try { localStorage.setItem("wt", r.token); } catch(e){} st.textContent = "✅ تم، يفتح…"; location.reload(); return; }
+    } catch(e){
+      btn.disabled = false;
+      st.innerHTML = NOT_READY.test(e.message) || /سجّل|مصرح|unauthorized/i.test(e.message) ? `${soonBadge} الدخول عن طريق البوت ينتظر تحديث بالسيرفر. هسه سجّل دخول من موقع البوصلة.` : "❌ " + esc(e.message);
+      return;
+    }
+    setTimeout(poll, 2000);
+  };
+  setTimeout(poll, 2000);
 }
 
 // ====== ميزات قادمة ======
@@ -735,8 +1034,13 @@ async function boot(){
   applyTheme();
   await loadTG();
   if (!inTG) { try { WEBTOK = localStorage.getItem("wt"); } catch(e){} }
-  if (!inTG && !WEBTOK) return gate("", "مكتب القسم", "هذا المكان لإدارة القسم والدكاترة بس.<br>افتحه من تطبيق «مكتب القسم» بالتيليكرام، أو سجّل دخولك بموقع البوصلة أول وبعدها ارجع هنا.",
-    `<a class="btn" href="../">سجّل دخول بالموقع</a>`);
+  if (!inTG && !WEBTOK) {
+    gate("", "مكتب القسم", "هذا المكان لإدارة القسم والدكاترة بس.<br>افتحه من تطبيق «مكتب القسم» بالتيليكرام، أو ادخل من الحاسبة عن طريق البوت.",
+      `<button class="btn" id="blg">${I("bot", "sm")} ادخل عن طريق البوت</button><a class="btn gh" href="../">سجّل دخول بالموقع</a>`);
+    $(".gate .box").insertAdjacentHTML("beforeend", `<p id="bls" style="margin-top:14px;font-size:13.5px"></p>`);
+    $("#blg").onclick = () => botLogin($("#blg"), $("#bls"));
+    return;
+  }
   let who;
   try { who = await api("whoami"); } catch(e){ return gate("", "ما گدرنا نتأكد منك", esc(e.message) + "<br>جرّب تسد وتفتح مرة ثانية.", `<button class="btn" onclick="location.reload()">حاول مرة ثانية</button>`); }
   if (!who.admin || !OFFICE_ROLES.includes(who.role)) return gate("", "مكتب القسم للإدارة والدكاترة بس",
@@ -748,7 +1052,7 @@ async function boot(){
   await loadAdminBits();
   const h = location.hash.slice(1); if (ALL_TABS().some(t => t[0] === h)) S.tab = h;
   shell();
-  setInterval(async () => { try { await loadData(); await loadAdminBits(); refreshBadges(); if (S.tab === "today" && !document.querySelector(".mask")) page(); } catch(e){} }, 120e3);
+  setInterval(async () => { try { await loadData(); await loadAdminBits(); refreshBadges(); refreshReqBadge(); if (S.tab === "today" && !document.querySelector(".mask")) page(); } catch(e){} }, 120e3);
 }
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (S.me && h !== S.tab && ALL_TABS().some(t => t[0] === h)) { S.tab = h; shell(); } });
 boot();
