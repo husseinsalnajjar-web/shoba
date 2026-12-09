@@ -685,19 +685,43 @@ function refreshReqBadge(){
 async function pTeam(m){
   m.innerHTML = `${head("فريق الإدارة", "منو عنده صلاحيات.")}${skel(3)}`;
   let list = []; try { list = (await api("admins")).data || []; } catch(e){ m.innerHTML = `${head("فريق الإدارة")}<div class="card"><div class="empty">❌ ${esc(e.message)}</div></div>`; return; }
+  let MB = {}; try { (await officeApi("members")).members.forEach(x => MB[x.username] = x); } catch(e){}
   if (S.tab !== "team") return;
-  const own = isHigh();
-  m.innerHTML = `${head("فريق الإدارة", "مكتب القسم يدخله المالك والإدارة والدكاترة بس. الممثلين والمشرفين يشتغلون من تطبيق الطلاب.")}
-    <div class="card">${list.map(a => `<div class="row"><span class="ki" style="color:var(--gold)">${I(a.role === "owner" ? "bldg" : "shield")}</span>
-      <div class="t"><b dir="ltr" style="text-align:right">@${esc(a.username)}</b><small>${esc(ROLE_AR[a.role] || "مشرف")}${a.section ? " • شعبة " + esc(a.section) : ""} • ${a.bound ? "🔒 مربوط" : "⏳ يرتبط بأول دخول"}${OFFICE_ROLES.includes(a.role) ? " • يدخل المكتب" : ""}</small></div>
-      ${own && a.role !== "owner" ? `<button class="btn gh sm" data-rm="${esc(a.username)}">${I("trash", "sm")} إزالة</button>` : ""}</div>`).join("")}</div>
+  const own = isHigh(), isOwn = S.me.role === "owner", OFF = ["head", "coord", "doctor"];
+  m.innerHTML = `${head("فريق الإدارة", "مكتب القسم يدخله المالك والإدارة والدكاترة بس. الممثلين والمشرفين يشتغلون من تطبيق الطلاب.", isOwn ? `<button class="btn" id="inv">${I("plus", "sm")} دعوة عضو للمكتب</button>` : "")}
+    <div class="card">${list.map(a => { const x = MB[a.username] || {}, web = x.web;
+      return `<div class="row"><span class="ki" style="color:var(--gold)">${I(a.role === "owner" ? "bldg" : "shield")}</span>
+      <div class="t"><b ${x.display_name ? 'dir="auto"' : 'dir="ltr" style="text-align:right"'}>${x.display_name ? esc(x.display_name) : "@" + esc(a.username)}</b><small>${esc(ROLE_AR[a.role] || "مشرف")}${a.section ? " • شعبة " + esc(a.section) : ""} • ${web ? "🔑 يدخل برمز" + (x.linked ? " • 🔔 مربوط بالتلي" : " • 🔕 بعده ما ربط التلي") : a.bound ? "🔒 مربوط" : "⏳ يرتبط بأول دخول"}${OFFICE_ROLES.includes(a.role) ? " • يدخل المكتب" : ""}</small></div>
+      ${isOwn && OFF.includes(a.role) ? `<button class="btn gh sm" data-nc="${esc(a.username)}" data-nm="${esc(x.display_name || a.username)}">${I("refresh", "sm")} رمز جديد</button>` : ""}
+      ${own && a.role !== "owner" ? `<button class="btn gh sm" data-rm="${esc(a.username)}"${OFF.includes(a.role) ? ' data-off="1"' : ""}>${I("trash", "sm")} إزالة</button>` : ""}</div>`; }).join("")}</div>
     ${own ? `<div class="card" style="padding:16px;margin-top:14px;max-width:600px"><label class="l" style="margin-top:0">إضافة مشرف</label>
       <div style="display:flex;gap:8px"><input class="f" id="nu" dir="ltr" placeholder="123456789 أو @username"><button class="btn" id="ngo">${I("plus", "sm")} إضافة</button></div>
-      <p class="sub" style="margin:10px 0 0;font-size:12.5px">ينضاف كـ«مشرف» بتطبيق الطلاب. أدوار رئيسة القسم والمقرر والدكتور (اللي تدخل المكتب) جاية قريباً.</p></div>` : ""}`;
+      <p class="sub" style="margin:10px 0 0;font-size:12.5px">ينضاف كـ«مشرف» بتطبيق الطلاب. رئيسة القسم والمقرر والدكاترة تضيفهم من «دعوة عضو للمكتب».</p></div>` : ""}`;
   const g = $("#ngo", m);
   if (g) g.onclick = async () => { const v = $("#nu", m).value.trim(); if (!v) return; try { await api("admin_add", { username: v }); toast("انضاف ✅"); pTeam(m); } catch(e){ toast("❌ " + e.message); } };
   m.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!await ask("إزالة", `نشيل @${esc(b.dataset.rm)} من الإدارة؟`, "إزالة", true)) return;
-    try { await api("admin_remove", { username: b.dataset.rm }); toast("انشال"); pTeam(m); } catch(e){ toast("❌ " + e.message); } });
+    try { if (b.dataset.off) await officeApi("member_remove", { username: b.dataset.rm }); else await api("admin_remove", { username: b.dataset.rm }); toast("انشال"); pTeam(m); } catch(e){ toast("❌ " + e.message); } });
+  // الرمز يطلع مرة وحدة: ينسخه المالك ويدزه للعضو
+  const showCode = (r, name) => dialog("رمز الدخول", `<p class="sub" style="margin:0 0 12px">دز هذا الرمز لـ<b dir="auto">${esc(name)}</b> ويا الرابط. يشتغل مرة وحدة، وينتهي ${fmtDT(r.expires_at)}.</p>
+    <div style="font-size:28px;font-weight:800;letter-spacing:3px;text-align:center;padding:16px;border-radius:14px;background:var(--bg);border:1px dashed var(--gold)" dir="ltr">${esc(r.code)}</div>
+    <label class="l">الرسالة الجاهزة</label><textarea class="f" id="cmsg" readonly style="min-height:130px">${esc(`السلام عليكم ${name}،\nهذا رابط «مكتب القسم» (نسخة تجريبية) لتطبيق البوصلة:\n${location.origin}${location.pathname}\n\nرمز الدخول: ${r.code}\n(يشتغل مرة وحدة ولمدة 7 أيام)\n\nبعد ما تدخل، من «إعدادات» تكدر تربط تيليكرام حتى توصلك رسائل المكتب.`)}</textarea>
+    <div class="acts"><button class="btn gh" data-x>سد</button><button class="btn" id="ccp">نسخ الرسالة</button></div>`, (el, close) => {
+    el.querySelector("[data-x]").onclick = close;
+    el.querySelector("#ccp").onclick = async () => { const t = el.querySelector("#cmsg"); try { await navigator.clipboard.writeText(t.value); } catch(e){ t.select(); document.execCommand("copy"); } toast("انسخت ✅"); };
+  });
+  m.querySelectorAll("[data-nc]").forEach(b => b.onclick = async () => { if (!await ask("رمز جديد", "الرمز القديم (إذا ما انستخدم) يبطل، ويطلع رمز جديد. الأجهزة اللي داخلة تظل داخلة.", "طلّع رمز")) return;
+    try { showCode(await officeApi("invite_create", { username: b.dataset.nc }), b.dataset.nm); } catch(e){ toast("❌ " + e.message); } });
+  const iv = $("#inv", m); if (iv) iv.onclick = () => { let role = "coord";
+    dialog("دعوة عضو للمكتب", `<label class="l" style="margin-top:0">الاسم</label><input class="f" id="ivn" dir="auto" maxlength="60" placeholder="مثال: د. حيدر …">
+      <label class="l">الدور</label><div class="chips" id="ivr"><button data-v="coord" class="on">المقرر</button><button data-v="head">رئيسة القسم</button><button data-v="doctor">دكتور</button></div>
+      <p class="sub" style="margin:12px 0 0;font-size:12.5px">يطلع رمز يدخل بيه للمكتب من الموقع بدون تيليكرام. بعدين يربط تيليكرام من الإعدادات حتى توصله الرسائل.</p>
+      <div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="ivgo">طلّع الرمز</button></div>`, (el, close) => {
+      el.querySelectorAll("#ivr [data-v]").forEach(x => x.onclick = () => { role = x.dataset.v; el.querySelectorAll("#ivr [data-v]").forEach(y => y.classList.toggle("on", y === x)); });
+      el.querySelector("[data-x]").onclick = close;
+      el.querySelector("#ivgo").onclick = async () => { const name = el.querySelector("#ivn").value.trim(); if (name.length < 3) return toast("اكتب الاسم");
+        const bb = el.querySelector("#ivgo"); bb.disabled = true;
+        try { const r = await officeApi("invite_create", { name, role }); close(); showCode(r, name); pTeam(m); } catch(e){ bb.disabled = false; toast("❌ " + e.message); } };
+    }); };
 }
 
 // ====== 11) الطلبات الرسمية ======
@@ -872,8 +896,24 @@ async function pSettings(m){
   m.innerHTML = `${head("إعدادات", sub, demo ? soonBadge : "")}
     ${demo ? demoNote("إرسال الملخص بالبوت ينتظر تحديث السيرفر") : ""}
     <div class="card" style="max-width:680px"><div class="sw"><span class="ki" style="color:var(--gold)">${I("cal")}</span><div style="flex:1"><b>ملخص الخميس بالبوت</b><br><small style="color:var(--hint);line-height:1.7">كل خميس يوصلك على البوت ملخص الأسبوع: تغييرات المحاضرات، الطلبات، والموافقات اللي تنتظرك.</small></div>${btn()}</div>
-      <div class="sw" style="border-top:1px solid var(--line2)"><span class="ki" style="color:var(--gold)">${themeIc()}</span><div style="flex:1"><b>المظهر</b><br><small style="color:var(--hint)">فاتح أو غامق</small></div><button class="btn gh sm" id="thS">تبديل</button></div></div>`;
+      <div class="sw" style="border-top:1px solid var(--line2)"><span class="ki" style="color:var(--gold)">${I("bot")}</span><div style="flex:1"><b>ربط تيليكرام للرسائل</b><br><small style="color:var(--hint);line-height:1.7" id="lks">${r.linked ? "🔔 مربوط: رسائل المكتب توصلك بالبوت" : "🔕 بعده ما مربوط: اربطه حتى توصلك الطلبات الجديدة وملخص الخميس"}</small></div><button class="btn ${r.linked ? "gh" : ""} sm" id="lk">${r.linked ? "ربط حساب ثاني" : "ربط"}</button></div>
+      <div class="sw" style="border-top:1px solid var(--line2)"><span class="ki" style="color:var(--gold)">${themeIc()}</span><div style="flex:1"><b>المظهر</b><br><small style="color:var(--hint)">فاتح أو غامق</small></div><button class="btn gh sm" id="thS">تبديل</button></div>
+      ${!inTG ? `<div class="sw" style="border-top:1px solid var(--line2)"><span class="ki" style="color:var(--bad)">${I("x")}</span><div style="flex:1"><b>تسجيل خروج</b><br><small style="color:var(--hint)">من هالمتصفح بس</small></div><button class="btn gh sm" id="lo">خروج</button></div>` : ""}</div>`;
   $("#thS", m).onclick = () => { toggleTheme(); page(); };
+  const lo = $("#lo", m); if (lo) lo.onclick = async () => { if (!await ask("تسجيل خروج", "تطلع من مكتب القسم بهالمتصفح. ترجع تدخل بالبوت أو برمز جديد.", "خروج", true)) return; try { localStorage.removeItem("wt"); } catch(e){} location.reload(); };
+  // الربط: يفتح برنامج تيليكرام مباشرة (tg://، لأن t.me محظور)، وهناك يضغط «نعم، اربط»
+  $("#lk", m).onclick = async () => {
+    const a = new Uint8Array(16); crypto.getRandomValues(a); const code = [...a].map(x => x.toString(16).padStart(2, "0")).join("");
+    const b = $("#lk", m); b.disabled = true;
+    try { await officeApi("office_link_start", { code }); } catch(e){ b.disabled = false; return toast("❌ " + e.message); }
+    const tgUrl = `tg://resolve?domain=IT_AI_AB_bot&appname=app&startapp=olink_${code}`;
+    const ln = document.createElement("a"); ln.href = tgUrl; document.body.append(ln); ln.click(); ln.remove();
+    $("#lks", m).innerHTML = `⏳ بتيليكرام اضغط «نعم، اربط»، وارجع هنا. ما انفتح؟ <a href="${tgUrl}">اضغط هنا</a> (لازم تيليكرام منصّب).`;
+    const t0 = Date.now(); const chk = async () => { if (Date.now() - t0 > 5 * 60e3 || S.tab !== "settings") { b.disabled = false; return; }
+      try { const me = await officeApi("me"); if (me.linked) { S.me.linked = true; toast("انربط تيليكرام ✅"); return page(); } } catch(e){}
+      setTimeout(chk, 3000); };
+    setTimeout(chk, 3000);
+  };
   $("#dw", m).onclick = async () => {
     const v = !on, b = $("#dw", m); b.disabled = true;
     try { const x = await tryOffice("digest_pref", { weekly: v }, { ok: true, weekly: v }); on = x.weekly !== undefined ? !!x.weekly : v;
@@ -1046,10 +1086,20 @@ async function boot(){
   await loadTG();
   if (!inTG) { try { WEBTOK = localStorage.getItem("wt"); } catch(e){} }
   if (!inTG && !WEBTOK) {
-    gate("", "مكتب القسم", "هذا المكان لإدارة القسم والدكاترة بس.<br>افتحه من تطبيق «مكتب القسم» بالتيليكرام، أو ادخل من الحاسبة عن طريق البوت.",
-      `<button class="btn" id="blg">${I("bot", "sm")} ادخل عن طريق البوت</button><a class="btn gh" href="../">سجّل دخول بالموقع</a>`);
-    $(".gate .box").insertAdjacentHTML("beforeend", `<p id="bls" style="margin-top:14px;font-size:13.5px"></p>`);
+    gate("", "مكتب القسم", "هذا المكان لإدارة القسم والدكاترة بس.<br>ادخل بالرمز اللي وصلك من مالك التطبيق.",
+      `<div style="width:100%;max-width:340px;margin:0 auto"><input class="f" id="ivc" dir="ltr" autocomplete="one-time-code" maxlength="11" placeholder="XXXXX-XXXXX" style="text-align:center;font-size:20px;letter-spacing:2px;font-weight:700">
+        <button class="btn" id="ivg" style="width:100%;margin-top:10px">${I("check", "sm")} دخول</button><p id="ivs" style="font-size:13.5px;margin:10px 0 0"></p></div>`);
+    $(".gate .box").insertAdjacentHTML("beforeend", `<details style="margin-top:18px;color:var(--hint);font-size:13.5px"><summary style="cursor:pointer">عندك حساب تيليكرام بالإدارة؟</summary>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn gh" id="blg">${I("bot", "sm")} ادخل عن طريق البوت</button><a class="btn gh" href="../">سجّل دخول بالموقع</a></div><p id="bls" style="margin-top:12px"></p></details>`);
     $("#blg").onclick = () => botLogin($("#blg"), $("#bls"));
+    const ivGo = async () => {
+      const c = $("#ivc").value.trim(), b = $("#ivg"), s = $("#ivs"); if (!c) return $("#ivc").focus();
+      b.disabled = true; s.textContent = "يتأكد…";
+      try { const r = await officeApi_public("invite_login", { code: c }); try { localStorage.setItem("wt", r.token); } catch(e){} s.textContent = "✅ تم، يفتح…"; location.reload(); }
+      catch(e){ b.disabled = false; s.textContent = "❌ " + e.message; }
+    };
+    $("#ivg").onclick = ivGo; $("#ivc").onkeydown = e => { if (e.key === "Enter") ivGo(); };
+    $("#ivc").oninput = e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10); e.target.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; };
     return;
   }
   let who;
@@ -1059,6 +1109,7 @@ async function boot(){
     `<button class="btn gh" onclick="toApp()">${I("back", "sm")} رجوع لتطبيق الطلاب</button>`);
   const u = inTG ? (tg.initDataUnsafe && tg.initDataUnsafe.user) || {} : {};
   S.me = { role: who.role, name: who.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "الإدارة" };
+  try { const me = await officeApi("me"); if (me.display_name && !who.full_name) S.me.name = me.display_name; S.me.linked = !!me.linked; } catch(e){}
   try { await loadData(); } catch(e){ return gate("", "ما گدرنا نحمّل البيانات", esc(e.message), `<button class="btn" onclick="location.reload()">حاول مرة ثانية</button>`); }
   await loadAdminBits();
   const h = location.hash.slice(1); if (ALL_TABS().some(t => t[0] === h)) S.tab = h;

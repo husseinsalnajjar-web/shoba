@@ -428,6 +428,19 @@
     const offGo = () => {
       let sp = ""; try { sp = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.start_param) || ""; } catch (e) {}
       if (!sp) { if (++n < 30) setTimeout(offGo, 300); return; }
+      const lk = /^olink_([0-9a-f]{32})$/.exec(sp);
+      if (lk) {
+        if (document.querySelector("#wgate,.sheet-bg,#tourLayer,#splash:not([data-gone])") || !document.querySelector("nav button")) { if (++n < 200) setTimeout(offGo, 600); return; }
+        sheet(`<span style="display:inline-flex;align-items:center;gap:6px">🔔 ربط رسائل مكتب القسم</span>`, `<div class="cv3" id="cv3lnk">
+          <div class="cv3disc"><b>ربط حسابك بتيليكرام</b>بعد الربط توصلك رسائل «مكتب القسم» هنا بالبوت: الطلبات الجديدة، التحويلات، وملخص الخميس.</div>
+          <button class="btn" id="cv3lky">✅ نعم، اربط</button><p class="cv3note" id="cv3lks"></p></div>`, (el) => {
+          const b = el.querySelector("#cv3lky"), s = el.querySelector("#cv3lks");
+          b.onclick = async () => { b.disabled = true; b.textContent = "يربط…";
+            try { await offApi("office_link_confirm", { code: lk[1] }); b.textContent = "انربط ✅"; s.textContent = "ارجع للحاسبة، الصفحة تتحدث وحدها."; _hap(); }
+            catch (e) { b.disabled = false; b.textContent = "✅ نعم، اربط"; s.textContent = "❌ " + e.message; } };
+        });
+        return;
+      }
       const m = /^office_([0-9a-f]{32})$/.exec(sp); if (!m) return;
       if (document.querySelector("#wgate,.sheet-bg,#tourLayer,#splash:not([data-gone])") || !document.querySelector("nav button")) { if (++n < 200) setTimeout(offGo, 600); return; }
       sheet(`<span style="display:inline-flex;align-items:center;gap:6px">🏛️ دخول مكتب القسم</span>`, `<div class="cv3" id="cv3off">
