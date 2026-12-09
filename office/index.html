@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#080E1A">
 <title>مكتب القسم — البوصلة</title>
 <link rel="icon" href="../icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مكتب القسم">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css">
 <script>try{var t=localStorage.getItem("office_theme");if(!t){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.dataset.theme=t;if(localStorage.getItem("office_side_collapsed")==="1")document.documentElement.classList.add("col")}catch(e){}</script>
 <style>
@@ -416,7 +420,8 @@ function shell(){
         <div class="me"><b>${esc(S.me.name)}</b>${esc(ROLE_AR[S.me.role] || "الإدارة")}</div>
         <button class="nv" data-tip="تبديل المظهر" id="thB"><span data-theme-btn>${themeIc()}</span><span class="lb">الوضع الفاتح / الغامق</span></button>
         <button class="nv" data-tip="طي القائمة" id="sdB">${I("side")}<span class="lb">طي القائمة</span></button>
-        <button class="nv" data-tip="تطبيق الطلاب" id="toApp">${I("back")}<span class="lb">تطبيق الطلاب</span></button>
+        ${canInstall() ? `<button class="nv" data-tip="تثبيت التطبيق" data-inst>${I("down")}<span class="lb">تثبيت التطبيق</span></button>` : ""}
+        <button class="nv" data-tip="نسخة الطلاب" id="toApp">${I("back")}<span class="lb">نسخة الطلاب</span></button>
       </div>
     </aside>
     <main id="main"></main>
@@ -425,15 +430,33 @@ function shell(){
   </div>`;
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));
   $("#toApp").onclick = toApp; $("#thB").onclick = toggleTheme; $("#sdB").onclick = toggleSide; $("#moreB").onclick = moreSheet;
+  document.querySelectorAll("[data-inst]").forEach(b => b.onclick = doInstall);
   page();
+}
+// ===== تثبيت المكتب كتطبيق (PWA) =====
+let _bip = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const canInstall = () => !inTG && !isStandalone();
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); _bip = e; });
+addEventListener("appinstalled", () => { _bip = null; toast("انثبّت مكتب القسم ✅"); if (S.me) shell(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+async function doInstall(){
+  if (_bip) { _bip.prompt(); try { await _bip.userChoice; } catch(e){} _bip = null; return; }
+  const how = isIOS() ? `من Safari اضغط زر المشاركة <b>⬆️</b> تحت، وبعدين <b>«إضافة إلى الشاشة الرئيسية»</b>.`
+    : /android/i.test(navigator.userAgent) ? `من Chrome اضغط القائمة <b>⋮</b> فوق، وبعدين <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.`
+    : `من Chrome أو Edge اضغط أيقونة التثبيت <b>⊕</b> بآخر شريط العنوان فوق، أو القائمة <b>⋮</b> ← <b>«تثبيت مكتب القسم»</b>.`;
+  dialog("تثبيت التطبيق", `<p class="sub" style="margin:0;line-height:1.9">${how}<br>بعدها يصير عندك «مكتب القسم» أيقونة مستقلة وينفتح مثل تطبيق.</p><div class="acts"><button class="btn" data-x>تمام</button></div>`, (el, close) => el.querySelector("[data-x]").onclick = close);
 }
 function go(tab){ S.tab = tab; try { history.replaceState(null, "", "#" + tab); } catch(e){} shell(); scrollTo(0, 0); }
 function moreSheet(){
   const mob = MOBILE_TABS().map(t => t[0]);
   const rest_ = [...MAIN_TABS().filter(t => !mob.includes(t[0])), ...TOOL_TABS(), ...SOON_TABS.map(t => [...t, true, 0, true])];
   dialog("المزيد", `<div class="card" style="box-shadow:none">${rest_.map(t => `<button class="row" style="width:100%;border:0;background:transparent;color:var(--text);cursor:pointer;text-align:start" data-mt="${t[0]}">
-      <span class="ki" style="color:var(--gold)">${I(t[1])}</span><span class="t"><b>${t[2]}</b></span>${t[4] ? `<span class="tag x">${t[4]}</span>` : ""}${t[5] ? `<span class="soon">قريباً</span>` : I("chev", "sm")}</button>`).join("")}</div>`, (el, close) => {
+      <span class="ki" style="color:var(--gold)">${I(t[1])}</span><span class="t"><b>${t[2]}</b></span>${t[4] ? `<span class="tag x">${t[4]}</span>` : ""}${t[5] ? `<span class="soon">قريباً</span>` : I("chev", "sm")}</button>`).join("")}</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn gh" style="flex:1" id="msApp">${I("back", "sm")} نسخة الطلاب</button>${canInstall() ? `<button class="btn" style="flex:1" id="msIn">${I("down", "sm")} تثبيت التطبيق</button>` : ""}</div>`, (el, close) => {
     el.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { close(); go(b.dataset.mt); });
+    el.querySelector("#msApp").onclick = toApp; const mi = el.querySelector("#msIn"); if (mi) mi.onclick = () => { close(); doInstall(); };
   });
 }
 // نفس النافذة: تيليكرام يحتفظ بالدخول بين الواجهتين، فما يحتاج يفتح تطبيق ثاني
