@@ -10145,6 +10145,63 @@ function eduDone(k, j){
 // لا تطلع نافذة الترحيب أو الاسم فوك نافذة التصويت
 { const _ws = welcomeSheet; welcomeSheet = function(){ if (window.__eduFlow) return; return _ws.apply(this, arguments); }; }
 { const _ns = nameSheet; nameSheet = function(){ if (window.__eduFlow) return; return _ns.apply(this, arguments); }; }
+// فحص صيغة يوزر تيليكرام الرسمية (5–32 حرف إنگليزي، يبدأ بحرف، بدون __ أو _ بالنهاية، مو بوت)
+function validTgUser(raw){
+  const u = String(raw || "").trim().replace(/^@/, "");
+  if (!/^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/.test(u) || /__/.test(u)) return { ok: false, u, err: "اليوزر لازم 5 إلى 32 حرف إنگليزي، يبدأ بحرف، بدون __ أو _ بالنهاية" };
+  if (/bot$/i.test(u)) return { ok: false, u, err: "ما يصير يوزر بوت، اكتب يوزرك الشخصي بتيليكرام" };
+  return { ok: true, u };
+}
+function myWebUser(){
+  try {
+    if (WEBTOK) {
+      const p = WEBTOK.split(".")[0];
+      if (p) {
+        const pad = p.length % 4 ? "=".repeat(4 - (p.length % 4)) : "";
+        const j = JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/") + pad));
+        if (j && j.u) return { u: j.u, isWeb: Number(j.id) < 0 };
+      }
+    }
+    const saved = localStorage.getItem("web_u");
+    if (saved) return { u: saved, isWeb: true };
+  } catch(e){}
+  return { u: "", isWeb: false };
+}
+function editWebUsernameSheet(){
+  const cur = myWebUser();
+  sheet(`${TI("brand-telegram")} تعديل يوزر التلي`, `
+    <p style="margin:0 16px 10px;color:var(--hint);font-size:13px">يوزرك المسجّل حالياً: <b dir="ltr" style="color:var(--text)">${cur.u ? "@" + esc(cur.u) : "—"}</b></p>
+    <label>يوزر تيليكرام الصحيح</label>
+    <input class="f" id="ewu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="33" placeholder="@username" value="${cur.u ? "@" + esc(cur.u) : ""}">
+    <small id="ewuH" class="hint2" style="display:block;margin:6px 16px 0">نتأكد تلقائياً إن اليوزر موجود فعلياً بتيليكرام قبل الحفظ.</small>
+    <button class="btn" id="ewuGo" style="margin-top:12px">حفظ اليوزر الجديد</button>
+  `, (el, close) => {
+    const inp = el.querySelector("#ewu"), hint = el.querySelector("#ewuH"), btn = el.querySelector("#ewuGo");
+    inp.oninput = () => {
+      const v = inp.value.trim();
+      if (!v) { hint.textContent = "نتأكد تلقائياً إن اليوزر موجود فعلياً بتيليكرام قبل الحفظ."; hint.style.color = ""; return; }
+      const chk = validTgUser(v);
+      hint.textContent = chk.ok ? `✅ صيغة صحيحة (@${chk.u}) — اضغط حفظ للتحقق من تيليكرام` : `❌ ${chk.err}`;
+      hint.style.color = chk.ok ? "#22c55e" : "#ef4444";
+    };
+    btn.onclick = async () => {
+      const chk = validTgUser(inp.value);
+      if (!chk.ok) return toast(chk.err);
+      btn.disabled = true; btn.textContent = "جاري التحقق من تيليكرام…";
+      try {
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/webreg`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+          body: JSON.stringify({ action: "update_username", webToken: WEBTOK, username: chk.u }) });
+        const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" }));
+        if (!r.ok || j.error) throw new Error(j.error || "ما گدرنا نحدّث اليوزر");
+        if (j.token) { WEBTOK = j.token; try { localStorage.setItem("wt", j.token); } catch(e){} }
+        try { localStorage.setItem("web_u", j.username || chk.u); } catch(e){}
+        haptic(); toast(`تم تحديث يوزرك إلى @${j.username || chk.u} ✅`);
+        close(); render();
+      } catch(e){ toast(e.message); btn.disabled = false; btn.textContent = "حفظ اليوزر الجديد"; }
+    };
+  });
+}
+
 // بوابة الموقع: اللي يدخل من المتصفح (مو من التلي) لازم يسجل يوزره واسمه الثلاثي وكروبه حتى يدخل
 function webGate(){
   if (document.getElementById("wgate")) return;
@@ -10152,7 +10209,8 @@ function webGate(){
   const d = document.createElement("div"); d.id = "wgate";
   d.innerHTML = `<div class="wg-box">
     <div class="wg-h">${TI("school")}<b>أهلاً بيك بالبوصلة</b><small>سجّل بياناتك مرة وحدة حتى تدخل من المتصفح</small></div>
-    <label>يوزرك بالتلي</label><input class="f" id="wgu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="33" placeholder="@username">
+    <label>يوزرك الصحيح بالتلي</label><input class="f" id="wgu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="33" placeholder="@username">
+    <small id="wguh" style="display:block;font-size:11.5px;color:var(--hint);margin:4px 2px 8px">نتحقق تلقائياً إن اليوزر حقيقي وموجود بتيليكرام (5–32 حرف)</small>
     <label>اسمك الثلاثي (مثل ما بالجامعة)</label><input class="f" id="wgn" dir="auto" autocomplete="name" maxlength="60" placeholder="مثال: علي حسين كاظم">
     <label>كروبك</label><div class="chipsg" id="wgg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button type="button" data-g="${g}">${g}</button>`).join("")}</div>
     <small class="wg-s" id="wgs"></small>
@@ -10163,22 +10221,29 @@ function webGate(){
   </div>`;
   document.body.appendChild(d);
   let g = null; const $ = q => d.querySelector(q);
+  $("#wgu").oninput = () => {
+    const v = $("#wgu").value.trim(), h = $("#wguh");
+    if (!v) { h.textContent = "نتحقق تلقائياً إن اليوزر حقيقي وموجود بتيليكرام (5–32 حرف)"; h.style.color = ""; return; }
+    const chk = validTgUser(v);
+    h.textContent = chk.ok ? `✅ صيغة صحيحة (@${chk.u})` : `❌ ${chk.err}`;
+    h.style.color = chk.ok ? "#22c55e" : "#ef4444";
+  };
   d.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; d.querySelectorAll("[data-g]").forEach(x => x.classList.toggle("on", x === b)); $("#wgs").textContent = "شعبة " + secOf(g); });
   $("#wgcode").onclick = () => codeLoginSheet();
   $("#wgtg").onclick = () => openUrl("https://t.me/IT_AI_AB_bot/app");
   const go = $("#wggo");
   go.onclick = async () => {
-    const u = $("#wgu").value.trim().replace(/^@/, ""), n = cleanName($("#wgn").value);
-    if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) return toast("اكتب يوزرك بالإنگليزي (4 حروف أو أكثر)");
+    const chk = validTgUser($("#wgu").value), n = cleanName($("#wgn").value);
+    if (!chk.ok) return toast(chk.err);
     if (!validName(n)) return toast("اكتب اسمك الثلاثي بالعربي");
     if (!g) return toast("اختار كروبك");
-    go.disabled = true; go.textContent = "جاري التسجيل…";
+    go.disabled = true; go.textContent = "جاري التحقق من اليوزر…";
     try {
       const r = await fetch(`${SUPABASE_URL}/functions/v1/webreg`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-        body: JSON.stringify({ action: "register", username: u, name: n, grp: g, hp: $("#wghp").value }) });
+        body: JSON.stringify({ action: "register", username: chk.u, name: n, grp: g, hp: $("#wghp").value }) });
       const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" }));
       if (!r.ok || j.error) throw new Error(j.error || "ما گدرنا نسجلك");
-      localStorage.setItem("wt", j.token); localStorage.setItem("grp", g); saveName(n);
+      localStorage.setItem("wt", j.token); localStorage.setItem("grp", g); localStorage.setItem("web_u", j.username || chk.u); saveName(n);
       toast("أهلاً بيك ✅"); setTimeout(() => location.reload(), 500);
     } catch(e){ toast(e.message); go.disabled = false; go.textContent = "دخول"; }
   };
@@ -10877,10 +10942,11 @@ function openGlobalSearch(){
     const tops = (S.top || []).map(t => ({ p: (S.posts || []).find(x => x.id === t.post_id), n: t.n })).filter(x => x.p && x.n >= 2).slice(0, 6);
     const inst = installCard(), setup = [webInstallCard(), inst, remindCard(), pushCard()].filter(Boolean).join("");
     const init = String(S.fname || "ط").trim()[0] || "ط";
+    const wu = !inTG && WEBTOK ? myWebUser() : { u: "", isWeb: false };
     app.innerHTML = `<header><h1>${TI("settings")}<span class="gt">الإعدادات والمزيد</span></h1><p>حسابك، المظهر، الإشعارات، وكل الميزات الإضافية بمكان واحد</p></header>
       <div class="st-hero">
         <div class="st-av">${esc(init)}</div>
-        <div class="t"><b dir="auto">${esc(S.fname || "طالب البوصلة")}</b><small>${S.grp ? `كروب ${esc(S.grp)} • سكشن ${secOf(S.grp)}` : "لم تختر كروبك بعد"}${S.admin ? " • مشرف" : ""}</small></div>
+        <div class="t"><b dir="auto">${esc(S.fname || "طالب البوصلة")}</b><small>${S.grp ? `كروب ${esc(S.grp)} • سكشن ${secOf(S.grp)}` : "لم تختر كروبك بعد"}${wu.u ? ` • <bdi dir="ltr">@${esc(wu.u)}</bdi>` : ""}${S.admin ? " • مشرف" : ""}</small></div>
         <button class="hib" id="stEditNm" aria-label="تعديل الاسم">${TI("pencil")}</button>
       </div>
       <div class="st-qa">
@@ -10888,6 +10954,7 @@ function openGlobalSearch(){
         <button type="button" id="stLook">${TI("palette")}<div><b>المظهر و OLED</b><small>الألوان والوضع الليلي</small></div></button>
         <button type="button" id="stCard">${TI("sparkles")}<div><b>بطاقة إنجازي HD</b><small>صورة جاهزة للستوري</small></div></button>
         <button type="button" id="stGrp">${TI("users")}<div><b>تغيير الكروب والشعبة</b><small>${S.grp ? `كروب ${esc(S.grp)} • شعبة ${secOf(S.grp)}` : "اختر كروبك"}</small></div></button>
+        ${wu.isWeb ? `<button type="button" id="stWebU" style="grid-column:1/-1">${TI("brand-telegram")}<div><b>تعديل يوزر التلي</b><small dir="ltr">${wu.u ? "@" + esc(wu.u) : "أضف يوزرك الصحيح"}</small></div></button>` : ""}
       </div>
       ${setup ? `<div class="hmh"><span>${TI("bell")} الإشعارات والتثبيت</span></div><div class="hmsetup">${setup}</div>` : ""}
       <div class="hmh"><span>${TI("folders")} المحفوظات والمنوّعات</span></div>
@@ -10904,6 +10971,7 @@ function openGlobalSearch(){
       </div>`;
     const $ = id => document.getElementById(id);
     if ($("stEditNm")) $("stEditNm").onclick = () => { haptic(); authed() ? myNameSheet() : toast("سجّل دخولك أولاً"); };
+    if ($("stWebU")) $("stWebU").onclick = () => { haptic(); editWebUsernameSheet(); };
     if ($("stTour")) $("stTour").onclick = () => openAppTour(true);
     if ($("stLook")) $("stLook").onclick = () => appearanceSheet();
     if ($("stCard")) $("stCard").onclick = () => openCompassCard();
