@@ -1129,7 +1129,7 @@ async function boot(){
   try { who = await api("whoami"); } catch(e){ return gate("", "ما گدرنا نتأكد منك", esc(e.message) + "<br>جرّب تسد وتفتح مرة ثانية.", `<button class="btn" onclick="location.reload()">حاول مرة ثانية</button>`); }
   if (!who.admin || !OFFICE_ROLES.includes(who.role)) return gate("", "مكتب القسم للإدارة والدكاترة بس",
     who.admin ? "حسابك ممثل أو مشرف، وأدواتك موجودة بتطبيق الطلاب بتبويب «التحكم»." : "حسابك مو مسجّل بالإدارة. إذا إنت من إدارة القسم أو دكتور، اطلب من مالك التطبيق يضيفك.",
-    `<button class="btn gh" onclick="toApp()">${I("back", "sm")} رجوع لتطبيق الطلاب</button>`);
+    `${!inTG ? `<button class="btn" onclick="try{localStorage.removeItem('wt')}catch(e){};location.reload()">${I("check", "sm")} عندي رمز دخول</button>` : ""}<button class="btn gh" onclick="toApp()">${I("back", "sm")} رجوع لتطبيق الطلاب</button>`);
   const u = inTG ? (tg.initDataUnsafe && tg.initDataUnsafe.user) || {} : {};
   S.me = { role: who.role, name: who.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "الإدارة" };
   try { const me = await officeApi("me"); if (me.display_name && !who.full_name) S.me.name = me.display_name; S.me.linked = !!me.linked; } catch(e){}
