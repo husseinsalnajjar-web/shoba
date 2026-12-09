@@ -204,7 +204,7 @@ function lecRow(x, date, withAct = true){
   const tag = ch ? `<span class="tag ${CH_AR[ch.type][1]}">${CH_AR[ch.type][0]}${ch.type === "moved" && ch.new_room ? " ← " + esc(ch.new_room) : ""}</span>`
     : st === "live" ? `<span class="tag live">● هسه</span>` : st === "done" ? `<span class="tag">خلصت</span>` : "";
   return `<div class="row"><div class="tm">${fmt12(l.start_time)}</div>
-    <div class="t"><b dir="auto">${esc(l.course)}</b><small>${gchips(l.groups)} ${esc(l.room || "")}${l.teacher ? " • " + esc(l.teacher) : ""}${ch && ch.note ? " • " + esc(ch.note) : ""}</small></div>
+    <div class="t"><b dir="auto">${esc(l.course)}</b><small>${gchips(l.groups)} ${/(اون ?لاين|أون ?لاين|online|zoom|meet|teams|الكتروني|إلكتروني)/i.test(l.room || "") ? "🌐 أونلاين" : esc(l.room || "")}${l.teacher ? " • " + esc(l.teacher) : ""}${ch && ch.note ? " • " + esc(ch.note) : ""}</small></div>
     ${tag}
     ${withAct ? (ch ? `<button class="btn gh sm" data-undo="${esc(ch.id)}">↺ رجّعها</button>` : `<button class="btn gh sm" data-chg="${esc(l.id)}" data-date="${date}">تغيير</button>`) : ""}</div>`;
 }

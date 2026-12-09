@@ -8473,9 +8473,10 @@ function ttCard(l, date, mine, compact){
   const a = tsAt(date, l.start_time), b = tsAt(date, l.end_time), now = Date.now(), live = !off && now >= a && now < b;
   const badge = !ch ? "" : ch.type === "cancelled" ? `<span class="ttb can">${TI("ban")} ملغاة</span>` : ch.type === "postponed" ? `<span class="ttb post">${TI("hourglass")} مؤجلة</span>` : `<span class="ttb mov">${TI("refresh")} قاعة جديدة</span>`;
   const room = ch && ch.type === "moved" && ch.new_room ? `<s>${esc(l.room || "")}</s> ${esc(ch.new_room)}` : esc(l.room || "");
-  return `<button class="ttc${mine ? " mine" : " oth"}${off ? " off" : ""}${live ? " live" : ""}${compact ? " cp" : ""}" data-tl="${l.id}|${date}" style="--sc:${st.c}">
+  const onl = isOnlineLec(l);
+  return `<button class="ttc${onl ? " onl-lec" : ""}${mine ? " mine" : " oth"}${off ? " off" : ""}${live ? " live" : ""}${compact ? " cp" : ""}" data-tl="${l.id}|${date}" style="--sc:${st.c}">
     <span class="tth"><i class="sic">${st.i}</i><b dir="auto">${esc(compact ? shortName(l.course) : arName(l.course))}</b>${live ? `<span class="ttlive">الآن</span>` : ""}</span>
-    <span class="ttm">${ttKindTag(l)}${badge}${!mine ? `<span class="ttg">${TI("users")} ${(l.groups || []).join("،")}</span>` : ""}</span>
+    <span class="ttm">${ttKindTag(l)}${onl ? `<span class="ttb onlb">🌐 أونلاين</span>` : ""}${badge}${!mine ? `<span class="ttg">${TI("users")} ${(l.groups || []).join("،")}</span>` : ""}</span>
     ${compact ? "" : `<small>${TI("map-pin")} ${room || "—"}${l.teacher ? ` • ${esc(l.teacher)}` : ""}</small>`}
     ${ch && ch.note && !compact ? `<small class="ttn">${TI("notes")} ${esc(ch.note)}</small>` : ""}
   </button>`;
@@ -8634,9 +8635,11 @@ function ttFilterSheet(subs){
 }
 
 // ---------- كشف التداخل عند الإضافة والتعديل ----------
+function isOnlineLec(l){ return /(اون ?لاين|أون ?لاين|إون ?لاين|online|zoom|google meet|teams|الكتروني|إلكتروني)/i.test(String((l && l.room) || "")); }
 function ttClashes(row, selfId){
+  if (isOnlineLec(row)) return []; // الأونلاين ما يتعارض ويه الحضوري
   const a = toMin(row.start_time), b = toMin(row.end_time), norm = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
-  return S.tt.filter(l => l.id !== selfId && l.id !== (row.replaces || "") && !l.replaces && l.day === row.day && toMin(l.start_time) < b && a < toMin(l.end_time))
+  return S.tt.filter(l => l.id !== selfId && l.id !== (row.replaces || "") && !l.replaces && !isOnlineLec(l) && l.day === row.day && toMin(l.start_time) < b && a < toMin(l.end_time))
     .map(l => ({ l, grp: (l.groups || []).filter(g => row.groups.includes(g)), room: row.room && l.room && norm(row.room) === norm(l.room) }))
     .filter(x => x.grp.length || x.room);
 }
@@ -14048,6 +14051,24 @@ async function eduCall(action, payload){
   .offc .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.offc b{font-size:15.5px}.offc small{color:var(--hint);font-size:12.5px}.offc .go{flex:none;font-weight:700;color:var(--gold);font-size:13.5px}`;
   document.head.appendChild(st);
 }
+
+// ---------- المحاضرة الأونلاين: خيار بنموذج المحاضرة، شارة 🌐، وما تنحسب تعارض ويه الحضوري ----------
+{ const _lfO = lectureForm; lectureForm = function(l = {}){
+    _lfO(l);
+    const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
+    const r = el.querySelector("#lr"); if (!r || el.querySelector("#lonl")) return;
+    r.insertAdjacentHTML("beforebegin", `<label class="onl-tg" style="display:flex;gap:8px;align-items:center;margin:0 16px 8px;color:var(--text)"><input type="checkbox" id="lonl"> 🌐 محاضرة أونلاين (بدون قاعة، وما تتعارض ويه الحضوري)</label>`);
+    const cb = el.querySelector("#lonl");
+    let prev = isOnlineLec(l) ? "" : (r.value || "");
+    const apply = () => { if (cb.checked) { if (!isOnlineLec({ room: r.value })) prev = r.value; r.value = "أونلاين"; r.readOnly = true; r.style.opacity = ".6"; }
+      else { r.readOnly = false; r.style.opacity = ""; if (isOnlineLec({ room: r.value })) r.value = prev; }
+      r.dispatchEvent(new Event("input")); };
+    cb.checked = isOnlineLec(l); cb.onchange = apply; if (cb.checked) apply();
+  };
+}
+{ const st = document.createElement("style");
+  st.textContent = `.ttb.onlb{background:color-mix(in srgb,#0ea5e9 18%,transparent);color:#0ea5e9}.ttc.onl-lec{border-style:dashed}`;
+  document.head.appendChild(st); }
 </script>
 </body>
 </html>
