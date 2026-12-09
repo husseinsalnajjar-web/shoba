@@ -14307,6 +14307,74 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     .observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
   const st = document.createElement("style"); st.textContent = `#annOld{margin:12px 0;border:1px dashed var(--line);border-radius:16px;padding:4px 8px}#annOld>summary{cursor:pointer;padding:12px 8px;font-weight:700;color:var(--hint);list-style:none}#annOld>summary::-webkit-details-marker{display:none}`; document.head.appendChild(st);
 }
+
+// ===== دفعة تحسينات 2 (Claude) =====
+// (1) المواعيد: «السابقة» كانت تطلع آخر 20 بس — هسه زر يعرض الباقي
+{ const _evD = evDraw; evDraw = function(){
+    const out = _evD.apply(this, arguments);
+    try { if (EV.view === "cal" || EV.q !== "all") return out;
+      const now = Date.now(), past = evFiltered().filter(e => new Date(e.exam_at) <= now && !evOverdue(e)).reverse();
+      if (past.length <= 20) return out;
+      const box = document.getElementById("evbox"), h = [...box.querySelectorAll("h2")].find(x => x.textContent.trim() === "السابقة"), card = h && h.nextElementSibling;
+      if (!card) return out;
+      h.textContent = `السابقة (${past.length})`;
+      card.insertAdjacentHTML("afterend", `<button class="btn sec" id="evmore" style="margin:8px 16px">${TI("chevron-down")} اعرض الأقدم (${past.length - 20})</button>`);
+      box.querySelector("#evmore").onclick = e => { haptic(); card.innerHTML = past.map(evCard).join(""); e.currentTarget.remove(); };
+    } catch(e){}
+    return out; }; }
+// (2) المادة: تفتح على القسم اللي بيه ملفات، وتتذكر آخر قسم اخترته لكل مادة
+// (3) المادة: بحث سريع بالملفات إذا هواية
+{ let SBSEC = {}; try { SBSEC = JSON.parse(localStorage.getItem("sb_sec") || "{}"); } catch(e){}
+  let lastSubj = null;
+  document.addEventListener("click", e => { const b = e.target.closest("[data-sec]"); if (b && S.subject) { SBSEC[S.subject] = b.dataset.sec; try { localStorage.setItem("sb_sec", JSON.stringify(SBSEC)); } catch(er){} } }, true);
+  const _psB = pageSubject; pageSubject = function(){
+    if (S.subject && S.subject !== lastSubj && !S.hl) {
+      const all = (S.posts || []).filter(p => p.subject_id === S.subject), nd = all.filter(p => p.section === "doctor").length, ns = all.length - nd;
+      const want = SBSEC[S.subject]; S.section = want === "student" && ns ? "student" : want === "doctor" && nd ? "doctor" : !nd && ns ? "student" : "doctor";
+    }
+    lastSubj = S.subject;
+    const out = _psB.apply(this, arguments);
+    try {
+      const s = subjOf(S.subject), all = s ? S.posts.filter(p => p.subject_id === s.id) : [];
+      const seg = app.querySelector(".sbseg");
+      if (s && seg && all.length >= 8) {
+        const list = all.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        seg.insertAdjacentHTML("beforebegin", `<div class="sbq"><span>${TI("search")}</span><input id="sbq" type="search" placeholder="دوّر بملفات ${esc(shortName ? shortName(s.name) : s.name)}…" autocomplete="off" dir="auto"><button id="sbqx" aria-label="مسح" hidden>✕</button></div>
+          <div id="sbqr" hidden><div class="card">${list.map(p => `<div data-sbqt="${esc(normAr(p.title + " " + (p.created_by || "")))}">${postHTML(p, false)}</div>`).join("")}</div><div class="empty" id="sbq0" hidden>ماكو ملف بهالاسم</div></div>`);
+        const inp = app.querySelector("#sbq"), res = app.querySelector("#sbqr"), x = app.querySelector("#sbqx");
+        const run = () => { const q = normAr(inp.value).trim(); x.hidden = !q; res.hidden = !q;
+          app.querySelectorAll(".sbpg > .sbseg, .sbpg > .sbsrcnote, .sbpg > .sbwk, .sbpg > .sbempty").forEach(el => el.style.display = q ? "none" : "");
+          let n = 0; res.querySelectorAll("[data-sbqt]").forEach(r => { const ok = !!q && q.split(/\s+/).every(w => r.dataset.sbqt.includes(w)); r.style.display = ok ? "" : "none"; if (ok) n++; });
+          res.querySelector("#sbq0").hidden = !!n; res.querySelector(".card").style.display = n ? "" : "none"; };
+        inp.oninput = run; x.onclick = () => { inp.value = ""; run(); inp.focus(); };
+      }
+    } catch(e){}
+    return out;
+  };
+  function normAr(t){ return String(t || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, ""); }
+}
+// (4) التنبيهات الصغيرة: وحدة بالمرة، تنسد باللمس، والطويلة تبقى وقت أكثر حتى تنقرى
+{ const _tB = toast; toast = function(m, ...a){
+    document.querySelectorAll(".toast").forEach(t => Element.prototype.remove.call(t));
+    const r = _tB(m, ...a);
+    try { const t = [...document.querySelectorAll(".toast")].pop(); if (t) {
+      t.style.cursor = "pointer"; t.onclick = () => Element.prototype.remove.call(t);
+      const len = String(m || "").length; if (len > 40) { t.remove = function(){}; setTimeout(() => Element.prototype.remove.call(t), Math.min(6500, 2200 + len * 40)); } } } catch(e){}
+    return r; }; }
+// (5) الصور: تتحمّل لمن توصلها بالتمرير (أسرع وأقل باقة)
+{ const lz = root => { (root.querySelectorAll ? root.querySelectorAll("img:not([loading])") : []).forEach(i => { if (i.closest(".sheet-bg,#splash,.lightbox,.lb")) return; i.loading = "lazy"; i.decoding = "async"; }); };
+  const a = document.getElementById("app"); if (a) { lz(a); new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.tagName === "IMG" && !n.hasAttribute("loading")) { n.loading = "lazy"; n.decoding = "async"; } else lz(n); } }); }).observe(a, { childList: true, subtree: true }); } }
+// (6) أيقونة التطبيق المثبت (مو داخل تيليكرام): رقم بالجديد غير المقروء
+{ let bt = 0, last = -1; const upd = () => { try { if (inTG || !("setAppBadge" in navigator)) return; const c = navCounts(), n = (c.chat || 0) + (c.ann || 0) + (c.exams || 0) + (c.subjects || 0);
+    if (n === last) return; last = n; n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge().catch(() => {}); } catch(e){} };
+  const _rB = render; render = function(){ const out = _rB.apply(this, arguments); clearTimeout(bt); bt = setTimeout(upd, 400); return out; };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = -1; setTimeout(upd, 800); } }); }
+{ const st = document.createElement("style"); st.textContent = `
+  .sbq{display:flex;align-items:center;gap:8px;margin:12px 16px 4px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
+  .sbq>span{color:var(--hint);display:flex}.sbq input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;padding:11px 0;outline:none}
+  .sbq button{border:0;background:none;color:var(--hint);font-size:15px;padding:6px;cursor:pointer}
+  #sbqr{margin-top:6px}
+`; document.head.appendChild(st); }
 </script>
 </body>
 </html>

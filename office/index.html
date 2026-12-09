@@ -1748,6 +1748,64 @@ async function boot(){
   setInterval(async () => { try { await loadData(); await loadAdminBits(); refreshBadges(); refreshReqBadge(); if (S.tab === "today" && !document.querySelector(".mask")) page(); } catch(e){} }, 120e3);
 }
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (S.me && h !== S.tab && ALL_TABS().some(t => t[0] === h)) { S.tab = h; shell(); } });
+
+// ===== دفعة تحسينات 2 (Claude) =====
+// (7) التبليغ: المسودة تنحفظ لو سدّيت الصفحة • (8) معاينة شلون يوصل للطالب + Ctrl/⌘+Enter يرسل
+{ const _pb = pBroadcast; pBroadcast = function(m){
+    const out = _pb.apply(this, arguments);
+    try {
+      const t = $("#bt", m); if (!t) return out;
+      try { const d = localStorage.getItem("office_bc_draft"); if (d && !t.value) t.value = d; } catch(e){}
+      t.insertAdjacentHTML("afterend", `<label class="l">شلون يوصل للطالب</label><div class="bcprev"><div class="bcb" id="bcpv"></div></div>`);
+      const pv = $("#bcpv", m);
+      const sel = () => [...m.querySelectorAll("#bg [data-g].on")].map(b => b.dataset.g).filter(Boolean);
+      const draw = () => { const g = sel(), txt = t.value.trim();
+        pv.innerHTML = `<b>${g.length ? `📣 تبليغ من القسم — كروب ${esc(g.join("+"))}` : "📣 تبليغ من القسم"}</b><div dir="auto" style="white-space:pre-wrap;margin-top:8px">${txt ? esc(txt) : `<span style="opacity:.5">نص التبليغ يطلع هنا…</span>`}</div>${$("#bk", m).checked ? `<span class="bcbtn">📱 فتح التطبيق</span>` : ""}`; };
+      t.addEventListener("input", () => { try { t.value.trim() ? localStorage.setItem("office_bc_draft", t.value) : localStorage.removeItem("office_bc_draft"); } catch(e){} draw(); });
+      t.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#bgo", m).click(); } });
+      $("#bg", m).addEventListener("click", () => setTimeout(draw, 0)); $("#bk", m).addEventListener("change", draw);
+      t.placeholder += "  (Ctrl+Enter للإرسال)";
+      draw();
+    } catch(e){}
+    return out; }; }
+// (9) بعد تغيير محاضرة: زر «تراجع» بالتنبيه لمدة 8 ثواني
+// (7) ومن يوصل التبليغ تنمسح المسودة
+{ let undoId = null, undoAt = 0;
+  const _apiB = api; api = async function(action, payload){
+    const r = await _apiB.apply(this, arguments);
+    try { if (action === "lecture_change" && r && r.data && r.data.id) { undoId = r.data.id; undoAt = Date.now(); }
+      if (action === "broadcast" && r && r.ok !== false) { try { localStorage.removeItem("office_bc_draft"); } catch(e){} const pv = document.getElementById("bcpv"); if (pv) setTimeout(() => { const t = document.getElementById("bt"); if (t) t.dispatchEvent(new Event("input")); }, 50); } } catch(e){}
+    return r; };
+  const _tB = toast; toast = function(msg){
+    document.querySelectorAll(".toast").forEach(t => Element.prototype.remove.call(t));
+    const r = _tB.apply(this, arguments);
+    try { if (undoId && Date.now() - undoAt < 4000 && /^تم ✅ وصل إشعار/.test(String(msg))) {
+      const id = undoId; undoId = null;
+      const t = [...document.querySelectorAll(".toast")].pop(); if (!t) return r;
+      t.remove = function(){}; t.style.display = "flex"; t.style.alignItems = "center"; t.style.gap = "12px";
+      t.insertAdjacentHTML("beforeend", `<button class="btn sm gh" style="min-height:32px;padding:4px 12px">↶ تراجع</button>`);
+      const kill = () => Element.prototype.remove.call(t); setTimeout(kill, 8000);
+      t.querySelector("button").onclick = async () => { kill();
+        if (!await ask("تراجع", "نرجّع المحاضرة لموعدها الأصلي ونبلّغ الطلاب إنها رجعت؟", "رجّعها")) return;
+        try { await api("lecture_change_undo", { id }); S.ttc = (S.ttc || []).filter(c => String(c.id) !== String(id)); toast("رجعت المحاضرة ✅"); page(); } catch(e){ toast("❌ " + e.message); } };
+    } } catch(e){}
+    return r; }; }
+// (10) الطلاب: يتذكر بحثك والشعبة اللي اخترتها، ومربعات الشعب تفلتر بضغطة
+{ const _ps = pStudents; pStudents = async function(m){
+    const out = await _ps.apply(this, arguments);
+    try { if (S.tab !== "students") return out;
+      const q = $("#q", m), gg = $("#gg", m); if (!q || !gg) return out;
+      const ss = (k, v) => { try { sessionStorage.setItem(k, v); } catch(e){} }, sg = k => { try { return sessionStorage.getItem(k) || ""; } catch(e){ return ""; } };
+      q.addEventListener("input", () => ss("office_st_q", q.value));
+      gg.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) ss("office_st_g", b.dataset.g); });
+      const k = [...m.querySelectorAll(".kpis .kpi")]; k.forEach((x, i) => { if (!GROUPS[i]) return; x.style.cursor = "pointer"; x.title = "اعرض شعبة " + GROUPS[i];
+        x.onclick = () => { const b = gg.querySelector(`[data-g="${GROUPS[i]}"]`); if (b) b.click(); k.forEach(y => y.style.outline = ""); x.style.outline = "2px solid var(--gold)"; }; });
+      const g0 = sg("office_st_g"), q0 = sg("office_st_q");
+      if (g0) { const b = gg.querySelector(`[data-g="${g0}"]`); if (b) b.click(); }
+      if (q0) { q.value = q0; q.dispatchEvent(new Event("input")); }
+    } catch(e){}
+    return out; }; }
+{ const st = document.createElement("style"); st.textContent = `.bcprev{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px}.bcb{background:var(--card);border-radius:14px 14px 4px 14px;padding:12px 14px;max-width:420px;font-size:14px;line-height:1.6}.bcbtn{display:block;margin-top:10px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:7px;font-size:13px;color:var(--gold)}`; document.head.appendChild(st); }
 boot();
 </script>
 </body>
