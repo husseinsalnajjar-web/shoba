@@ -2911,15 +2911,12 @@ async function makeChime(short){
   for (let i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
   const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" }))); a.preload = "auto"; return a;
 }
-// وضع المقدمة الذكي: فورية بعد أول فتحة لسرعة فتح لحظية، مع احترام اختيار الطالب من «شكل التطبيق»
+// المقدمة: الكاملة (العراق ← بابل ← الكلية) تطلع بكل فتحة، إلا إذا الطالب اختار «قصيرة» أو «بدون» من «شكل التطبيق»
 const INTRO = (() => {
-  let pref = "", seen = "";
-  try { pref = localStorage.getItem("intro") || ""; seen = localStorage.getItem("introDay") || ""; } catch(e){}
-  const today = new Date().toISOString().slice(0, 10);
-  try { localStorage.setItem("introDay", today); } catch(e){}
+  let pref = "";
+  try { pref = localStorage.getItem("intro") || ""; } catch(e){}
   if (pref === "off") return "off";
-  if (seen === today) return "off"; // فتح فوري بدون انتظار خلال نفس اليوم
-  let m = pref || (seen ? "short" : "full");
+  let m = pref === "short" ? "short" : "full";
   try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){}
   return m;
 })();
