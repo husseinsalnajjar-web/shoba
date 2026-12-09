@@ -8457,7 +8457,8 @@ const ttLabel = (off = S.wk) => { const a = ttDateObj(0, off), b = ttDateObj(4, 
   return off === 0 ? "هذا الأسبوع" : off === 1 ? "الأسبوع الجاي" : off === -1 ? "الأسبوع الفات" : `${f(a)} – ${f(b)}`; };
 const ttRange = (off = S.wk) => { const a = ttDateObj(0, off), b = ttDateObj(4, off); return `${a.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })} – ${b.toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })}`; };
 function ttDayList(day, grp, others){
-  const all = S.tt.filter(l => l.day === day && !l.replaces && l.status !== "pending" && ttPass(l)).sort((a, b) => toMin(a.start_time) - toMin(b.start_time));
+  const dDate = ttDate(day);
+  const all = S.tt.filter(l => l.day === day && !l.replaces && l.status !== "pending" && (!l.once_date || l.once_date === dDate) && ttPass(l)).sort((a, b) => toMin(a.start_time) - toMin(b.start_time));
   const mine = grp ? all.filter(l => (l.groups || []).includes(grp)) : all;
   const rest = grp && others ? all.filter(l => !(l.groups || []).includes(grp)) : [];
   return { mine, rest };
@@ -8478,7 +8479,7 @@ function ttCard(l, date, mine, compact){
   const onl = isOnlineLec(l);
   return `<button class="ttc${onl ? " onl-lec" : ""}${mine ? " mine" : " oth"}${off ? " off" : ""}${live ? " live" : ""}${compact ? " cp" : ""}" data-tl="${l.id}|${date}" style="--sc:${st.c}">
     <span class="tth"><i class="sic">${st.i}</i><b dir="auto">${esc(compact ? shortName(l.course) : arName(l.course))}</b>${live ? `<span class="ttlive">الآن</span>` : ""}</span>
-    <span class="ttm">${ttKindTag(l)}${onl ? `<span class="ttb onlb">🌐 أونلاين</span>` : ""}${badge}${!mine ? `<span class="ttg">${TI("users")} ${(l.groups || []).join("،")}</span>` : ""}</span>
+    <span class="ttm">${ttKindTag(l)}${l.once_date ? `<span class="ttb mkb">🔁 تعويضية</span>` : ""}${onl ? `<span class="ttb onlb">🌐 أونلاين</span>` : ""}${badge}${!mine ? `<span class="ttg">${TI("users")} ${(l.groups || []).join("،")}</span>` : ""}</span>
     ${compact ? "" : `<small>${TI("map-pin")} ${room || "—"}${l.teacher ? ` • ${esc(l.teacher)}` : ""}</small>`}
     ${ch && ch.note && !compact ? `<small class="ttn">${TI("notes")} ${esc(ch.note)}</small>` : ""}
   </button>`;
@@ -14146,6 +14147,22 @@ async function eduCall(action, payload){
 { const st = document.createElement("style");
   st.textContent = `.ttb.onlb{background:color-mix(in srgb,#0ea5e9 18%,transparent);color:#0ea5e9}.ttc.onl-lec{border-style:dashed}`;
   document.head.appendChild(st); }
+
+// ---------- المحاضرات التعويضية (جدول makeups بتاريخها): تنضاف لجدول الأسبوع بيومها ----------
+{ async function mkMerge(){
+    try {
+      const mk = await rest("makeups", "select=*&date=gte." + isoDate(-6) + "&date=lte." + isoDate(6) + "&order=date.asc");
+      S.tt = (S.tt || []).filter(l => !l.once_date).concat((mk || []).map(m => ({ id: "mk_" + m.id, day: new Date(m.date + "T12:00:00").getDay(), period: 9,
+        start_time: m.start_time, end_time: m.end_time, course: m.course, kind: "theory", label: "محاضرة تعويضية", groups: m.groups || [], room: m.room || "أونلاين",
+        teacher: m.teacher || null, status: "approved", once_date: m.date, note: m.note || null })));
+      return (mk || []).length;
+    } catch(e){ return 0; }
+  }
+  const _ldMk = load; load = async function(){ await _ldMk.apply(this, arguments); await mkMerge(); };
+  // أول فتحة: يمكن البيانات تحمّلت قبل هالسطر، فندمج مرة وحدة ونعيد الرسم إذا لگينا تعويضيات
+  setTimeout(async () => { if (await mkMerge()) { try { if (!document.querySelector(".sheet-bg")) render(); } catch(e){} } }, 1500);
+  const st = document.createElement("style"); st.textContent = `.ttb.mkb{background:color-mix(in srgb,#F59E0B 18%,transparent);color:#D97706}`; document.head.appendChild(st);
+}
 </script>
 </body>
 </html>

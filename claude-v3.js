@@ -233,7 +233,40 @@
       <button type="button" class="cv3tile" id="cv3t1"><span class="cv3i">🎓</span><b>حاسبة المعدل</b>${gT}</button>
       <button type="button" class="cv3tile" id="cv3t2"><span class="cv3i">📋</span><b>غياباتي</b>${aT}</button>
       <button type="button" class="cv3tile" id="cv3t3"><span class="cv3i">📨</span><b>طلب رسمي <span class="cv3soon">قيد التطوير</span></b><small>كتاب تأييد أو استفسار للقسم، وتابع حالته</small></button>
-      <button type="button" class="cv3tile" id="cv3t4"><span class="cv3i">❓</span><b>أسئلة شائعة <span class="cv3soon">قيد التطوير</span></b><small>جواب أغلب الأسئلة بسرعة</small></button></div></section>`;
+      <button type="button" class="cv3tile" id="cv3t4"><span class="cv3i">❓</span><b>أسئلة شائعة <span class="cv3soon">قيد التطوير</span></b><small>جواب أغلب الأسئلة بسرعة</small></button>
+      <button type="button" class="cv3tile" id="cv3t5" style="grid-column:1/-1"><span class="cv3i">📮</span><b>صندوق المقترحات</b><small>اكتب مقترح أو شكوى للقسم بدون اسمك، وشوف ردود القسم</small></button></div></section>`;
+  }
+
+  // ───────── صندوق المقترحات (بدون أسماء) — دالة السيرفر dept ─────────
+  async function deptApi(action, payload) {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/dept`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+    const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
+    if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+    return j;
+  }
+  const SUG_CATS = ["عام", "الجدول", "القاعات", "المواد", "التطبيق"];
+  function openSug() {
+    _hap();
+    let cat = "عام";
+    sheet(`<span style="display:inline-flex;align-items:center;gap:6px">📮 صندوق المقترحات</span>`, `<div class="cv3" id="cv3sug">
+        <p style="margin:0 0 10px;color:var(--hint);font-size:13px;line-height:1.7">مقترحك يوصل لإدارة القسم <b>بدون اسمك</b>، وما أحد يعرف منو كتبه. إذا ردّوا، الرد يطلع هنا للكل.</p>
+        <div class="cv3chips" id="sgc" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${SUG_CATS.map((c, i) => `<button type="button" class="cv3chip${i ? "" : " on"}" data-c="${c}" style="border:1px solid var(--line);background:${i ? "transparent" : "var(--gold-soft,rgba(167,139,250,.15))"};color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px">${c}</button>`).join("")}</div>
+        <textarea id="sgt" class="f" dir="auto" maxlength="1500" placeholder="اكتب مقترحك أو ملاحظتك…" style="width:100%;min-height:110px;border-radius:12px;padding:10px;border:1px solid var(--line);background:var(--bg2,transparent);color:var(--text);font:inherit"></textarea>
+        <button type="button" class="btn" id="sgs" style="width:100%;margin-top:10px">إرسال بدون اسم</button>
+        <div style="margin:18px 0 8px;font-weight:700">ردود القسم</div><div id="sgl" style="color:var(--hint);font-size:13px">يحمّل…</div></div>`, (el) => {
+      el.querySelectorAll("#sgc [data-c]").forEach((b) => b.onclick = () => { cat = b.dataset.c; el.querySelectorAll("#sgc [data-c]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.style.background = on ? "var(--gold-soft,rgba(167,139,250,.15))" : "transparent"; }); });
+      el.querySelector("#sgs").onclick = async () => {
+        const t = el.querySelector("#sgt").value.trim(); if (t.length < 5) return toast("اكتب مقترحك بشكل أوضح");
+        const b = el.querySelector("#sgs"); b.disabled = true; b.textContent = "يرسل…";
+        try { await deptApi("sug_send", { body: t, cat }); el.querySelector("#sgt").value = ""; toast("✅ وصل مقترحك للقسم بدون اسمك"); }
+        catch (e) { toast("❌ " + e.message); }
+        b.disabled = false; b.textContent = "إرسال بدون اسم";
+      };
+      deptApi("sug_public").then((r) => { const L = r.items || [], box = el.querySelector("#sgl"); if (!box) return;
+        box.innerHTML = L.length ? L.map((x) => `<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px"><div style="font-size:12px;color:var(--hint);margin-bottom:4px">${_esc(x.cat || "عام")}</div><div dir="auto" style="color:var(--text);line-height:1.7">${_esc(x.body)}</div><div dir="auto" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);line-height:1.7"><b>ردّ القسم:</b> ${_esc(x.reply)}</div></div>`).join("") : "ماكو ردود لحد هسه.";
+      }).catch(() => { const box = el.querySelector("#sgl"); if (box) box.textContent = "ما گدرنا نحمّل الردود."; });
+    });
   }
 
   // ───────── طلب رسمي + طلباتي (يوصل لمكتب القسم) ─────────
@@ -323,6 +356,7 @@
       app.querySelector("#cv3t2").onclick = () => openAtt();
       app.querySelector("#cv3t3").onclick = () => openReq();
       app.querySelector("#cv3t4").onclick = () => openFaq();
+      app.querySelector("#cv3t5").onclick = () => openSug();
     } catch (e) {}
   }
   const _r = render; render = function () { const out = _r.apply(this, arguments); inject(); return out; };

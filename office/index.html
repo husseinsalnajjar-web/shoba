@@ -302,7 +302,8 @@ const isOnl = l => /(اون ?لاين|أون ?لاين|إون ?لاين|online|z
 const roomTxt = l => isOnl(l) ? "🌐 أونلاين" : esc(l.room || "");
 // تطبيع العربي للبحث: أ إ آ ← ا، ة ← ه، ى ← ي، وشيل التشكيل
 const norm = s => String(s || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/^@/, "").trim();
-const isHigh = () => S.me && (S.me.role === "owner" || S.me.role === "rep");
+// المالك ورئيسة القسم والمقرر: نفس الأدوات التشغيلية (الطلاب، الموافقات، التغييرات)
+const isHigh = () => S.me && ["owner", "rep", "head", "coord"].includes(S.me.role);
 const holidayOn = date => S.hol.find(h => h.start_date <= date && date <= (h.end_date || h.start_date));
 
 function toast(m){ document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3200); }
@@ -337,6 +338,22 @@ async function edu(action, payload){
 }
 // ميزات المكتب الجديدة بدالة منفصلة (office) حتى ما نلمس api
 const OFFICE_FN = "office";
+// دالة السيرفر dept (Claude): التعويضية، المقترحات، سجل النشاط، أدوار رئيسة القسم والمقرر
+async function dept(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/dept`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+// الأدوات التشغيلية تروح لـ dept: تشتغل لرئيسة القسم والمقرر، وكل عملية تنسجل بسجل النشاط
+const VIA_DEPT = { users_list: ["users", r => ({ users: r.users })], group_stats: ["stats", r => r], lecture_change: ["lecture_change", r => r], lecture_change_undo: ["lecture_undo", r => r],
+  broadcast: ["broadcast", r => r], pending: ["pending", r => r], grp_requests: ["pending", r => ({ ok: true, requests: (r.requests || []).map(q => ({ ...q })) })], grp_decide: ["grp_decide", r => r] };
+const _apiDirect = api;
+api = async function(action, payload){
+  if (action === "approve" || action === "reject") return dept("decide", { table: payload.table, id: payload.id, ok: action === "approve" });
+  const v = VIA_DEPT[action];
+  if (v && S.me && ["owner", "head", "coord"].includes(S.me.role)) return v[1](await dept(v[0], payload));
+  return _apiDirect(action, payload);
+};
 async function officeApi(action, payload){
   if (OFFICE_FN === "api") return api(action, payload);
   const r = await fetch(`${SUPABASE_URL}/functions/v1/${OFFICE_FN}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
@@ -386,15 +403,16 @@ function toggleSide(){ const c = document.documentElement.classList.toggle("col"
 
 // ====== البيانات ======
 async function loadData(){
-  const [tt, ttc, exams, subjects, ann, hol] = await Promise.all([
+  const [tt, ttc, exams, subjects, ann, hol, mks] = await Promise.all([
     rest("timetable", "select=*&order=day.asc,period.asc"),
     rest("timetable_changes", "select=*&date=gte." + isoDate(-1)),
     rest("exams", "select=*&order=exam_at.asc&exam_at=gte." + new Date(Date.now() - 864e5).toISOString()),
     rest("subjects", "select=id,name"),
     rest("announcements", "select=id,title,created_at,pinned,created_by&order=created_at.desc&limit=5"),
-    rest("holidays", "select=*&order=start_date.asc").catch(() => [])
+    rest("holidays", "select=*&order=start_date.asc").catch(() => []),
+    rest("makeups", "select=*&date=gte." + isoDate(-1) + "&order=date.asc,start_time.asc").catch(() => [])
   ]);
-  Object.assign(S, { tt: tt.filter(l => l.status !== "pending" && !l.replaces), ttc, exams, subjects, ann: ann.slice(0, 5), hol: hol || [] });
+  Object.assign(S, { tt: tt.filter(l => l.status !== "pending" && !l.replaces), ttc, exams, subjects, ann: ann.slice(0, 5), hol: hol || [], mks: mks || [] });
 }
 async function loadAdminBits(){
   const jobs = [api("group_stats").then(r => S.stats = r).catch(() => {}), api("grp_requests").then(r => S.grpReq = r.requests || []).catch(() => {})];
@@ -420,13 +438,17 @@ const MAIN_TABS = () => [
   ["approve", "check", "الموافقات", true, attnN()],
   ["team", "shield", "فريق الإدارة"]
 ].filter(t => t[3] !== false);
+const isTop = () => S.me && (S.me.role === "owner" || S.me.role === "head");
 const TOOL_TABS = () => [
+  ["makeup", "refresh", "المحاضرة التعويضية"],
+  ["suggest", "msg", "المقترحات", isTop(), (S.sugN || 0)],
+  ["audit", "hist", "سجل النشاط", isTop()],
   ["faq", "help", "أسئلة شائعة"],
   ["polls", "poll", "استطلاعات"],
   ["settings", "gear", "إعدادات"],
   ["backup", "down", "نسخة احتياطية", S.me && S.me.role === "owner"]
 ].filter(t => t[3] !== false);
-const SOON_TABS = [["exams", "file", "جدول الامتحانات"], ["calendar", "calev", "التقويم الأكاديمي"], ["makeup", "refresh", "المحاضرة التعويضية"], ["suggest", "msg", "المقترحات"], ["audit", "hist", "سجل النشاط"]];
+const SOON_TABS = [["exams", "file", "جدول الامتحانات"], ["calendar", "calev", "التقويم الأكاديمي"]];
 const ALL_TABS = () => [...MAIN_TABS(), ...TOOL_TABS(), ...SOON_TABS];
 const titleOf = k => (ALL_TABS().find(t => t[0] === k) || [])[2] || "";
 // الموبايل: 5 رئيسية + «المزيد»
@@ -505,9 +527,11 @@ function countUp(root){
 }
 
 // ====== اليوم ======
+// التعويضيات تنضاف لمحاضرات يومها كصفوف خاصة (l.mk)
+const mkAsLec = m => ({ id: "mk_" + m.id, mk: m, day: new Date(m.date + "T12:00:00").getDay(), start_time: m.start_time, end_time: m.end_time, course: m.course, groups: m.groups || [], room: m.room || "أونلاين", teacher: m.teacher, kind: "theory" });
 function dayLectures(date){
   const day = new Date(date + "T12:00:00").getDay(), now = Date.now(), hol = holidayOn(date);
-  return S.tt.filter(l => l.day === day && (!hol || isOnl(l))).map(l => {
+  return S.tt.filter(l => l.day === day && (!hol || isOnl(l))).concat((S.mks || []).filter(m => m.date === date).map(mkAsLec)).map(l => {
     const ch = changeOf(l.id, date), a = tsAt(date, l.start_time), b = tsAt(date, l.end_time);
     const st = ch && ch.type !== "moved" ? ch.type : now >= a && now < b ? "live" : now >= b ? "done" : "soon";
     return { l, ch, a, b, st };
@@ -515,6 +539,8 @@ function dayLectures(date){
 }
 function lecRow(x, date, withAct = true, withCrud = false){
   const { l, ch } = x, st = x.st;
+  if (l.mk) return `<div class="row"><div class="tm">${fmt12(l.start_time)}</div><div class="t"><b dir="auto">${esc(l.course)}</b><small>${gchips(l.groups)} ${roomTxt(l)}${l.teacher ? " • " + esc(l.teacher) : ""}${l.mk.note ? " • " + esc(l.mk.note) : ""}</small></div>
+    <span class="tag pp">🔁 تعويضية</span>${st === "live" ? `<span class="tag live">● هسه</span>` : ""}<div class="lec-acts">${withAct ? `<button class="btn gh sm" data-mkdel="${esc(l.mk.id)}">${I("trash", "sm")} إلغاء</button>` : ""}</div></div>`;
   const tag = ch ? `<span class="tag ${CH_AR[ch.type][1]}">${CH_AR[ch.type][0]}${ch.type === "moved" && ch.new_room ? " ← " + esc(ch.new_room) : ""}</span>`
     : st === "live" ? `<span class="tag live">● هسه</span>` : st === "done" ? `<span class="tag">خلصت</span>` : "";
   const crud = withCrud && isHigh()
@@ -525,7 +551,13 @@ function lecRow(x, date, withAct = true, withCrud = false){
     ${tag}
     <div class="lec-acts">${withAct ? (ch ? `<button class="btn gh sm" data-undo="${esc(ch.id)}">${I("undo", "sm")} رجّعها</button>` : `<button class="btn gh sm" data-chg="${esc(l.id)}" data-date="${date}">${I("clock", "sm")} طارئ</button>`) : ""}${crud}</div></div>`;
 }
+async function mkDelete(id){
+  const mk = (S.mks || []).find(x => String(x.id) === String(id)); if (!mk) return;
+  if (!await ask("إلغاء التعويضية", `نلغي «${esc(mk.course)}» يوم ${esc(mk.date)}؟ يوصل لطلاب ${(mk.groups || []).map(esc).join("+")} إشعار بالإلغاء.`, "إلغاء التعويضية", true)) return;
+  try { await dept("makeup_delete", { id: mk.id }); S.mks = S.mks.filter(x => x.id !== mk.id); toast("انلغت ووصل إشعار للطلاب"); page(); } catch(e){ toast("❌ " + e.message); }
+}
 function bindLec(m){
+  m.querySelectorAll("[data-mkdel]").forEach(b => b.onclick = () => mkDelete(b.dataset.mkdel));
   m.querySelectorAll("[data-chg]").forEach(b => b.onclick = () => changeForm(lecById(b.dataset.chg), b.dataset.date));
   m.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => undoChange(b.dataset.undo));
   m.querySelectorAll("[data-ledit]").forEach(b => b.onclick = () => lectureModal(lecById(b.dataset.ledit)));
@@ -1592,9 +1624,15 @@ function pMakeup(m){
       <div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>الوقت</small><b>${fmt12(K.p.s)} – ${fmt12(K.p.e)}</b></div></div>
       <div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>القاعة</small><b dir="auto">${esc(K.r)}</b></div></div></div>
       <div class="acts" style="justify-content:flex-start"><button class="btn" id="mkGo">${I("check", "sm")} تأكيد وإبلاغ الطلاب</button></div>`;
-  m.innerHTML = `${head("المحاضرة التعويضية", "الأوقات والقاعات الفاضية محسوبة من الجدول الحالي. الحجز والإبلاغ جاي قريباً.", soonBadge)}
+  if (K.step === 4) body = body.replace(`<div class="acts" style="justify-content:flex-start"><button class="btn" id="mkGo">`, `<label class="l">اسم المادة</label><input class="f" id="mkC" dir="auto" list="mkCL" placeholder="مثال: Programming Fundamentals" value="${esc(K.c || "")}"><datalist id="mkCL">${[...new Set(S.tt.filter(l => (l.groups || []).some(g => K.g.includes(g))).map(l => l.course))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+      <label class="l">الأستاذ (اختياري)</label><input class="f" id="mkT" dir="auto" value="${esc(K.t || "")}">
+      <label class="l">ملاحظة للطلاب (اختياري)</label><input class="f" id="mkN2" dir="auto" placeholder="مثال: بدل محاضرة الخميس الملغاة">
+      <div class="acts" style="justify-content:flex-start"><button class="btn" id="mkGo">`);
+  const up = (S.mks || []).filter(x => x.date >= isoDate(0));
+  m.innerHTML = `${head("المحاضرة التعويضية", "الأوقات والقاعات الفاضية محسوبة من الجدول الحالي. التأكيد يضيفها لجدول الطلاب بيومها ويوصلهم إشعار.")}
     <div class="step">${steps.map((s, i) => `<span class="${i === K.step ? "on" : i < K.step ? "dn" : ""}">${i < K.step ? "✓ " : `${i + 1}. `}${s}</span>`).join("")}</div>
-    <div class="card" style="padding:18px">${body}${K.step ? `<div class="acts" style="justify-content:flex-start"><button class="btn gh sm" id="mkB">${I("chev", "sm")} رجوع</button></div>` : ""}</div>`;
+    <div class="card" style="padding:18px">${body}${K.step ? `<div class="acts" style="justify-content:flex-start"><button class="btn gh sm" id="mkB">${I("chev", "sm")} رجوع</button></div>` : ""}</div>
+    <h2>${I("refresh")} التعويضيات الجاية</h2><div class="card">${up.length ? up.map(x => lecRow({ l: mkAsLec(x), ch: null, st: "soon" }, x.date)).map((h, i) => h.replace('<div class="tm">', `<div class="tm" style="width:auto;min-width:66px">${esc(up[i].date.slice(5).split("-").reverse().join("/"))}<br>`)).join("") : `<div class="empty">ماكو تعويضيات محجوزة</div>`}</div>`;
   const nx = () => { K.step++; page(); };
   m.querySelectorAll("[data-mk-s]").forEach(b => b.onclick = () => { K.g = [...SECS[b.dataset.mkS]]; page(); });
   m.querySelectorAll("[data-mk-g]").forEach(b => b.onclick = () => { const g = b.dataset.mkG; K.g = K.g.includes(g) ? K.g.filter(x => x !== g) : [...K.g, g].sort(); page(); });
@@ -1603,25 +1641,42 @@ function pMakeup(m){
   m.querySelectorAll("[data-mk-p]").forEach(b => b.onclick = () => { K.p = { s: b.dataset.s, e: b.dataset.e }; nx(); });
   m.querySelectorAll("[data-mk-r]").forEach(b => b.onclick = () => { K.r = b.dataset.mkR; nx(); });
   const bk = $("#mkB", m); if (bk) bk.onclick = () => { K.step = Math.max(0, K.step - 1); page(); };
-  const gg = $("#mkGo", m); if (gg) gg.onclick = () => { toast("عرض تجريبي — راح ينربط بالسيرفر قريباً"); S.mk = { step: 0 }; page(); };
+  const gg = $("#mkGo", m); if (gg) gg.onclick = async () => {
+    const course = ($("#mkC", m).value || "").trim(); if (!course) return toast("اكتب اسم المادة");
+    const date = nextDateOf(K.d), p = { groups: K.g, date, start: String(K.p.s).slice(0, 5).padStart(5, "0"), end: String(K.p.e).slice(0, 5).padStart(5, "0"), course, room: K.r, teacher: $("#mkT", m).value.trim(), note: $("#mkN2", m).value.trim() };
+    if (!await ask("تأكيد التعويضية", `${esc(course)} • ${gchips(K.g)} • ${DAY_AR[K.d]} ${date.split("-").reverse().join("/")} • ${fmt12(K.p.s)} • ${esc(K.r)}<br>يوصل إشعار فوراً لطلاب هالكروبات.`, "تأكيد وإبلاغ")) return;
+    gg.disabled = true; gg.textContent = "يرسل…";
+    try { const r = await dept("makeup_create", p); S.mks = [...(S.mks || []), r.data].sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)); S.mk = { step: 0 }; toast(`✅ انحجزت ووصل إشعار لـ ${r.notified ?? 0} طالب`); page(); }
+    catch(e){ toast("❌ " + e.message); gg.disabled = false; gg.innerHTML = `${I("check", "sm")} تأكيد وإبلاغ الطلاب`; }
+  };
+  m.querySelectorAll("[data-mkdel]").forEach(b => b.onclick = () => mkDelete(b.dataset.mkdel));
 }
-function pSuggest(m){
-  const L = DEMO.suggestions.filter(s => S.sgF === "all" || !s.reply);
-  m.innerHTML = `${head("المقترحات", "رسائل الطلاب بدون أسماء، توصلك إنت بس.", soonBadge)}
-    <div class="tools"><div class="chips" id="sf"><button data-f="all" class="${S.sgF === "all" ? "on" : ""}">الكل</button><button data-f="open" class="${S.sgF === "open" ? "on" : ""}">غير مُجاب</button></div></div>
-    <div class="card">${L.length ? L.map(s => `<div class="row" style="align-items:flex-start"><span class="ki" style="color:var(--gold);margin-top:2px">${I("msg")}</span><div class="t"><b style="white-space:normal;line-height:1.7" dir="auto">${esc(s.body)}</b><small><span class="tag">${esc(s.cat)}</span> • ${ago(s.at)}${s.reply ? ` • <span style="color:var(--ok)">ردّيت: ${esc(s.reply)}</span>` : ""}</small></div>
-      <button class="btn gh sm" data-rp="${s.id}">${I("send", "sm")} رد عام</button></div>`).join("") : `<div class="empty">ماكو مقترحات</div>`}</div>`;
+async function pSuggest(m){
+  m.innerHTML = `${head("المقترحات", "رسائل الطلاب بدون أسماء — توصلك إنت ورئيسة القسم بس.")}${skel(3)}`;
+  let L = []; try { L = (await dept("sug_list")).items || []; } catch(e){ m.innerHTML = `${head("المقترحات")}<div class="card"><div class="empty">❌ ${esc(e.message)}</div></div>`; return; }
+  if (S.tab !== "suggest") return;
+  S.sugN = L.filter(x => !x.reply).length;
+  const shown = L.filter(s => S.sgF === "all" || !s.reply);
+  m.innerHTML = `${head("المقترحات", "رسائل الطلاب بدون أسماء — توصلك إنت ورئيسة القسم بس. الرد العام يشوفه كل الطلاب بصندوق المقترحات.")}
+    <div class="tools"><div class="chips" id="sf"><button data-f="all" class="${S.sgF === "all" ? "on" : ""}">الكل (${L.length})</button><button data-f="open" class="${S.sgF === "open" ? "on" : ""}">بدون رد (${S.sugN})</button></div></div>
+    <div class="card">${shown.length ? shown.map(s => `<div class="row" style="align-items:flex-start"><span class="ki" style="color:var(--gold);margin-top:2px">${I("msg")}</span><div class="t"><b style="white-space:normal;line-height:1.7" dir="auto">${esc(s.body)}</b><small><span class="tag">${esc(s.cat || "عام")}</span> • ${ago(new Date(s.created_at).getTime())}${s.reply ? ` • <span style="color:var(--ok)">ردّ @${esc(s.replied_by || "")}: ${esc(s.reply)}</span>` : ""}</small></div>
+      <div class="lec-acts"><button class="btn gh sm" data-rp="${s.id}">${I("send", "sm")} ${s.reply ? "تعديل الرد" : "رد عام"}</button><button class="btn gh sm ic-only" data-sd="${s.id}" title="حذف">${I("trash", "sm")}</button></div></div>`).join("") : `<div class="empty">ماكو مقترحات</div>`}</div>`;
   m.querySelectorAll("#sf [data-f]").forEach(b => b.onclick = () => { S.sgF = b.dataset.f; page(); });
-  m.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { const s = DEMO.suggestions.find(x => String(x.id) === b.dataset.rp);
-    dialog("رد عام", `<p class="sub" dir="auto">${esc(s.body)}</p><label class="l">ردّك (يشوفه كل الطلاب)</label><textarea class="f" id="rpT" dir="auto">${esc(s.reply)}</textarea><div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="rpG">نشر الرد</button></div>`,
-      (el, close) => { el.querySelector("[data-x]").onclick = close; el.querySelector("#rpG").onclick = () => { s.reply = el.querySelector("#rpT").value.trim(); close(); toast("عرض تجريبي — الرد ما انحفظ بالسيرفر بعد"); page(); }; }); });
+  m.querySelectorAll("[data-sd]").forEach(b => b.onclick = async () => { if (!await ask("حذف المقترح", "نحذف هذا المقترح نهائياً؟", "حذف", true)) return; try { await dept("sug_delete", { id: +b.dataset.sd }); toast("انحذف"); page(); } catch(e){ toast("❌ " + e.message); } });
+  m.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { const s = L.find(x => String(x.id) === b.dataset.rp);
+    dialog("رد عام", `<p class="sub" dir="auto">${esc(s.body)}</p><label class="l">ردّك (يشوفه كل الطلاب بدون ما يبين صاحب المقترح)</label><textarea class="f" id="rpT" dir="auto">${esc(s.reply || "")}</textarea><div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="rpG">نشر الرد</button></div>`,
+      (el, close) => { el.querySelector("[data-x]").onclick = close; el.querySelector("#rpG").onclick = async () => { const reply = el.querySelector("#rpT").value.trim();
+        try { await dept("sug_reply", { id: s.id, reply }); close(); toast(reply ? "✅ انشر الرد" : "انشال الرد"); page(); } catch(e){ toast("❌ " + e.message); } }; }); });
 }
-function pAudit(m){
-  const K = { tt: ["cal", "جدول"], bc: ["mega", "تبليغ"], ap: ["check", "موافقات"], adm: ["shield", "إدارة"] };
-  const L = DEMO.audit.filter(a => !S.auF || a.k === S.auF);
-  m.innerHTML = `${head("سجل النشاط", "منو سوه شنو وإمتى. يشوفه المالك بس.", soonBadge)}
+async function pAudit(m){
+  const K = { tt: ["cal", "جدول"], bc: ["mega", "تبليغ"], ap: ["check", "موافقات"], adm: ["shield", "إدارة"], sg: ["msg", "مقترحات"] };
+  m.innerHTML = `${head("سجل النشاط", "منو سوه شنو وإمتى من مكتب القسم.")}${skel(4)}`;
+  let L = []; try { L = (await dept("log")).items || []; } catch(e){ m.innerHTML = `${head("سجل النشاط")}<div class="card"><div class="empty">❌ ${esc(e.message)}</div></div>`; return; }
+  if (S.tab !== "audit") return;
+  const shown = L.filter(a => !S.auF || a.kind === S.auF);
+  m.innerHTML = `${head("سجل النشاط", "منو سوه شنو وإمتى من مكتب القسم. يشوفه المالك ورئيسة القسم بس.")}
     <div class="tools"><div class="chips" id="af"><button data-f="" class="${!S.auF ? "on" : ""}">الكل</button>${Object.entries(K).map(([k, v]) => `<button data-f="${k}" class="${S.auF === k ? "on" : ""}">${v[1]}</button>`).join("")}</div></div>
-    <div class="tline">${L.map(a => `<div class="it"><span class="dot">${I(K[a.k][0], "sm")}</span><div class="card" style="padding:12px 14px"><b>${esc(a.what)}</b><small style="display:block;color:var(--hint);margin-top:4px">@${esc(a.who)} • ${esc(ROLE_AR[a.role] || "")} • ${ago(a.at)}</small></div></div>`).join("") || `<div class="empty">ماكو</div>`}</div>`;
+    <div class="tline">${shown.map(a => `<div class="it"><span class="dot">${I((K[a.kind] || ["hist"])[0], "sm")}</span><div class="card" style="padding:12px 14px"><b dir="auto" style="white-space:normal;line-height:1.7">${esc(a.what)}</b><small style="display:block;color:var(--hint);margin-top:4px">@${esc(a.by)} • ${esc(ROLE_AR[a.role] || a.role || "")} • ${ago(new Date(a.at).getTime())}</small></div></div>`).join("") || `<div class="card"><div class="empty">ماكو نشاط بعد — يبدي يتسجل من هسه</div></div>`}</div>`;
   m.querySelectorAll("#af [data-f]").forEach(b => b.onclick = () => { S.auF = b.dataset.f; page(); });
 }
 
