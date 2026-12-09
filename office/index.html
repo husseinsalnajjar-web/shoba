@@ -496,7 +496,7 @@ async function doInstall(){
     : `من Chrome أو Edge اضغط أيقونة التثبيت <b>⊕</b> بآخر شريط العنوان فوق، أو القائمة <b>⋮</b> ← <b>«تثبيت مكتب القسم»</b>.`;
   dialog("تثبيت التطبيق", `<p class="sub" style="margin:0;line-height:1.9">${how}<br>بعدها يصير عندك «مكتب القسم» أيقونة مستقلة وينفتح مثل تطبيق.</p><div class="acts"><button class="btn" data-x>تمام</button></div>`, (el, close) => el.querySelector("[data-x]").onclick = close);
 }
-function go(tab){ S.tab = tab; try { history.replaceState(null, "", "#" + tab); } catch(e){} shell(); scrollTo(0, 0); }
+function go(tab){ S.tab = tab; try { history.replaceState(null, "", "#" + tab); localStorage.setItem("office_last_tab", tab); } catch(e){} shell(); scrollTo(0, 0); }
 function moreSheet(){
   const mob = MOBILE_TABS().map(t => t[0]);
   const rest_ = [...MAIN_TABS().filter(t => !mob.includes(t[0])), ...TOOL_TABS(), ...SOON_TABS.map(t => [...t, true, 0, true])];
@@ -1198,13 +1198,13 @@ async function pStudents(m){
 
 // ====== التبليغ ======
 function pBroadcast(m){
-  let sel = [];
+  let sel = []; try { sel = JSON.parse(localStorage.getItem("office_bc_groups") || "[]").filter(g => GROUPS.includes(g)); } catch(e){} // (29) آخر شعب اخترتها
   const subsOf = gs => !S.stats ? null : gs.length ? gs.reduce((n, g) => n + (((S.stats.groups || {})[g] || {}).reminders || 0), 0)
     : Object.values(S.stats.groups || {}).reduce((n, x) => n + (x.reminders || 0), 0) + (S.stats.no_group || 0);
   m.innerHTML = `${head("التبليغ", "رسالة فورية توصل على البوت لكل طالب مفعّل الإشعارات.")}
     <div class="card" style="padding:18px;max-width:680px">
       <label class="l" style="margin-top:0">نص التبليغ</label><textarea class="f" id="bt" dir="auto" placeholder="مثال: محاضرة الرياضيات اليوم ملغاة"></textarea>
-      <label class="l">إلى</label><div class="chips" id="bg"><button data-g="" class="on">كل الطلاب</button>${GROUPS.map(g => `<button data-g="${g}">شعبة ${g}</button>`).join("")}</div>
+      <label class="l">إلى</label><div class="chips" id="bg"><button data-g="" class="${sel.length ? "" : "on"}">كل الطلاب</button>${GROUPS.map(g => `<button data-g="${g}" class="${sel.includes(g) ? "on" : ""}">شعبة ${g}</button>`).join("")}</div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:14px;min-height:44px"><input type="checkbox" id="bk" checked style="width:20px;height:20px;accent-color:var(--gold)"> إضافة زر «فتح التطبيق»</label>
       <p id="bc" style="color:var(--gold);font-size:13.5px;margin:10px 0 0;font-weight:600"></p>
       <div style="margin-top:14px"><button class="btn" id="bgo">${I("send", "sm")} إرسال الآن</button></div>
@@ -1217,7 +1217,13 @@ function pBroadcast(m){
     const text = $("#bt", m).value.trim(); if (!text) return toast("اكتب نص التبليغ");
     if (!await ask("إرسال التبليغ", `يوصل إلى ${sel.length ? "شعبة " + sel.join(" + ") : "كل الطلاب"}. متأكد؟`, "إرسال")) return;
     const b = $("#bgo", m); b.disabled = true; b.textContent = "يرسل…";
-    try { const r = await api("broadcast", { text, groups: sel, button: $("#bk", m).checked }); toast(`✅ وصل إلى ${r.sent} من ${r.total}`); $("#bt", m).value = ""; }
+    try { const r = await api("broadcast", { text, groups: sel, button: $("#bk", m).checked }); toast(`✅ وصل إلى ${r.sent} من ${r.total}`); $("#bt", m).value = "";
+      try { localStorage.setItem("office_bc_groups", JSON.stringify(sel)); } catch(e){}
+      const R = r.report; // (49) تقرير التوصيل: ليش ما وصل للبعض
+      if (R) dialog("تقرير التوصيل", `<div class="kpis" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="kpi"><b>${R.sent}</b><small>وصلهم</small></div><div class="kpi"><b>${R.total - R.sent}</b><small>ما وصلهم</small></div></div>
+        <div class="card" style="margin-top:12px;box-shadow:none">${[["سادّين البوت (وانشالوا من القائمة)", R.blocked], ["فشل مؤقت بتيليكرام", R.failed], ["وصلهم كإشعار موبايل بس", R.push_only]].map(([t, n]) => `<div class="row" style="min-height:44px"><div class="t"><b style="font-weight:600">${t}</b></div><span class="tag">${n || 0}</span></div>`).join("")}</div>
+        ${R.no_notif ? `<p class="sub">و${R.no_notif} طالب مسجّل بس ما مفعّل الإشعارات أصلاً، فما ينحسبون.</p>` : ""}<div class="acts"><button class="btn" data-x>تمام</button></div>`, (el, close) => el.querySelector("[data-x]").onclick = close);
+    }
     catch(e){ toast("❌ " + e.message); }
     b.disabled = false; b.innerHTML = `${I("send", "sm")} إرسال الآن`;
   };
@@ -1244,6 +1250,13 @@ async function pApprove(m){
   const act = async (action, v) => { const [table, id] = v.split(":");
     try { await api(action, { table, id }); toast(action === "approve" ? "انقبل ونزل للطلاب ✅" : "انرفض"); await loadData(); pApprove(m); } catch(e){ toast("❌ " + e.message); } };
   m.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => act("approve", b.dataset.ok));
+  // (30) موافقة على الكل بضغطة
+  const okAll = [...m.querySelectorAll("[data-ok]")].map(b => b.dataset.ok);
+  if (okAll.length > 1) { const h2 = [...m.querySelectorAll("h2")][0]; if (h2) { h2.insertAdjacentHTML("beforeend", `<button class="btn sm" id="okAll" style="margin-inline-start:auto">✓ وافق على الكل (${okAll.length})</button>`);
+    $("#okAll", m).onclick = async () => { if (!await ask("موافقة على الكل", `نوافق على ${okAll.length} شغلات مرة وحدة وتنزل للطلاب؟`, "وافق على الكل")) return;
+      const b = $("#okAll", m); b.disabled = true; let n = 0;
+      for (const v of okAll) { const [table, id] = v.split(":"); try { await api("approve", { table, id }); n++; b.textContent = `يوافق… ${n}/${okAll.length}`; } catch(e){} }
+      toast(`✅ انقبل ${n} من ${okAll.length}`); await loadData(); pApprove(m); }; } }
   m.querySelectorAll("[data-no]").forEach(b => b.onclick = async () => { if (await ask("رفض", "نرفض هذا ونحذفه؟", "رفض", true)) act("reject", b.dataset.no); });
   m.querySelectorAll("[data-gr]").forEach(b => b.onclick = async () => { const row = b.closest("[data-t]"); row.querySelectorAll("button").forEach(x => x.disabled = true);
     try { await api("grp_decide", { tg_id: +row.dataset.t, ok: b.dataset.gr === "1" }); toast(b.dataset.gr === "1" ? "انقبل الطلب ✅" : "انرفض الطلب"); S.grpReq = S.grpReq.filter(q => String(q.tg_id) !== row.dataset.t); pApprove(m); }
@@ -1519,8 +1532,22 @@ async function fillInsights(m){
 }
 
 // ====== 17) نسخة احتياطية (للمالك بس) ======
+async function archivesBox(m){
+  const box = $("#arch", m); if (!box) return;
+  try { const L = (await dept("archives")).items || [];
+    box.innerHTML = L.length ? L.map(a => `<div class="row"><span class="ki" style="color:var(--gold)">${I("hist")}</span><div class="t"><b>تنظيف ${esc(String(a.at).slice(0, 10))}</b><small>${Object.entries(a.counts || {}).map(([k, v]) => `${esc(({ timetable_changes: "تغييرات محاضرات", makeups: "تعويضيات", grp_requests: "طلبات نقل", office_log: "سجل نشاط" })[k] || k)}: ${v}`).join(" • ")} • ينحذف نهائياً بعد سنة</small></div><button class="btn gh sm" data-ar="${esc(a.at)}">${I("undo", "sm")} رجّعها</button></div>`).join("")
+      : `<div class="empty">ماكو شي انمسح لحد هسه</div>`;
+    box.querySelectorAll("[data-ar]").forEach(b => b.onclick = async () => { if (!await ask("ترجيع من الأرشيف", "نرجّع كل السجلات اللي انمسحت بهالتنظيف من قناة المحادثات؟", "رجّعها")) return;
+      b.disabled = true; try { const r = await dept("archive_restore", { at: b.dataset.ar }); toast(`✅ رجع ${r.restored} سجل`); } catch(e){ toast("❌ " + e.message); b.disabled = false; } });
+  } catch(e){ box.innerHTML = `<div class="empty">❌ ${esc(e.message)}</div>`; }
+}
 function pBackup(m){
   if (S.me.role !== "owner") return go("today");
+  setTimeout(() => { const host = m.querySelector(".card"); if (!host || $("#arch", m)) return;
+    host.insertAdjacentHTML("afterend", `<h2>${I("send")} نسخة بقناة المحادثات</h2><div class="card" style="padding:16px;max-width:560px"><p class="sub" style="margin:0 0 10px">كل خميس تنحفظ نسخة كاملة تلقائياً بقناة المحادثات الخاصة (تبقى دائماً). تكدر تسوي وحدة هسه:</p><button class="btn gh" id="bkNow">${I("send", "sm")} احفظ نسخة بالقناة هسه</button></div>
+      <h2>${I("hist")} التنظيف التلقائي</h2><p class="sub" style="margin:-4px 0 10px">كل يوم تنمسح التغييرات والتعويضيات اللي فاتت (أقدم من أسبوعين). قبل المسح تنحفظ بقناة المحادثات، وتكدر ترجّعها من هنا لمدة سنة.</p><div class="card" id="arch">${skel(2)}</div>`);
+    $("#bkNow", m).onclick = async () => { const b = $("#bkNow", m); b.disabled = true; b.textContent = "يحفظ…"; try { const r = await dept("backup_now"); toast(r.ok ? `✅ انحفظت ${r.rows} سجل بالقناة` : "❌ ما انحفظت"); } catch(e){ toast("❌ " + e.message); } b.disabled = false; b.innerHTML = `${I("send", "sm")} احفظ نسخة بالقناة هسه`; };
+    archivesBox(m); }, 0);
   m.innerHTML = `${head("نسخة احتياطية", "تنزّل كل بيانات التطبيق (المواد، الملفات، الإعلانات، الجدول، الطلاب…) كملف JSON واحد. احفظه بمكان آمن لأن بيه بيانات الطلاب.")}
     <div class="card" style="padding:18px;max-width:560px"><button class="btn" id="bk">${I("down", "sm")} تنزيل نسخة احتياطية</button><p class="sub" id="bks" style="margin:12px 0 0"></p></div>`;
   $("#bk", m).onclick = async () => {
@@ -1715,7 +1742,8 @@ async function boot(){
   try { const me = await officeApi("me"); if (me.display_name && !who.full_name) S.me.name = me.display_name; S.me.linked = !!me.linked; } catch(e){}
   try { await loadData(); } catch(e){ return gate("", "ما گدرنا نحمّل البيانات", esc(e.message), `<button class="btn" onclick="location.reload()">حاول مرة ثانية</button>`); }
   await loadAdminBits();
-  const h = location.hash.slice(1); if (ALL_TABS().some(t => t[0] === h)) S.tab = h;
+  let h = location.hash.slice(1); if (!h) { try { h = localStorage.getItem("office_last_tab") || ""; } catch(e){} } // (33) يرجعك لآخر صفحة
+  if (ALL_TABS().some(t => t[0] === h)) S.tab = h;
   shell();
   setInterval(async () => { try { await loadData(); await loadAdminBits(); refreshBadges(); refreshReqBadge(); if (S.tab === "today" && !document.querySelector(".mask")) page(); } catch(e){} }, 120e3);
 }

@@ -77,24 +77,112 @@ async function targets() {
   for (const p of ps || []) { const k = String(p.tg_id); if (!by.has(k)) by.set(k, { tg_id: p.tg_id, grp: g[k] || null, tg: false, push: [] }); by.get(k).push.push(p); }
   return [...by.values()];
 }
+// آخر إرسال: تفاصيل ليش ما وصل للبعض (تقرير التوصيل)
+let LAST: any = null;
 async function sendMany(list: any[], payload: any) {
-  let sent = 0;
+  let sent = 0, blocked = 0, failed = 0, pushOnly = 0;
+  const webIds = list.filter((p) => Number(p.tg_id) < -1e13).map((p) => p.tg_id);
+  const link: Record<string, number> = {};
+  if (webIds.length) { const { data } = await db.from("tg_links").select("web_id, tg_id").in("web_id", webIds); for (const x of data || []) link[String(x.web_id)] = x.tg_id; }
   for (const p of list) {
     let ok = false;
-    if (p.tg !== false) {
-      const r: any = await tgApi("sendMessage", { chat_id: p.tg_id, ...payload });
-      if (r?.ok) ok = true; else if (r && r.error_code === 403) await db.from("subscribers").delete().eq("tg_id", p.tg_id);
+    const chat = Number(p.tg_id) < -1e13 ? link[String(p.tg_id)] : p.tg_id;
+    if (p.tg !== false && chat) {
+      const r: any = await tgApi("sendMessage", { chat_id: chat, ...payload });
+      if (r?.ok) ok = true;
+      else if (r && r.error_code === 403) { blocked++; await db.from("subscribers").delete().eq("tg_id", p.tg_id); }
+      else failed++;
       await new Promise((res) => setTimeout(res, 45));
     }
-    if (p.push?.length) { const rs = await Promise.all(p.push.map((x: any) => pushTo(x, payload))); if (rs.some(Boolean)) ok = true; }
+    if (p.push?.length) { const rs = await Promise.all(p.push.map((x: any) => pushTo(x, payload))); if (rs.some(Boolean)) { if (!ok) pushOnly++; ok = true; } }
     if (ok) sent++;
   }
+  LAST = { sent, total: list.length, blocked, failed, push_only: pushOnly };
   return sent;
 }
 async function tell(ids: (number | null)[], text: string) { for (const id of ids) if (id) await tgApi("sendMessage", { chat_id: id, text }); }
 
 async function log(by: string, role: string, kind: string, what: string) { try { await db.from("office_log").insert({ by, role, kind, what }); } catch (_) { /* */ } }
 const lecName = (l: any) => l ? `${l.course} (${DAY_AR[l.day] || ""} ${fmt12(l.start_time)} • ${(l.groups || []).join("+")})` : "محاضرة";
+
+// ===== أرشيف قناة المحادثات: التنظيف (يحفظ قبل ما يمسح، يرجّع، وينحذف نهائياً بعد سنة) + النسخة الأسبوعية =====
+async function chan() { const { data } = await db.from("settings").select("value").eq("key", "chat_channel").maybeSingle(); return data?.value || null; }
+async function sendDoc(name: string, obj: any, caption: string) {
+  const ch = await chan(); if (!ch) return null;
+  const fd = new FormData();
+  fd.append("chat_id", String(ch)); fd.append("caption", caption.slice(0, 1000)); fd.append("disable_notification", "true");
+  fd.append("document", new Blob([JSON.stringify(obj)], { type: "application/json" }), name);
+  const r: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => null);
+  return r?.ok ? { chat: ch, msg: r.result.message_id, file_id: r.result.document?.file_id } : null;
+}
+async function archives(): Promise<any[]> { const { data } = await db.from("settings").select("value").eq("key", "cleanup_archives").maybeSingle(); try { return JSON.parse(data?.value || "[]"); } catch { return []; } }
+async function saveArchives(a: any[]) { await db.from("settings").upsert({ key: "cleanup_archives", value: JSON.stringify(a.slice(-120)) }, { onConflict: "key" }); }
+const CLEAN: [string, string, number][] = [["timetable_changes", "date", 14], ["makeups", "date", 14], ["grp_requests", "created_at", 60], ["office_log", "at", 365]];
+async function cleanup() {
+  const rows: Record<string, any[]> = {}; let n = 0;
+  for (const [t, col, days] of CLEAN) {
+    const cut = new Date(Date.now() - days * 864e5).toISOString(); const v = col === "date" ? cut.slice(0, 10) : cut;
+    const { data } = await db.from(t).select("*").lt(col, v).limit(5000);
+    if (data && data.length) { rows[t] = data; n += data.length; }
+  }
+  const res: any = { removed: 0 };
+  if (n) {
+    const at = new Date().toISOString();
+    const sent = await sendDoc(`cleanup-${at.slice(0, 10)}.json`, { kind: "cleanup", at, rows }, `🧹 تنظيف تلقائي ${at.slice(0, 10)} — ${n} سجل قديم (يرجع من مكتب القسم ← نسخة احتياطية). ينحذف نهائياً بعد سنة.`);
+    if (!sent) return { removed: 0, error: "ما گدرنا نحفظ بالقناة، فما مسحنا شي" }; // ما نمسح إلا بعد ما ينحفظ
+    for (const [t, list] of Object.entries(rows)) { const key = t === "grp_requests" ? "tg_id" : "id"; await db.from(t).delete().in(key, list.map((r: any) => r[key])); }
+    const a = await archives(); a.push({ at, ...sent, counts: Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.length])) }); await saveArchives(a);
+    res.removed = n; res.counts = Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, v.length]));
+  }
+  // أرشيف أقدم من سنة: نحذفه من القناة نهائياً (وإذا تيليكرام رفض الحذف نبدّل الملف بملف فاضي)
+  const a = await archives(), old = a.filter((x) => Date.now() - new Date(x.at).getTime() > 365 * 864e5);
+  for (const x of old) {
+    const d: any = await tgApi("deleteMessage", { chat_id: x.chat, message_id: x.msg });
+    if (!d?.ok) { const fd = new FormData(); fd.append("chat_id", String(x.chat)); fd.append("message_id", String(x.msg));
+      fd.append("media", JSON.stringify({ type: "document", media: "attach://f", caption: "🗑 انتهت مدة هذا الأرشيف (سنة) وانحذف" })); fd.append("f", new Blob(["expired"], { type: "text/plain" }), "expired.txt");
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageMedia`, { method: "POST", body: fd }).catch(() => null); }
+  }
+  if (old.length) await saveArchives(a.filter((x) => !old.includes(x)));
+  res.expired = old.length;
+  return res;
+}
+async function restore(at: string) {
+  const a = await archives(), x = a.find((y) => y.at === at); if (!x) throw new Error("الأرشيف مو موجود");
+  const f: any = await tgApi("getFile", { file_id: x.file_id }); if (!f?.ok) throw new Error("ما گدرنا نجيب الملف من القناة");
+  const obj = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`).then((r) => r.json());
+  let n = 0;
+  for (const [t, list] of Object.entries(obj.rows || {})) { if (!CLEAN.some((c) => c[0] === t)) continue;
+    const { error } = await db.from(t).upsert(list as any[], { onConflict: t === "grp_requests" ? "tg_id" : "id" }); if (!error) n += (list as any[]).length; }
+  return n;
+}
+const BK_TABLES = ["subjects", "posts", "announcements", "exams", "timetable", "timetable_changes", "holidays", "settings", "admins", "students", "makeups", "suggestions", "faq", "office_requests", "polls"];
+async function weeklyBackup() {
+  const out: any = { kind: "backup", at: new Date().toISOString(), tables: {} }; let n = 0;
+  for (const t of BK_TABLES) { const rows: any[] = []; for (let f = 0; ; f += 1000) { const { data, error } = await db.from(t).select("*").range(f, f + 999); if (error) break; rows.push(...(data || [])); if (!data || data.length < 1000) break; }
+    out.tables[t] = t === "settings" ? rows.filter((r) => r.key !== "sync_secret") : rows; n += rows.length; }
+  const s = await sendDoc(`backup-${out.at.slice(0, 10)}.json`, out, `💾 نسخة احتياطية أسبوعية ${out.at.slice(0, 10)} — ${n} سجل من ${BK_TABLES.length} جدول`);
+  return { ok: !!s, rows: n };
+}
+async function healthReport() {
+  const today = new Date(Date.now() + 3 * 3600e3), day = today.getUTCDay(), date = today.toISOString().slice(0, 10);
+  const issues: string[] = [];
+  const t0 = Date.now(); const ping = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/api`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "whoami" }) }).then((r) => r.status).catch(() => 0);
+  const ms = Date.now() - t0; if (ping !== 200) issues.push(`دالة api ما تجاوب (${ping})`); else if (ms > 4000) issues.push(`دالة api بطيئة (${(ms / 1000).toFixed(1)} ث)`);
+  const [{ count: st }, { count: subs }, { count: lec }, { count: chg }, { count: pend }, { count: sug }, me] = await Promise.all([
+    db.from("students").select("tg_id", { count: "exact", head: true }), db.from("subscribers").select("tg_id", { count: "exact", head: true }),
+    db.from("timetable").select("id", { count: "exact", head: true }).eq("day", day).eq("status", "approved"),
+    db.from("timetable_changes").select("id", { count: "exact", head: true }).eq("date", date),
+    db.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("suggestions").select("id", { count: "exact", head: true }).is("reply", null), tgApi("getMe", {})]);
+  if (!me?.ok) issues.push("البوت ما يجاوب");
+  if (!(await chan())) issues.push("قناة المحادثات مو محددة (النسخ الاحتياطي ما يشتغل)");
+  const text = `${issues.length ? "⚠️ فحص البوصلة اليومي — أكو شي يحتاج انتباه" : "✅ فحص البوصلة اليومي — كلشي شغال"}\n\n` +
+    (issues.length ? issues.map((x) => "• " + x).join("\n") + "\n\n" : "") +
+    `👥 ${st || 0} طالب • 🔔 ${subs || 0} مفعّل إشعارات البوت\n📚 محاضرات اليوم: ${lec || 0}${chg ? ` (${chg} متغيّرة)` : ""}\n⏳ ملفات تنتظر موافقة: ${pend || 0}\n📮 مقترحات بدون رد: ${sug || 0}\n⚡ سرعة السيرفر: ${(ms / 1000).toFixed(1)} ث`;
+  const { data: own } = await db.from("admins").select("tg_id").eq("role", "owner").not("tg_id", "is", null);
+  await tell((own || []).map((o: any) => o.tg_id), text);
+  return { ok: true, issues };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -106,6 +194,15 @@ Deno.serve(async (req) => {
   if (A === "sug_public") {
     const { data } = await db.from("suggestions").select("id, created_at, cat, body, reply, replied_at").not("reply", "is", null).order("replied_at", { ascending: false }).limit(40);
     return json({ ok: true, items: data || [] });
+  }
+
+  // ----- مهام مجدولة (pg_cron) بالرمز السري -----
+  if (A === "cron_daily" || A === "cron_weekly") {
+    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
+    if (A === "cron_weekly") return json(await weeklyBackup());
+    const h = await healthReport(); const c = await cleanup();
+    return json({ ok: true, health: h, cleanup: c });
   }
 
   const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
@@ -211,7 +308,8 @@ Deno.serve(async (req) => {
       const head = groups.length ? `📣 تبليغ من القسم — كروب ${groups.join("+")}` : "📣 تبليغ من القسم";
       const sent = await sendMany(t, { text: `${head}\n\n${text}`, ...(P.button === false ? {} : { reply_markup: KB }) });
       await log(by, role, "bc", `تبليغ ${groups.length ? "لكروب " + groups.join("+") : "لكل الطلاب"}: ${text.slice(0, 90)}`);
-      return json({ ok: true, sent, total: t.length });
+      const { count: allSt } = await db.from("students").select("tg_id", { count: "exact", head: true });
+      return json({ ok: true, sent, total: t.length, report: { ...LAST, no_notif: Math.max(0, (allSt || 0) - (groups.length ? 0 : t.length)) } });
     }
 
     case "pending": {
@@ -271,6 +369,19 @@ Deno.serve(async (req) => {
       return json({ ok: true, items: data || [] });
     }
 
+    case "archives": {
+      if (!isOwner) return json({ error: "للمالك بس" }, 403);
+      return json({ ok: true, items: (await archives()).reverse() });
+    }
+    case "archive_restore": {
+      if (!isOwner) return json({ error: "للمالك بس" }, 403);
+      try { const n = await restore(String(P.at || "")); await log(by, role, "adm", `رجّع ${n} سجل من أرشيف ${String(P.at).slice(0, 10)}`); return json({ ok: true, restored: n }); }
+      catch (e: any) { return json({ error: e.message }, 400); }
+    }
+    case "backup_now": {
+      if (!isOwner) return json({ error: "للمالك بس" }, 403);
+      const r = await weeklyBackup(); await log(by, role, "adm", "سوّى نسخة احتياطية يدوية بالقناة"); return json(r);
+    }
     case "team": {
       const { data } = await db.from("admins").select("username, role, section, tg_id").order("role");
       return json({ ok: true, items: (data || []).map((a: any) => ({ username: a.username, role: a.role, section: a.section, bound: !!a.tg_id })) });

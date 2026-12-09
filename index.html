@@ -3169,14 +3169,25 @@ async function rest(table, q){
   _INFLIGHT.set(k, p);
   return p;
 }
+// (12) رسائل خطأ واضحة: شنو صار وشنو يسوي الطالب، بدل «خطأ» عامة
+function friendlyErr(status, msg){
+  if (msg && !/^(خطأ|error|internal|bad json|unauthorized|failed to fetch|load failed|networkerror)/i.test(msg)) return msg;
+  if (!status) return navigator.onLine === false ? "ماكو إنترنت هسه. تأكد من الاتصال وجرّب مرة ثانية" : "ما گدرنا نوصل للسيرفر. جرّب بعد شوية";
+  if (status === 401) return "انتهت جلستك. سد التطبيق وافتحه مرة ثانية";
+  if (status === 403) return "ما عندك صلاحية لهالشي";
+  if (status === 429) return "سويت هالشي هواية مرات ورا بعض. انتظر دقيقة وجرّب";
+  if (status >= 500) return "السيرفر مشغول هسه. جرّب بعد دقيقة";
+  return "صار خطأ غير متوقع. جرّب مرة ثانية";
+}
 async function api(action, payload){
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
+  let r;
+  try { r = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined })
-  });
-  const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" }));
-  if (!r.ok || j.error) throw new Error(j.error || "خطأ");
+  }); } catch(e){ throw new Error(friendlyErr(0)); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(friendlyErr(r.status, j.error));
   return j;
 }
 async function load(){
@@ -3200,8 +3211,16 @@ function loadCache(){
   try { const c = JSON.parse(localStorage.getItem("cache") || "null"); if (!c || !c.d) return false;
     Object.assign(S, c.d); S.cacheT = c.t; return true; } catch(e){ return false; }
 }
-async function refresh(){
-  try { await load(); render(); } catch(e){ S.offline = S.cacheT || Date.now(); render(); }
+// (2) شريط «بدون إنترنت» يطلع بس إذا الاتصال فعلاً مقطوع: نعيد المحاولة بصمت مرتين أول،
+// وبعدها نحاول كل 30 ثانية ونشيل الشريط وحده لمن يرجع النت
+let _offRetry = null;
+async function refresh(tries = 0){
+  try { await load(); if (_offRetry) { clearInterval(_offRetry); _offRetry = null; } render(); }
+  catch(e){
+    if (tries < 2 && navigator.onLine !== false) { setTimeout(() => refresh(tries + 1), tries ? 6000 : 2500); return; }
+    S.offline = S.cacheT || Date.now(); render();
+    if (!_offRetry) _offRetry = setInterval(() => { if (S.offline && navigator.onLine !== false) load().then(() => { clearInterval(_offRetry); _offRetry = null; render(); }).catch(() => {}); }, 30e3);
+  }
 }
 window.addEventListener("online", () => { if (S.offline) refresh(); });
 
@@ -4118,7 +4137,7 @@ function render(){
     render.k = key;
     app.dataset.ea = app.dataset.ea === "2" ? "1" : "2";
     app.classList.add("enter"); }
-  if (inTG && tg.BackButton) (S.subject || (S.tab === "chat" && S.chatRoom)) ? tg.BackButton.show() : tg.BackButton.hide();
+  if (inTG && tg.BackButton) backNeeded() ? tg.BackButton.show() : tg.BackButton.hide();
 }
 
 // ===== المحادثات =====
@@ -4918,6 +4937,8 @@ function whatsNew(){
     if (seen === WN_VER) return;
     const sp = document.getElementById("splash"), busy = (sp && !sp.classList.contains("hide")) || document.querySelector(".sheet-bg,#tourLayer,#wgate,#zenOv,#simOv") || !S.grp || S.tab !== "home";
     if (busy) { if (tries < 25) wnCheck(tries + 1); return; }
+    if (window.__ovl1) return; // (1) طلعت نافذة ثانية هالفتحة؛ «جديد بالتطبيق» يطلع بالفتحة الجاية
+    window.__ovl1 = "wn";
     try { localStorage.setItem("wn", WN_VER); } catch(e){}
     whatsNew();
   }, tries ? 3000 : 5000);
@@ -11162,6 +11183,8 @@ function openGlobalSearch(){
       if (sp && !sp.dataset.gone) { setTimeout(tryTour, 800); return; }
       // ننتظر لحد ما تنسد أي نافذة (مثل اختيار الكروب) وما يكون داخل محادثة أو مادة، حتى ما نقاطعه
       if (document.querySelector(".sheet-bg,#zenOv,#tourLayer") || S.chatRoom || S.subject) { if (++tries < 40) setTimeout(tryTour, 1500); return; }
+      if (window.__ovl1 && window.__ovl1 !== "tour") return; // نافذة وحدة بس بكل فتحة
+      window.__ovl1 = "tour";
       openAppTour(false, localStorage.getItem("tourSeen_v3") === "1" ? "new" : "");
     } catch(e){}
   }; setTimeout(tryTour, 1200); }
@@ -11241,6 +11264,8 @@ function openGlobalSearch(){
         // ننتظر لحد ما ما تكون أي نافذة مفتوحة والطالب مختار كروبه (حتى ما تتراكب ويه نوافذ البداية)
         const sp = document.getElementById("splash");
         if ((sp && !sp.dataset.gone) || document.querySelector(".sheet-bg") || S.chatRoom || !S.grp) { if (++tries < 12) setTimeout(tryNew, 2500); return; }
+        if (window.__ovl1) return; // طلعت نافذة ثانية هالفتحة؛ «شنو الجديد» يطلع بالفتحة الجاية
+        window.__ovl1 = "new";
         localStorage.setItem("v2seen", "1");
         const items = [["✨", "شكل جديد كامل", "هوية «سديمي»، خط أوضح، وبطاقات زجاجية"], ["👆", "اسحب بين الأقسام", "الصفحة تمشي ويه إصبعك يمين ويسار"], ["🧭", "شريط ذكي", "يختفي وإنت تقرا ويرجع أول ما تصعد"], ["🎨", "لونك على كيفك", "تگدر ترجع للون القديم من «شكل التطبيق»"], ["🛡️", "أأمن", "الروابط المشبوهة ما تنفتح"]];
         sheet("", `<div class="v2new"><div class="v2hero"><b>البوصلة 2.0</b><small>نفس كل ميزاتك، بشكل وإحساس جديد</small></div>
@@ -14052,7 +14077,8 @@ function notifGateWatch(){
   const t = setInterval(() => {
     if (_ngDone || ++n > 90) return clearInterval(t);
     if (n < 3) return; // نخلي الجولة الإرشادية وشاشات البداية تاخذ دورها أول
-    if (ngNeed() && ngFree()) { clearInterval(t); notifGate(); }
+    if (window.__ovl1 && window.__ovl1 !== "ng") return clearInterval(t); // نافذة وحدة بس بكل فتحة
+    if (ngNeed() && ngFree()) { clearInterval(t); window.__ovl1 = "ng"; notifGate(); }
   }, 1000);
 }
 // ===== قائمة الطلاب للمالك: حسابات الموقع المربوطة بالبوت تاخذ يوزرها الصحيح من فهرس قناة المحادثات =====
@@ -14081,14 +14107,14 @@ async function eduCall(action, payload){
     else { render(); hideSplash(); }
   }).catch(() => {
     if (!cached) { app.innerHTML = `<div class="empty">${TI("wifi-off")}<br>تعذّر التحميل، تأكد من الإنترنت<br><button class="btn" style="width:auto;margin-top:12px;padding:9px 18px" onclick="location.reload()">إعادة المحاولة</button></div>`; hideSplash(); return; }
-    S.offline = S.cacheT; safeBgRender();
+    if (cached) setTimeout(() => refresh(1), 2500); // نعيد المحاولة بصمت قبل ما نطلّع شريط «بدون إنترنت»
   });
   await sdk;
   applyTheme();
   try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}
   if (tg && tg.onEvent) try { tg.onEvent("themeChanged", applyTheme); } catch(e){}
   if (!inTG && !WEBTOK) { await bgLoad; webGate(); return; }
-  if (inTG && tg.BackButton) tg.BackButton.onClick(() => { if (S.tab === "chat" && S.chatRoom && !S.subject) S.chatRoom = null; else S.subject = null; render(); });
+  if (inTG && tg.BackButton) tg.BackButton.onClick(goBack);
   // ابدأ تحميل كل الأقسام بالخلفية فوراً بدون انتظار
   preloadAllBackground();
   notifGateWatch();
@@ -14162,6 +14188,124 @@ async function eduCall(action, payload){
   // أول فتحة: يمكن البيانات تحمّلت قبل هالسطر، فندمج مرة وحدة ونعيد الرسم إذا لگينا تعويضيات
   setTimeout(async () => { if (await mkMerge()) { try { if (!document.querySelector(".sheet-bg")) render(); } catch(e){} } }, 1500);
   const st = document.createElement("style"); st.textContent = `.ttb.mkb{background:color-mix(in srgb,#F59E0B 18%,transparent);color:#D97706}`; document.head.appendChild(st);
+}
+
+// ---------- (9) شريط التنقل السفلي 5 أيقونات بس: الإعدادات صارت ⚙️ بالشريط العلوي، و«التحكم» من داخل الإعدادات ----------
+{ const _nt5 = navTabs; navTabs = function(){ return _nt5().filter(t => t[0] !== "settings" && t[0] !== "admin"); };
+  const addGear = () => { const dock = document.getElementById("topDock"); if (!dock || dock.querySelector("#dkSet")) return;
+    dock.insertAdjacentHTML("beforeend", `<button type="button" class="dk-btn" id="dkSet" aria-label="الإعدادات">${TI("settings")}</button>`);
+    dock.querySelector("#dkSet").onclick = () => switchTab("settings"); };
+  const _r5 = render; render = function(){ const out = _r5.apply(this, arguments);
+    try { addGear(); const g = document.getElementById("dkSet"); if (g) g.classList.toggle("on", S.tab === "settings" || S.tab === "admin");
+      if (S.tab === "settings" && S.admin && !document.getElementById("toAdm")) { const a = document.getElementById("app");
+        if (a) { a.insertAdjacentHTML("afterbegin", `<button type="button" id="toAdm" class="offc" style="margin-bottom:0"><span class="gi">${TI("cpu")}</span><span class="t"><b>لوحة التحكم${S.pendingCount ? ` (${S.pendingCount})` : ""}</b><small>الموافقات، التبليغ، وإدارة المحتوى</small></span><span class="go">فتح ‹</span></button>`);
+          document.getElementById("toAdm").onclick = () => switchTab("admin"); } }
+    } catch(e){} return out; };
+  const st = document.createElement("style"); st.textContent = `#dkSet{flex:none;width:42px;padding:0;justify-content:center}#dkSet.on{color:var(--gold)}`; document.head.appendChild(st);
+}
+
+// ---------- (4)(5) الرئيسية أخف: «يومك الدراسي» أول شي، وأدوات المذاكرة بقسم واحد ينفتح وينسد (ويتذكر) ----------
+{ const _rHome = render; render = function(){ const out = _rHome.apply(this, arguments);
+    try {
+      if (S.tab !== "home" || S.subject || S.chatRoom) return out;
+      const a = document.getElementById("app"), hub = a && a.querySelector(":scope > .v3-hub"), pills = a && a.querySelector(":scope > .v3-pills"), hm = a && a.querySelector(":scope > .hm");
+      if (!a || !hm || (!hub && !pills) || a.querySelector("#hmTools")) return out;
+      const tl = hm.querySelector(".hmtools"), th = tl && tl.previousElementSibling && tl.previousElementSibling.classList.contains("hmh") ? tl.previousElementSibling : null;
+      const anchor = hm.querySelector(".hmday");
+      let open = false; try { open = localStorage.getItem("hm_tools_open") === "1"; } catch(e){}
+      const d = document.createElement("details"); d.id = "hmTools"; if (open) d.open = true;
+      d.innerHTML = `<summary><span class="gi">🧰</span><span class="t"><b>أدوات المذاكرة</b><small>ابدأ دراسة، الملخصات، المحاكي، المعدل والغيابات، والمقترحات</small></span><span class="cv">${TI("chevron-down")}</span></summary>`;
+      if (hub) d.append(hub); if (pills) d.append(pills);
+      if (th) d.append(th); if (tl) d.append(tl);
+      if (anchor) anchor.after(d); else hm.before(d);
+      // «أدوات الطالب» (claude-v3) ينضاف بعدين: نلحقه للقسم أول ما يطلع
+      const pull = () => { const ct = document.getElementById("cv3tools"); if (ct && ct.parentNode !== d) d.append(ct); };
+      pull(); setTimeout(pull, 0); setTimeout(pull, 300);
+      d.addEventListener("toggle", () => { try { localStorage.setItem("hm_tools_open", d.open ? "1" : "0"); } catch(e){} });
+    } catch(e){}
+    return out; };
+  const st = document.createElement("style");
+  st.textContent = `#hmTools{margin:12px 16px 0;border:1px solid var(--line);border-radius:18px;background:var(--bg2,transparent);overflow:hidden}
+  #hmTools>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;min-height:56px}#hmTools>summary::-webkit-details-marker{display:none}
+  #hmTools .gi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg3);flex:none}
+  #hmTools .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#hmTools .t b{font-size:15px}#hmTools .t small{color:var(--hint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hmTools .cv{transition:transform .2s;color:var(--hint)}#hmTools[open] .cv{transform:rotate(180deg)}
+  #hmTools>.v3-hub,#hmTools>.v3-pills,#hmTools>.hmtools,#hmTools>#cv3tools,#hmTools>.hmh{margin-inline:0;padding:0 12px 12px}
+  #hmTools .hmh{padding-top:4px}`;
+  document.head.appendChild(st);
+}
+
+// ---------- (19) علامة «شفته» على الملفات اللي فتحها الطالب + (20) المواد اللي بيها ملفات جديدة تطلع أول ----------
+{ const SEEN_K = "seenPosts"; let SEEN = new Set(); try { SEEN = new Set(JSON.parse(localStorage.getItem(SEEN_K) || "[]")); } catch(e){}
+  const markSeen = id => { if (!id || SEEN.has(id)) return; SEEN.add(id); try { localStorage.setItem(SEEN_K, JSON.stringify([...SEEN].slice(-2000))); } catch(e){} };
+  const _sbR = sbRecord; sbRecord = function(pid){ markSeen(pid); return _sbR.apply(this, arguments); };
+  document.addEventListener("click", e => { const it = e.target.closest && e.target.closest(".item[data-pid]"); if (it) markSeen(it.dataset.pid); }, true);
+  const _pH = postHTML; postHTML = function(p){ const h = _pH.apply(this, arguments);
+    return p && SEEN.has(p.id) ? h.replace("</b>", '<span class="seenb">✓ شفته</span></b>').replace('class="item', 'class="item seen') : h; };
+  const _rSb = render; render = function(){ const out = _rSb.apply(this, arguments);
+    try { document.querySelectorAll("#app .grid").forEach(g => { const bs = [...g.querySelectorAll(":scope > .subj")]; if (bs.length < 2) return;
+      const n = b => { const x = b.querySelector(".new"); return x ? parseInt(x.textContent) || 1 : 0; };
+      if (!bs.some(n)) return;
+      bs.map((b, i) => [b, n(b), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).forEach(([b]) => g.append(b)); }); } catch(e){}
+    return out; };
+  const st = document.createElement("style"); st.textContent = `.seenb{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--ok,#22c55e) 16%,transparent);color:var(--ok,#16a34a);vertical-align:middle}.item.seen .badge{opacity:.75}`; document.head.appendChild(st);
+}
+
+// ---------- (7) الجدول يفتح على اليوم المفيد: اليوم إذا بعد بيه محاضرات، وإلا يوم المحاضرة الجاية — ويمرر للمحاضرة الشغالة أو الجاية ----------
+{ const _swT = switchTab; switchTab = function(next){
+    if (next === "schedule" && S.tab !== "schedule") { try {
+      const now = new Date(), d = now.getDay(), mins = now.getHours() * 60 + now.getMinutes();
+      const mine = l => !S.grp || (l.groups || []).includes(S.grp);
+      const left = S.tt.some(l => l.day === d && mine(l) && toMin(l.end_time) > mins && (!l.once_date || l.once_date === isoDate(0)));
+      let target = d <= 4 && left ? d : null;
+      if (target == null) for (let k = 1; k <= 7; k++) { const dd = (d + k) % 7; if (dd > 4) continue; if (S.tt.some(l => l.day === dd && mine(l))) { target = dd; break; } }
+      if (target != null) { S.sday = target; S.wk = d <= 4 && target < d ? 1 : 0; } // الجمعة والسبت: الأسبوع يبدي من الأحد الجاي أصلاً
+      setTimeout(() => { const c = document.querySelector("#app .ttc.live, #app .ttc.now, #app .ttc.next"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); }, 350);
+    } catch(e){} }
+    return _swT.apply(this, arguments);
+  }; }
+
+// ---------- (39) العد التنازلي يتلون حسب القرب: أخضر بعيد، أصفر خلال 3 أيام، أحمر باجر أو أقل ----------
+{ const paintCd = () => { const now = Date.now();
+    document.querySelectorAll("span.cd[data-cd]").forEach(el => { const t = +el.dataset.cd; if (!(t > 1e12)) return; const h = (t - now) / 36e5;
+      el.classList.toggle("cd-far", h > 72); el.classList.toggle("cd-near", h <= 72 && h > 24); el.classList.toggle("cd-soon", h <= 24); }); };
+  const _rCd = render; render = function(){ const out = _rCd.apply(this, arguments); try { paintCd(); } catch(e){} return out; };
+  setInterval(() => { if (!document.hidden) paintCd(); }, 60e3);
+  const st = document.createElement("style"); st.textContent = `span.cd.cd-far{color:#16a34a}span.cd.cd-near{color:#d97706}span.cd.cd-soon{color:#dc2626;font-weight:800}[data-theme=dark] span.cd.cd-far,.dark span.cd.cd-far{color:#4ade80}`; document.head.appendChild(st);
+}
+
+// ---------- (41) زر الرجوع يرجع خطوة وحدة: يسد النافذة المفتوحة ← يطلع من المادة/المحادثة ← يرجع للرئيسية، وما يطلع من التطبيق إلا من الرئيسية ----------
+function backNeeded(){ return !!(document.querySelector(".sheet-bg") || S.subject || (S.tab === "chat" && S.chatRoom) || (S.tab && S.tab !== "home")); }
+function goBack(){
+  try { haptic(); } catch(e){}
+  const sh = [...document.querySelectorAll(".sheet-bg")].pop();
+  if (sh) { sh.remove(); syncBack(); return; }
+  if (S.subject) { S.subject = null; render(); return; }
+  if (S.tab === "chat" && S.chatRoom) { S.chatRoom = null; render(); return; }
+  if (S.tab !== "home") { switchTab("home"); return; }
+}
+function syncBack(){ try { if (inTG && tg.BackButton) backNeeded() ? tg.BackButton.show() : tg.BackButton.hide(); } catch(e){} }
+// النوافذ (sheet) تنفتح وتنسد بدون render، فنراقبها حتى زر الرجوع يطلع ويختفي وياها
+new MutationObserver(() => syncBack()).observe(document.body, { childList: true });
+
+// ---------- (24) الإعلانات الأقدم من أسبوعين تنطوي بقسم واحد تحت (المثبّتة تبقى مثل ما هي) ----------
+{ let oldOpen = false;
+  const fold = () => { const ancs = [...document.querySelectorAll("#app article.anc[data-aid]")].filter(x => !x.closest(".apinsec") && !x.closest("#annOld"));
+    if (!ancs.length || document.getElementById("annOld")) return;
+    const cut = Date.now() - 14 * 864e5, byId = new Map((S.announcements || []).map(a => [String(a.id), a]));
+    const old = ancs.filter(x => { const a = byId.get(x.dataset.aid); return a && !a.pinned && new Date(a.created_at).getTime() < cut; });
+    if (old.length < 3) return;
+    const d = document.createElement("details"); d.id = "annOld"; d.open = oldOpen;
+    d.innerHTML = `<summary>📂 إعلانات أقدم من أسبوعين (${old.length})</summary>`;
+    old[0].parentNode.insertBefore(d, old[0].previousElementSibling && old[0].previousElementSibling.classList.contains("dsep") ? old[0].previousElementSibling : old[0]);
+    old.forEach(x => { const p = x.previousElementSibling; if (p && p.classList.contains("dsep") && p !== d) d.append(p); d.append(x); });
+    d.addEventListener("toggle", () => { oldOpen = d.open; });
+  };
+  const _rAo = render; render = function(){ const out = _rAo.apply(this, arguments); try { fold(); } catch(e){} return out; };
+  let foldT = 0;
+  new MutationObserver(() => { if (!(S.tab === "ann" || (S.tab === "hub" && S.hubSub === "ann")) || S.subject) return; clearTimeout(foldT); foldT = setTimeout(() => { try { fold(); } catch(e){} }, 120); })
+    .observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  const st = document.createElement("style"); st.textContent = `#annOld{margin:12px 0;border:1px dashed var(--line);border-radius:16px;padding:4px 8px}#annOld>summary{cursor:pointer;padding:12px 8px;font-weight:700;color:var(--hint);list-style:none}#annOld>summary::-webkit-details-marker{display:none}`; document.head.appendChild(st);
 }
 </script>
 </body>
