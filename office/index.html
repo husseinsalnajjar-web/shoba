@@ -923,9 +923,11 @@ function pBackup(m){
 function botLogin(btn, st){
   const a = new Uint8Array(16); crypto.getRandomValues(a);
   const code = [...a].map(x => x.toString(16).padStart(2, "0")).join("");
-  // يفتح البوصلة داخل تيليكرام (موبايلك أو تيليكرام الحاسبة)، وهناك تأكّد إنك إنت
-  window.open(`https://t.me/IT_AI_AB_bot/app?startapp=office_${code}`, "_blank", "noopener");
-  btn.disabled = true; st.textContent = "⏳ بتيليكرام اضغط «نعم، أنا» بنافذة دخول المكتب، وارجع هنا… الصفحة تنتظرك";
+  // روابط t.me محظورة بالعراق، فنفتح برنامج تيليكرام مباشرة بـ tg:// (ما يمر على موقع t.me)
+  const tgUrl = `tg://resolve?domain=IT_AI_AB_bot&appname=app&startapp=office_${code}`, webUrl = `https://t.me/IT_AI_AB_bot/app?startapp=office_${code}`;
+  const ln = document.createElement("a"); ln.href = tgUrl; document.body.append(ln); ln.click(); ln.remove();
+  btn.disabled = true;
+  st.innerHTML = `⏳ ينفتح برنامج تيليكرام على البوصلة: اضغط «نعم، أنا»، وارجع هنا… الصفحة تنتظرك.<br><small>ما انفتح؟ تأكد إن تيليكرام منصّب على الحاسبة، أو <a href="${tgUrl}">اضغط هنا</a>، أو <a href="${webUrl}" target="_blank" rel="noopener">رابط t.me</a> (يحتاج VPN).</small>`;
   const t0 = Date.now();
   const poll = async () => {
     if (Date.now() - t0 > 5 * 60e3) { btn.disabled = false; st.textContent = "انتهى الوقت، جرّب مرة ثانية"; return; }
