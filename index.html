@@ -3582,10 +3582,11 @@ function upcomingDayHTML(from){
   const NAMES = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
   for (let k = from; k <= 7; k++) {
     const d = new Date(); d.setDate(d.getDate() + k); const day = d.getDay(), date = isoDate(k);
-    if (holidayOn(date)) continue;
+    const hold = holidayOn(date);
+    if (hold && !S.tt.some(x => x.day === day && (x.groups || []).includes(S.grp) && isOnlineLec(x))) continue;
     const when = k === 1 ? "باجر" : "يوم " + NAMES[day];
-    if (onlineDays().includes(day)) return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("device-laptop")} ${when}: دوام إلكتروني</small></div>`;
-    const l = S.tt.filter(x => x.day === day && (x.groups || []).includes(S.grp)).sort((a, b) => a.period - b.period)[0];
+    if (!hold && onlineDays().includes(day)) return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("device-laptop")} ${when}: دوام إلكتروني</small></div>`;
+    const l = S.tt.filter(x => x.day === day && (x.groups || []).includes(S.grp) && (!hold || isOnlineLec(x))).sort((a, b) => a.period - b.period)[0];
     if (!l) continue;
     return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("player-track-next")} أول محاضرة ${when} — بعد ${cdSpan(tsAt(date, l.start_time))}</small>${lectureCard(l, date, true)}</div>`;
   }
@@ -4781,9 +4782,10 @@ function v3NextLec(){
   for (let k = 0; k <= 8; k++) {
     const d = new Date(); d.setDate(d.getDate() + k);
     const day = d.getDay(), date = isoDate(k);
-    if (day > 4 || holidayOn(date)) continue;
-    if (onlineDays().includes(day)) { if (k === 0 && new Date().getHours() >= 15) continue; return { online: true, k, day, date }; }
-    const ls = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp)).sort((a, b) => a.period - b.period);
+    if (day > 4) continue;
+    const hold = holidayOn(date); // العطلة تلغي الحضوري بس، الأونلاين يبقى
+    if (!hold && onlineDays().includes(day)) { if (k === 0 && new Date().getHours() >= 15) continue; return { online: true, k, day, date }; }
+    const ls = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp) && (!hold || isOnlineLec(l))).sort((a, b) => a.period - b.period);
     for (const l of ls) {
       const ch = changeOf(l.id, date); if (ch && ch.type !== "moved") continue;
       const a = tsAt(date, l.start_time), b = tsAt(date, l.end_time);
@@ -8547,11 +8549,13 @@ function ttDraw(){
 }
 function ttDayHTML(grp){
   const today = new Date().getDay(), day = S.sday, date = ttDate(day), isToday = date === isoDate(0);
-  const days = `<div class="ttdays">${TT_DAYS.map(([d, n]) => { const dt = ttDateObj(d), td = ttDate(d) === isoDate(0), hol = holidayOn(ttDate(d)), cnt = grp && !hol && !onlineDays().includes(d) ? ttDayList(d, grp, false).mine.length : 0;
-    return `<button data-tday="${d}" class="${day === d ? "on" : ""}${td ? " td" : ""}${hol ? " hol" : ""}"><b>${n}</b><small>${dt.getDate()}</small><i>${hol ? "🎉" : onlineDays().includes(d) ? TI("device-laptop") : cnt ? "•".repeat(Math.min(cnt, 4)) : ""}</i></button>`; }).join("")}</div>`;
+  const days = `<div class="ttdays">${TT_DAYS.map(([d, n]) => { const dt = ttDateObj(d), td = ttDate(d) === isoDate(0), hol = holidayOn(ttDate(d)), hon = hol && holOnl(d, grp).length, cnt = grp && !hol && !onlineDays().includes(d) ? ttDayList(d, grp, false).mine.length : 0;
+    return `<button data-tday="${d}" class="${day === d ? "on" : ""}${td ? " td" : ""}${hol ? " hol" : ""}"><b>${n}</b><small>${dt.getDate()}</small><i>${hol ? (hon ? "🌐" : "🎉") : onlineDays().includes(d) ? TI("device-laptop") : cnt ? "•".repeat(Math.min(cnt, 4)) : ""}</i></button>`; }).join("")}</div>`;
   const head = `${days}<h2><span>${dayName(day)} <small style="font-weight:400">${ttDateObj(day).toLocaleDateString("ar-IQ", { day: "numeric", month: "long" })}${isToday ? " • اليوم" : ""}</small></span></h2>`;
   const hol = holidayOn(date);
-  if (hol) return head + `<div class="ttempty hol">🎉<b>عطلة${hol.title ? " — " + esc(hol.title) : ""}</b><small>ماكو محاضرات هذا اليوم</small></div>`;
+  if (hol) { const on = holOnl(day, grp);
+    if (!on.length) return head + `<div class="ttempty hol">🎉<b>عطلة${hol.title ? " — " + esc(hol.title) : ""}</b><small>ماكو محاضرات هذا اليوم</small></div>`;
+    return head + `<div class="card pad" style="margin-bottom:8px">🎉 <b>عطلة${hol.title ? " — " + esc(hol.title) : ""}</b><small style="display:block;color:var(--hint);margin-top:4px">الحضوري ماكو، بس عندكم ${on.length === 1 ? "محاضرة أونلاين" : on.length + " محاضرات أونلاين"} 🌐</small></div><div class="card tl" style="padding:10px">${on.map(l => ttCard(l, date, true)).join("")}</div>`; }
   if (onlineDays().includes(day)) return head + `<div class="card pad" style="margin-bottom:8px">${TI("device-laptop")} <b>يوم إلكتروني</b> — الجدول كما هو (اضغط للتكبير) 👇</div>
     ${S.settings.online_image ? `<div style="margin:0 16px"><img data-zoom src="${esc(S.settings.online_image)}" style="width:100%;border-radius:12px;display:block;cursor:zoom-in" alt="جدول اليوم الإلكتروني"></div>` : ""}`;
   const { mine, rest } = ttDayList(day, grp, S.showOthers);
@@ -8576,7 +8580,7 @@ function ttWeekHTML(grp){
   let any = false;
   TT_DAYS.forEach(([d], ci) => {
     const date = ttDate(d), col = ci + 2, hol = holidayOn(date), td = date === isoDate(0);
-    if (hol || onlineDays().includes(d)) { h += `<div class="onl${hol ? " hol" : ""}" data-wd="${d}" style="grid-column:${col};grid-row:2 / span ${P.length}">${hol ? `🎉<span>عطلة</span>${hol.title ? `<small>${esc(hol.title)}</small>` : ""}` : `${TI("device-laptop")}<span>دوام<br>إلكتروني</span>`}</div>`; return; }
+    if (hol || onlineDays().includes(d)) { h += `<div class="onl${hol ? " hol" : ""}" data-wd="${d}" style="grid-column:${col};grid-row:2 / span ${P.length}">${hol ? `🎉<span>عطلة</span>${hol.title ? `<small>${esc(hol.title)}</small>` : ""}${holOnl(d, grp).map(l => `<div style="margin-top:8px;width:100%">${ttCard(l, date, true, true)}</div>`).join("")}` : `${TI("device-laptop")}<span>دوام<br>إلكتروني</span>`}</div>`; return; }
     const { mine, rest } = ttDayList(d, grp, S.showOthers);
     P.forEach((p, ri) => {
       const ls = [...mine.filter(l => l.period === p.period).map(l => [l, true]), ...rest.filter(l => l.period === p.period).map(l => [l, false])];
@@ -8635,6 +8639,8 @@ function ttFilterSheet(subs){
 }
 
 // ---------- كشف التداخل عند الإضافة والتعديل ----------
+// محاضرات أونلاين بيوم عطلة (العطلة تلغي الحضوري بس)
+function holOnl(day, grp){ return S.tt.filter(l => l.day === day && !l.replaces && l.status !== "pending" && isOnlineLec(l) && (!grp || (l.groups || []).includes(grp))).sort((a, b) => toMin(a.start_time) - toMin(b.start_time)); }
 function isOnlineLec(l){ return /(اون ?لاين|أون ?لاين|إون ?لاين|online|zoom|google meet|teams|الكتروني|إلكتروني)/i.test(String((l && l.room) || "")); }
 function ttClashes(row, selfId){
   if (isOnlineLec(row)) return []; // الأونلاين ما يتعارض ويه الحضوري
