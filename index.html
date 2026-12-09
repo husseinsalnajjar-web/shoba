@@ -2726,12 +2726,7 @@
   .mi-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--hair);cursor:pointer}
   .mi-sw.on{border:3px solid var(--gold);transform:scale(1.12)}
 
-  /* ===== القوة الخفية للخريطة: عرض 3D للطابقين + جولة المشي + خط الزمن + نقل فوري من الجدول ===== */
-  .map-timebar{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 0 9px;scrollbar-width:none}
-  .map-timebar::-webkit-scrollbar{display:none}
-  .map-tchip{flex:none;border:1px solid var(--hair);background:var(--sf-card);color:var(--hint);border-radius:10px;
-    padding:4px 7.5px;font-size:10.8px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all .15s}
-  .map-tchip.on{background:color-mix(in srgb,var(--gold) 18%,var(--sf-card));border-color:var(--gold);color:var(--gold)}
+  /* ===== القوة الخفية للخريطة: عرض 3D للطابقين + جولة المشي + نقل فوري من الجدول ===== */
 
   .map-stage.is3d{perspective:1150px;background-image:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 65%),linear-gradient(var(--mp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--mp-grid) 1px,transparent 1px)}
   .map-stage.is3d .map-vp,.map-stage.is3d .map-canvas{transform-style:preserve-3d}
@@ -13034,14 +13029,6 @@ function openGlobalSearch(){
           <button type="button" class="map-chip" data-w="doc">👨‍🏫 الدكاترة</button>
         </div>
 
-        <div class="map-timebar" id="mpTimeBar">
-          <button type="button" class="map-tchip${MAP_ST.simMin == null ? " on" : ""}" data-tm="">● الآن</button>
-          <button type="button" class="map-tchip${MAP_ST.simMin === 510 ? " on" : ""}" data-tm="510">8:30 ص</button>
-          <button type="button" class="map-tchip${MAP_ST.simMin === 630 ? " on" : ""}" data-tm="630">10:30 ص</button>
-          <button type="button" class="map-tchip${MAP_ST.simMin === 750 ? " on" : ""}" data-tm="750">12:30 ظ</button>
-          <button type="button" class="map-tchip${MAP_ST.simMin === 870 ? " on" : ""}" data-tm="870">2:30 م</button>
-        </div>
-
         <div id="mpStageHost">
           <div class="map-stage${MAP_ST.is3d ? " is3d" : ""}" id="mapStage">
             <div class="map-hud-tr"><span class="map-pill" id="mpPill">🗺️ الطابق الأرضي • اضغط أي قاعة</span></div>
@@ -13721,13 +13708,6 @@ function openGlobalSearch(){
       const w = cv.querySelector(".mp3d-world");
       if (w) w.style.setProperty("--mp-rz", MAP_ST.rz + "deg");
     };
-
-    app.querySelectorAll("#mpTimeBar .map-tchip").forEach(b => b.onclick = () => {
-      haptic();
-      MAP_ST.simMin = b.dataset.tm ? +b.dataset.tm : null;
-      app.querySelectorAll("#mpTimeBar .map-tchip").forEach(x => x.classList.toggle("on", x === b));
-      drawAll("none");
-    });
 
     app.querySelectorAll(".map-flbtn").forEach(b => b.onclick = () => {
       MAP_ST.floor = b.dataset.fl; haptic(); drawAll(MAP_ST.is3d ? "none" : "reset");
