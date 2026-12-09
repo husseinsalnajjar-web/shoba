@@ -14042,7 +14042,7 @@ async function eduCall(action, payload){
 // ---------- «مكتب القسم»: واجهة الإدارة المنفصلة (office/) ----------
 // زر واحد بتبويب التحكم يوديك للمكتب بنفس النافذة، وتيليكرام يحتفظ بالدخول بين الواجهتين
 { const _paOff = pageAdmin; pageAdmin = function(){ _paOff();
-    if (!S.admin || !app || document.getElementById("toOffice")) return;
+    if (!["owner", "head", "coord", "doctor"].includes(S.admin) || !app || document.getElementById("toOffice")) return;
     app.insertAdjacentHTML("afterbegin", `<button type="button" id="toOffice" class="offc"><span class="gi">🏛️</span><span class="t"><b>مكتب القسم</b><small>كل أدوات الإدارة بشاشة وحدة، وأوسع على الحاسبة</small></span><span class="go">فتح ‹</span></button>`);
     document.getElementById("toOffice").onclick = async () => { try { haptic(); } catch(e){}
       // إذا الـ service worker القديم بعده شغال (ما يعرف المكتب) نشيله قبل ما نفتح، حتى ما يخلط الواجهتين
