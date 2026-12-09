@@ -232,8 +232,8 @@
     return `<section id="cv3tools"><div class="cv3h">أدوات الطالب</div><div class="cv3g">
       <button type="button" class="cv3tile" id="cv3t1"><span class="cv3i">🎓</span><b>حاسبة المعدل</b>${gT}</button>
       <button type="button" class="cv3tile" id="cv3t2"><span class="cv3i">📋</span><b>غياباتي</b>${aT}</button>
-      <button type="button" class="cv3tile" id="cv3t3"><span class="cv3i">📨</span><b>طلب رسمي</b><small>كتاب تأييد أو استفسار للقسم، وتابع حالته</small></button>
-      <button type="button" class="cv3tile" id="cv3t4"><span class="cv3i">❓</span><b>أسئلة شائعة</b><small>جواب أغلب الأسئلة بسرعة</small></button></div></section>`;
+      <button type="button" class="cv3tile" id="cv3t3"><span class="cv3i">📨</span><b>طلب رسمي <span class="cv3soon">قيد التطوير</span></b><small>كتاب تأييد أو استفسار للقسم، وتابع حالته</small></button>
+      <button type="button" class="cv3tile" id="cv3t4"><span class="cv3i">❓</span><b>أسئلة شائعة <span class="cv3soon">قيد التطوير</span></b><small>جواب أغلب الأسئلة بسرعة</small></button></div></section>`;
   }
 
   // ───────── طلب رسمي + طلباتي (يوصل لمكتب القسم) ─────────

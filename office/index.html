@@ -407,7 +407,7 @@ function shell(){
   const mob = MOBILE_TABS(), moreOn = !mob.some(t => t[0] === S.tab), moreN = mob.some(t => t[0] === "approve") ? 0 : attnN();
   $("#root").innerHTML = `<div class="app">
     <aside class="side">
-      <div class="brand">${LOGO()}<div class="bt"><b>مكتب القسم</b><small>البوصلة • الإدارة</small></div></div>
+      <div class="brand">${LOGO()}<div class="bt"><b>مكتب القسم</b><small>البوصلة • <span style="color:var(--gold);font-weight:700">نسخة تجريبية</span></small></div></div>
       <div class="sgrp">إدارة القسم</div>${MAIN_TABS().map(nv).join("")}
       <div class="sgrp">أدوات</div>${TOOL_TABS().map(nv).join("")}
       <div class="sgrp">ميزات قادمة</div>${SOON_TABS.map(t => nv(t).replace("</span>", "</span>").replace(/<\/button>$/, `<span class="soon">قريباً</span></button>`)).join("")}
@@ -438,7 +438,7 @@ function moreSheet(){
 }
 // نفس النافذة: تيليكرام يحتفظ بالدخول بين الواجهتين، فما يحتاج يفتح تطبيق ثاني
 function toApp(){ location.href = "../"; }
-const mtop = () => `<div class="mtop">${LOGO()}<div class="tt"><b>${esc(titleOf(S.tab))}</b><small>مكتب القسم • ${esc(S.me.name)}</small></div>
+const mtop = () => `<div class="mtop">${LOGO()}<div class="tt"><b>${esc(titleOf(S.tab))}</b><small>مكتب القسم • <span style="color:var(--gold);font-weight:700">نسخة تجريبية</span> • ${esc(S.me.name)}</small></div>
   <button class="ib" data-theme-btn onclick="toggleTheme()" aria-label="تبديل المظهر">${themeIc()}</button><button class="ib" onclick="toApp()" aria-label="رجوع للتطبيق">${I("back")}</button></div>`;
 const head = (title, sub, extra = "") => `${mtop()}<div class="ph"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ""}</div>${extra}</div>`;
 const skel = (n = 4) => `<div class="card">${Array.from({ length: n }, () => `<div class="row"><div class="sk" style="width:42px;height:42px"></div><div class="t"><div class="sk" style="height:14px;width:60%"></div><div class="sk" style="height:11px;width:40%;margin-top:8px"></div></div></div>`).join("")}</div>`;
@@ -983,15 +983,21 @@ function pMakeup(m){
   const K = S.mk, periods = [...new Map(S.tt.map(l => [l.start_time + "-" + l.end_time, { s: l.start_time, e: l.end_time }])).values()].sort((a, b) => toMin(a.s) - toMin(b.s));
   const rooms = [...new Set(S.tt.filter(l => !isOnl(l) && l.room).map(l => l.room))].sort();
   const busy = (day, p, pred) => S.tt.some(l => l.day === day && toMin(l.start_time) < toMin(p.e) && toMin(p.s) < toMin(l.end_time) && pred(l));
-  const steps = ["الشعبة", "اليوم", "الوقت", "القاعة", "التأكيد"];
+  const steps = ["الشعبة/الكروب", "اليوم", "الوقت", "القاعة", "التأكيد"];
   let body = "";
-  if (K.step === 0) body = `<div class="chips">${GROUPS.map(g => `<button data-mk-g="${g}" class="${K.g === g ? "on" : ""}"><span class="gp" style="background:${GRP_C[g]}">${g}</span> شعبة ${g}</button>`).join("")}</div>`;
+  // الشعبة 1 = كروب A+B، 2 = C+D، 3 = E+F. تختار شعبة كاملة أو كروبات (أكثر من وحدة)
+  const SECS = { 1: ["A", "B"], 2: ["C", "D"], 3: ["E", "F"] };
+  if (!Array.isArray(K.g)) K.g = [];
+  const gl = () => K.g.length ? K.g.join(" + ") : "";
+  if (K.step === 0) body = `<label class="l" style="margin-top:0">شعبة كاملة</label><div class="chips">${Object.entries(SECS).map(([s, gs]) => `<button data-mk-s="${s}" class="${gs.every(g => K.g.includes(g)) && K.g.length === 2 ? "on" : ""}">شعبة ${s} ${gchips(gs)}</button>`).join("")}</div>
+    <label class="l">أو كروبات (تكدر تختار أكثر من وحدة)</label><div class="chips">${GROUPS.map(g => `<button data-mk-g="${g}" class="${K.g.includes(g) ? "on" : ""}"><span class="gp" style="background:${GRP_C[g]}">${g}</span> كروب ${g}</button>`).join("")}</div>
+    <div class="acts" style="justify-content:flex-start"><button class="btn" id="mkN"${K.g.length ? "" : " disabled"}>التالي${K.g.length ? ` (${gl()})` : ""}</button></div>`;
   else if (K.step === 1) body = `<div class="chips">${DAYS.map(([d, n]) => `<button data-mk-d="${d}" class="${K.d === d ? "on" : ""}">${n} ${nextDateOf(d).slice(5).split("-").reverse().join("/")}</button>`).join("")}</div>`;
-  else if (K.step === 2) { const free = periods.filter(p => !busy(K.d, p, l => (l.groups || []).includes(K.g) && !isOnl(l)));
-    body = free.length ? `<p class="sub">أوقات شعبة ${esc(K.g)} الفاضية يوم ${DAY_AR[K.d]}:</p><div class="chips">${free.map((p, i) => `<button data-mk-p="${i}" data-s="${p.s}" data-e="${p.e}">${fmt12(p.s)} – ${fmt12(p.e)}</button>`).join("")}</div>` : `<div class="empty">ماكو وقت فاضي لشعبة ${esc(K.g)} هذا اليوم — اختار يوم ثاني</div>`; }
+  else if (K.step === 2) { const free = periods.filter(p => !busy(K.d, p, l => (l.groups || []).some(g => K.g.includes(g)) && !isOnl(l)));
+    body = free.length ? `<p class="sub">الأوقات الفاضية لكروب ${esc(gl())} يوم ${DAY_AR[K.d]}:</p><div class="chips">${free.map((p, i) => `<button data-mk-p="${i}" data-s="${p.s}" data-e="${p.e}">${fmt12(p.s)} – ${fmt12(p.e)}</button>`).join("")}</div>` : `<div class="empty">ماكو وقت فاضي لكروب ${esc(gl())} هذا اليوم — اختار يوم ثاني</div>`; }
   else if (K.step === 3) { const p = K.p, free = rooms.filter(r => !busy(K.d, p, l => norm(l.room) === norm(r)));
     body = `<p class="sub">القاعات الفاضية ${DAY_AR[K.d]} ${fmt12(p.s)}:</p><div class="chips">${free.map(r => `<button data-mk-r="${esc(r)}">${I("door", "sm")} ${esc(r)}</button>`).join("")}<button data-mk-r="أونلاين">🌐 أونلاين</button></div>`; }
-  else body = `<div class="card" style="padding:16px;box-shadow:none"><div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>الشعبة</small><b>${gchips([K.g])}</b></div></div>
+  else body = `<div class="card" style="padding:16px;box-shadow:none"><div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>الكروبات</small><b>${gchips(K.g)}</b></div></div>
       <div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>اليوم</small><b>${DAY_AR[K.d]} ${nextDateOf(K.d).split("-").reverse().join("/")}</b></div></div>
       <div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>الوقت</small><b>${fmt12(K.p.s)} – ${fmt12(K.p.e)}</b></div></div>
       <div class="row" style="padding:6px 0;min-height:0"><div class="t"><small>القاعة</small><b dir="auto">${esc(K.r)}</b></div></div></div>
@@ -1000,7 +1006,9 @@ function pMakeup(m){
     <div class="step">${steps.map((s, i) => `<span class="${i === K.step ? "on" : i < K.step ? "dn" : ""}">${i < K.step ? "✓ " : `${i + 1}. `}${s}</span>`).join("")}</div>
     <div class="card" style="padding:18px">${body}${K.step ? `<div class="acts" style="justify-content:flex-start"><button class="btn gh sm" id="mkB">${I("chev", "sm")} رجوع</button></div>` : ""}</div>`;
   const nx = () => { K.step++; page(); };
-  m.querySelectorAll("[data-mk-g]").forEach(b => b.onclick = () => { K.g = b.dataset.mkG; nx(); });
+  m.querySelectorAll("[data-mk-s]").forEach(b => b.onclick = () => { K.g = [...SECS[b.dataset.mkS]]; page(); });
+  m.querySelectorAll("[data-mk-g]").forEach(b => b.onclick = () => { const g = b.dataset.mkG; K.g = K.g.includes(g) ? K.g.filter(x => x !== g) : [...K.g, g].sort(); page(); });
+  const mn = $("#mkN", m); if (mn) mn.onclick = () => { if (K.g.length) nx(); };
   m.querySelectorAll("[data-mk-d]").forEach(b => b.onclick = () => { K.d = +b.dataset.mkD; nx(); });
   m.querySelectorAll("[data-mk-p]").forEach(b => b.onclick = () => { K.p = { s: b.dataset.s, e: b.dataset.e }; nx(); });
   m.querySelectorAll("[data-mk-r]").forEach(b => b.onclick = () => { K.r = b.dataset.mkR; nx(); });
