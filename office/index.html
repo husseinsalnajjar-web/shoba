@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0d14">
+<title>مكتب القسم — البوصلة</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css">
+<style>
+:root{--bg:#0b0d14;--bg2:#12151f;--card:#161a26;--card2:#1c2131;--line:#262c3d;--text:#eef1f8;--hint:#8b93a7;--gold:#a78bfa;--gold2:#7c5cff;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--blue:#3b82f6;--r:16px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Readex Pro Variable","Readex Pro",Tahoma,system-ui,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold)}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--bg2);border-inline-start:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}.brand .lg{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--gold),var(--gold2))}
+.brand b{display:block;font-size:16px}.brand small{color:var(--hint);font-size:12px}
+.nv{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:transparent;text-align:start;cursor:pointer;color:var(--hint);font-weight:600}
+.nv:hover{background:var(--card)}.nv.on{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--text)}
+.nv .n{margin-inline-start:auto;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px}
+.side .sp{flex:1}
+.me{border-top:1px solid var(--line);padding:12px 8px 0;font-size:13px;color:var(--hint)}.me b{display:block;color:var(--text);font-size:14px}
+.back{display:block;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-align:center;text-decoration:none;color:var(--text);font-weight:600;cursor:pointer;background:transparent;width:100%}
+main{padding:24px 28px 90px;max-width:1100px;width:100%}
+h1{font-size:24px;margin:0 0 4px}.sub{color:var(--hint);margin:0 0 20px;font-size:14px}
+h2{font-size:16px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}.kpi b{font-size:26px;display:block}.kpi small{color:var(--hint)}
+.kpi.al{border-color:color-mix(in srgb,var(--warn) 60%,var(--line));cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}.row .t small{color:var(--hint);font-size:12.5px;display:block;margin-top:2px}
+.tm{flex:none;width:64px;text-align:center;font-weight:700;font-size:13px;color:var(--hint)}
+.gp{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 6px;border-radius:7px;font-size:12px;font-weight:700;color:#fff;margin-inline-end:3px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--hint)}
+.tag.live{background:color-mix(in srgb,var(--bad) 20%,transparent);color:#fca5a5}.tag.x{background:color-mix(in srgb,var(--bad) 20%,transparent);color:#fca5a5}
+.tag.mv{background:color-mix(in srgb,var(--blue) 20%,transparent);color:#93c5fd}.tag.pp{background:color-mix(in srgb,var(--warn) 20%,transparent);color:#fcd34d}.tag.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:#86efac}
+.btn{text-decoration:none;display:inline-block;border:0;border-radius:12px;padding:10px 16px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;font-weight:700;cursor:pointer}
+.btn.sm{padding:7px 12px;font-size:13px}.btn.gh{background:var(--card2);color:var(--text);border:1px solid var(--line)}.btn.dn{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.f{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);outline:0}.f:focus{border-color:var(--gold)}
+textarea.f{min-height:120px;resize:vertical}
+label.l{display:block;margin:14px 0 6px;font-size:13px;color:var(--hint);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:13px}
+.chips button.on{background:color-mix(in srgb,var(--gold) 22%,transparent);border-color:var(--gold)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.empty{padding:28px;text-align:center;color:var(--hint)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mask{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:50;padding:16px}
+.dlg{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 6px;font-size:18px}.dlg .acts{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:11px 18px;border-radius:14px;z-index:60;font-weight:600;box-shadow:0 10px 30px #0008}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}.gate .box{max-width:420px}.gate .lg{font-size:54px}.gate p{color:var(--hint);line-height:1.8}
+.ld{color:var(--hint);padding:30px;text-align:center}
+.tabs{display:none}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}.side{display:none}
+  main{padding:16px 14px 96px}
+  .kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}
+  .tabs{display:flex;position:fixed;bottom:0;inset-inline:0;background:var(--bg2);border-top:1px solid var(--line);z-index:40;padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto}
+  .tabs button{flex:1;min-width:64px;border:0;background:transparent;color:var(--hint);font-size:11px;font-weight:600;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+  .tabs button i{font-style:normal;font-size:19px}.tabs button.on{color:var(--text)}
+  .tabs .n{position:absolute;top:0;inset-inline-end:12px;background:var(--bad);color:#fff;border-radius:99px;font-size:10px;padding:0 5px}
+  .mtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+}
+@media (min-width:821px){.mtop{display:none}}
+</style>
+</head>
+<body>
+<div id="root"><div class="ld">يفتح مكتب القسم…</div></div>
+<script>
+"use strict";
+const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0a3Vpd2trbHJ6Z29weXljYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjUzOTcsImV4cCI6MjExMTcwMTM5N30.qKOyHjLlC4E47sDd3fVeVl5dhUKCQC4pzC8cbREqpkI";
+const GROUPS = "ABCDEF".split("");
+const GRP_C = { A: "#4C8DFF", B: "#22B8A7", C: "#F2994A", D: "#EB5757", E: "#9B6BFF", F: "#E85DB0" };
+const ROLE_AR = { owner: "المالك", rep: "ممثل", admin: "مشرف" };
+const DAYS = [[6,"السبت"],[0,"الأحد"],[1,"الاثنين"],[2,"الثلاثاء"],[3,"الأربعاء"],[4,"الخميس"]];
+const DAY_AR = Object.fromEntries(DAYS);
+const CH_AR = { cancelled: ["ملغاة", "x"], postponed: ["مؤجلة", "pp"], moved: ["قاعة ثانية", "mv"] };
+
+let tg = null, inTG = false, WEBTOK = null;
+const S = { me: null, tab: "today", tt: [], ttc: [], exams: [], subjects: [], ann: [], stats: null, pending: null, grpReq: [], users: null, day: null, grp: "" };
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const isoDate = (off = 0) => { const d = new Date(Date.now() + off * 864e5); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const fmt12 = t => { if (!t) return ""; let [h, m] = String(t).split(":").map(Number); const s = h >= 12 ? "م" : "ص"; h = h % 12 || 12; return `${h}:${pad(m)} ${s}`; };
+const tsAt = (date, t) => new Date(`${date}T${String(t).slice(0, 5)}:00`).getTime();
+const fmtDT = iso => { const d = new Date(iso); return `${DAY_AR[d.getDay()] || "الجمعة"} ${d.getDate()}/${d.getMonth() + 1} • ${fmt12(pad(d.getHours()) + ":" + pad(d.getMinutes()))}`; };
+const gchips = gs => (gs || []).map(g => `<span class="gp" style="background:${GRP_C[g] || "#555"}">${esc(g)}</span>`).join("");
+// تطبيع العربي للبحث: أ إ آ ← ا، ة ← ه، ى ← ي، وشيل التشكيل
+const norm = s => String(s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/^@/, "").trim();
+const isHigh = () => S.me && (S.me.role === "owner" || S.me.role === "rep");
+
+function toast(m){ const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3200); }
+function dialog(title, html, onReady){
+  const m = document.createElement("div"); m.className = "mask";
+  m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><h3>${title}</h3>${html}</div>`;
+  const close = () => m.remove();
+  m.addEventListener("click", e => { if (e.target === m) close(); });
+  document.body.append(m); if (onReady) onReady(m.querySelector(".dlg"), close); return close;
+}
+function ask(title, text, okText = "تأكيد", danger = false){
+  return new Promise(res => dialog(title, `<p style="color:var(--hint);line-height:1.8;margin:6px 0 0">${text}</p><div class="acts"><button class="btn gh" data-n>رجوع</button><button class="btn ${danger ? "dn" : ""}" data-y>${okText}</button></div>`,
+    (el, close) => { el.querySelector("[data-n]").onclick = () => { close(); res(false); }; el.querySelector("[data-y]").onclick = () => { close(); res(true); }; }));
+}
+
+async function rest(table, q){
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${q}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+  if (!r.ok) throw new Error("تعذّر تحميل " + table); return r.json();
+}
+async function api(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/api`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" }));
+  if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+async function edu(action, payload){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/edu`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, payload, initData: inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
+function loadTG(){
+  return new Promise(res => {
+    if (!/[?&#]tgWebApp|tgWebAppData/.test(location.href) && !window.TelegramWebviewProxy && !/Telegram/i.test(navigator.userAgent)) {
+      // نحمّل السكربت بكل الأحوال (خفيف) لأن بعض نسخ تيليكرام ما تحط علامات بالرابط
+    }
+    const s = document.createElement("script"); s.src = "https://telegram.org/js/telegram-web-app.js";
+    const done = () => { tg = (window.Telegram && window.Telegram.WebApp) || null; inTG = !!(tg && tg.initData); if (inTG) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor("#0b0d14"); tg.setBackgroundColor && tg.setBackgroundColor("#0b0d14"); } catch(e){} } res(); };
+    s.onload = done; s.onerror = done; document.head.append(s); setTimeout(done, 4000);
+  });
+}
+
+// ---------- البيانات ----------
+async function loadData(){
+  const [tt, ttc, exams, subjects, ann] = await Promise.all([
+    rest("timetable", "select=*&order=day.asc,period.asc"),
+    rest("timetable_changes", "select=*&date=gte." + isoDate(-1)),
+    rest("exams", "select=*&order=exam_at.asc&exam_at=gte." + new Date(Date.now() - 864e5).toISOString()),
+    rest("subjects", "select=id,name"),
+    rest("announcements", "select=id,title,created_at,pinned,created_by&order=created_at.desc&limit=5")
+  ]);
+  Object.assign(S, { tt: tt.filter(l => l.status !== "pending" && !l.replaces), ttc, exams, subjects, ann });
+}
+async function loadAdminBits(){
+  const jobs = [api("group_stats").then(r => S.stats = r).catch(() => {}), api("grp_requests").then(r => S.grpReq = r.requests || []).catch(() => {})];
+  if (isHigh()) jobs.push(api("pending").then(r => S.pending = r).catch(() => {}));
+  await Promise.all(jobs);
+}
+const pendingN = () => { const p = S.pending; return p ? (p.posts || []).length + (p.announcements || []).length + (p.exams || []).length + (p.timetable || []).length : 0; };
+const changeOf = (id, date) => S.ttc.find(c => c.lecture_id === id && c.date === date);
+const subjName = id => (S.subjects.find(s => s.id === id) || {}).name || "";
+
+// ---------- الهيكل ----------
+const TABS = () => [
+  ["today", "🏠", "اليوم"],
+  ["schedule", "🗓️", "الجدول"],
+  ["students", "🧑‍🎓", "الطلاب", isHigh()],
+  ["broadcast", "📣", "تبليغ"],
+  ["approve", "✅", "الموافقات", true, pendingN() + S.grpReq.length],
+  ["team", "👥", "الإدارة"]
+].filter(t => t[3] !== false);
+
+function shell(){
+  const tabs = TABS();
+  $("#root").innerHTML = `<div class="app">
+    <aside class="side">
+      <div class="brand"><span class="lg">🏛️</span><div><b>مكتب القسم</b><small>البوصلة • الإدارة</small></div></div>
+      ${tabs.map(t => `<button class="nv${S.tab === t[0] ? " on" : ""}" data-tab="${t[0]}"><span>${t[1]}</span>${t[2]}${t[4] ? `<span class="n">${t[4]}</span>` : ""}</button>`).join("")}
+      <div class="sp"></div>
+      <div class="me"><b>${esc(S.me.name)}</b>${ROLE_AR[S.me.role] || "إدارة"}<button class="back" id="toApp">↩ تطبيق الطلاب</button></div>
+    </aside>
+    <main id="main"></main>
+    <nav class="tabs">${tabs.map(t => `<button class="${S.tab === t[0] ? "on" : ""}" data-tab="${t[0]}"><i>${t[1]}</i>${t[2]}${t[4] ? `<span class="n">${t[4]}</span>` : ""}</button>`).join("")}</nav>
+  </div>`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; shell(); scrollTo(0, 0); });
+  $("#toApp").onclick = toApp;
+  page();
+}
+// نفس النافذة: تيليكرام يحتفظ بالدخول بين الواجهتين، فما يحتاج يفتح تطبيق ثاني
+function toApp(){ location.href = "../"; }
+const mtop = title => `<div class="mtop"><b style="font-size:13px;color:var(--hint)">🏛️ مكتب القسم • ${esc(S.me.name)}</b><button class="btn gh sm" onclick="toApp()">↩ التطبيق</button></div>`;
+function page(){
+  const m = $("#main");
+  const P = { today: pToday, schedule: pSchedule, students: pStudents, broadcast: pBroadcast, approve: pApprove, team: pTeam }[S.tab] || pToday;
+  P(m);
+}
+
+// ---------- اليوم ----------
+function todayLectures(){
+  const day = new Date().getDay(), date = isoDate(0), now = Date.now();
+  return S.tt.filter(l => l.day === day).map(l => {
+    const ch = changeOf(l.id, date), a = tsAt(date, l.start_time), b = tsAt(date, l.end_time);
+    const st = ch ? ch.type : now >= a && now < b ? "live" : now >= b ? "done" : "soon";
+    return { l, ch, a, b, st };
+  }).sort((x, y) => x.a - y.a);
+}
+function lecRow(x, date, withAct = true){
+  const { l, ch } = x, st = x.st;
+  const tag = ch ? `<span class="tag ${CH_AR[ch.type][1]}">${CH_AR[ch.type][0]}${ch.type === "moved" && ch.new_room ? " ← " + esc(ch.new_room) : ""}</span>`
+    : st === "live" ? `<span class="tag live">● هسه</span>` : st === "done" ? `<span class="tag">خلصت</span>` : "";
+  return `<div class="row"><div class="tm">${fmt12(l.start_time)}</div>
+    <div class="t"><b dir="auto">${esc(l.course)}</b><small>${gchips(l.groups)} ${esc(l.room || "")}${l.teacher ? " • " + esc(l.teacher) : ""}${ch && ch.note ? " • " + esc(ch.note) : ""}</small></div>
+    ${tag}
+    ${withAct ? (ch ? `<button class="btn gh sm" data-undo="${esc(ch.id)}">↺ رجّعها</button>` : `<button class="btn gh sm" data-chg="${esc(l.id)}" data-date="${date}">تغيير</button>`) : ""}</div>`;
+}
+function bindLec(m){
+  m.querySelectorAll("[data-chg]").forEach(b => b.onclick = () => changeForm(S.tt.find(l => l.id === b.dataset.chg), b.dataset.date));
+  m.querySelectorAll("[data-undo]").forEach(b => b.onclick = async () => {
+    if (!await ask("↺ رجوع المحاضرة", "نلغي هذا التغيير وترجع المحاضرة مثل جدولها؟", "رجّعها")) return;
+    try { await api("lecture_change_undo", { id: b.dataset.undo }); S.ttc = S.ttc.filter(c => String(c.id) !== b.dataset.undo); toast("رجعت المحاضرة ✅"); page(); } catch(e){ toast("❌ " + e.message); }
+  });
+}
+function pToday(m){
+  const L = todayLectures(), now = Date.now();
+  const live = L.filter(x => x.st === "live").length, chg = L.filter(x => x.ch).length;
+  const wk = S.exams.filter(e => !e.cancelled_at && e.status !== "pending" && new Date(e.exam_at) > now && new Date(e.exam_at) - now < 7 * 864e5);
+  const pn = pendingN() + S.grpReq.length;
+  const d = new Date();
+  m.innerHTML = `${mtop()}<h1>القسم اليوم</h1><p class="sub">${DAY_AR[d.getDay()] || "الجمعة"} ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</p>
+    <div class="kpis">
+      <div class="kpi"><b>${S.stats ? S.stats.total : "—"}</b><small>طالب مسجّل</small></div>
+      <div class="kpi"><b>${L.length}</b><small>محاضرة اليوم${live ? ` • ${live} هسه` : ""}</small></div>
+      <div class="kpi"><b>${chg}</b><small>ملغاة أو متغيّرة اليوم</small></div>
+      <div class="kpi${pn ? " al" : ""}" ${pn ? 'data-go="approve"' : ""}><b>${pn}</b><small>${pn ? "تنتظر قرارك ←" : "ماكو شي ينتظر"}</small></div>
+    </div>
+    <div class="grid2">
+      <div><h2>🗓️ محاضرات اليوم</h2><div class="card">${L.length ? L.map(x => lecRow(x, isoDate(0))).join("") : `<div class="empty">ماكو محاضرات اليوم</div>`}</div></div>
+      <div><h2>📅 امتحانات وواجبات هالأسبوع</h2><div class="card">${wk.length ? wk.map(e => `<div class="row"><div class="t"><b dir="auto">${esc(e.title)}</b><small>${esc(subjName(e.subject_id))}${subjName(e.subject_id) ? " • " : ""}${fmtDT(e.exam_at)}</small></div>${gchips(e.groups)}</div>`).join("") : `<div class="empty">ماكو شي هالأسبوع</div>`}</div>
+        <h2>📢 آخر الإعلانات</h2><div class="card">${S.ann.length ? S.ann.map(a => `<div class="row"><div class="t"><b dir="auto">${a.pinned ? "📌 " : ""}${esc(a.title)}</b><small>${fmtDT(a.created_at)}${a.created_by ? " • @" + esc(a.created_by) : ""}</small></div></div>`).join("") : `<div class="empty">ماكو إعلانات</div>`}</div></div>
+    </div>`;
+  m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.tab = b.dataset.go; shell(); });
+  bindLec(m);
+}
+
+// ---------- تغيير محاضرة ----------
+function changeForm(l, date){
+  if (!l) return;
+  dialog("⚠️ تغيير على محاضرة", `<div style="color:var(--hint);font-size:13.5px"><b style="color:var(--text);font-size:15px" dir="auto">${esc(l.course)}</b><br>${DAY_AR[l.day] || ""} • ${fmt12(l.start_time)} • ${gchips(l.groups)}</div>
+    <label class="l">التاريخ</label><input class="f" id="cd" type="date" value="${date}">
+    <label class="l">نوع التغيير</label><div class="chips" id="ct"><button data-v="cancelled" class="on">❌ ملغاة</button><button data-v="postponed">⏸ مؤجلة</button><button data-v="moved">🔁 قاعة ثانية</button></div>
+    <div id="cnr" style="display:none"><label class="l">القاعة الجديدة</label><input class="f" id="cr" dir="auto" placeholder="مثال: Room 3 (SW)"></div>
+    <label class="l">ملاحظة للطلاب (اختياري)</label><input class="f" id="cn" placeholder="مثال: التعويض يوم الخميس">
+    <p style="margin:12px 0 0;color:var(--hint);font-size:12.5px">يوصل إشعار فوراً لطلاب الشعب: ${(l.groups || []).join("، ")}</p>
+    <div class="acts"><button class="btn gh" data-x>رجوع</button><button class="btn" id="cgo">تأكيد وإرسال</button></div>`, (el, close) => {
+    let type = "cancelled";
+    el.querySelectorAll("#ct button").forEach(b => b.onclick = () => { type = b.dataset.v; el.querySelectorAll("#ct button").forEach(x => x.classList.toggle("on", x === b)); el.querySelector("#cnr").style.display = type === "moved" ? "block" : "none"; });
+    el.querySelector("[data-x]").onclick = close;
+    el.querySelector("#cgo").onclick = async () => {
+      const p = { lecture_id: l.id, date: el.querySelector("#cd").value, type, new_room: el.querySelector("#cr").value.trim() || null, note: el.querySelector("#cn").value.trim() || null };
+      if (!p.date) return toast("اختار التاريخ");
+      if (type === "moved" && !p.new_room) return toast("اكتب القاعة الجديدة");
+      const b = el.querySelector("#cgo"); b.disabled = true; b.textContent = "يرسل…";
+      try { const r = await api("lecture_change", p); if (r.data) S.ttc.push(r.data); close(); toast(`تم ✅ وصل إشعار لـ ${r.notified ?? 0} طالب`); page(); }
+      catch(e){ b.disabled = false; b.textContent = "تأكيد وإرسال"; toast("❌ " + e.message); }
+    };
+  });
+}
+
+// ---------- الجدول ----------
+function nextDateOf(day){ for (let i = 0; i < 7; i++) { const d = new Date(Date.now() + i * 864e5); if (d.getDay() === day) return isoDate(i); } return isoDate(0); }
+function pSchedule(m){
+  if (S.day == null) { const t = new Date().getDay(); S.day = DAYS.some(d => d[0] === t) ? t : 0; }
+  const date = nextDateOf(S.day), now = Date.now();
+  const L = S.tt.filter(l => l.day === S.day && (!S.grp || (l.groups || []).includes(S.grp))).map(l => {
+    const ch = changeOf(l.id, date), a = tsAt(date, l.start_time), b = tsAt(date, l.end_time);
+    return { l, ch, a, st: ch ? ch.type : now >= a && now < b ? "live" : now >= b ? "done" : "soon" };
+  }).sort((x, y) => x.a - y.a || String(x.l.course).localeCompare(String(y.l.course)));
+  const upc = S.ttc.filter(c => c.date >= isoDate(0)).sort((a, b) => a.date.localeCompare(b.date));
+  m.innerHTML = `${mtop()}<h1>الجدول</h1><p class="sub">أي تغيير تسويه هنا يوصل للطلاب إشعار، ويتحدث جدولهم والخريطة وحدهم.</p>
+    <div class="tools"><div class="chips" id="dd">${DAYS.map(([d, n]) => `<button data-d="${d}" class="${d === S.day ? "on" : ""}">${n}</button>`).join("")}</div></div>
+    <div class="tools"><div class="chips" id="gg"><button data-g="" class="${!S.grp ? "on" : ""}">كل الشعب</button>${GROUPS.map(g => `<button data-g="${g}" class="${S.grp === g ? "on" : ""}">${g}</button>`).join("")}</div></div>
+    <div class="card">${L.length ? L.map(x => lecRow(x, date)).join("") : `<div class="empty">ماكو محاضرات</div>`}</div>
+    <p class="sub" style="margin-top:8px">التاريخ: ${DAY_AR[S.day]} ${date.split("-").reverse().join("/")}</p>
+    <h2>🔔 التغييرات الجاية</h2><div class="card">${upc.length ? upc.map(c => { const l = S.tt.find(x => x.id === c.lecture_id) || {};
+      return `<div class="row"><div class="tm">${c.date.slice(5).split("-").reverse().join("/")}</div><div class="t"><b dir="auto">${esc(l.course || "محاضرة")}</b><small>${gchips(l.groups)} ${fmt12(l.start_time)}${c.note ? " • " + esc(c.note) : ""}</small></div><span class="tag ${CH_AR[c.type][1]}">${CH_AR[c.type][0]}${c.new_room ? " ← " + esc(c.new_room) : ""}</span><button class="btn gh sm" data-undo="${esc(c.id)}">↺ رجّعها</button></div>`; }).join("") : `<div class="empty">ماكو تغييرات</div>`}</div>`;
+  m.querySelectorAll("#dd [data-d]").forEach(b => b.onclick = () => { S.day = +b.dataset.d; page(); });
+  m.querySelectorAll("#gg [data-g]").forEach(b => b.onclick = () => { S.grp = b.dataset.g; page(); });
+  bindLec(m);
+}
+
+// ---------- الطلاب ----------
+async function pStudents(m){
+  m.innerHTML = `${mtop()}<h1>الطلاب</h1><p class="sub">دوّر بالاسم الثلاثي أو اليوزر. البحث ما يتأثر بالهمزات والتاء المربوطة.</p><div class="ld">يحمّل…</div>`;
+  if (!S.users) {
+    try { const r = await api("users_list"); S.users = r.users || [];
+      try { const L = (await edu("links")).links || {}; S.users.forEach(u => { const k = L[String(u.tg_id)]; if (k && !u.username) { u.username = k.username || k.u || null; u.linked = true; } }); } catch(e){}
+    } catch(e){ m.querySelector(".ld").textContent = "❌ " + e.message; return; }
+  }
+  const U = S.users;
+  let q = "", g = "";
+  m.innerHTML = `${mtop()}<h1>الطلاب</h1><p class="sub">${U.length} حساب • البحث ما يتأثر بالهمزات والتاء المربوطة.</p>
+    <div class="kpis" style="grid-template-columns:repeat(6,1fr);margin-bottom:14px">${GROUPS.map(x => { const s = (S.stats && S.stats.groups || {})[x] || { total: U.filter(u => u.grp === x).length };
+      return `<div class="kpi" style="padding:12px"><b style="font-size:20px">${s.total}</b><small>${gchips([x])}</small></div>`; }).join("")}</div>
+    <div class="tools"><input class="f" id="q" placeholder="🔎 اكتب الاسم أو @اليوزر…" style="max-width:420px" dir="auto"><div class="chips" id="gg"><button data-g="" class="on">الكل</button>${GROUPS.map(x => `<button data-g="${x}">${x}</button>`).join("")}<button data-g="-">بدون شعبة</button></div></div>
+    <div class="card" id="ul"></div><p class="sub" id="cnt" style="margin-top:8px"></p>`;
+  const draw = () => {
+    const nq = norm(q);
+    const L = U.filter(u => (!g || (g === "-" ? !u.grp : u.grp === g)) && (!nq || norm([u.full_name, u.first_name, u.last_name, u.username].join(" ")).includes(nq)));
+    const shown = L.slice(0, 200);
+    $("#ul", m).innerHTML = shown.length ? shown.map(u => { const name = u.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "بدون اسم";
+      return `<div class="row">${u.grp ? gchips([u.grp]) : `<span class="gp" style="background:#444">؟</span>`}
+        <div class="t"><b dir="auto">${esc(name)}</b><small>${u.username ? "@" + esc(u.username) + (u.linked ? " 🔗" : "") : "بدون يوزر"} • ${Number(u.tg_id) < -1e13 ? "سجّل من الموقع" : "تيليكرام"} • ${u.subscribed ? "🔔 مفعّل الإشعارات" : "🔕 بدون إشعارات"}</small></div>
+        ${u.username ? `<a class="btn gh sm" href="https://t.me/${encodeURIComponent(u.username)}" target="_blank" rel="noopener" data-tgu="${esc(u.username)}">💬 راسله</a>` : ""}</div>`; }).join("")
+      : `<div class="empty">ماكو نتائج</div>`;
+    $("#cnt", m).textContent = L.length > 200 ? `يطلع أول 200 من ${L.length} — ضيّق البحث` : `${L.length} نتيجة`;
+    m.querySelectorAll("[data-tgu]").forEach(a => a.onclick = e => { if (inTG && tg.openTelegramLink) { e.preventDefault(); tg.openTelegramLink("https://t.me/" + a.dataset.tgu); } });
+  };
+  $("#q", m).oninput = e => { q = e.target.value; draw(); };
+  m.querySelectorAll("#gg [data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; m.querySelectorAll("#gg [data-g]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+  draw();
+}
+
+// ---------- التبليغ ----------
+function pBroadcast(m){
+  let sel = [];
+  const subsOf = gs => !S.stats ? null : gs.length ? gs.reduce((n, g) => n + (((S.stats.groups || {})[g] || {}).reminders || 0), 0)
+    : Object.values(S.stats.groups || {}).reduce((n, x) => n + (x.reminders || 0), 0) + (S.stats.no_group || 0);
+  m.innerHTML = `${mtop()}<h1>تبليغ مباشر</h1><p class="sub">يوصل فوراً على البوت لكل طالب مفعّل الإشعارات.</p>
+    <div class="card" style="padding:18px;max-width:640px">
+      <label class="l" style="margin-top:0">نص التبليغ</label><textarea class="f" id="bt" dir="auto" placeholder="مثال: محاضرة الرياضيات اليوم ملغاة"></textarea>
+      <label class="l">إلى</label><div class="chips" id="bg"><button data-g="" class="on">كل الطلاب</button>${GROUPS.map(g => `<button data-g="${g}">شعبة ${g}</button>`).join("")}</div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="bk" checked> إضافة زر «فتح التطبيق»</label>
+      <p id="bc" style="color:var(--gold);font-size:13.5px;margin:14px 0 0"></p>
+      <div style="margin-top:14px"><button class="btn" id="bgo">إرسال الآن</button></div>
+    </div>`;
+  const cnt = () => { const n = subsOf(sel); $("#bc", m).textContent = n == null ? "" : `راح يوصل لـ ${n} طالب`; };
+  m.querySelectorAll("#bg [data-g]").forEach(b => b.onclick = () => { const g = b.dataset.g; sel = !g ? [] : sel.includes(g) ? sel.filter(x => x !== g) : [...sel, g].sort();
+    m.querySelectorAll("#bg [data-g]").forEach(x => x.classList.toggle("on", x.dataset.g ? sel.includes(x.dataset.g) : !sel.length)); cnt(); });
+  cnt();
+  $("#bgo", m).onclick = async () => {
+    const text = $("#bt", m).value.trim(); if (!text) return toast("اكتب نص التبليغ");
+    if (!await ask("📣 إرسال التبليغ", `يوصل إلى ${sel.length ? "شعبة " + sel.join(" + ") : "كل الطلاب"}. متأكد؟`, "إرسال")) return;
+    const b = $("#bgo", m); b.disabled = true; b.textContent = "يرسل…";
+    try { const r = await api("broadcast", { text, groups: sel, button: $("#bk", m).checked }); toast(`✅ وصل إلى ${r.sent} من ${r.total}`); $("#bt", m).value = ""; }
+    catch(e){ toast("❌ " + e.message); }
+    b.disabled = false; b.textContent = "إرسال الآن";
+  };
+}
+
+// ---------- الموافقات ----------
+async function pApprove(m){
+  m.innerHTML = `${mtop()}<h1>الموافقات</h1><p class="sub">اللي يرفعه الممثلين والطلاب وينتظر قرارك.</p><div class="ld">يحمّل…</div>`;
+  await loadAdminBits(); refreshBadges();
+  const P = S.pending || { posts: [], announcements: [], exams: [], timetable: [] };
+  const row = (table, id, icon, title, meta) => `<div class="row"><span style="font-size:20px">${icon}</span><div class="t"><b dir="auto">${esc(title)}</b><small>${meta}</small></div>
+    <button class="btn sm" data-ok="${table}:${esc(id)}">✓ موافقة</button><button class="btn gh sm" data-no="${table}:${esc(id)}">✕ رفض</button></div>`;
+  const list = isHigh() ? [
+    ...(P.posts || []).map(p => row("posts", p.id, "📄", p.title, [subjName(p.subject_id), p.created_by ? "@" + p.created_by : ""].filter(Boolean).map(esc).join(" • ") + (p.url ? ` • <a href="${esc(p.url)}" target="_blank" rel="noopener">فتح الملف ↗</a>` : ""))),
+    ...(P.announcements || []).map(a => row("announcements", a.id, "📢", a.title, "إعلان" + (a.created_by ? " • @" + esc(a.created_by) : ""))),
+    ...(P.timetable || []).map(l => row("timetable", l.id, "🗓️", l.course, (l.replaces ? "تعديل محاضرة • " : "محاضرة جديدة • ") + esc(DAY_AR[l.day] || "") + " " + fmt12(l.start_time) + " • " + gchips(l.groups))),
+    ...(P.exams || []).map(e => row("exams", e.id, "📅", e.title, "موعد • " + fmtDT(e.exam_at)))
+  ] : [];
+  m.innerHTML = `${mtop()}<h1>الموافقات</h1><p class="sub">اللي يرفعه الممثلين والطلاب وينتظر قرارك.</p>
+    ${isHigh() ? `<h2>⏳ بانتظار الموافقة</h2><div class="card">${list.length ? list.join("") : `<div class="empty">ماكو شي ينتظر ✅</div>`}</div>` : ""}
+    <h2>🔄 طلبات تغيير الشعبة</h2><div class="card">${S.grpReq.length ? S.grpReq.map(q => `<div class="row" data-t="${esc(q.tg_id)}"><div class="t"><b dir="auto">${esc(q.full_name || q.first_name || "طالب")}</b><small>${q.username ? "@" + esc(q.username) + " • " : ""}من ${gchips([q.from_grp])} إلى ${gchips([q.to_grp])}</small></div>
+      <button class="btn sm" data-gr="1">✓ قبول</button><button class="btn gh sm" data-gr="0">✕ رفض</button></div>`).join("") : `<div class="empty">ماكو طلبات</div>`}</div>`;
+  const act = async (action, v) => { const [table, id] = v.split(":");
+    try { await api(action, { table, id }); toast(action === "approve" ? "انقبل ونزل للطلاب ✅" : "انرفض"); await loadData(); pApprove(m); } catch(e){ toast("❌ " + e.message); } };
+  m.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => act("approve", b.dataset.ok));
+  m.querySelectorAll("[data-no]").forEach(b => b.onclick = async () => { if (await ask("رفض", "نرفض هذا ونحذفه؟", "رفض", true)) act("reject", b.dataset.no); });
+  m.querySelectorAll("[data-gr]").forEach(b => b.onclick = async () => { const row = b.closest("[data-t]"); row.querySelectorAll("button").forEach(x => x.disabled = true);
+    try { await api("grp_decide", { tg_id: +row.dataset.t, ok: b.dataset.gr === "1" }); toast(b.dataset.gr === "1" ? "انقبل الطلب ✅" : "انرفض الطلب"); S.grpReq = S.grpReq.filter(q => String(q.tg_id) !== row.dataset.t); pApprove(m); }
+    catch(e){ toast("❌ " + e.message); row.querySelectorAll("button").forEach(x => x.disabled = false); } });
+}
+function refreshBadges(){ const n = pendingN() + S.grpReq.length; document.querySelectorAll('[data-tab="approve"] .n').forEach(x => x.remove()); if (n) document.querySelectorAll('[data-tab="approve"]').forEach(b => b.insertAdjacentHTML("beforeend", `<span class="n">${n}</span>`)); }
+
+// ---------- فريق الإدارة ----------
+async function pTeam(m){
+  m.innerHTML = `${mtop()}<h1>فريق الإدارة</h1><p class="sub">منو يكدر يدخل مكتب القسم.</p><div class="ld">يحمّل…</div>`;
+  let list = []; try { list = (await api("admins")).data || []; } catch(e){ m.querySelector(".ld").textContent = "❌ " + e.message; return; }
+  const own = isHigh();
+  m.innerHTML = `${mtop()}<h1>فريق الإدارة</h1><p class="sub">منو يكدر يدخل مكتب القسم. ${own ? "تضيف الشخص بالآيدي مالته بالتيليكرام أو اليوزر." : ""}</p>
+    <div class="card">${list.map(a => `<div class="row"><span style="font-size:20px">${a.role === "owner" ? "👑" : a.role === "rep" ? "🎖️" : "🛡️"}</span>
+      <div class="t"><b dir="ltr" style="text-align:right">@${esc(a.username)}</b><small>${ROLE_AR[a.role] || "مشرف"}${a.section ? " • شعبة " + esc(a.section) : ""} • ${a.bound ? "🔒 مربوط" : "⏳ يرتبط بأول دخول"}</small></div>
+      ${own && a.role !== "owner" ? `<button class="btn gh sm" data-rm="${esc(a.username)}">إزالة</button>` : ""}</div>`).join("")}</div>
+    ${own ? `<div class="card" style="padding:16px;margin-top:14px;max-width:560px"><label class="l" style="margin-top:0">إضافة شخص للإدارة</label>
+      <div style="display:flex;gap:8px"><input class="f" id="nu" dir="ltr" placeholder="123456789 أو @username"><button class="btn" id="ngo">إضافة</button></div>
+      <p class="sub" style="margin:10px 0 0;font-size:12.5px">ينضاف كـ«مشرف». يدخل مكتب القسم من نفس الرابط.</p></div>` : ""}`;
+  const go = $("#ngo", m);
+  if (go) go.onclick = async () => { const v = $("#nu", m).value.trim(); if (!v) return; try { await api("admin_add", { username: v }); toast("انضاف ✅"); pTeam(m); } catch(e){ toast("❌ " + e.message); } };
+  m.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!await ask("إزالة", `نشيل @${esc(b.dataset.rm)} من الإدارة؟`, "إزالة", true)) return;
+    try { await api("admin_remove", { username: b.dataset.rm }); toast("انشال"); pTeam(m); } catch(e){ toast("❌ " + e.message); } });
+}
+
+// ---------- الدخول ----------
+function gate(icon, title, text, btns = ""){
+  $("#root").innerHTML = `<div class="gate"><div class="box"><div class="lg">${icon}</div><h1>${title}</h1><p>${text}</p>${btns}</div></div>`;
+}
+async function boot(){
+  await loadTG();
+  if (!inTG) { try { WEBTOK = localStorage.getItem("wt"); } catch(e){} }
+  if (!inTG && !WEBTOK) return gate("🏛️", "مكتب القسم", "هذا المكان لإدارة القسم بس.<br>افتحه من تطبيق «مكتب القسم» بالتيليكرام، أو سجّل دخولك بموقع البوصلة أول وبعدها ارجع هنا.",
+    `<a class="btn" href="../" style="display:inline-block;text-decoration:none">سجّل دخول بالموقع</a>`);
+  let who;
+  try { who = await api("whoami"); } catch(e){ return gate("⚠️", "ما گدرنا نتأكد منك", esc(e.message) + "<br>جرّب تسد وتفتح مرة ثانية.", `<button class="btn" onclick="location.reload()">حاول مرة ثانية</button>`); }
+  if (!who.admin) return gate("🔒", "هذا المكان للإدارة بس", "حسابك مو مسجّل بالإدارة. إذا إنت من إدارة القسم، اطلب من مالك التطبيق يضيفك.", `<button class="btn gh" onclick="toApp()">↩ رجوع لتطبيق الطلاب</button>`);
+  const u = inTG ? (tg.initDataUnsafe && tg.initDataUnsafe.user) || {} : {};
+  S.me = { role: who.role, name: who.full_name || [u.first_name, u.last_name].filter(Boolean).join(" ") || "الإدارة" };
+  try { await loadData(); } catch(e){ return gate("📡", "ما گدرنا نحمّل البيانات", esc(e.message), `<button class="btn" onclick="location.reload()">حاول مرة ثانية</button>`); }
+  await loadAdminBits();
+  const h = location.hash.slice(1); if (TABS().some(t => t[0] === h)) S.tab = h;
+  shell();
+  setInterval(async () => { try { await loadData(); await loadAdminBits(); refreshBadges(); if (S.tab === "today") page(); } catch(e){} }, 120e3);
+}
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (S.me && TABS().some(t => t[0] === h)) { S.tab = h; shell(); } });
+boot();
+</script>
+</body>
+</html>

@@ -15,6 +15,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة ويحدّثها بالخلفية)
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
+  // «مكتب القسم» (office/) واجهة منفصلة: من الشبكة دائماً، وما تختلط بكاش تطبيق الطلاب
+  if (url.origin === location.origin && url.pathname.includes("/office/")) return;
   // الصفحة: Stale-While-Revalidate — تفتح فوراً من الكاش وتجلب التحديث بالخلفية بدون ما يحس المستخدم
   if (req.mode === "navigate" || (url.origin === location.origin && (url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")))) {
     e.respondWith(caches.open(CACHE).then((cache) => cache.match("./index.html").then((cached) => {
@@ -51,6 +53,8 @@ self.addEventListener("fetch", (e) => {
     })));
   }
 });
+// تطبيق الطلاب يسأل قبل ما يفتح «مكتب القسم»: هالنسخة تعرف تتركه يمر
+self.addEventListener("message", (e) => { if (e.data && e.data.type === "OFFICE_PING" && e.ports && e.ports[0]) e.ports[0].postMessage({ ok: 1 }); });
 // إشعارات الموبايل
 self.addEventListener("push", (e) => {
   let d = {};
