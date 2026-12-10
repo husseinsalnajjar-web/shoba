@@ -1,5 +1,6 @@
 // Supabase Edge Function: chatx — إضافات المحادثات (Claude)
-// • إشعارات تلقائية لرسائل محادثات الشعب (على التلي + إشعار الموبايل) حتى لو التطبيق مسكّر
+// • إشعارات تلقائية لرسائل محادثات الشعب وللتفاعل على رسالتك (إشعار الموبايل بس، مو التلي) حتى لو التطبيق مسكّر
+// • صور الأعضاء بالمحادثة = صورهم بالتلي
 // • علامات الوصول: ✓ وصلت للسيرفر • ✓✓ وصلت لأجهزتهم • ✓✓ خضرة شافوها + «منو شافها»
 // • ملصقات يسحبها الطالب من التلي (رابط الحزمة)
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -95,21 +96,14 @@ async function notifyDefault(id: number) {
   const cut = Date.now() - 5 * 60e3, recent = new Set((nl || []).filter((x: any) => new Date(x.at).getTime() > cut).map((x: any) => x.tg_id));
   const ids = [...new Set([...(st || []).map((x: any) => x.tg_id), ...(mem || []).map((x: any) => x.tg_id)])].filter((x) => !skip.has(x) && !recent.has(x));
   if (!ids.length) return { sent: 0 };
-  const [{ data: tgs }, { data: ps }, { data: links }] = await Promise.all([db.from("subscribers").select("tg_id").in("tg_id", ids), db.from("push_subs").select("endpoint, p256dh, auth, tg_id").in("tg_id", ids),
-    db.from("tg_links").select("web_id, tg_id").in("web_id", ids.filter((x) => x < -1e13))]);
-  const tgSet = new Set((tgs || []).map((x: any) => x.tg_id)), lk = new Map((links || []).map((x: any) => [x.web_id, x.tg_id]));
+  // الطالب اللي عنده أكثر من جهاز: يوصل لكل أجهزته
+  const { data: ps } = await db.from("push_subs").select("endpoint, p256dh, auth, tg_id").in("tg_id", ids);
   const what = m.body ? (m.body.length > 140 ? m.body.slice(0, 140) + "…" : m.body)
     : m.media ? (/^sticker\./.test(m.media.name || "") ? "🎨 ملصق" : ({ image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي" } as any)[m.media.t] || "📎 " + (m.media.name || "ملف")) : m.kind === "poll" ? "📊 تصويت" : "";
   const text = `💬 ${m.name} بمحادثة «شعبة ${n}»\n${what}`;
   let sent = 0; const now = new Date().toISOString(), done: any[] = [];
   for (const id2 of ids) {
     let ok = false;
-    const chat = id2 < -1e13 ? lk.get(id2) : id2;
-    if (chat && (tgSet.has(id2) || lk.has(id2))) {
-      const r: any = await tgApi("sendMessage", { chat_id: chat, text, reply_markup: KB });
-      if (r?.ok) ok = true; else if (r?.error_code === 403) await db.from("subscribers").delete().eq("tg_id", id2);
-      await new Promise((res) => setTimeout(res, 40));
-    }
     for (const p of (ps || []).filter((x: any) => x.tg_id === id2)) if (await pushTo(p, text)) ok = true;
     if (ok) { sent++; done.push(id2); }
   }
@@ -121,6 +115,52 @@ async function notifyDefault(id: number) {
     if (up.length) await db.from("chat_deliv").upsert(up);
   }
   return { sent };
+}
+
+// ===== إشعار التفاعل على رسالتك (الموبايل بس) =====
+async function notifyReact(msgId: number, who: number, emoji: string) {
+  const { data: m } = await db.from("chat_messages").select("id, room, tg_id, body, media, kind, deleted").eq("id", msgId).maybeSingle();
+  if (!m || m.deleted || m.tg_id === who) return { skip: 1 };
+  const { data: mute } = await db.from("chat_notif").select("level, until").eq("tg_id", m.tg_id).eq("room", m.room).eq("topic", "").maybeSingle();
+  if (mute?.level === "mute" && (!mute.until || new Date(mute.until) > new Date())) return { skip: "mute" };
+  const { data: ps } = await db.from("push_subs").select("endpoint, p256dh, auth, tg_id").eq("tg_id", m.tg_id);
+  if (!ps?.length) return { sent: 0 };
+  const { data: st } = await db.from("students").select("full_name, first_name").eq("tg_id", who).maybeSingle();
+  const s = String(m.room).match(/^sec:(\d)$/), j = String(m.room).match(/^s:(.+)$/);
+  let rn = s ? "شعبة " + s[1] : "محادثة"; if (j) { const { data } = await db.from("subjects").select("name").eq("id", j[1]).maybeSingle(); rn = data?.name || "مادة"; }
+  const what = m.body ? (m.body.length > 80 ? m.body.slice(0, 80) + "…" : m.body) : m.media ? (/^sticker\./.test(m.media.name || "") ? "ملصقك" : "ملفك") : "رسالتك";
+  const text = `${emoji} ${st?.full_name || st?.first_name || "واحد"} تفاعل على رسالتك بـ«${rn}»\n${what}`;
+  let sent = 0; for (const p of ps) if (await pushTo(p, text)) sent++;
+  return { sent };
+}
+
+// ===== صور الأعضاء: صورة حسابه بالتلي (نجيبها برقم الرسالة حتى ما ينكشف رقم حسابه) =====
+async function serveAvatar(mid: number) {
+  const none = () => new Response("none", { status: 404, headers: { ...cors, "Cache-Control": "public, max-age=21600" } });
+  const { data: m } = await db.from("chat_messages").select("tg_id").eq("id", mid).maybeSingle();
+  if (!m) return none();
+  let tid = Number(m.tg_id);
+  if (tid < -1e13) { const { data: lk } = await db.from("tg_links").select("tg_id").eq("web_id", tid).maybeSingle(); if (!lk?.tg_id) return none(); tid = Number(lk.tg_id); }
+  if (!(tid > 0)) return none();
+  const wk = Math.floor(Date.now() / (7 * 864e5)); // نحدّثها كل أسبوع
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("av:" + tid + ":" + BOT_TOKEN.slice(-8))))].slice(0, 10).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const key = `av:${h}:${wk}`, path = `av/${h}-${wk}.jpg`;
+  const go = (p: string) => new Response(null, { status: 302, headers: { ...cors, Location: db.storage.from("files").getPublicUrl(p).data.publicUrl, "Cache-Control": "public, max-age=86400" } });
+  const { data: c } = await db.from("file_cache").select("path").eq("tg_file", key).maybeSingle();
+  if (c) return c.path === "-" ? none() : go(c.path);
+  const ph: any = await tgApi("getUserProfilePhotos", { user_id: tid, limit: 1 });
+  const sizes = ph?.ok && ph.result?.photos?.[0];
+  if (!sizes?.length) { await db.from("file_cache").upsert({ tg_file: key, path: "-", size: 0, last_access: new Date().toISOString() }); return none(); }
+  const small = sizes.find((x: any) => x.width >= 120) || sizes[sizes.length - 1];
+  const f: any = await tgApi("getFile", { file_id: small.file_id });
+  if (!f?.ok) return none();
+  const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
+  if (!r.ok) return none();
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  const { error } = await db.storage.from("files").upload(path, bytes, { contentType: "image/jpeg", upsert: true, cacheControl: "604800" });
+  if (error) return none();
+  await db.from("file_cache").upsert({ tg_file: key, path, size: bytes.length, last_access: new Date().toISOString() });
+  return go(path);
 }
 
 // ===== الملصقات =====
@@ -167,7 +207,7 @@ async function serveSticker(req: Request) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return serveSticker(req);
+  if (req.method === "GET") { const av = new URL(req.url).searchParams.get("avm"); return av ? serveAvatar(+av || 0) : serveSticker(req); }
   let body: any = {};
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const A = String(body.action || ""), P = body.payload || {};
@@ -176,7 +216,7 @@ Deno.serve(async (req) => {
   if (A === "notify") {
     const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
     if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
-    try { return json({ ok: true, ...(await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
+    try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
 
   const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
