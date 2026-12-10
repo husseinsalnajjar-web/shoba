@@ -18,6 +18,10 @@
   // ===== الإعدادات =====
   const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0a3Vpd2trbHJ6Z29weXljYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjUzOTcsImV4cCI6MjExMTcwMTM5N30.qKOyHjLlC4E47sDd3fVeVl5dhUKCQC4pzC8cbREqpkI";
+
+  // روابط الصور والملفات (GET) تشتغل بنفس منطقة قاعدة البيانات (سيدني) — طلبات POST يتكفّل بيها «سرعة الطلبات» تحت
+  const fnRegion = u => { try { const s = String(u); if (s.indexOf(SUPABASE_URL + "/functions/v1/") !== 0 || s.indexOf("forceFunctionRegion=") > 0) return u;
+    return s + (s.indexOf("?") > 0 ? "&" : "?") + "forceFunctionRegion=ap-southeast-2"; } catch(e){ return u; } };
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- خط واحد متغيّر (Readex Pro) يغطي كل الأوزان بطلب واحد بدل أربعة -->
@@ -6588,7 +6592,7 @@ const CX = { unread: {}, notif: [], topic: {}, sendTopic: {}, msgs: {}, more: {}
   mode: null, edit: null, reply: null, att: [], ann: false, members: {}, mention: {}, loading: {}, online: navigator.onLine, slowUntil: {}, flash: null, rt: 0, below: 0 };
 const EMO = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏", "✅", "🎉", "💯", "🤔"];
 const ROLE_CH = { owner: "المالك", rep: "ممثل", admin: "مشرف", mod: "مشرف المحادثة" };
-const fileUrl = (k, dl) => `${CHAT_FN}?f=${k}${dl ? "&dl=1" : ""}`;
+const fileUrl = (k, dl) => fnRegion(`${CHAT_FN}?f=${k}${dl ? "&dl=1" : ""}`);
 const fmtSize = b => !b ? "" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
 const FT = { pdf: ["PDF", "#e5484d"], doc: ["DOC", "#4C8DFF"], docx: ["DOC", "#4C8DFF"], ppt: ["PPT", "#F2994A"], pptx: ["PPT", "#F2994A"], xls: ["XLS", "#22B8A7"], xlsx: ["XLS", "#22B8A7"],
   zip: ["ZIP", "#9B6BFF"], rar: ["RAR", "#9B6BFF"], txt: ["TXT", "#8C919A"], mp3: ["MP3", "#E85DB0"], m4a: ["M4A", "#E85DB0"], wav: ["WAV", "#E85DB0"], ogg: ["OGG", "#E85DB0"] };
@@ -9294,7 +9298,7 @@ pageAdmin = function(){
 // تشغيل الدالة بنفس منطقة القاعدة نزّل وقت التنفيذ من ~1000–1900ms إلى ~460–640ms بنفس الطلب.
 // وكمان نخلي الطلب «بسيط» (بدون apikey وبنص عادي) حتى المتصفح ما يرسل طلب OPTIONS إضافي قبل كل طلب.
 const FN_REGION = "ap-southeast-2";
-const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|reqs|chatlast|edu)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|study|live|reqs|chatlast|edu)(\?|$)/;
+const FN_SIMPLE = /\/functions\/v1\/(api|media|ann|events|chat|chatx|reqs|chatlast|edu)(\?|$)/, FN_PIN = /\/functions\/v1\/(api|media|ann|events|chat|chatx|dept|webreg|study|live|reqs|chatlast|edu)(\?|$)/;
 const NET_ERR = "تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية";
 { const _f = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -14492,7 +14496,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     return out; };
 
   // ---- الملصقات ----
-  const stkUrl = (p, u) => `${XFN}?p=${encodeURIComponent(p)}&u=${encodeURIComponent(u)}`;
+  const stkUrl = (p, u) => fnRegion(`${XFN}?p=${encodeURIComponent(p)}&u=${encodeURIComponent(u)}`);
   const isStk = md => md && /^sticker\./.test(md.name || "");
   const _mbT = mediaBlock; mediaBlock = function(m){ const md = m.media;
     if (isStk(md)) { const src = m.local || (md.k ? fileUrl(md.k) : ""); return `<div class="mstk">${md.t === "video" ? `<video src="${esc(src)}" autoplay loop muted playsinline></video>` : `<img src="${esc(src)}" alt="ملصق" loading="lazy">`}</div>`; }
@@ -14539,7 +14543,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   // ---- صور الأعضاء (صورهم بالتلي) داخل دائرة الاسم اللي تطلع بآخر كل مجموعة رسائل ----
   // صورة كل عضو تنجاب مرة وحدة وتنحفظ بالذاكرة: ما تنعاد تتحمّل وما ترمش
   const AVC = new Map();
-  const avOf = (u, id) => { if (!AVC.has(u)) AVC.set(u, fetch(`${XFN}?avm=${id}`).then(r => r.ok ? r.blob() : null).then(b => b && b.size ? URL.createObjectURL(b) : null).catch(() => null)); return AVC.get(u); };
+  const avOf = (u, id) => { if (!AVC.has(u)) AVC.set(u, fetch(fnRegion(`${XFN}?avm=${id}`)).then(r => r.ok ? r.blob() : null).then(b => b && b.size ? URL.createObjectURL(b) : null).catch(() => null)); return AVC.get(u); };
   const _tgG = tgGroup; tgGroup = function(){ const out = _tgG.apply(this, arguments);
     try { document.querySelectorAll("#msgs .msg > .mav").forEach(a => { if (a.querySelector("img")) return; const id = +a.parentElement.dataset.mid; if (!(id > 0)) return;
       const u = a.parentElement.dataset.u || ("m" + id); avOf(u, id).then(src => { if (!src || a.querySelector("img") || !a.isConnected) return;
@@ -14588,6 +14592,15 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     if (!before && !inc) fullAt = Date.now();
     return _frQ.apply(this, arguments); };
 
+  // ---- تجهيز مسبق: أول ما يفتح التطبيق (حتى قبل ما يدخل المحادثة) صور آخر الرسائل والملصقات وصور الأعضاء تنحفظ بذاكرة الجهاز ----
+  const warm = async () => { if (!navigator.serviceWorker || !navigator.serviceWorker.controller || document.hidden) return;
+    const seen = new Set(), urls = [], avs = [];
+    Object.keys(CXC || {}).forEach(room => ((CXC[room] && CXC[room].L) || []).slice(-30).forEach(m => {
+      if (m.media && m.media.k && (m.media.t === "image" || isStk(m.media))) urls.push(fileUrl(m.media.k));
+      const u = m.mine ? "me" : String(m.uid || m.tg_id || m.name || ""); if (!m.mine && m.id > 0 && u && !seen.has(u)) { seen.add(u); avs.push([u, m.id]); } }));
+    for (const u of urls.slice(0, 80)) { if (document.hidden) return; try { await fetch(u, { headers: { "x-warm": "1" } }); } catch(e){} }
+    for (const [u, id] of avs.slice(0, 60)) { if (document.hidden) return; try { await avOf(u, id); } catch(e){} } };
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => warm()), 5000);
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };
   const _dcT = drawComposer; drawComposer = function(){ const out = _dcT.apply(this, arguments); try { addStkBtn(); } catch(e){} return out; };

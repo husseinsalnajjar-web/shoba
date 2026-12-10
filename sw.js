@@ -1,5 +1,7 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v20";
+const CACHE = "shoba-v21";
+// صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
+const MEDIA = "shoba-media-v1", MEDIA_MAX = 700;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 // ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
 SHELL.push("./claude-v3.css", "./claude-v3.js");
@@ -7,12 +9,21 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== MEDIA).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  // صور المحادثة: من ذاكرة الجهاز فوراً، وتنجاب من النت مرة وحدة بس
+  if (url.hostname.endsWith("supabase.co") && !req.headers.has("range")) {
+    const p = url.pathname, q = url.searchParams;
+    const isAv = p.endsWith("/functions/v1/chatx") && q.has("avm");
+    const isStk = p.endsWith("/functions/v1/chatx") && q.has("p") && q.has("u");
+    const isImg = p.endsWith("/functions/v1/chat") && q.has("f") && !q.has("dl") && (req.destination === "image" || req.headers.get("x-warm") === "1");
+    const isPub = p.includes("/storage/v1/object/public/files/av/") || p.includes("/storage/v1/object/public/files/stk/");
+    if (isAv || isStk || isImg || isPub) { e.respondWith(mediaHit(req, isAv ? 3 * 864e5 : 0, e)); return; }
+  }
   // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة ويحدّثها بالخلفية)
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
   // «مكتب القسم» (office/) واجهة منفصلة: من الشبكة دائماً، وما تختلط بكاش تطبيق الطلاب
@@ -53,6 +64,23 @@ self.addEventListener("fetch", (e) => {
     })));
   }
 });
+async function mediaHit(req, maxAge, e) {
+  const key = req.url, cache = await caches.open(MEDIA);
+  const hit = await cache.match(key);
+  const net = () => fetch(key, { mode: "cors", credentials: "omit" }).then(async (r) => {
+    if (r && r.ok && (r.headers.get("content-type") || "").match(/image|video\/webm/) && +(r.headers.get("content-length") || 0) < 4e6) {
+      const b = await r.clone().blob(); await cache.put(key, new Response(b, { headers: { "content-type": r.headers.get("content-type") || "image/webp", "x-at": String(Date.now()), "access-control-allow-origin": "*" } })); trim(cache);
+    }
+    return r;
+  });
+  if (hit) {
+    if (maxAge) { const d = +(hit.headers.get("x-at") || 0); if (Date.now() - d > maxAge) e.waitUntil(net().catch(() => {})); }
+    return hit;
+  }
+  return net().catch(() => fetch(req));
+}
+let _trimT = 0;
+function trim(cache) { clearTimeout(_trimT); _trimT = setTimeout(async () => { try { const ks = await cache.keys(); for (let i = 0; i < ks.length - MEDIA_MAX; i++) await cache.delete(ks[i]); } catch (_) {} }, 3000); }
 // تطبيق الطلاب يسأل قبل ما يفتح «مكتب القسم»: هالنسخة تعرف تتركه يمر
 self.addEventListener("message", (e) => { if (e.data && e.data.type === "OFFICE_PING" && e.ports && e.ports[0]) e.ports[0].postMessage({ ok: 1 }); });
 // إشعارات الموبايل

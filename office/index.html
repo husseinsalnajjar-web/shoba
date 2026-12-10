@@ -205,6 +205,14 @@ label.l{display:block;margin:14px 0 6px;font-size:13px;color:var(--hint);font-we
 "use strict";
 const SUPABASE_URL = "https://htkuiwkklrzgopyycary.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0a3Vpd2trbHJ6Z29weXljYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjUzOTcsImV4cCI6MjExMTcwMTM5N30.qKOyHjLlC4E47sDd3fVeVl5dhUKCQC4pzC8cbREqpkI";
+
+  // ===== السرعة: الدوال تشتغل بنفس منطقة قاعدة البيانات (سيدني) بدل أقرب منطقة للطالب =====
+  // كل دالة تسوي عدة طلبات للقاعدة، فلمن تكون جنبها كل طلب ياخذ ملي ثواني بدل ربع ثانية
+  const FN_REGION = "ap-southeast-2";
+  const fnRegion = u => { try { const s = String(u); if (s.indexOf(SUPABASE_URL + "/functions/v1/") !== 0 || s.indexOf("forceFunctionRegion=") > 0) return u;
+    return s + (s.indexOf("?") > 0 ? "&" : "?") + "forceFunctionRegion=" + FN_REGION; } catch(e){ return u; } };
+  { const _f = window.fetch; window.fetch = function(u, o){ if (typeof u === "string" || u instanceof URL) u = fnRegion(String(u)); return _f.call(this, u, o); }; }
+  { const _o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function(m, u){ arguments[1] = fnRegion(u); return _o.apply(this, arguments); }; }
 const GROUPS = "ABCDEF".split("");
 const GRP_C = { A: "#4C8DFF", B: "#22B8A7", C: "#F2994A", D: "#EB5757", E: "#9B6BFF", F: "#E85DB0" };
 const ROLE_AR = { owner: "المالك", rep: "ممثل", admin: "مشرف", head: "رئيسة القسم", coord: "المقرر", doctor: "دكتور" };
