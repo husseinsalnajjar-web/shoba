@@ -14426,6 +14426,114 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   .sbq button{border:0;background:none;color:var(--hint);font-size:15px;padding:6px;cursor:pointer}
   #sbqr{margin-top:6px}
 `; document.head.appendChild(st); }
+
+// ===== المحادثات: إشعارات برّا التطبيق • علامات ✓ ✓✓ ✓✓ خضرة • منو شافها • ملصقات من التلي (Claude) =====
+{ const XFN = `${SUPABASE_URL}/functions/v1/chatx`;
+  const xApi = async (action, payload) => {
+    const r = await fetch(XFN, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+    const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j; };
+  // أيقونات ناقصة بالـ sprite
+  const ICX = { checks: '<path d="M7 12l5 5l10 -10"/><path d="M2 12l5 5m5 -5l5 -5"/>', sticker: '<path d="M20 12l-2 .5a6 6 0 0 1 -6.5 -6.5l.5 -2l8 8"/><path d="M20 12a8 8 0 1 1 -8 -8"/>',
+    eye: '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/>' };
+  { const defs = document.querySelector("svg defs"); if (defs) for (const [k, v] of Object.entries(ICX)) if (!document.getElementById("i-" + k)) defs.insertAdjacentHTML("beforeend", `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`); }
+
+  // ---- العلامات ----
+  CX.rc = CX.rc || {};
+  const tickState = (id, rc) => !rc ? "sent" : id <= rc.read ? "read" : id <= rc.deliv ? "deliv" : "sent";
+  const applyTicks = () => { const room = S.chatRoom; if (!room) return; const rc = CX.rc[room];
+    document.querySelectorAll("#msgs .msg.me[data-mid]").forEach(el => { const id = +el.dataset.mid; if (!(id > 0)) return;
+      const st = el.querySelector(".mst"); if (!st || st.classList.contains("bad")) return; const k = tickState(id, rc);
+      if (st.dataset.k === k) return; st.dataset.k = k; st.className = "mst ok tk-" + k; st.innerHTML = TI(k === "sent" ? "check" : "checks");
+      st.title = k === "read" ? "شافوها" : k === "deliv" ? "وصلت لأجهزتهم" : "وصلت، بس ما وصلت لجهاز أحد بعد"; }); };
+  let rcBusy = 0, rcLast = 0;
+  const loadRc = async (force) => { const room = S.chatRoom; if (!room || rcBusy || document.hidden || (!force && Date.now() - rcLast < 4000)) return; rcBusy = 1; rcLast = Date.now();
+    try { const L = curList().filter(m => m.id > 0), upto = L.length ? L[L.length - 1].id : 0;
+      const r = await xApi("rcpt", { room, upto }); CX.rc[room] = { read: r.read || 0, deliv: r.deliv || 0 }; if (S.chatRoom === room) applyTicks(); } catch(e){} finally { rcBusy = 0; } };
+  const _dmT = drawMsgs; drawMsgs = function(){ const out = _dmT.apply(this, arguments); try { applyTicks(); } catch(e){} return out; };
+  const _frT = fetchRoom; fetchRoom = async function(){ const out = await _frT.apply(this, arguments); loadRc(); return out; };
+  setInterval(() => { if (S.tab === "chat" && S.chatRoom && !document.hidden) loadRc(); }, 12000);
+  // وصلت لجهازي: لمن تنجاب قائمة المحادثات
+  let gotSig = "";
+  const _lcrT = loadChatRooms; loadChatRooms = async function(){ const out = await _lcrT.apply(this, arguments);
+    try { const p = S.chat.pings || {}, sig = JSON.stringify(p); if (sig !== gotSig && Object.keys(p).length) { gotSig = sig; xApi("got", { pings: p }).catch(() => {}); } } catch(e){}
+    return out; };
+
+  // ---- منو شافها ----
+  function seenSheet(id){
+    sheet(`${TI("eye")} منو شاف رسالتك`, `<div id="seenb"><div class="sk"><i class="s"></i><i></i></div></div>`, async el => {
+      try { const r = await xApi("seen_by", { id }), b = el.querySelector("#seenb");
+        const row = (x, k) => `<div class="item" style="cursor:default"><div class="badge" style="color:${k === "read" ? "#22c55e" : "var(--hint)"}">${TI(k === "read" ? "checks" : "check")}</div><div class="t"><b>${esc(x.name)}${x.grp ? ` <span class="mg">${esc(x.grp)}</span>` : ""}</b>${k === "read" && x.at ? `<small>${esc(dtAr(x.at))}</small>` : ""}</div></div>`;
+        b.innerHTML = `<div class="clab">${TI("checks")} شافوها (${r.seen.length})</div>${r.seen.length ? `<div class="card">${r.seen.map(x => row(x, "read")).join("")}</div>` : `<p class="hint2" style="margin:4px 16px 10px">بعد ما أحد فتحها</p>`}
+          <div class="clab">${TI("checks")} وصلت لأجهزتهم بس ما فتحوها (${r.delivered.length})</div>${r.delivered.length ? `<div class="card">${r.delivered.map(x => row(x, "deliv")).join("")}</div>` : `<p class="hint2" style="margin:4px 16px 0">—</p>`}`;
+      } catch(e){ const b = el.querySelector("#seenb"); if (b) b.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } });
+  }
+  const _mmT = msgMenu; msgMenu = function(id){ const out = _mmT.apply(this, arguments);
+    try { const m = findMsg(id); if (m && m.mine && id > 0) { const sh = [...document.querySelectorAll(".sheet")].pop(), card = sh && sh.querySelector(".card");
+      if (card && !card.querySelector("[data-seen]")) { card.insertAdjacentHTML("afterbegin", `<div class="item" data-seen><div class="badge" style="color:#22c55e">${TI("checks")}</div><div class="t"><b>منو شافها</b><small>ومنو وصلته</small></div></div>`);
+        card.querySelector("[data-seen]").onclick = () => { document.querySelectorAll(".sheet-bg").forEach(x => x.remove()); seenSheet(id); }; } } } catch(e){}
+    return out; };
+
+  // ---- الملصقات ----
+  const stkUrl = (p, u) => `${XFN}?p=${encodeURIComponent(p)}&u=${encodeURIComponent(u)}`;
+  const isStk = md => md && /^sticker\./.test(md.name || "");
+  const _mbT = mediaBlock; mediaBlock = function(m){ const md = m.media;
+    if (isStk(md)) { const src = m.local || (md.k ? fileUrl(md.k) : ""); return `<div class="mstk">${md.t === "video" ? `<video src="${esc(src)}" autoplay loop muted playsinline></video>` : `<img src="${esc(src)}" alt="ملصق" loading="lazy">`}</div>`; }
+    return _mbT.apply(this, arguments); };
+  const _mhT = msgHTML; msgHTML = function(m){ const h = _mhT.apply(this, arguments); return isStk(m && m.media) ? h.replace('class="msg', 'class="msg stkm') : h; };
+  let STK = null, stkPack = null;
+  try { stkPack = localStorage.getItem("stk_pack"); } catch(e){}
+  async function sendSticker(pack, s){
+    const room = S.chatRoom; if (!room) return;
+    let r; try { r = await xApi("sticker_use", { pack, u: s.u }); } catch(e){ return toast(e.message); }
+    const name = "sticker." + r.ext, url = stkUrl(pack, s.u), key = curKey(), L = CX.msgs[key] = CX.msgs[key] || [];
+    const t = { id: -(Date.now() * 10), room, key, name: S.fname || "أنا", grp: S.grp, body: "", reply_to: CX.reply || null, rq: null, topic: sendTopic(room), kind: "msg", mine: true, pending: true,
+      created_at: new Date().toISOString(), local: url, att: { kind: r.kind, name, size: 0, url }, upK: r.k, media: { t: r.kind, name, size: 0 }, mentions: [], prog: 1 };
+    if (t.reply_to) { const q = findMsg(t.reply_to); if (q) t.rq = { name: q.name, body: (q.body || "").slice(0, 90), mt: q.media && q.media.t }; }
+    L.push(t); CX.reply = null; drawBars(); drawMsgs(true); haptic(); await doSend(t);
+  }
+  function stickerSheet(){
+    sheet(`${TI("sticker")} الملصقات`, `<div class="stkt" id="stkt"></div><div id="stkg" class="stkg"><div class="sk"><i class="s"></i><i></i></div></div>`, async (el, close) => {
+      const draw = () => {
+        const P = (STK || []);
+        if (!P.find(p => p.name === stkPack)) stkPack = P[0] ? P[0].name : null;
+        el.querySelector("#stkt").innerHTML = P.map(p => `<button data-pk="${esc(p.name)}" class="${p.name === stkPack ? "on" : ""}">${p.stickers[0] ? (p.stickers[0].v ? TI("sticker") : `<img src="${esc(stkUrl(p.name, p.stickers[0].u))}" alt="">`) : ""}<span>${esc(p.title)}</span></button>`).join("") + `<button data-add class="add">${TI("plus")}<span>إضافة</span></button>`;
+        const cur = P.find(p => p.name === stkPack), g = el.querySelector("#stkg");
+        g.innerHTML = !cur ? `<div class="stke">${TI("sticker")}<b>ماكو ملصقات بعد</b><p>اسحب أي حزمة ملصقات من التلي: افتح ملصق بالتلي ← اضغط على اسم الحزمة ← مشاركة ← نسخ الرابط، والصقه هنا.</p><button class="btn" data-add style="margin:8px 0 0">${TI("plus")} إضافة حزمة من التلي</button></div>`
+          : cur.stickers.map(s => `<button class="stki" data-u="${esc(s.u)}" title="${esc(s.e)}">${s.v ? `<video src="${esc(stkUrl(cur.name, s.u))}" autoplay loop muted playsinline></video>` : `<img src="${esc(stkUrl(cur.name, s.u))}" alt="${esc(s.e)}" loading="lazy">`}</button>`).join("")
+            + `<button class="stkdel" data-rm="${esc(cur.name)}">${TI("trash")} شيل هالحزمة</button>`;
+        el.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { stkPack = b.dataset.pk; try { localStorage.setItem("stk_pack", stkPack); } catch(e){} draw(); });
+        el.querySelectorAll("[data-add]").forEach(b => b.onclick = addPack);
+        el.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const s = cur.stickers.find(x => x.u === b.dataset.u); close(); sendSticker(cur.name, s); });
+        const rm = el.querySelector("[data-rm]"); if (rm) rm.onclick = async () => { if (!confirm(`تشيل حزمة «${cur.title}»؟`)) return; try { await xApi("sticker_remove", { pack: cur.name }); STK = STK.filter(p => p.name !== cur.name); stkPack = null; draw(); } catch(e){ toast(e.message); } };
+      };
+      const addPack = () => { const g = el.querySelector("#stkg");
+        g.innerHTML = `<div class="stke"><b>إضافة حزمة من التلي</b><p>بالتلي: افتح أي ملصق ← اضغط اسم الحزمة فوق ← مشاركة ↗ ← نسخ الرابط. وبعدين الصقه هنا.</p>
+          <input class="f" id="stkl" dir="ltr" placeholder="t.me/addstickers/..." autocomplete="off" style="margin:8px 0"><button class="btn" id="stkgo" style="margin:0">إضافة</button><button class="btn sec" id="stkbk" style="margin:8px 0 0">رجوع</button></div>`;
+        const i = g.querySelector("#stkl"); i.focus();
+        g.querySelector("#stkbk").onclick = draw;
+        g.querySelector("#stkgo").onclick = async () => { const b = g.querySelector("#stkgo"); b.disabled = true; b.textContent = "جاري السحب من التلي…";
+          try { const r = await xApi("sticker_add", { link: i.value }); stkPack = r.name; try { localStorage.setItem("stk_pack", stkPack); } catch(e){} STK = (await xApi("stickers")).packs; toast(`انضافت «${r.title}» ✅`); draw(); }
+          catch(e){ toast(e.message); b.disabled = false; b.textContent = "إضافة"; } }; };
+      if (!STK) { try { STK = (await xApi("stickers")).packs; } catch(e){ STK = []; toast(e.message); } }
+      draw();
+    });
+  }
+  const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
+    att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };
+  const _dcT = drawComposer; drawComposer = function(){ const out = _dcT.apply(this, arguments); try { addStkBtn(); } catch(e){} return out; };
+
+  const st = document.createElement("style"); st.textContent = `
+    .mst.tk-deliv,.mst.tk-sent{color:var(--hint)}.mst.tk-read{color:#22c55e}.mst .ti{width:15px;height:15px}
+    .msg.stkm{background:transparent!important;box-shadow:none!important;border:0!important;padding:2px 4px!important}.msg.stkm .mt{background:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:8px;padding:0 6px;display:inline-flex}
+    .mstk img,.mstk video{width:150px;height:150px;object-fit:contain;display:block}
+    .stkt{display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none}.stkt button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:999px;padding:4px 10px 4px 6px;font:inherit;font-size:12.5px;cursor:pointer;max-width:160px}
+    .stkt button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stkt button img{width:24px;height:24px;object-fit:contain}.stkt button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.stkt .add{color:var(--gold)}
+    .stkg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px 10px;max-height:55vh;overflow-y:auto}.stki{border:0;background:none;padding:4px;border-radius:12px;cursor:pointer;aspect-ratio:1}.stki:active{background:var(--bg3)}
+    .stki img,.stki video{width:100%;height:100%;object-fit:contain}.stkdel{grid-column:1/-1;border:0;background:none;color:#ef4444;font:inherit;font-size:13px;padding:10px;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}
+    .stke{grid-column:1/-1;text-align:center;padding:14px 8px;color:var(--text)}.stke .ti{width:36px;height:36px;color:var(--gold)}.stke b{display:block;margin:6px 0}.stke p{color:var(--hint);font-size:13px;line-height:1.7;margin:0}`;
+  document.head.appendChild(st);
+}
 </script>
 </body>
 </html>

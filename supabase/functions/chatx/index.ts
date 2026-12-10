@@ -1,0 +1,264 @@
+// Supabase Edge Function: chatx — إضافات المحادثات (Claude)
+// • إشعارات تلقائية لرسائل محادثات الشعب (على التلي + إشعار الموبايل) حتى لو التطبيق مسكّر
+// • علامات الوصول: ✓ وصلت للسيرفر • ✓✓ وصلت لأجهزتهم • ✓✓ خضرة شافوها + «منو شافها»
+// • ملصقات يسحبها الطالب من التلي (رابط الحزمة)
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
+const APP_LINK = "https://t.me/IT_AI_AB_bot/app";
+const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+const KB = { inline_keyboard: [[{ text: "💬 فتح المحادثة", url: APP_LINK }]] };
+const SEC: Record<string, number> = { A: 1, B: 1, C: 2, D: 2, E: 3, F: 3 };
+const SECG: Record<number, string[]> = { 1: ["A", "B"], 2: ["C", "D"], 3: ["E", "F"] };
+const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";
+const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE") ?? "";
+if (VAPID_PRIVATE) { try { webpush.setVapidDetails(SITE, VAPID_PUBLIC, VAPID_PRIVATE); } catch (_) { /* */ } }
+
+// ===== التحقق =====
+const enc = new TextEncoder();
+async function hmac(key: ArrayBuffer | Uint8Array, data: string) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return crypto.subtle.sign("HMAC", k, enc.encode(data));
+}
+async function verifyTelegram(initData: string) {
+  if (!initData || !BOT_TOKEN) return null;
+  const p = new URLSearchParams(initData);
+  const hash = p.get("hash"); p.delete("hash");
+  const dcs = [...p.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join("\n");
+  const secret = await hmac(enc.encode("WebAppData"), BOT_TOKEN);
+  const hex = [...new Uint8Array(await hmac(secret, dcs))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (hex !== hash) return null;
+  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > 7 * 86400) return null;
+  try { return JSON.parse(p.get("user") || "null"); } catch { return null; }
+}
+const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
+async function verifyWebToken(t: string) {
+  try {
+    if (!t || !BOT_TOKEN) return null;
+    const [p, sig] = String(t).split(".");
+    if (!p || !sig) return null;
+    if (b64u(new Uint8Array(await hmac(enc.encode("web:" + BOT_TOKEN), p))) !== sig) return null;
+    const d = JSON.parse(new TextDecoder().decode(unb64u(p)));
+    if (!d.id || d.exp < Date.now() / 1000) return null;
+    return { id: d.id };
+  } catch { return null; }
+}
+async function tgApi(method: string, payload: any) {
+  return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+    .then((r) => r.json()).catch(() => null);
+}
+async function pushTo(sub: any, text: string) {
+  if (!VAPID_PRIVATE) return false;
+  const lines = text.split("\n").map((x) => x.trim()).filter(Boolean);
+  const body = JSON.stringify({ title: (lines[0] || "البوصلة").slice(0, 90), body: lines.slice(1).join("\n").slice(0, 400), url: SITE });
+  try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, body, { TTL: 6 * 3600 }); return true; }
+  catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("endpoint", sub.endpoint); return false; }
+}
+
+// من يگدر يدخل هالمحادثة؟ (مالك/إدارة/طلاب الشعبة/المضافين)
+async function canRoom(uid: number, room: string) {
+  const [{ data: st }, { data: ad }, { data: mem }] = await Promise.all([
+    db.from("students").select("grp").eq("tg_id", uid).maybeSingle(), db.from("admins").select("role, section").eq("tg_id", uid).maybeSingle(),
+    db.from("chat_members").select("room").eq("tg_id", uid).eq("room", room).maybeSingle()]);
+  const s = room.match(/^sec:([123])$/);
+  if (s) { const n = +s[1]; return !!ad && (ad.role !== "rep" || +ad.section === n) || (st?.grp && SEC[st.grp] === n) || !!mem; }
+  return /^s:[0-9a-f-]{36}$/i.test(room);
+}
+async function markDeliv(uid: number, room: string, id: number) {
+  const { data: cur } = await db.from("chat_deliv").select("last_id").eq("tg_id", uid).eq("room", room).maybeSingle();
+  if (!cur || cur.last_id < id) await db.from("chat_deliv").upsert({ tg_id: uid, room, last_id: id, updated_at: new Date().toISOString() });
+}
+
+// ===== إشعار تلقائي: كل أعضاء محادثة الشعبة اللي ما غيّروا إعداد الإشعارات =====
+async function notifyDefault(id: number) {
+  const { data: m } = await db.from("chat_messages").select("id, room, tg_id, name, body, media, kind, reply_to, mentions, deleted, topic").eq("id", id).maybeSingle();
+  if (!m || m.deleted || m.kind === "ann") return { skip: "kind" };
+  const s = String(m.room).match(/^sec:([123])$/); if (!s) return { skip: "room" };
+  const n = +s[1];
+  const [{ data: st }, { data: mem }, { data: rows }, { data: bans }, { data: nl }, { data: rd }] = await Promise.all([
+    db.from("students").select("tg_id").in("grp", SECG[n]), db.from("chat_members").select("tg_id").eq("room", m.room),
+    db.from("chat_notif").select("tg_id").eq("room", m.room), db.from("chat_bans").select("tg_id, kind, until").eq("room", m.room),
+    db.from("chat_nlast").select("tg_id, at").eq("room", m.room), db.from("chat_reads").select("tg_id, last_id").eq("room", m.room).gte("last_id", m.id)]);
+  const skip = new Set<number>([m.tg_id, ...(rows || []).map((r: any) => r.tg_id), ...(rd || []).map((r: any) => r.tg_id)]); // اللي ضبط إشعاراته يتكفّل بيه نظام المحادثات
+  for (const b of bans || []) if (b.kind === "ban" && (!b.until || new Date(b.until) > new Date())) skip.add(b.tg_id);
+  for (const x of Array.isArray(m.mentions) ? m.mentions : []) skip.add(+(x?.id ?? x)); // المنشن والرد يوصلهم إشعار خاص أصلاً
+  if (m.reply_to) { const { data: r } = await db.from("chat_messages").select("tg_id").eq("id", m.reply_to).maybeSingle(); if (r) skip.add(r.tg_id); }
+  const cut = Date.now() - 5 * 60e3, recent = new Set((nl || []).filter((x: any) => new Date(x.at).getTime() > cut).map((x: any) => x.tg_id));
+  const ids = [...new Set([...(st || []).map((x: any) => x.tg_id), ...(mem || []).map((x: any) => x.tg_id)])].filter((x) => !skip.has(x) && !recent.has(x));
+  if (!ids.length) return { sent: 0 };
+  const [{ data: tgs }, { data: ps }, { data: links }] = await Promise.all([db.from("subscribers").select("tg_id").in("tg_id", ids), db.from("push_subs").select("endpoint, p256dh, auth, tg_id").in("tg_id", ids),
+    db.from("tg_links").select("web_id, tg_id").in("web_id", ids.filter((x) => x < -1e13))]);
+  const tgSet = new Set((tgs || []).map((x: any) => x.tg_id)), lk = new Map((links || []).map((x: any) => [x.web_id, x.tg_id]));
+  const what = m.body ? (m.body.length > 140 ? m.body.slice(0, 140) + "…" : m.body)
+    : m.media ? (/^sticker\./.test(m.media.name || "") ? "🎨 ملصق" : ({ image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي" } as any)[m.media.t] || "📎 " + (m.media.name || "ملف")) : m.kind === "poll" ? "📊 تصويت" : "";
+  const text = `💬 ${m.name} بمحادثة «شعبة ${n}»\n${what}`;
+  let sent = 0; const now = new Date().toISOString(), done: any[] = [];
+  for (const id2 of ids) {
+    let ok = false;
+    const chat = id2 < -1e13 ? lk.get(id2) : id2;
+    if (chat && (tgSet.has(id2) || lk.has(id2))) {
+      const r: any = await tgApi("sendMessage", { chat_id: chat, text, reply_markup: KB });
+      if (r?.ok) ok = true; else if (r?.error_code === 403) await db.from("subscribers").delete().eq("tg_id", id2);
+      await new Promise((res) => setTimeout(res, 40));
+    }
+    for (const p of (ps || []).filter((x: any) => x.tg_id === id2)) if (await pushTo(p, text)) ok = true;
+    if (ok) { sent++; done.push(id2); }
+  }
+  if (done.length) {
+    await db.from("chat_nlast").upsert(done.map((t) => ({ tg_id: t, room: m.room, at: now })));
+    const { data: dv } = await db.from("chat_deliv").select("tg_id, last_id").eq("room", m.room).in("tg_id", done);
+    const have = new Map((dv || []).map((x: any) => [x.tg_id, x.last_id]));
+    const up = done.filter((t) => (have.get(t) || 0) < m.id).map((t) => ({ tg_id: t, room: m.room, last_id: m.id, updated_at: now }));
+    if (up.length) await db.from("chat_deliv").upsert(up);
+  }
+  return { sent };
+}
+
+// ===== الملصقات =====
+const STK_LIMIT = 30; // حزم لكل طالب
+function packName(s: string) {
+  const t = String(s || "").trim();
+  const m = t.match(/(?:t\.me|telegram\.me)\/addstickers\/([A-Za-z0-9_]{1,64})/i) || t.match(/^([A-Za-z0-9_]{1,64})$/);
+  return m ? m[1] : null;
+}
+async function fetchPack(name: string) {
+  const r: any = await tgApi("getStickerSet", { name });
+  if (!r?.ok) return null;
+  const set = r.result;
+  const stickers = (set.stickers || []).slice(0, 120).map((x: any) => ({
+    f: x.file_id, u: x.file_unique_id, e: x.emoji || "", fmt: x.is_animated ? "tgs" : x.is_video ? "webm" : "webp",
+    th: x.thumbnail?.file_id || x.thumb?.file_id || null, thu: x.thumbnail?.file_unique_id || x.thumb?.file_unique_id || null }));
+  const row = { name: set.name, title: String(set.title || set.name).slice(0, 80), stickers, updated_at: new Date().toISOString() };
+  await db.from("sticker_packs").upsert(row);
+  return row;
+}
+// ملف الملصق للعرض (للمعاينة والإرسال): الأنيميشن tgs ناخذ صورته المصغّرة
+function pick(s: any) { return s.fmt === "tgs" ? (s.th ? { f: s.th, ext: "webp", kind: "image" } : null) : { f: s.f, ext: s.fmt, kind: s.fmt === "webm" ? "video" : "image" }; }
+async function serveSticker(req: Request) {
+  const sp = new URL(req.url).searchParams, pack = sp.get("p") || "", u = sp.get("u") || "";
+  if (!/^[A-Za-z0-9_]{1,64}$/.test(pack) || !/^[A-Za-z0-9_-]{4,40}$/.test(u)) return new Response("not found", { status: 404, headers: cors });
+  const key = `stk:${pack}:${u}`;
+  const { data: c } = await db.from("file_cache").select("path").eq("tg_file", key).maybeSingle();
+  const go = (path: string) => new Response(null, { status: 302, headers: { ...cors, Location: db.storage.from("files").getPublicUrl(path).data.publicUrl, "Cache-Control": "public, max-age=86400" } });
+  if (c) return go(c.path);
+  const { data: p } = await db.from("sticker_packs").select("stickers").eq("name", pack).maybeSingle();
+  const s = (p?.stickers || []).find((x: any) => x.u === u); const pk = s && pick(s);
+  if (!pk) return new Response("not found", { status: 404, headers: cors });
+  const f: any = await tgApi("getFile", { file_id: pk.f });
+  if (!f?.ok) return new Response("not found", { status: 404, headers: cors });
+  const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
+  if (!r.ok) return new Response("not found", { status: 404, headers: cors });
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  const path = `stk/${pack}/${u}.${pk.ext}`;
+  const { error } = await db.storage.from("files").upload(path, bytes, { contentType: pk.ext === "webm" ? "video/webm" : "image/webp", upsert: true, cacheControl: "31536000" });
+  if (error) return new Response("error", { status: 500, headers: cors });
+  await db.from("file_cache").upsert({ tg_file: key, path, size: bytes.length, last_access: new Date().toISOString() });
+  return go(path);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "GET") return serveSticker(req);
+  let body: any = {};
+  try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  const A = String(body.action || ""), P = body.payload || {};
+
+  // من قاعدة البيانات (رسالة جديدة) بالرمز السري
+  if (A === "notify") {
+    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
+    try { return json({ ok: true, ...(await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
+  }
+
+  const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
+  if (!user) return json({ error: "سجّل دخولك أول" }, 401);
+  const uid = Number(user.id);
+
+  switch (A) {
+    // الجهاز استلم قائمة المحادثات (آخر رسالة بكل وحدة) ← وصلت لجهازه
+    case "got": {
+      const pings = P.pings && typeof P.pings === "object" ? Object.entries(P.pings).slice(0, 60) : [];
+      const rooms = pings.map(([r]) => r).filter((r) => /^(sec:[123]|s:[0-9a-f-]{36})$/i.test(r));
+      if (!rooms.length) return json({ ok: true });
+      const [{ data: cur }, { data: real }] = await Promise.all([db.from("chat_deliv").select("room, last_id").eq("tg_id", uid).in("room", rooms), db.from("chat_ping").select("room, last_id").in("room", rooms)]);
+      const have = new Map((cur || []).map((x: any) => [x.room, x.last_id])), top = new Map((real || []).map((x: any) => [x.room, x.last_id]));
+      const up: any[] = [];
+      for (const [r, v] of pings) { if (!rooms.includes(r)) continue; const id = Math.min(+(v as any) || 0, top.get(r) || 0); if (id > (have.get(r) || 0)) up.push({ tg_id: uid, room: r, last_id: id, updated_at: new Date().toISOString() }); }
+      if (up.length) await db.from("chat_deliv").upsert(up);
+      return json({ ok: true, n: up.length });
+    }
+    // علامات رسائلي: أعلى رسالة وصلت لجهاز غيري، وأعلى رسالة شافها غيري
+    case "rcpt": {
+      const room = String(P.room || "");
+      if (!(await canRoom(uid, room))) return json({ error: "ما عندك صلاحية" }, 403);
+      if (P.upto) await markDeliv(uid, room, +P.upto || 0);
+      const [{ data: r }, { data: d }] = await Promise.all([
+        db.from("chat_reads").select("last_id").eq("room", room).neq("tg_id", uid).order("last_id", { ascending: false }).limit(1).maybeSingle(),
+        db.from("chat_deliv").select("last_id").eq("room", room).neq("tg_id", uid).order("last_id", { ascending: false }).limit(1).maybeSingle()]);
+      const read = r?.last_id || 0;
+      return json({ ok: true, read, deliv: Math.max(read, d?.last_id || 0) });
+    }
+    // منو شاف رسالتي (ومنو وصلته بس ما فتحها)
+    case "seen_by": {
+      const { data: m } = await db.from("chat_messages").select("id, room, tg_id").eq("id", +P.id || 0).maybeSingle();
+      if (!m) return json({ error: "الرسالة مو موجودة" }, 404);
+      const { data: ad } = await db.from("admins").select("role").eq("tg_id", uid).maybeSingle();
+      if (m.tg_id !== uid && !ad) return json({ error: "تگدر تشوف هذا لرسائلك بس" }, 403);
+      const [{ data: rs }, { data: ds }] = await Promise.all([
+        db.from("chat_reads").select("tg_id, updated_at").eq("room", m.room).gte("last_id", m.id).neq("tg_id", m.tg_id).limit(500),
+        db.from("chat_deliv").select("tg_id, updated_at").eq("room", m.room).gte("last_id", m.id).neq("tg_id", m.tg_id).limit(500)]);
+      const seen = new Set((rs || []).map((x: any) => x.tg_id)), dl = (ds || []).filter((x: any) => !seen.has(x.tg_id));
+      const ids = [...seen, ...dl.map((x: any) => x.tg_id)];
+      const { data: st } = ids.length ? await db.from("students").select("tg_id, full_name, first_name, grp").in("tg_id", ids) : { data: [] as any[] };
+      const nm = new Map((st || []).map((x: any) => [x.tg_id, x]));
+      const row = (x: any) => { const s = nm.get(x.tg_id); return { name: s?.full_name || s?.first_name || "عضو", grp: s?.grp || null, at: x.updated_at }; };
+      return json({ ok: true, seen: (rs || []).map(row).sort((a: any, b: any) => (a.at < b.at ? 1 : -1)), delivered: dl.map(row) });
+    }
+
+    case "stickers": {
+      const { data: mine } = await db.from("user_stickers").select("pack, added_at").eq("tg_id", uid).order("added_at");
+      const names = (mine || []).map((x: any) => x.pack);
+      const { data: packs } = names.length ? await db.from("sticker_packs").select("name, title, stickers").in("name", names) : { data: [] as any[] };
+      const by = new Map((packs || []).map((p: any) => [p.name, p]));
+      return json({ ok: true, packs: names.map((n) => by.get(n)).filter(Boolean).map((p: any) => ({ name: p.name, title: p.title,
+        stickers: (p.stickers || []).filter((s: any) => pick(s)).map((s: any) => ({ u: s.u, e: s.e, v: s.fmt === "webm" })) })) });
+    }
+    case "sticker_add": {
+      const name = packName(P.link);
+      if (!name) return json({ error: "الصق رابط حزمة الملصقات من التلي (مثل t.me/addstickers/...)" }, 400);
+      const { count } = await db.from("user_stickers").select("pack", { count: "exact", head: true }).eq("tg_id", uid);
+      if ((count || 0) >= STK_LIMIT) return json({ error: `عندك ${STK_LIMIT} حزمة، شيل وحدة أول` }, 400);
+      const { data: have } = await db.from("sticker_packs").select("name, title, updated_at").ilike("name", name).maybeSingle();
+      const p = have && Date.now() - new Date(have.updated_at).getTime() < 7 * 864e5 ? have : await fetchPack(have?.name || name);
+      if (!p) return json({ error: "ما لگينا هالحزمة بالتلي، تأكد من الرابط" }, 404);
+      await db.from("user_stickers").upsert({ tg_id: uid, pack: p.name }, { onConflict: "tg_id,pack", ignoreDuplicates: true });
+      return json({ ok: true, name: p.name, title: p.title });
+    }
+    case "sticker_remove": {
+      await db.from("user_stickers").delete().eq("tg_id", uid).eq("pack", String(P.pack || ""));
+      return json({ ok: true });
+    }
+    // يجهّز الملصق كملف محادثة، والتطبيق يرسله بالطريقة العادية
+    case "sticker_use": {
+      const { data: own } = await db.from("user_stickers").select("pack").eq("tg_id", uid).eq("pack", String(P.pack || "")).maybeSingle();
+      if (!own) return json({ error: "أضف الحزمة أول" }, 403);
+      const { data: p } = await db.from("sticker_packs").select("stickers").eq("name", own.pack).maybeSingle();
+      const s = (p?.stickers || []).find((x: any) => x.u === String(P.u || "")); const pk = s && pick(s);
+      if (!pk) return json({ error: "الملصق مو موجود" }, 404);
+      const k = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((x) => x.toString(16).padStart(2, "0")).join("");
+      const { error } = await db.from("chat_media").insert({ k, tg_file: pk.f, tg_id: uid, kind: pk.kind, ext: pk.ext, size: 0, name: "sticker." + pk.ext, mime: pk.ext === "webm" ? "video/webm" : "image/webp" });
+      if (error) return json({ error: "ما گدرنا نجهّز الملصق" }, 500);
+      return json({ ok: true, k, ext: pk.ext, kind: pk.kind });
+    }
+  }
+  return json({ error: "unknown action" }, 400);
+});
