@@ -173,13 +173,14 @@ function packName(s: string) {
 }
 async function fetchPack(name: string) {
   const r: any = await tgApi("getStickerSet", { name });
-  if (!r?.ok) return null;
+  if (!r?.ok) { console.log("getStickerSet", name, JSON.stringify(r)?.slice(0, 200)); return null; }
   const set = r.result;
   const stickers = (set.stickers || []).slice(0, 120).map((x: any) => ({
     f: x.file_id, u: x.file_unique_id, e: x.emoji || "", fmt: x.is_animated ? "tgs" : x.is_video ? "webm" : "webp",
     th: x.thumbnail?.file_id || x.thumb?.file_id || null, thu: x.thumbnail?.file_unique_id || x.thumb?.file_unique_id || null }));
   const row = { name: set.name, title: String(set.title || set.name).slice(0, 80), stickers, updated_at: new Date().toISOString() };
-  await db.from("sticker_packs").upsert(row);
+  const { error } = await db.from("sticker_packs").upsert(row);
+  if (error) throw new Error("حفظ الحزمة: " + error.message);
   return row;
 }
 // ملف الملصق للعرض (للمعاينة والإرسال): الأنيميشن tgs ناخذ صورته المصغّرة
@@ -218,6 +219,14 @@ Deno.serve(async (req) => {
     const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
     if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
     try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
+  }
+
+  if (A === "stk_probe") {
+    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
+    const name = packName(body.link); const r: any = name ? await tgApi("getStickerSet", { name }) : null;
+    let saved: any = null; try { saved = name && r?.ok ? (await fetchPack(name))?.name : null; } catch (e: any) { saved = "ERR " + e.message; }
+    return json({ name, ok: r?.ok, desc: r?.description, n: r?.result?.stickers?.length, saved, hasToken: !!BOT_TOKEN });
   }
 
   const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
@@ -273,17 +282,19 @@ Deno.serve(async (req) => {
       return json({ ok: true, packs: names.map((n) => by.get(n)).filter(Boolean).map((p: any) => ({ name: p.name, title: p.title,
         stickers: (p.stickers || []).filter((s: any) => pick(s)).map((s: any) => ({ u: s.u, e: s.e, v: s.fmt === "webm" })) })) });
     }
-    case "sticker_add": {
+    case "sticker_add": try {
       const name = packName(P.link);
+      console.log("sticker_add", uid, String(P.link || "").slice(0, 120), name);
       if (!name) return json({ error: "الصق رابط حزمة الملصقات من التلي (مثل t.me/addstickers/...)" }, 400);
       const { count } = await db.from("user_stickers").select("pack", { count: "exact", head: true }).eq("tg_id", uid);
       if ((count || 0) >= STK_LIMIT) return json({ error: `عندك ${STK_LIMIT} حزمة، شيل وحدة أول` }, 400);
       const { data: have } = await db.from("sticker_packs").select("name, title, updated_at").ilike("name", name).maybeSingle();
       const p = have && Date.now() - new Date(have.updated_at).getTime() < 7 * 864e5 ? have : await fetchPack(have?.name || name);
       if (!p) return json({ error: "ما لگينا هالحزمة بالتلي، تأكد من الرابط" }, 404);
-      await db.from("user_stickers").upsert({ tg_id: uid, pack: p.name }, { onConflict: "tg_id,pack", ignoreDuplicates: true });
+      const { error: ue } = await db.from("user_stickers").upsert({ tg_id: uid, pack: p.name }, { onConflict: "tg_id,pack", ignoreDuplicates: true });
+      if (ue) { console.log("user_stickers", ue.message); return json({ error: "ما انحفظت: " + ue.message }, 500); }
       return json({ ok: true, name: p.name, title: p.title });
-    }
+    } catch (e: any) { console.log("sticker_add err", String(e?.message || e)); return json({ error: String(e?.message || e) }, 500); }
     // ملصق وصلك بالمحادثة وعجبك: نعرض حزمته وتگدر تضيفها
     case "sticker_info": {
       const { data: cm } = await db.from("chat_media").select("pack").eq("k", String(P.k || "")).maybeSingle();
