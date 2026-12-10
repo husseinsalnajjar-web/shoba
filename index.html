@@ -14473,7 +14473,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const r = await xApi("rcpt", { room, upto }); CX.rc[room] = { read: r.read || 0, deliv: r.deliv || 0 }; if (S.chatRoom === room) applyTicks(); } catch(e){} finally { rcBusy = 0; } };
   const _dmT = drawMsgs; drawMsgs = function(){ const out = _dmT.apply(this, arguments); try { applyTicks(); } catch(e){} return out; };
   const _frT = fetchRoom; fetchRoom = async function(){ const out = await _frT.apply(this, arguments); loadRc(); return out; };
-  setInterval(() => { if (S.tab === "chat" && S.chatRoom && !document.hidden) loadRc(); }, 12000);
+  setInterval(() => { if (S.tab === "chat" && S.chatRoom && !document.hidden) loadRc(); }, 30000);
   // وصلت لجهازي: لمن تنجاب قائمة المحادثات
   let gotSig = "";
   const _lcrT = loadChatRooms; loadChatRooms = async function(){ const out = await _lcrT.apply(this, arguments);
@@ -14588,7 +14588,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   // التحديث الكامل الهادئ مرة كل دقيقة (الرسائل الجديدة توصل فوراً بالبث المباشر)
   let fullAt = 0, visAt = 0; document.addEventListener("visibilitychange", () => { if (!document.hidden) visAt = Date.now(); });
   const _frQ = fetchRoom; fetchRoom = function(quiet, before, inc){
-    if (quiet === true && !before && arguments.length < 3 && Date.now() - visAt > 2000 && Date.now() - fullAt < 55000) return Promise.resolve();
+    if (quiet === true && !before && arguments.length < 3 && Date.now() - visAt > 2000 && Date.now() - fullAt < 120000) return Promise.resolve();
     if (!before && !inc) fullAt = Date.now();
     return _frQ.apply(this, arguments); };
 
@@ -14650,6 +14650,32 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   html body.cxroom #composer .crow #csend{background:none!important;box-shadow:none!important;color:var(--tgsend)!important}
   html body.cxroom #composer .crow #csend .ti{width:28px;height:28px}
 `; document.head.appendChild(st); }
+
+// ===== تخفيف الضغط على السيرفر: كلشي يشتغل من ذاكرة الجهاز، والسيرفر ينسأل بس لمن يتغيّر شي (Claude) =====
+// التحديثات توصل فوراً بالبث المباشر (realtime)، فالفحص الدوري صار احتياط بس وبفترات أطول
+{ const SLOW = { quick: 120e3, bg: 600e3, bgVis: 90e3, live: 120e3, warm: 15 * 60e3 };
+  let qAt = 0, bgAt = 0, lvAt = 0, warmAt = 0;
+  // 1) نفس الطلب إذا انطلب مرتين سوة ينرسل مرة وحدة والاثنين ياخذون نفس الجواب
+  { const _f = window.fetch, inflight = new Map();
+    window.fetch = function(u, o){
+      try { const url = typeof u === "string" ? u : ""; if (url.indexOf(SUPABASE_URL) === 0 && o && typeof o.body === "string" && o.body.length < 4000 && !/"action":"(send|edit|del|react|sticker_|vote|poll_|forward|pin|ban|report)/.test(o.body)) {
+          const k = (o.method || "GET") + " " + url + " " + o.body, p = inflight.get(k);
+          if (p) return p.then(r => r.clone());
+          const np = _f.apply(this, arguments); inflight.set(k, np); np.finally(() => inflight.delete(k)).catch(() => {});
+          return np.then(r => r.clone()); } } catch(e){}
+      return _f.apply(this, arguments); }; }
+  // 2) فحص الجديد (إعلان/منشور/موعد): البث المباشر يجيبه فوراً، وهذا احتياط كل دقيقتين
+  const _qlc = quickLiveCheck; quickLiveCheck = function(){ if (Date.now() - qAt < SLOW.quick) return; qAt = Date.now(); return _qlc.apply(this, arguments); };
+  // 3) المزامنة الكاملة بالخلفية: كل 10 دقايق، أو لمن يرجع للتطبيق بعد دقيقة ونص، أو لمن البث يبلّغ بتغيير
+  const _sbs = silentBgSync; silentBgSync = function(force){ const now = Date.now();
+    if (!force && now - bgAt < (document.visibilityState === "visible" && now - (window.__visAt || 0) < 3000 ? SLOW.bgVis : SLOW.bg)) return;
+    bgAt = now; return _sbs.apply(this, arguments); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) window.__visAt = Date.now(); }, true);
+  // 4) تحميل رسائل كل المحادثات بالخلفية: مرة كل ربع ساعة بس
+  const _paw = prewarmAllChatRooms; prewarmAllChatRooms = async function(){ if (Date.now() - warmAt < SLOW.warm) return; warmAt = Date.now(); _bgRoomsWarmed = false; return _paw.apply(this, arguments); };
+  // 5) المراجعة الحية: كل دقيقتين
+  const _lvc = liveCheck; liveCheck = function(){ if (Date.now() - lvAt < SLOW.live) return; lvAt = Date.now(); return _lvc.apply(this, arguments); };
+}
 </script>
 </body>
 </html>
