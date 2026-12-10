@@ -1,0 +1,211 @@
+// Supabase Edge Function: webreg — تسجيل وتعديل يوزر الموقع (بدون تيليكرام) مع التحقق الفعلي من وجود اليوزر على تيليكرام
+// + إذا اليوزر مسجّل قبل: ندز رمز تأكيد للحساب عن طريق البوت، والطالب يكتبه ويدخل لنفس حسابه
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
+const enc = new TextEncoder();
+
+async function hmac(key: ArrayBuffer | Uint8Array, data: string) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return crypto.subtle.sign("HMAC", k, enc.encode(data));
+}
+const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uDec = (s: string) => {
+  const pad = s.length % 4 ? "=".repeat(4 - (s.length % 4)) : "";
+  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+};
+
+async function makeWebToken(u: any) {
+  const p = b64u(enc.encode(JSON.stringify({ id: u.id, u: u.username || null, f: u.first_name || null, l: null, exp: Math.floor(Date.now() / 1000) + 180 * 86400 })));
+  const sig = b64u(new Uint8Array(await hmac(enc.encode("web:" + BOT_TOKEN), p)));
+  return p + "." + sig;
+}
+
+async function verifyWebToken(tok: string): Promise<any | null> {
+  try {
+    const [p, sig] = String(tok || "").split(".");
+    if (!p || !sig) return null;
+    const expSig = b64u(new Uint8Array(await hmac(enc.encode("web:" + BOT_TOKEN), p)));
+    if (sig !== expSig) return null;
+    const data = JSON.parse(new TextDecoder().decode(b64uDec(p)));
+    if (!data || !data.id || (data.exp && data.exp < Math.floor(Date.now() / 1000))) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+async function tgApi(method: string, payload: any) {
+  return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then((r) => r.json()).catch(() => null);
+}
+
+// التحقق الرسمي من صيغة يوزر تيليكرام (5-32 حرف، يبدأ بحرف، لا ينتهي بـ _، بدون __، مو بوت)
+function validateUsernameSyntax(u: string): string | null {
+  if (!/^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/.test(u) || /__/.test(u)) {
+    return "يوزر تيليكرام غير صحيح: لازم 5 إلى 32 حرف إنگليزي، يبدأ بحرف، بدون __ أو _ بالنهاية";
+  }
+  if (/bot$/i.test(u)) return "ما يصير تسجّل يوزر بوت، اكتب يوزرك الشخصي بتيليكرام";
+  return null;
+}
+
+// التحقق الفعلي من وجود الحساب على تيليكرام عبر صفحة t.me العامة
+async function verifyTelegramExists(u: string): Promise<{ ok: boolean; error?: string; verified?: boolean }> {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const r = await fetch(`https://t.me/${encodeURIComponent(u)}`, {
+      signal: ctrl.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; BawsalaBot/1.0)" },
+    });
+    clearTimeout(t);
+    if (!r.ok) return { ok: true, verified: false };
+    const html = await r.text();
+    const hasTitle = /class="tgme_page_title"/.test(html);
+    if (!hasTitle) {
+      return { ok: false, error: `اليوزر @${u} غير موجود على تيليكرام — تأكد من كتابته صح بدون أخطاء` };
+    }
+    const extraM = html.match(/class="tgme_page_extra"[^>]*>([\s\S]*?)<\/div>/i);
+    const extra = extraM ? extraM[1].toLowerCase() : "";
+    if (/subscriber|member|online/.test(extra)) {
+      return { ok: false, error: `اليوزر @${u} قناة أو كروب مو حساب شخصي — اكتب يوزرك الشخصي` };
+    }
+    return { ok: true, verified: true };
+  } catch {
+    // إذا t.me ما رد مؤقتاً، نسمح بصيغة صحيحة بدل تعطيل التسجيل
+    return { ok: true, verified: false };
+  }
+}
+
+const SECG: Record<string, number> = { A: 1, B: 1, C: 2, D: 2, E: 3, F: 3 };
+
+// وين نوصل رسالة البوت لصاحب هذا الحساب؟
+async function chatOf(acct: any): Promise<number | null> {
+  if (Number(acct.tg_id) > 0) return Number(acct.tg_id);
+  const { data: lk } = await db.from("tg_links").select("tg_id").eq("web_id", acct.tg_id).maybeSingle();
+  if (lk?.tg_id) return Number(lk.tg_id);
+  for (const t of ["app_users", "subscribers"]) {
+    const { data } = await db.from(t).select("tg_id").ilike("username", acct.username).gt("tg_id", 0).limit(1);
+    if (data && data.length) return Number(data[0].tg_id);
+  }
+  return null;
+}
+
+// اليوزر مسجّل قبل: ندز رمز تأكيد بالبوت للحساب، والدخول يصير لنفس الحساب بعد ما يكتب الرمز
+async function confirmExisting(acct: any) {
+  const chat = await chatOf(acct);
+  const noBot = "هذا اليوزر مسجّل قبل، وحتى نتأكد إنه إنت لازم يوصلك رمز على التلي. افتح بوت البوصلة @IT_AI_AB_bot واضغط Start، وبعدين ارجع اضغط دخول.";
+  if (!chat) return json({ error: noBot }, 409);
+  const now = Date.now();
+  await db.from("login_codes").delete().lt("expires_at", new Date(now).toISOString());
+  const { data: cur } = await db.from("login_codes").select("expires_at").eq("tg_id", acct.tg_id).maybeSingle();
+  // ما نعيد الإرسال أكثر من مرة بالدقيقة
+  if (cur && new Date(cur.expires_at).getTime() > now + 9 * 60e3) return json({ ok: true, need_code: true, to: acct.username, resent: false });
+  await db.from("login_codes").delete().eq("tg_id", acct.tg_id);
+  for (let i = 0; i < 5; i++) {
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+    const { error } = await db.from("login_codes").insert({ code, tg_id: acct.tg_id, username: acct.username || null, first_name: acct.first_name || null,
+      last_name: null, expires_at: new Date(now + 10 * 60e3).toISOString() });
+    if (error) continue;
+    const r: any = await tgApi("sendMessage", { chat_id: chat, text: `🔐 رمز تأكيد الدخول للبوصلة من المتصفح:\n\n${code}\n\nاكتبه بالموقع حتى تدخل لحسابك. صالح 10 دقايق.\nإذا مو إنت اللي طلبته، تجاهل هالرسالة.` });
+    if (!r?.ok) { await db.from("login_codes").delete().eq("code", code); return json({ error: noBot }, 409); }
+    return json({ ok: true, need_code: true, to: acct.username, resent: true });
+  }
+  return json({ error: "حاول مرة ثانية" }, 500);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  let b: any = {};
+  try { b = await req.json(); } catch { return json({ error: "bad request" }, 400); }
+
+  // ===== 1) تعديل يوزر حساب الموقع (للطالب المسجّل من المتصفح) =====
+  if (b.action === "update_username") {
+    const tokData = await verifyWebToken(b.webToken);
+    if (!tokData) return json({ error: "انتهت الجلسة، سجّل دخولك مرة ثانية" }, 401);
+    if (Number(tokData.id) > 0) return json({ error: "حسابك مربوط بتيليكرام، اليوزر يتحدث تلقائياً من تيليكرام" }, 400);
+
+    const username = String(b.username || "").trim().replace(/^@/, "");
+    const synErr = validateUsernameSyntax(username);
+    if (synErr) return json({ error: synErr }, 400);
+
+    const { data: me } = await db.from("students").select("tg_id, grp, username, first_name, full_name").eq("tg_id", tokData.id).maybeSingle();
+    if (!me) return json({ error: "ما لگينا حسابك" }, 404);
+    if (String(me.username || "").toLowerCase() === username.toLowerCase()) {
+      return json({ ok: true, token: b.webToken, username: me.username });
+    }
+
+    const { data: taken } = await db.from("students").select("tg_id").ilike("username", username).neq("tg_id", tokData.id).limit(1);
+    if (taken && taken.length) {
+      return json({ error: "هذا اليوزر مستخدم بحساب ثاني، تأكد من يوزرك الصحيح" }, 409);
+    }
+
+    const tgCheck = await verifyTelegramExists(username);
+    if (!tgCheck.ok) return json({ error: tgCheck.error }, 400);
+
+    const { error } = await db.from("students").update({ username, updated_at: new Date().toISOString() }).eq("tg_id", tokData.id);
+    if (error) return json({ error: "ما گدرنا نحدّث اليوزر، جرّب مرة ثانية" }, 500);
+
+    const token = await makeWebToken({ id: me.tg_id, username, first_name: me.first_name || (me.full_name || "").split(" ")[0] });
+    const { data: ad } = await db.from("admins").select("tg_id, role, section").in("role", ["owner", "rep"]).not("tg_id", "is", null);
+    const to = new Set((ad || []).filter((a: any) => a.role === "owner" || (me.grp && a.section === SECG[me.grp])).map((a: any) => String(a.tg_id)));
+    for (const t of to) {
+      await tgApi("sendMessage", {
+        chat_id: t,
+        text: `✏️ تعديل يوزر حساب موقع\n👤 ${me.full_name || me.first_name || "طالب"}${me.grp ? ` (كروب ${me.grp})` : ""}\n@${me.username || "—"} ← @${username}${tgCheck.verified ? " ✅ (موجود بتيليكرام)" : ""}`,
+        disable_notification: true,
+      });
+    }
+    return json({ ok: true, token, username, verified: !!tgCheck.verified });
+  }
+
+  // ===== 2) تسجيل جديد من الموقع =====
+  if (b.action !== "register") return json({ error: "unknown action" }, 400);
+  if (b.hp) return json({ error: "رفض" }, 400);
+  const username = String(b.username || "").trim().replace(/^@/, "");
+  const name = String(b.name || "").replace(/\s+/g, " ").trim();
+  const grp = String(b.grp || "").toUpperCase();
+
+  const synErr = validateUsernameSyntax(username);
+  if (synErr) return json({ error: synErr }, 400);
+  if (!/^[ء-ي٠-٩\s]+$/.test(name) || name.split(" ").length < 3 || name.length > 60) return json({ error: "اكتب اسمك الثلاثي بالعربي" }, 400);
+  if (!SECG[grp]) return json({ error: "اختار كروبك" }, 400);
+
+  // مسجّل قبل ← رمز تأكيد بالبوت بدل الرفض
+  const { data: taken } = await db.from("students").select("tg_id, username, first_name").ilike("username", username).order("tg_id", { ascending: false }).limit(1);
+  if (taken && taken.length) return confirmExisting(taken[0]);
+
+  const tgCheck = await verifyTelegramExists(username);
+  if (!tgCheck.ok) return json({ error: tgCheck.error }, 400);
+
+  const { count } = await db.from("students").select("tg_id", { count: "exact", head: true }).lt("tg_id", 0).gte("updated_at", new Date(Date.now() - 36e5).toISOString());
+  if ((count || 0) >= 30) return json({ error: "التسجيلات كثيرة هسه، جرّب بعد شوية" }, 429);
+
+  const id = -(Date.now() * 100 + Math.floor(Math.random() * 100));
+  const first = name.split(" ")[0];
+  const { error } = await db.from("students").insert({ tg_id: id, grp, username, first_name: first, full_name: name, updated_at: new Date().toISOString() });
+  if (error) return json({ error: "ما گدرنا نسجلك، جرّب مرة ثانية" }, 500);
+
+  const token = await makeWebToken({ id, username, first_name: first });
+  const { data: ad } = await db.from("admins").select("tg_id, role, section").in("role", ["owner", "rep"]).not("tg_id", "is", null);
+  const to = new Set((ad || []).filter((a: any) => a.role === "owner" || a.section === SECG[grp]).map((a: any) => String(a.tg_id)));
+  for (const t of to) {
+    await tgApi("sendMessage", {
+      chat_id: t,
+      text: `🌐 تسجيل جديد من الموقع (بدون تيليكرام)\n👤 ${name}\n👥 كروب ${grp}\n✍️ اليوزر: @${username}${tgCheck.verified ? " ✅ (تم التحقق من وجوده بتيليكرام)" : ""}`,
+      disable_notification: true,
+    });
+  }
+  return json({ ok: true, token, id, username, verified: !!tgCheck.verified });
+});
