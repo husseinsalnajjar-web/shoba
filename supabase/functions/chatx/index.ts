@@ -3,6 +3,7 @@
 // • صور الأعضاء بالمحادثة = صورهم بالتلي
 // • علامات الوصول: ✓ وصلت للسيرفر • ✓✓ وصلت لأجهزتهم • ✓✓ خضرة شافوها + «منو شافها»
 // • ملصقات يسحبها الطالب من التلي (رابط الحزمة)
+// • قنوات البث الفوري للمحادثات (rt)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -221,19 +222,24 @@ Deno.serve(async (req) => {
     try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
 
-  if (A === "stk_probe") {
-    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
-    if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
-    const name = packName(body.link); const r: any = name ? await tgApi("getStickerSet", { name }) : null;
-    let saved: any = null; try { saved = name && r?.ok ? (await fetchPack(name))?.name : null; } catch (e: any) { saved = "ERR " + e.message; }
-    return json({ name, ok: r?.ok, desc: r?.description, n: r?.result?.stickers?.length, saved, hasToken: !!BOT_TOKEN });
-  }
-
   const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
   if (!user) return json({ error: "سجّل دخولك أول" }, 401);
   const uid = Number(user.id);
 
   switch (A) {
+    // قنوات البث الفوري للمحادثات اللي يگدر يدخلها
+    case "rt": {
+      const want = (Array.isArray(P.rooms) ? P.rooms : []).map(String).filter((r: string) => /^(sec:[123]|s:[0-9a-f-]{36})$/i.test(r)).slice(0, 40);
+      const [{ data: st }, { data: ad }, { data: mem }] = await Promise.all([
+        db.from("students").select("grp").eq("tg_id", uid).maybeSingle(), db.from("admins").select("role, section").eq("tg_id", uid).maybeSingle(),
+        db.from("chat_members").select("room").eq("tg_id", uid)]);
+      const mine = new Set((mem || []).map((x: any) => x.room));
+      const ok = want.filter((r: string) => { const s = r.match(/^sec:([123])$/); if (!s) return true; const n = +s[1];
+        return (!!ad && (ad.role !== "rep" || +ad.section === n)) || (st?.grp && SEC[st.grp] === n) || mine.has(r); });
+      const { data, error } = await db.rpc("cx_topics", { rooms: ok, uid });
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true, ...data });
+    }
     // الجهاز استلم قائمة المحادثات (آخر رسالة بكل وحدة) ← وصلت لجهازه
     case "got": {
       const pings = P.pings && typeof P.pings === "object" ? Object.entries(P.pings).slice(0, 60) : [];

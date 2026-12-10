@@ -14473,7 +14473,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const r = await xApi("rcpt", { room, upto }); CX.rc[room] = { read: r.read || 0, deliv: r.deliv || 0 }; if (S.chatRoom === room) applyTicks(); } catch(e){} finally { rcBusy = 0; } };
   const _dmT = drawMsgs; drawMsgs = function(){ const out = _dmT.apply(this, arguments); try { applyTicks(); } catch(e){} return out; };
   const _frT = fetchRoom; fetchRoom = async function(){ const out = await _frT.apply(this, arguments); loadRc(); return out; };
-  setInterval(() => { if (S.tab === "chat" && S.chatRoom && !document.hidden) loadRc(); }, 30000);
+  setInterval(() => { if (S.tab === "chat" && S.chatRoom && !document.hidden) loadRc(); }, 60000);
   // وصلت لجهازي: لمن تنجاب قائمة المحادثات
   let gotSig = "";
   const _lcrT = loadChatRooms; loadChatRooms = async function(){ const out = await _lcrT.apply(this, arguments);
@@ -14601,6 +14601,80 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     for (const u of urls.slice(0, 80)) { if (document.hidden) return; try { await fetch(u, { headers: { "x-warm": "1" } }); } catch(e){} }
     for (const [u, id] of avs.slice(0, 60)) { if (document.hidden) return; try { await avOf(u, id); } catch(e){} } };
   setTimeout(() => (window.requestIdleCallback || setTimeout)(() => warm()), 5000);
+  // ===== الرسائل توصل بأجزاء من الثانية: السيرفر يبث الرسالة نفسها لحظة ما تنكتب، والتطبيق يعرضها فوراً =====
+  // القديم محفوظ بالجهاز، والسيرفر يرسل بس الجديد (رسالة/تعديل/حذف/شافها/وصلت/تفاعل)
+  const RT = { me: "", ch: {}, live: {}, sig: "", at: 0, cl: null, busy: 0, fix: {}, fixT: {}, rxT: 0 };
+  const rtCl = () => RT.cl || (window.supabase ? (RT.cl = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })) : null);
+  const rtSetup = async () => {
+    if (RT.busy || !authed() || !S.chat.loaded) return;
+    if (!window.supabase) { setTimeout(rtSetup, 1500); return; }
+    const rooms = chatRooms().map(r => r.id).filter(Boolean), sig = rooms.join(",");
+    if (!rooms.length || (RT.sig === sig && Date.now() - RT.at < 6 * 3600e3)) return;
+    RT.busy = 1;
+    try { const r = await xApi("rt", { rooms }); RT.me = r.me || ""; RT.sig = sig; RT.at = Date.now(); const cl = rtCl(); if (!cl) return;
+      Object.entries(r.topics || {}).forEach(([room, topic]) => { if (RT.ch[room]) return;
+        RT.ch[room] = cl.channel(topic)
+          .on("broadcast", { event: "i" }, x => { try { rtMsg(room, x.payload, true); } catch(e){} })
+          .on("broadcast", { event: "u" }, x => { try { rtMsg(room, x.payload, false); } catch(e){} })
+          .on("broadcast", { event: "e" }, x => { try { rtEv(room, x.payload); } catch(e){} })
+          .subscribe(st => { RT.live[room] = st === "SUBSCRIBED"; }); });
+    } catch(e){} finally { RT.busy = 0; } };
+  const rtKeys = (room, topic) => Object.keys(CX.msgs).filter(k => k === `${room}|*` || k === `${room}|${topic || ""}`);
+  const rtRq = (room, id) => { if (!id) return null; for (const k of Object.keys(CX.msgs)) { if (k.split(/[|@~]/)[0] !== room) continue; const r = CX.msgs[k].find(x => x.id === id);
+      if (r) return { name: r.name, body: String(r.body || "").slice(0, 90), mt: (r.media && r.media.t) || null, kind: r.kind }; } return null; };
+  const rtShape = (room, p) => ({ id: p.id, name: p.name, grp: p.grp, body: p.body || "", media: p.media || null, reply_to: p.reply_to || null, rq: rtRq(room, p.reply_to),
+    is_admin: p.is_admin, role: p.role, created_at: p.created_at, topic: p.topic || "", edited: !!p.edited, fwd: p.fwd || null, link: p.link || null,
+    kind: p.kind || "msg", mine: !!RT.me && p.u === RT.me, at_me: !!RT.me && (p.mn || []).includes(RT.me), reacts: [], saved: false, poll: null, _rt: 1 });
+  const rtShow = (room, below) => { if (S.tab !== "chat" || S.chatRoom !== room || CX.mode) { renderNav(); return; }
+    const nb = nearBottom(); if (below && !nb) CX.below += 1; drawMsgs(nb ? true : undefined); drawDown && drawDown(); };
+  // بعد ثانية: نجيب نفس الرسائل الجديدة كاملة (الرد، المنشن، التصويت) ونعلّمها مقروءة — طلب واحد صغير
+  const rtFix = room => { clearTimeout(RT.fixT[room]); RT.fixT[room] = setTimeout(async () => {
+    const from = RT.fix[room]; delete RT.fix[room]; if (!from) return;
+    if (!(S.tab === "chat" && S.chatRoom === room && !document.hidden)) return; // المحادثة مو مفتوحة: تنجاب كاملة لمن يفتحها
+    try { const r = await chatApi("fetch", { room, topic: "*", after: from - 1 });
+      (r.msgs || []).forEach(m => rtKeys(room, m.topic).forEach(k => { const L = CX.msgs[k], i = L.findIndex(x => x.id === m.id); if (i >= 0) L[i] = m; else if (k.endsWith("|*") || m.topic === k.split("|")[1]) L.push(m); }));
+      rtKeys(room, "").forEach(k => CX.msgs[k].sort((a, b) => (a.id < 0 ? 9e15 - a.id : a.id) - (b.id < 0 ? 9e15 - b.id : b.id)));
+      const last = (r.msgs || []).slice(-1)[0]; if (last) { CHAT_SEEN[room] = Math.max(CHAT_SEEN[room] || 0, last.id); saveSeen(); }
+      if (typeof cxcSave === "function") cxcSave(room); if (S.chatRoom === room) drawMsgs(); } catch(e){} }, 900); };
+  function rtMsg(room, p, isNew){
+    if (!p || !p.id) return;
+    S.chat.pings[room] = Math.max(S.chat.pings[room] || 0, p.id);
+    if (isNew) {
+      if (p.kind === "poll") { if (S.chatRoom === room) fetchRoom(true, undefined, true); return; }
+      const keys = rtKeys(room, p.topic); if (!keys.length) { if (S.chatRoom !== room) roomsSoon(); return; }
+      const m = rtShape(room, p);
+      // رسالتي: التطبيق أصلاً عارضها (تنتظر رد السيرفر)
+      if (m.mine || keys.some(k => CX.msgs[k].some(x => x.id < 0 && (x.body || "") === m.body))) return;
+      let added = false;
+      keys.forEach(k => { const L = CX.msgs[k]; if (!L.some(x => x.id === m.id)) { const i = L.findIndex(x => x.id < 0); if (i >= 0) L.splice(i, 0, { ...m }); else L.push({ ...m }); added = true; } });
+      if (!added) return;
+      RT.fix[room] = Math.min(RT.fix[room] || Infinity, m.id); rtFix(room);
+      if (S.chatRoom !== room || document.hidden) { CX.unread[room] = { ...(CX.unread[room] || {}), n: unreadN(room) + 1, mention: (CX.unread[room] || {}).mention || m.at_me }; if (typeof cxcSave === "function") cxcSave(room); }
+      rtShow(room, true);
+    } else {
+      let hit = false;
+      rtKeys(room, p.topic).forEach(k => { const L = CX.msgs[k], i = L.findIndex(x => x.id === p.id); if (i < 0) return; hit = true;
+        if (p.deleted) L.splice(i, 1); else L[i] = { ...L[i], body: p.body || "", media: p.media || L[i].media, edited: !!p.edited, link: p.link || L[i].link }; });
+      if (hit) { if (typeof cxcSave === "function") cxcSave(room); rtShow(room, false); }
+    }
+  }
+  function rtEv(room, p){
+    if (!p) return;
+    if (p.k === "r" || p.k === "d") { if (p.u === RT.me) return;
+      const rc = CX.rc[room] = CX.rc[room] || { read: 0, deliv: 0 };
+      if (p.k === "r") rc.read = Math.max(rc.read, +p.id || 0); rc.deliv = Math.max(rc.deliv, rc.read, p.k === "d" ? +p.id || 0 : 0);
+      if (S.chatRoom === room) applyTicks(); return; }
+    if (p.k === "x" && S.chatRoom === room && !document.hidden) { clearTimeout(RT.rxT); RT.rxT = setTimeout(() => fetchRoom(true, undefined, false), 700); }
+  }
+  window.__cxrt = { RT, rtMsg, rtEv };
+  { const _lcrR = loadChatRooms; loadChatRooms = async function(){ const out = await _lcrR.apply(this, arguments); rtSetup(); return out; }; }
+  // لمن البث شغّال، تنبيه «أكو جديد» ما يحتاج يجيب المحادثة من السيرفر مرة ثانية
+  { const _frR = fetchRoom; fetchRoom = function(quiet, before, inc){
+      if (inc === true && quiet === true && !before && S.chatRoom && RT.live[S.chatRoom] && Date.now() - RT.at > 0) { const k = curKey(), L = CX.msgs[k] || [], top = L.filter(m => m.id > 0).slice(-1)[0];
+        if (top && top.id >= (S.chat.pings[S.chatRoom] || 0)) return Promise.resolve(); }
+      return _frR.apply(this, arguments); }; }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && RT.cl) Object.keys(RT.ch).forEach(r => { if (!RT.live[r]) { try { RT.cl.removeChannel(RT.ch[r]); } catch(e){} delete RT.ch[r]; RT.sig = ""; } }); if (!document.hidden) rtSetup(); });
+
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };
   const _dcT = drawComposer; drawComposer = function(){ const out = _dcT.apply(this, arguments); try { addStkBtn(); } catch(e){} return out; };
