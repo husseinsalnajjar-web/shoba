@@ -224,6 +224,19 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // ----- محادثة الشعبة: السماح لكروبات من شعب ثانية يدخلون (المالك، رئيسة القسم، المقرر، أو ممثل نفس الشعبة) -----
+  if (A === "chat_grps") {
+    const room = String(P.room || ""); if (!/^sec:[123]$/.test(room)) return json({ error: "هذا بس لمحادثات الشعب" }, 400);
+    const n = +room.slice(4);
+    const { data: ad } = await db.from("admins").select("role, section, username").eq("tg_id", user.id).maybeSingle();
+    if (!ad || !(["owner", "head", "coord"].includes(ad.role) || (ad.role === "rep" && +ad.section === n))) return json({ error: "هذا للإدارة وممثل الشعبة بس" }, 403);
+    const grps = [...new Set((Array.isArray(P.grps) ? P.grps : []).map((g: any) => String(g).toUpperCase()).filter((g: string) => /^[A-F]$/.test(g) && SEC[g] !== n))].sort();
+    const { error } = await db.from("chat_cfg").upsert({ room, grps, updated_at: new Date().toISOString() }, { onConflict: "room" });
+    if (error) return json({ error: error.message }, 400);
+    await log(ad.username || String(user.id), ad.role, "chat", grps.length ? `سمح لكروب ${grps.join("+")} بمحادثة شعبة ${n}` : `شال كل الكروبات الإضافية من محادثة شعبة ${n}`);
+    return json({ ok: true, grps });
+  }
+
   // ----- الإدارة -----
   const { data: me } = await db.from("admins").select("*").eq("tg_id", user.id).maybeSingle();
   if (!me || !OFFICE.includes(me.role)) return json({ error: "مكتب القسم للإدارة بس" }, 403);

@@ -6635,7 +6635,7 @@ function chatUpload(file, room, onp, hold){
 // ---------- الغرف وغير المقروء ----------
 { const _cr2 = chatRooms; chatRooms = function(){
   const r = _cr2();
-  (S.chat.guest || []).filter(g => /^sec:/.test(g) && !(S.chat.secs || []).includes(+g.slice(4))).forEach(g => r.splice((S.chat.secs || []).length, 0, { id: g, name: `محادثة شعبة ${g.slice(4)}`, sub: "انضميت برابط دعوة", icon: "users", sec: +g.slice(4), guest: true }));
+  (S.chat.guest || []).filter(g => /^sec:/.test(g) && !(S.chat.secs || []).includes(+g.slice(4))).forEach(g => r.splice((S.chat.secs || []).length, 0, { id: g, name: `محادثة شعبة ${g.slice(4)}`, sub: "مضاف لهذي المحادثة", icon: "users", sec: +g.slice(4), guest: true }));
   return r;
 }; }
 const nlevel = (room, topic = "", list) => { const L = list || CX.notif; const r = L.find(x => x.room === undefined ? x.topic === topic : x.room === room && x.topic === topic);
@@ -7458,6 +7458,11 @@ function memberActions(x, done){
       else if (a === "mod") { try { await chatApi("mod_set", { room, uid: x.uid, on: !x.chatmod }); toast("تم ✅"); done && done(); } catch(e){ toast(e.message); } } });
   });
 }
+async function chatGrps(room, grps){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/dept`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action: "chat_grps", payload: { room, grps }, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+  const j = await r.json().catch(() => ({ error: "خطأ في الاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j;
+}
 async function cfgSheet(){
   const room = S.chatRoom, pm = permOf(room), c = { ...(pm.cfg || {}) };
   const SL = [[0, "إيقاف"], [10, "10 ث"], [30, "30 ث"], [60, "دقيقة"], [300, "5 د"], [900, "15 د"], [3600, "ساعة"]];
@@ -7465,10 +7470,15 @@ async function cfgSheet(){
   sheet(`${TI("adjustments")} صلاحيات المحادثة`, `${seg("write", "منو يكتب؟")}${seg("files", "منو يرسل صور وملفات؟")}${seg("links", "منو يرسل روابط؟")}${seg("polls", "منو يسوي تصويت؟")}
     <div class="clab">الوضع البطيء <small>• كل عضو يكتب رسالة وحدة كل…</small></div><div class="fchips">${SL.map(s => `<button data-sl="${s[0]}" class="${(c.slow || 0) === s[0] ? "on" : ""}">${s[1]}</button>`).join("")}</div>
     <label class="tgl"><input type="checkbox" id="cas"${c.antispam !== false ? " checked" : ""}> منع تكرار نفس الرسالة (ضد الإزعاج)</label>
+    ${/^sec:[123]$/.test(room) ? `<div class="clab">كروبات من شعب ثانية يدخلون هالمحادثة <small>• يگدرون يقرون ويكتبون بيها</small></div><div class="fchips" id="cgr">${"ABCDEF".split("").filter(g => secOf(g) !== +room.slice(4)).map(g => `<button data-gr="${g}" class="${(c.grps || []).includes(g) ? "on" : ""}">كروب ${g}</button>`).join("")}</div>` : ""}
     <p class="hint2" style="margin:8px 16px 0">المشرفين ما تنطبق عليهم هالقيود. وأي عضو يرسل أكثر من 8 رسائل بالدقيقة يتبطّأ تلقائياً.</p><button class="btn" id="cgo">${TI("check")} حفظ</button>`, (el, close) => {
     el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { c[b.dataset.c] = b.dataset.v; el.querySelectorAll(`[data-c="${b.dataset.c}"]`).forEach(x => x.classList.toggle("on", x === b)); });
     el.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => { c.slow = +b.dataset.sl; el.querySelectorAll("[data-sl]").forEach(x => x.classList.toggle("on", x === b)); });
-    el.querySelector("#cgo").onclick = async () => { try { await chatApi("cfg_set", { room, write: c.write, files: c.files, links: c.links, polls: c.polls, slow: c.slow || 0, antispam: el.querySelector("#cas").checked }); close(); toast("انحفظت ✅"); fetchRoom(true); } catch(e){ toast(e.message); } };
+    c.grps = (c.grps || []).slice();
+    el.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => { const g = b.dataset.gr, i = c.grps.indexOf(g); i >= 0 ? c.grps.splice(i, 1) : c.grps.push(g); b.classList.toggle("on", i < 0); });
+    el.querySelector("#cgo").onclick = async () => { try { await chatApi("cfg_set", { room, write: c.write, files: c.files, links: c.links, polls: c.polls, slow: c.slow || 0, antispam: el.querySelector("#cas").checked });
+        const g0 = ((pm.cfg || {}).grps || []).slice().sort().join(), g1 = c.grps.slice().sort().join();
+        if (/^sec:[123]$/.test(room) && g0 !== g1) { await chatGrps(room, c.grps); if (pm.cfg) pm.cfg.grps = c.grps.slice(); } close(); toast("انحفظت ✅"); fetchRoom(true); } catch(e){ toast(e.message); } };
   });
 }
 function topicsSheet(){
