@@ -14737,6 +14737,8 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
         try { v.currentTime = old.currentTime; } catch(e){} v.style.cssText = ""; if (playing) v.play().catch(() => {}); old.pause(); old.removeAttribute("src"); old.load(); old.remove(); show(lab(x)); };
       nv.onerror = () => { if (swapping === nv) { swapping = null; nv.remove(); x.bad = true; cur = prev; paintQ(); } }; };
     const stepDown = () => { const C = capped().filter(y => !y.bad), i = C.indexOf(cur); if (i > 0 && Date.now() - lastSw > 3000) switchTo(C[i - 1]); };
+    const fill = () => { try { let e = 0; for (let k = 0; k < v.buffered.length; k++) e = Math.max(e, v.buffered.end(k)); const pc = v.duration ? Math.min(100, e / v.duration * 100) : 8; ld.style.setProperty("--tvf", Math.max(8, pc) + "%"); ld.hidden = pc >= 99.5; } catch(e){} };
+    setInterval(() => { if (!closed) fill(); }, 700);
     const tick = () => { if (closed || !auto || v.paused || swapping) return;
       const C = capped().filter(y => !y.bad), i = C.indexOf(cur); if (i < 0 || i >= C.length - 1) return;
       let ahead = 0; for (let k = 0; k < v.buffered.length; k++) if (v.buffered.start(k) <= v.currentTime + .5) ahead = Math.max(ahead, v.buffered.end(k) - v.currentTime);
@@ -14815,8 +14817,9 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     .tvb video{width:100%;height:100%;object-fit:contain;background:#000}
     .tvb iframe{width:100%;height:100%;border:0;background:#fff}
     .tvn{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#aaa;font-size:12px;margin:0}
-    .tvl{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#ddd;font-size:13px;pointer-events:none;text-align:center;padding:0 30px}
-    .tvl i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#3390ec;animation:tvs .8s linear infinite}
+    .tvl{position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.12);pointer-events:none;overflow:hidden}
+    .tvl span{display:none}
+    .tvl i{position:absolute;left:0;right:0;bottom:0;height:var(--tvf,8%);background:#3390ec;border-radius:2px;transition:height .4s;animation:none!important;border:0!important;width:auto!important}
     @keyframes tvs{to{transform:rotate(360deg)}}
     .tvq{padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);color:#bbb;font-size:12px}
     .tvq>span{display:flex;align-items:center;gap:6px;margin-bottom:6px}
