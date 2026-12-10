@@ -14679,7 +14679,9 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
 
   // ===== مشغّل الفيديو: فيديوات الإعلانات (المحفوظة بقناة التلي) تشتغل من سيرفرنا مباشرة، وبيه اختيار الجودة =====
   const TVRE = /t\.me\/(?:c\/)?([A-Za-z0-9_]{3,64})\/(\d{1,9})/;
-  const tvUrl = (src, q, t) => fnRegion(`${XFN}?tvs=${encodeURIComponent(src)}${q ? "&q=" + q : ""}${t ? "&t=1" : ""}`);
+  const TVFN = `${SUPABASE_URL}/functions/v1/tvx`;
+  const tvUrl = (src, q, t) => fnRegion(`${TVFN}?tvs=${encodeURIComponent(src)}${q ? "&q=" + q : ""}${t ? "&t=1" : ""}`);
+  const tvApi = src => fetch(fnRegion(TVFN), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "tv", payload: { src } }) }).then(r => r.json());
   const netFast = () => { const c = navigator.connection || {}; if (c.saveData) return 0; const e = c.effectiveType || "4g", d = +c.downlink || 5; return /2g/.test(e) ? 0 : e === "3g" || d < 1.5 ? 1 : d < 5 ? 2 : 3; };
   const qLab = x => x.h ? `${x.h >= 1000 ? (x.h >= 2000 ? "4K" : x.h + "p") : x.h + "p"}` : "الأصلية";
   function tvPlayer(link, title, extra){
@@ -14714,11 +14716,20 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       v.src = x.src ? tvUrl(x.src) : tvUrl(src, x.h || 0); v.load();
       v.onloadedmetadata = () => { if (t) try { v.currentTime = t; } catch(e){} };
       v.oncanplay = () => { ld.hidden = true; clearTimeout(slowT); if (was) v.play().catch(() => {}); };
+      v.onplaying = () => { ld.hidden = true; };
       v.onerror = () => { tried.add(x.h); const nx = L.filter(y => !tried.has(y.h)).reverse()[0];
         if (nx) play(nx, true); else embed("المتصفح ما يدعم صيغة هالفيديو، فيشتغل من التلي"); }; };
-    xApi("tv", { src }).then(r => {
+    // يبدي فوراً من آخر معلومات محفوظة (أو أعلى جودة) بدون ما ينتظر السيرفر
+    const TVK = "tvm:" + src, cached = lsGet(TVK, null);
+    if (cached && cached.list && cached.list.length) { L = cached.list.filter(x => !L.length || x.h); if (L.some(x => x.h)) L = L.filter(x => x.h); if (cached.thumb) v.poster = tvUrl(src, 0, 1); play(choose()); }
+    else { cur = { h: 0 }; ld.hidden = false; v.src = tvUrl(src); v.oncanplay = () => { ld.hidden = true; v.play().catch(() => {}); }; v.onerror = () => { if (L.length) { tried.add(0); play(choose()); } }; }
+    tvApi(src).then(r => {
       if (!d.isConnected) return;
+      try { lsSet(TVK, { list: r.list || [], thumb: !!r.thumb, audio: r.audio, t: Date.now() }); } catch(e){}
+      const started = !!cur;
       if (r.thumb) v.poster = tvUrl(src, 0, 1);
+      v.muted = false; v.volume = 1;
+      if (r.audio === false) { const n = document.createElement("p"); n.className = "tvn"; n.textContent = "🔇 هالفيديو انرفع بدون صوت"; d.querySelector(".tvb").appendChild(n); }
       L = (r.list || []).slice(); if (L.some(x => x.h)) L = L.filter(x => x.h); // النسخة الأصلية (mov) إذا عدنا نسخة مشغّلة منها
       // نسخ خفيفة انرفعت ويه الفيديو (تتجهز بجهاز اللي نشر الإعلان)
       const vt = document.createElement("video");
@@ -14726,7 +14737,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
         if (!L.some(x => x.h === q.h)) L.push({ h: q.h, size: q.size || 0, src: `${mm[1]}/${mm[2]}` }); });
       L.sort((a, b) => a.h - b.h);
       if (!L.length) return embed(r.big && r.big.length ? "الفيديو كبير، فيشتغل من التلي" : "");
-      play(choose());
+      if (!started || v.error) play(choose()); else { if (!cur.h) cur = L[L.length - 1]; paintQ(); }
     }).catch(() => embed());
     return true;
   }

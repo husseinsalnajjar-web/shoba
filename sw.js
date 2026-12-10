@@ -21,8 +21,9 @@ self.addEventListener("fetch", (e) => {
     const isAv = p.endsWith("/functions/v1/chatx") && q.has("avm");
     const isStk = p.endsWith("/functions/v1/chatx") && q.has("p") && q.has("u");
     const isImg = p.endsWith("/functions/v1/chat") && q.has("f") && !q.has("dl") && (req.destination === "image" || req.headers.get("x-warm") === "1");
+    const isTvT = p.endsWith("/functions/v1/tvx") && q.get("t") === "1";
     const isPub = p.includes("/storage/v1/object/public/files/av/") || p.includes("/storage/v1/object/public/files/stk/");
-    if (isAv || isStk || isImg || isPub) { e.respondWith(mediaHit(req, isAv ? 3 * 864e5 : 0, e)); return; }
+    if (isAv || isStk || isImg || isPub || isTvT) { e.respondWith(mediaHit(req, isAv ? 3 * 864e5 : 0, e)); return; }
   }
   // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة ويحدّثها بالخلفية)
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
