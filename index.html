@@ -6094,7 +6094,7 @@ document.addEventListener("click", ev => {
   if (f.k === "image") lightbox(f.url); else openUrl(f.url);
 }, true);
 // تصغير الصورة قبل الرفع (أسرع وأخف على المساحة)
-function shrinkImage(file, max = 1600, q = .82){
+function shrinkImage(file, max = 2560, q = .9){
   return new Promise(res => {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
     const img = new Image(), u = URL.createObjectURL(file);
@@ -7022,7 +7022,7 @@ async function addAtt(f){
   if (f.size > 20 * 1024 * 1024) return toast(`«${f.name}» أكبر من 20MB`);
   const kind = /^image\/(?!svg)/.test(f.type) ? "image" : /^video\//.test(f.type) ? "video" : /^audio\//.test(f.type) ? "audio" : "file";
   let file = f, w = 0, h = 0, d = 0;
-  if (kind === "image") { if (!/gif$/i.test(f.type)) { try { file = await shrinkImage(f, 1600, .85); } catch(e){} }
+  if (kind === "image") { if (!/gif$/i.test(f.type)) { try { file = await shrinkImage(f, 2560, .9); } catch(e){} }
     try { const i = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); w = i.naturalWidth; h = i.naturalHeight; } catch(e){} }
   if (kind === "video" || kind === "audio") { try { const v = document.createElement(kind); v.preload = "metadata"; v.src = URL.createObjectURL(f); await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; setTimeout(r, 2500); }); w = v.videoWidth || 0; h = v.videoHeight || 0; d = Math.round(v.duration || 0); } catch(e){} }
   CX.att.push({ file, kind, w, h, d, url: URL.createObjectURL(file), name: f.name || (kind === "image" ? "photo.jpg" : "file"), size: file.size }); haptic(); drawBars();
@@ -14674,6 +14674,122 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
         if (top && top.id >= (S.chat.pings[S.chatRoom] || 0)) return Promise.resolve(); }
       return _frR.apply(this, arguments); }; }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && RT.cl) Object.keys(RT.ch).forEach(r => { if (!RT.live[r]) { try { RT.cl.removeChannel(RT.ch[r]); } catch(e){} delete RT.ch[r]; RT.sig = ""; } }); if (!document.hidden) rtSetup(); });
+
+  // ===== مشغّل الفيديو: فيديوات الإعلانات (المحفوظة بقناة التلي) تشتغل من سيرفرنا مباشرة، وبيه اختيار الجودة =====
+  const TVRE = /t\.me\/(?:c\/)?([A-Za-z0-9_]{3,64})\/(\d{1,9})/;
+  const tvUrl = (src, q, t) => fnRegion(`${XFN}?tvs=${encodeURIComponent(src)}${q ? "&q=" + q : ""}${t ? "&t=1" : ""}`);
+  const netFast = () => { const c = navigator.connection || {}; if (c.saveData) return 0; const e = c.effectiveType || "4g", d = +c.downlink || 5; return /2g/.test(e) ? 0 : e === "3g" || d < 1.5 ? 1 : d < 5 ? 2 : 3; };
+  const qLab = x => x.h ? `${x.h >= 1000 ? (x.h >= 2000 ? "4K" : x.h + "p") : x.h + "p"}` : "الأصلية";
+  function tvPlayer(link, title, extra){
+    const m = String(link || "").match(TVRE); if (!m) return false;
+    const src = `${m[1]}/${m[2]}`; haptic();
+    const d = document.createElement("div"); d.className = "tvp";
+    d.innerHTML = `<div class="tvh"><button data-c aria-label="سكّر">${TI("x")}</button><b dir="auto">${esc(title || "فيديو")}</b><button data-tg aria-label="فتح بالتلي">${TI("brand-telegram")}</button></div>
+      <div class="tvb"><video playsinline controls preload="auto"></video><div class="tvl"><i></i><span>يجهّز الفيديو…</span></div></div>
+      <div class="tvq" hidden><span>${TI("adjustments")} الجودة</span><div class="tvqs"></div></div>`;
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+    const v = d.querySelector("video"), ld = d.querySelector(".tvl"), qs = d.querySelector(".tvqs");
+    let L = [], cur = null, tried = new Set(), slowT = 0;
+    const close = () => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch(e){} d.remove(); document.removeEventListener("keydown", esc2); };
+    const esc2 = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", esc2);
+    d.querySelector("[data-c]").onclick = close;
+    d.querySelector("[data-tg]").onclick = () => openUrl(`https://t.me/${src}`);
+    const embed = why => { ld.hidden = true; d.querySelector(".tvq").hidden = true;
+      d.querySelector(".tvb").innerHTML = `<iframe src="https://t.me/${esc(src)}?embed=1&mode=tme" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        <p class="tvn">${esc(why || "هالفيديو يشتغل من التلي مباشرة")}</p>`; };
+    const paintQ = () => { d.querySelector(".tvq").hidden = L.length < 2;
+      const pref = lsGet("tvq", "auto");
+      qs.innerHTML = [`<button data-q="auto" class="${pref === "auto" ? "on" : ""}">تلقائي${pref === "auto" && cur ? ` • ${qLab(cur)}` : ""}</button>`]
+        .concat(L.map(x => `<button data-q="${x.h}" class="${pref !== "auto" && cur && cur.h === x.h ? "on" : ""}">${qLab(x)}<small>${x.size ? (x.size / 1048576).toFixed(1) + "MB" : ""}</small></button>`)).join("");
+      qs.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { haptic(); lsSet("tvq", b.dataset.q); play(choose(), true); }); };
+    const choose = () => { const pref = lsGet("tvq", "auto");
+      if (pref !== "auto") { const h = +pref; return L.find(x => x.h === h) || L.filter(x => x.h <= h).pop() || L[0]; }
+      const f = netFast(), ok = L.filter(x => !tried.has(x.h));
+      const cap = [360, 480, 720, 1080][f], under = ok.filter(x => x.h && x.h <= cap);
+      return under.pop() || ok.find(x => x.h) || ok[ok.length - 1] || L[0]; };
+    const play = (x, keep) => { if (!x) return embed(); const t = keep ? v.currentTime : 0, was = keep ? !v.paused : true; cur = x; paintQ();
+      ld.hidden = false; clearTimeout(slowT); slowT = setTimeout(() => { const s = ld.querySelector("span"); if (s && !ld.hidden) s.textContent = "أول مرة ينفتح ياخذ ثواني، بعدها يصير فوري…"; }, 3500);
+      v.src = x.src ? tvUrl(x.src) : tvUrl(src, x.h || 0); v.load();
+      v.onloadedmetadata = () => { if (t) try { v.currentTime = t; } catch(e){} };
+      v.oncanplay = () => { ld.hidden = true; clearTimeout(slowT); if (was) v.play().catch(() => {}); };
+      v.onerror = () => { tried.add(x.h); const nx = L.filter(y => !tried.has(y.h)).reverse()[0];
+        if (nx) play(nx, true); else embed("المتصفح ما يدعم صيغة هالفيديو، فيشتغل من التلي"); }; };
+    xApi("tv", { src }).then(r => {
+      if (!d.isConnected) return;
+      if (r.thumb) v.poster = tvUrl(src, 0, 1);
+      L = (r.list || []).slice(); if (L.some(x => x.h)) L = L.filter(x => x.h); // النسخة الأصلية (mov) إذا عدنا نسخة مشغّلة منها
+      // نسخ خفيفة انرفعت ويه الفيديو (تتجهز بجهاز اللي نشر الإعلان)
+      const vt = document.createElement("video");
+      (extra || []).forEach(q => { const mm = String(q.url || "").match(TVRE); if (!mm || (q.mime && !vt.canPlayType(q.mime.split(";")[0]))) return;
+        if (!L.some(x => x.h === q.h)) L.push({ h: q.h, size: q.size || 0, src: `${mm[1]}/${mm[2]}` }); });
+      L.sort((a, b) => a.h - b.h);
+      if (!L.length) return embed(r.big && r.big.length ? "الفيديو كبير، فيشتغل من التلي" : "");
+      play(choose());
+    }).catch(() => embed());
+    return true;
+  }
+  window.tvPlayer = tvPlayer;
+  const annFileOf = url => { try { for (const a of [...annAll(), ...(S._annAll || [])]) for (const f of a.files || []) if (f && f.url === url) return { f, a }; } catch(e){} return null; };
+  { const _vlb = vlightbox; vlightbox = function(url, el){ const af = annFileOf(url);
+      if (TVRE.test(String(url || "")) && tvPlayer(url, af && (af.a.title || af.f.t), af && af.f.q)) return; return _vlb.apply(this, arguments); }; }
+  // نشر فيديو بإعلان: الجهاز يسوي نسخة خفيفة (480p) وتنرفع وياه، حتى اللي نته ضعيف يختارها
+  async function makeLowVideo(file, maxS, onp){
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+    const mime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(x => { try { return MediaRecorder.isTypeSupported(x); } catch(e){ return false; } });
+    if (!mime) return null;
+    const url = URL.createObjectURL(file), v = document.createElement("video"); v.src = url; v.playsInline = true; v.preload = "auto";
+    try { await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; setTimeout(rej, 15000); }); } catch(e){ URL.revokeObjectURL(url); return null; }
+    const W = v.videoWidth, H = v.videoHeight; if (!W || !H || v.duration > 600) { URL.revokeObjectURL(url); return null; }
+    const k = Math.min(1, maxS / Math.min(W, H)); if (k > .8) { URL.revokeObjectURL(url); return null; }
+    const cw = Math.round(W * k / 2) * 2, ch = Math.round(H * k / 2) * 2, cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+    const cx = cv.getContext("2d"), vs = cv.captureStream(30), tracks = [...vs.getVideoTracks()];
+    let ac = null; try { ac = new (window.AudioContext || window.webkitAudioContext)(); const srcN = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); srcN.connect(dst); tracks.push(...dst.stream.getAudioTracks()); } catch(e){}
+    const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 900e3, audioBitsPerSecond: 64e3 }), chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(res => rec.onstop = res);
+    let on = true; const draw = () => { if (!on) return; try { cx.drawImage(v, 0, 0, cw, ch); } catch(e){} onp && onp(v.currentTime / (v.duration || 1));
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw); else requestAnimationFrame(draw); };
+    v.onended = () => { on = false; setTimeout(() => rec.state !== "inactive" && rec.stop(), 150); };
+    rec.start(1000); try { await v.play(); } catch(e){ on = false; rec.stop(); }
+    draw(); await done; try { ac && ac.close(); } catch(e){} URL.revokeObjectURL(url);
+    const blob = new Blob(chunks, { type: mime.split(";")[0] }); if (!blob.size || blob.size >= file.size) return null;
+    return new File([blob], `low-${Math.round(Math.min(cw, ch))}p.${/mp4/.test(mime) ? "mp4" : "webm"}`, { type: mime.split(";")[0] });
+  }
+  { const _ua = uploadAttach; uploadAttach = async function(file, caption){
+      const out = await _ua.apply(this, arguments);
+      if (out && out.k === "video" && TVRE.test(out.url || "") && /^video\//.test(file.type)) {
+        try { const tt = document.createElement("div"); tt.className = "toast"; tt.textContent = "يجهّز نسخة خفيفة من الفيديو… خلّي الشاشة مفتوحة"; document.body.appendChild(tt);
+          const low = await makeLowVideo(file, 480, p => { tt.textContent = `يجهّز نسخة خفيفة من الفيديو ${Math.round(p * 100)}% • خلّي الشاشة مفتوحة`; });
+          if (low) { tt.textContent = "يرفع النسخة الخفيفة…"; const up = await uploadFile(low, (caption || "") + "\n(نسخة خفيفة)"); if (up && up.url) out.q = [{ h: 480, url: up.url, mime: low.type, size: low.size }]; }
+          tt.remove(); } catch(e){ document.querySelectorAll(".toast").forEach(x => /نسخة خفيفة/.test(x.textContent) && x.remove()); }
+      }
+      return out; }; }
+  // معاينة فيديو الإعلان: صورة الغلاف بدل مربع أسود
+  { const fixAnnVids = () => document.querySelectorAll('.avid video[src*="t.me/"]').forEach(vv => { const m = (vv.getAttribute("src") || "").match(TVRE); if (!m) return;
+      const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = tvUrl(`${m[1]}/${m[2]}`, 0, 1); im.onerror = () => im.remove(); vv.replaceWith(im); });
+    const _rdV = render; render = function(){ const out = _rdV.apply(this, arguments); try { fixAnnVids(); } catch(e){} return out; };
+    new MutationObserver(() => { try { fixAnnVids(); } catch(e){} }).observe(document.getElementById("app") || document.body, { childList: true, subtree: true }); }
+  { const st = document.createElement("style"); st.textContent = `
+    .tvp{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;opacity:0;transition:opacity .18s}
+    .tvp.on{opacity:1}
+    .tvh{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;color:#fff}
+    .tvh b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tvh button{border:0;background:rgba(255,255,255,.12);color:#fff;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+    .tvb{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+    .tvb video{width:100%;height:100%;object-fit:contain;background:#000}
+    .tvb iframe{width:100%;height:100%;border:0;background:#fff}
+    .tvn{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#aaa;font-size:12px;margin:0}
+    .tvl{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#ddd;font-size:13px;pointer-events:none;text-align:center;padding:0 30px}
+    .tvl i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#3390ec;animation:tvs .8s linear infinite}
+    @keyframes tvs{to{transform:rotate(360deg)}}
+    .tvq{padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);color:#bbb;font-size:12px}
+    .tvq>span{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+    .tvqs{display:flex;gap:6px;overflow-x:auto}
+    .tvqs button{flex:none;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;display:flex;gap:6px;align-items:baseline}
+    .tvqs button small{opacity:.6;font-size:11px}
+    .tvqs button.on{background:#3390ec;border-color:#3390ec}
+    .avid img{display:block;width:100%;height:100%;object-fit:cover}
+  `; document.head.appendChild(st); }
 
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };

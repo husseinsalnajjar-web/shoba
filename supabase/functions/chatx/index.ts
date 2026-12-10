@@ -4,12 +4,13 @@
 // • علامات الوصول: ✓ وصلت للسيرفر • ✓✓ وصلت لأجهزتهم • ✓✓ خضرة شافوها + «منو شافها»
 // • ملصقات يسحبها الطالب من التلي (رابط الحزمة)
 // • قنوات البث الفوري للمحادثات (rt)
+// • تشغيل فيديو الإعلانات بث مباشر (tv) + فيديوات قناة التلي بعدة جودات (tvs)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, range",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -208,9 +209,143 @@ async function serveSticker(req: Request) {
   return go(path);
 }
 
+// ===== فيديو الإعلانات: بث مباشر من التلي (يدعم التقديم والتأخير) بدون ما ينكشف توكن البوت =====
+const TVP = new Map<string, { path: string; at: number }>();
+async function serveAnnVideo(req: Request, fid: string) {
+  const bad = (s: number, m: string) => new Response(m, { status: s, headers: cors });
+  if (!/^[A-Za-z0-9_-]{20,200}$/.test(fid)) return bad(404, "not found");
+  let c = TVP.get(fid);
+  if (!c || Date.now() - c.at > 50 * 60e3) {
+    const { data: ok } = await db.from("announcements").select("id").contains("files", [{ fid }]).limit(1);
+    if (!ok?.length) return bad(404, "not found");
+    const f: any = await tgApi("getFile", { file_id: fid });
+    if (!f?.ok) return bad(413, "too big");
+    c = { path: f.result.file_path, at: Date.now() }; TVP.set(fid, c);
+  }
+  const h: Record<string, string> = {}; const rg = req.headers.get("range"); if (rg) h["Range"] = rg;
+  const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${c.path}`, { headers: h });
+  if (!r.ok && r.status !== 206) { TVP.delete(fid); return bad(502, "upstream"); }
+  const out: Record<string, string> = { ...cors, "Content-Type": /\.(mov|qt)$/i.test(c.path) ? "video/mp4" : (r.headers.get("content-type") || "video/mp4"),
+    "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=604800", "Access-Control-Expose-Headers": "content-length, content-range, accept-ranges" };
+  for (const k of ["content-length", "content-range"]) { const v = r.headers.get(k); if (v) out[k] = v; }
+  if (out["Content-Type"] === "application/octet-stream") out["Content-Type"] = "video/mp4";
+  return new Response(r.body, { status: r.status, headers: out });
+}
+
+// ===== فيديوات الإعلانات والمحادثات: تشغيل مباشر من سيرفرنا بعدة جودات =====
+// الفيديو محفوظ بقناة التلي. نجيب نسخه (الأصلية + الجودات اللي يسويها التلي) ونخزّن اللي ينطلب بالتخزين حتى يشتغل فوراً وبالتقديم
+const TG_MAX = 20 * 1024 * 1024; // البوت يگدر ينزّل لحد 20MB
+const bgw = (p: Promise<unknown>) => { const j = p.catch((e) => console.error(e)); try { (globalThis as any).EdgeRuntime?.waitUntil?.(j); } catch { /* */ } };
+function tvSrc(s: string) {
+  const t = String(s || "").trim();
+  let m = t.match(/t\.me\/(?:c\/)?([A-Za-z0-9_]{3,64})\/(\d{1,9})/) || t.match(/^(-?\d{6,20}|[A-Za-z0-9_]{3,64})\/(\d{1,9})$/);
+  if (!m) return null;
+  const chat = /^\d+$/.test(m[1]) && t.includes("/c/") ? "-100" + m[1] : m[1];
+  return { chat, id: +m[2], key: `${chat}/${m[2]}` };
+}
+async function tvChat(chat: string) { return /^-?\d+$/.test(chat) ? chat : "@" + chat; }
+async function tvMeta(src: { chat: string; id: number; key: string }, fresh = false) {
+  if (!fresh) { const { data } = await db.from("tg_videos").select("meta, updated_at").eq("src", src.key).maybeSingle();
+    if (data && (data.meta.ok || Date.now() - new Date(data.updated_at).getTime() < 3600e3)) return data.meta.ok ? await tvRecheck(src, data.meta) : data.meta; }
+  const { data: ch } = await db.from("settings").select("value").eq("key", "chat_channel").maybeSingle();
+  const scratch = String(ch?.value || "").trim();
+  if (!scratch) return { ok: false, why: "no scratch" };
+  const fw: any = await tgApi("forwardMessage", { chat_id: scratch, from_chat_id: await tvChat(src.chat), message_id: src.id, disable_notification: true });
+  if (!fw?.ok) { const meta = { ok: false, why: fw?.description || "forward failed" }; await db.from("tg_videos").upsert({ src: src.key, meta, updated_at: new Date().toISOString() }); return meta; }
+  const m = fw.result; bgw(tgApi("deleteMessage", { chat_id: scratch, message_id: m.message_id }));
+  const v = m.video || m.animation || (m.document && /^video\//.test(m.document.mime_type || "") ? m.document : null);
+  if (!v) { const meta = { ok: false, why: "not a video" }; await db.from("tg_videos").upsert({ src: src.key, meta, updated_at: new Date().toISOString() }); return meta; }
+  const codecOf = (mime: string) => /quicktime/.test(mime || "") ? "mov" : /webm/.test(mime || "") ? "webm" : "h264";
+  const vars: any[] = [{ h: v.height || 0, w: v.width || 0, id: v.file_id, u: v.file_unique_id, size: v.file_size || 0, codec: codecOf(v.mime_type), orig: true, mime: v.mime_type || "video/mp4" }];
+  for (const q of v.qualities || []) vars.push({ h: q.height, w: q.width, id: q.file_id, u: q.file_unique_id, size: q.file_size || 0, codec: q.codec || "h264", mime: "video/mp4" });
+  const meta: any = { ok: true, kind: m.video ? "video" : m.animation ? "animation" : "document", dur: v.duration || 0, w: v.width || 0, h: v.height || 0,
+    thumb: (v.thumbnail || v.thumb)?.file_id || (m.video?.cover?.slice?.(-1)?.[0]?.file_id) || null, vars, at: Date.now() };
+  // انرفع كملف (مو كفيديو): نعيد إرساله للتلي كفيديو بقناة التخزين، والتلي يسوي منه جودات أقل وصورة غلاف
+  if (meta.kind === "document" && v.file_size && v.file_size <= TG_MAX) { try { await tvResend(meta, v, scratch); } catch (e) { console.error("resend", e); } }
+  await db.from("tg_videos").upsert({ src: src.key, meta, updated_at: new Date().toISOString() });
+  return meta;
+}
+async function tvAddVideo(meta: any, vv: any) {
+  if (!vv) return;
+  const have = new Set(meta.vars.map((x: any) => x.u));
+  const add = (x: any) => { if (!have.has(x.u)) { meta.vars.push(x); have.add(x.u); } };
+  add({ h: vv.height || 0, w: vv.width || 0, id: vv.file_id, u: vv.file_unique_id, size: vv.file_size || 0, codec: /quicktime/.test(vv.mime_type || "") ? "mov" : "h264", mime: vv.mime_type || "video/mp4", rs: true });
+  for (const q of vv.qualities || []) add({ h: q.height, w: q.width, id: q.file_id, u: q.file_unique_id, size: q.file_size || 0, codec: q.codec || "h264", mime: "video/mp4" });
+  meta.dur = meta.dur || vv.duration || 0; meta.w = meta.w || vv.width || 0; meta.h = meta.h || vv.height || 0;
+  meta.thumb = meta.thumb || (vv.thumbnail || vv.thumb)?.file_id || null;
+}
+async function tvResend(meta: any, v: any, scratch: string) {
+  const f: any = await tgApi("getFile", { file_id: v.file_id }); if (!f?.ok) return;
+  const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`); if (!r.ok) return;
+  const fd = new FormData(); fd.append("chat_id", scratch); fd.append("supports_streaming", "true"); fd.append("disable_notification", "true");
+  fd.append("caption", "🎬 نسخة تشغيل لفيديو إعلان"); fd.append("video", new Blob([await r.arrayBuffer()], { type: "video/mp4" }), "video.mp4");
+  const sv: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => null);
+  if (!sv?.ok) { meta.rs_err = sv?.description || "sendVideo"; return; }
+  meta.rs = sv.result.message_id; meta.rs_kind = sv.result.video ? "video" : sv.result.document ? "document" : "?";
+  await tvAddVideo(meta, sv.result.video);
+}
+// الجودات الأقل يسويها التلي بعد شوية: نرجع نفحص نسخة التشغيل
+async function tvRecheck(src: any, meta: any) {
+  if (!meta?.rs || meta.rq_n >= 6 || Date.now() - (meta.rq_at || meta.at || 0) < 90e3) return meta;
+  const { data: ch } = await db.from("settings").select("value").eq("key", "chat_channel").maybeSingle();
+  const scratch = String(ch?.value || "").trim();
+  const fw: any = await tgApi("forwardMessage", { chat_id: scratch, from_chat_id: scratch, message_id: meta.rs, disable_notification: true });
+  meta.rq_at = Date.now(); meta.rq_n = (meta.rq_n || 0) + 1;
+  if (fw?.ok) { bgw(tgApi("deleteMessage", { chat_id: scratch, message_id: fw.result.message_id })); await tvAddVideo(meta, fw.result.video); }
+  await db.from("tg_videos").upsert({ src: src.key, meta, updated_at: new Date().toISOString() });
+  return meta;
+}
+// الجودات المتاحة للتشغيل (اللي البوت يگدر ينزّلها)
+function tvList(meta: any) {
+  const by = new Map<number, any>();
+  for (const x of meta.vars || []) {
+    if (!(x.size && x.size <= TG_MAX) && !(x.orig && !x.size)) continue;
+    const k = x.h || 0, cur = by.get(k);
+    const score = (y: any) => (y.codec === "h264" ? 0 : y.codec === "mov" ? 2 : 1) * 1e9 + (y.size || 0);
+    if (!cur || score(x) < score(cur)) by.set(k, x);
+  }
+  return [...by.values()].sort((a, b) => a.h - b.h).map((x) => ({ h: x.h, size: x.size, codec: x.codec, orig: !!x.orig, u: x.u }));
+}
+async function serveTv(req: Request) {
+  const sp = new URL(req.url).searchParams, src = tvSrc(sp.get("tvs") || "");
+  const nf = (why = "") => new Response("not found " + why, { status: 404, headers: { ...cors, "Cache-Control": "no-store" } });
+  if (!src) return nf();
+  const meta: any = await tvMeta(src);
+  if (!meta?.ok) return nf(meta?.why || "");
+  const thumb = sp.get("t") === "1";
+  let fid: string | null = null, mime = "video/mp4", key = "";
+  if (thumb) { if (!meta.thumb) return nf("thumb"); fid = meta.thumb; mime = "image/jpeg"; key = `tvt:${src.key}`; }
+  else {
+    const want = +(sp.get("q") || 0), L = tvList(meta);
+    if (!L.length) return nf("big");
+    const pickd = (want ? L.filter((x) => x.h <= want).pop() : null) || (want ? L[0] : L[L.length - 1]);
+    const full = (meta.vars || []).find((x: any) => x.u === pickd.u);
+    fid = full.id; mime = full.codec === "mov" ? "video/quicktime" : full.codec === "webm" ? "video/webm" : "video/mp4"; key = `tv:${full.u}`;
+  }
+  const go = (p: string) => new Response(null, { status: 302, headers: { ...cors, Location: db.storage.from("files").getPublicUrl(p).data.publicUrl, "Cache-Control": "public, max-age=86400" } });
+  const { data: c } = await db.from("file_cache").select("path").eq("tg_file", key).maybeSingle();
+  if (c) { db.from("file_cache").update({ last_access: new Date().toISOString() }).eq("tg_file", key).then(() => {}); return go(c.path); }
+  const f: any = await tgApi("getFile", { file_id: fid });
+  if (!f?.ok) return nf(f?.description || "getFile");
+  const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
+  if (!r.ok || !r.body) return nf("download");
+  const ext = thumb ? "jpg" : mime === "video/quicktime" ? "mov" : mime === "video/webm" ? "webm" : "mp4";
+  const path = `tv/${key.replace(/[^A-Za-z0-9_-]/g, "_")}.${ext}`;
+  // أول مرة: نبث للطالب مباشرة وبنفس الوقت نخزّن نسخة، فالمرات الجاية تشتغل من التخزين فوراً
+  const [a, b] = r.body.tee();
+  bgw((async () => { const bytes = new Uint8Array(await new Response(b).arrayBuffer());
+    const { error } = await db.storage.from("files").upload(path, bytes, { contentType: mime, upsert: true, cacheControl: "31536000" });
+    if (!error) await db.from("file_cache").upsert({ tg_file: key, path, size: bytes.length, last_access: new Date().toISOString() }); })());
+  const h: Record<string, string> = { ...cors, "Content-Type": mime, "Cache-Control": "public, max-age=3600" };
+  const len = r.headers.get("content-length"); if (len) h["Content-Length"] = len;
+  return new Response(a, { status: 200, headers: h });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") { const av = new URL(req.url).searchParams.get("avm"); return av ? serveAvatar(+av || 0) : serveSticker(req); }
+  if (req.method === "GET") { const sp = new URL(req.url).searchParams, av = sp.get("avm"), tv = sp.get("tv");
+    if (sp.has("tvs")) return serveTv(req);
+    return tv ? serveAnnVideo(req, tv) : av ? serveAvatar(+av || 0) : serveSticker(req); }
   let body: any = {};
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const A = String(body.action || ""), P = body.payload || {};
@@ -222,11 +357,28 @@ Deno.serve(async (req) => {
     try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
 
+  if (A === "tv_probe") { // فحص من قاعدة البيانات بالرمز السري
+    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
+    const src = tvSrc(body.src); if (!src) return json({ error: "bad src" }, 400);
+    const meta: any = await tvMeta(src, !body.cached);
+    const meta2 = body.recheck ? await tvRecheck(src, { ...meta, rq_at: 0 }) : meta;
+    return json({ meta: { ...meta2, vars: (meta2.vars || []).map((x: any) => ({ h: x.h, size: x.size, codec: x.codec, orig: x.orig, rs: x.rs, mime: x.mime })), thumb: !!meta2.thumb }, list: meta2.ok ? tvList(meta2).map(({ u, ...x }) => x) : [] });
+  }
+
   const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
   if (!user) return json({ error: "سجّل دخولك أول" }, 401);
   const uid = Number(user.id);
 
   switch (A) {
+    // جودات فيديو (إعلان أو محادثة)
+    case "tv": {
+      const src = tvSrc(P.src); if (!src) return json({ error: "رابط الفيديو مو مفهوم" }, 400);
+      const meta: any = await tvMeta(src, !!P.fresh);
+      if (!meta?.ok) return json({ ok: true, playable: false, why: meta?.why || "" });
+      return json({ ok: true, playable: tvList(meta).length > 0, dur: meta.dur, w: meta.w, h: meta.h, thumb: !!meta.thumb, list: tvList(meta).map(({ u, ...x }) => x),
+        big: (meta.vars || []).filter((x: any) => x.size > TG_MAX).map((x: any) => ({ h: x.h, size: x.size })) });
+    }
     // قنوات البث الفوري للمحادثات اللي يگدر يدخلها
     case "rt": {
       const want = (Array.isArray(P.rooms) ? P.rooms : []).map(String).filter((r: string) => /^(sec:[123]|s:[0-9a-f-]{36})$/i.test(r)).slice(0, 40);
