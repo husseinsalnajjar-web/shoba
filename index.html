@@ -3542,7 +3542,7 @@ const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); r
 const fmt12 = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return `${((h + 11) % 12) + 1}:${pad2(m)}`; };
 const PERIODS = () => {
   const m = {}; S.tt.forEach(l => { m[l.period] = m[l.period] || { period: l.period, start: l.start_time, end: l.end_time }; });
-  const a = Object.values(m).sort((x, y) => x.period - y.period);
+  const a = Object.values(m).sort((x, y) => toMin(x.start) - toMin(y.start) || x.period - y.period);
   return a.length ? a : [{ period: 0, start: "08:30", end: "10:30" }, { period: 1, start: "10:30", end: "12:30" }, { period: 2, start: "12:30", end: "14:30" }];
 };
 function lectureCard(l, date, mine){
@@ -3585,7 +3585,7 @@ function nowNextHTML(){
   const hol = holidayOn(date);
   if (hol) return head + `<div class="card pad">🎉 عطلة${hol.title ? " — " + esc(hol.title) : ""}</div>`;
   if (onlineDays().includes(day)) return head + `<div class="card pad">💻 اليوم دوام إلكتروني — <a href="#" id="seeTue" style="color:var(--link)">شوف الجدول</a></div>`;
-  const mine = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp)).sort((a, b) => a.period - b.period);
+  const mine = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp)).sort((a, b) => toMin(a.start_time) - toMin(b.start_time) || a.period - b.period);
   if (!mine.length) return head + `<div class="card glow"><div class="pad" style="color:var(--hint)">لا توجد محاضرات اليوم ☕</div>${upcomingDayHTML(1)}</div>`;
   const cur = mine.find(l => toMin(l.start_time) <= mins && mins < toMin(l.end_time));
   const next = mine.find(l => toMin(l.start_time) > mins);
@@ -3605,7 +3605,7 @@ function upcomingDayHTML(from){
     if (hold && !S.tt.some(x => x.day === day && (x.groups || []).includes(S.grp) && isOnlineLec(x))) continue;
     const when = k === 1 ? "باجر" : "يوم " + NAMES[day];
     if (!hold && onlineDays().includes(day)) return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("device-laptop")} ${when}: دوام إلكتروني</small></div>`;
-    const l = S.tt.filter(x => x.day === day && (x.groups || []).includes(S.grp) && (!hold || isOnlineLec(x))).sort((a, b) => a.period - b.period)[0];
+    const l = S.tt.filter(x => x.day === day && (x.groups || []).includes(S.grp) && (!hold || isOnlineLec(x))).sort((a, b) => toMin(a.start_time) - toMin(b.start_time) || a.period - b.period)[0];
     if (!l) continue;
     return `<div class="pad" style="border-top:1px solid var(--line)"><small class="now-lbl" style="color:var(--gold)">${TI("player-track-next")} أول محاضرة ${when} — بعد ${cdSpan(tsAt(date, l.start_time))}</small>${lectureCard(l, date, true)}</div>`;
   }
@@ -3648,22 +3648,32 @@ function welcomeSheet(){
     });
   });
 }
+// رقم الفترة: إذا الوقت يطابق فترة موجودة ناخذ رقمها، وإذا وقت جديد ناخذ رقم خاص بيه (الترتيب يصير حسب الوقت)
+function lecPeriod(st, en){
+  const hit = PERIODS().find(p => p.period < 9 && String(p.start).slice(0, 5) === st && String(p.end).slice(0, 5) === en);
+  return hit ? hit.period : 100 + Math.round(toMin(st) / 5);
+}
 function lectureForm(l = {}){
   const P = PERIODS();
   sheet(l.id ? "✏️ تعديل محاضرة" : "＋ محاضرة جديدة", `
     <label>المادة</label><input class="f" id="lc" value="${esc(l.course || "")}" dir="auto">
     <div class="row" style="margin-top:12px"><select class="f" id="ld">${TT_DAYS.map(([d, n]) => `<option value="${d}" ${d === (l.day ?? S.sday) ? "selected" : ""}>${n}</option>`).join("")}</select>
-      <select class="f" id="lp">${P.map(p => `<option value="${p.period}" ${p.period === l.period ? "selected" : ""}>${fmt12(p.start)} – ${fmt12(p.end)}</option>`).join("")}</select></div>
+      </div>
+    <div class="row" style="margin-top:12px"><div style="flex:1"><label style="margin:0 0 4px">من الساعة</label><input class="f" id="ls" type="time" style="width:100%;margin:0" value="${esc(String(l.start_time || (P[0] || {}).start || "08:30").slice(0, 5))}"></div>
+      <div style="flex:1"><label style="margin:0 0 4px">إلى الساعة</label><input class="f" id="le" type="time" style="width:100%;margin:0" value="${esc(String(l.end_time || (P[0] || {}).end || "10:30").slice(0, 5))}"></div></div>
+    <div class="chipsg" id="lpq" style="margin-top:8px">${P.filter(p => p.period < 9).map(p => `<button type="button" data-ps="${p.start}" data-pe="${p.end}" style="font-size:12.5px;padding:6px 10px">${fmt12(p.start)} – ${fmt12(p.end)}</button>`).join("")}</div>
     <label>النوع</label><select class="f" id="lk"><option value="theory">نظري</option><option value="practical" ${l.kind === "practical" ? "selected" : ""}>عملي</option></select>
     <label>الكروبات</label><div class="chipsg" id="lg">${"ABCDEF".split("").map(g => `<label style="margin:0;display:flex;gap:4px;align-items:center;background:var(--bg);padding:8px 10px;border-radius:10px;color:var(--text)"><input type="checkbox" value="${g}" ${(l.groups || []).includes(g) ? "checked" : ""}> ${g}</label>`).join("")}</div>
     <label>الوصف (مثل Section 1 أو Group A+E)</label><input class="f" id="ll" value="${esc(l.label || "")}" dir="auto">
     <label>القاعة</label><input class="f" id="lr" value="${esc(l.room || "")}" dir="auto">
     <label>الأستاذ</label><input class="f" id="lt" value="${esc(l.teacher || "")}" dir="auto">
     <button class="btn" id="lgo">${isHigh() ? "حفظ" : "إرسال للموافقة"}</button>`, (el, close) => {
+    el.querySelectorAll("#lpq [data-ps]").forEach(b => b.onclick = () => { el.querySelector("#ls").value = b.dataset.ps.slice(0, 5); el.querySelector("#le").value = b.dataset.pe.slice(0, 5); el.querySelector("#le").dispatchEvent(new Event("change")); });
     el.querySelector("#lgo").onclick = async () => {
       const groups = [...el.querySelectorAll("#lg input:checked")].map(x => x.value);
-      const pr = P.find(p => p.period === +el.querySelector("#lp").value);
-      const row = { day: +el.querySelector("#ld").value, period: pr.period, start_time: pr.start, end_time: pr.end, course: el.querySelector("#lc").value.trim(),
+      const st = el.querySelector("#ls").value, en = el.querySelector("#le").value;
+      if (!/^\d{2}:\d{2}$/.test(st) || !/^\d{2}:\d{2}$/.test(en) || toMin(en) <= toMin(st)) return toast("اكتب وقت البداية والنهاية (النهاية بعد البداية)");
+      const row = { day: +el.querySelector("#ld").value, period: lecPeriod(st, en), start_time: st, end_time: en, course: el.querySelector("#lc").value.trim(),
         kind: el.querySelector("#lk").value, groups, label: el.querySelector("#ll").value.trim() || null, room: el.querySelector("#lr").value.trim() || null, teacher: el.querySelector("#lt").value.trim() || null };
       if (!row.course || !groups.length) return toast("اكتب المادة واختر كروباً واحداً على الأقل");
       if (l.id) row.id = l.id;
@@ -4804,7 +4814,7 @@ function v3NextLec(){
     if (day > 4) continue;
     const hold = holidayOn(date); // العطلة تلغي الحضوري بس، الأونلاين يبقى
     if (!hold && onlineDays().includes(day)) { if (k === 0 && new Date().getHours() >= 15) continue; return { online: true, k, day, date }; }
-    const ls = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp) && (!hold || isOnlineLec(l))).sort((a, b) => a.period - b.period);
+    const ls = S.tt.filter(l => l.day === day && (l.groups || []).includes(S.grp) && (!hold || isOnlineLec(l))).sort((a, b) => toMin(a.start_time) - toMin(b.start_time) || a.period - b.period);
     for (const l of ls) {
       const ch = changeOf(l.id, date); if (ch && ch.type !== "moved") continue;
       const a = tsAt(date, l.start_time), b = tsAt(date, l.end_time);
@@ -8679,10 +8689,10 @@ function ttClashes(row, selfId){
   const go = el.querySelector("#lgo"); if (!go) return;
   el.querySelector("#lgo").insertAdjacentHTML("beforebegin", `<div id="lclash"></div>`);
   const P = PERIODS();
-  const read = () => { const pr = P.find(p => p.period === +el.querySelector("#lp").value) || P[0];
-    return { day: +el.querySelector("#ld").value, start_time: pr.start, end_time: pr.end, groups: [...el.querySelectorAll("#lg input:checked")].map(x => x.value), room: el.querySelector("#lr").value.trim() }; };
+  const read = () => {
+    return { day: +el.querySelector("#ld").value, start_time: el.querySelector("#ls").value, end_time: el.querySelector("#le").value, groups: [...el.querySelectorAll("#lg input:checked")].map(x => x.value), room: el.querySelector("#lr").value.trim() }; };
   const show = () => { const C = ttClashes(read(), l.id); el.querySelector("#lclash").innerHTML = C.length ? `<div class="evwarn" style="margin-top:12px">${TI("alert-triangle")}<span><b>تداخل بالوقت:</b><br>${C.map(c => `${esc(arName(c.l.course))} (${c.grp.length ? "نفس الكروب " + c.grp.join("،") : ""}${c.grp.length && c.room ? " و" : ""}${c.room ? "نفس القاعة " + esc(c.l.room) : ""})`).join("<br>")}</span></div>` : ""; return C; };
-  ["#ld", "#lp", "#lr"].forEach(s => { const x = el.querySelector(s); x && x.addEventListener("input", show); x && x.addEventListener("change", show); });
+  ["#ld", "#ls", "#le", "#lr"].forEach(s => { const x = el.querySelector(s); x && x.addEventListener("input", show); x && x.addEventListener("change", show); });
   el.querySelectorAll("#lg input").forEach(x => x.addEventListener("change", show));
   show();
   const orig = go.onclick;
