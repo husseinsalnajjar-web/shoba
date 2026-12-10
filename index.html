@@ -14542,19 +14542,6 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = `${XFN}?avm=${id}`; im.onerror = () => im.remove(); a.appendChild(im); }); } catch(e){}
     return out; };
 
-  // ---- الرسائل محفوظة بالجهاز: المحادثة تنفتح فوراً حتى قبل ما يوصل النت ----
-  const MC_KEY = "cx_cache_v1";
-  let MC = {}; try { MC = JSON.parse(localStorage.getItem(MC_KEY) || "{}"); } catch(e){}
-  let mcT = 0; const mcSave = () => { clearTimeout(mcT); mcT = setTimeout(() => { try {
-      const keys = Object.keys(MC).sort((a, b) => (MC[b].t || 0) - (MC[a].t || 0)).slice(0, 12); const o = {}; keys.forEach(k => o[k] = MC[k]);
-      MC = o; localStorage.setItem(MC_KEY, JSON.stringify(o)); } catch(e){ try { MC = {}; localStorage.removeItem(MC_KEY); } catch(_){} } }, 800); };
-  const _frC = fetchRoom; fetchRoom = async function(){
-    const key = S.chatRoom ? curKey() : null;
-    if (key && !(CX.msgs[key] || []).length && MC[key] && MC[key].m && MC[key].m.length) { CX.msgs[key] = MC[key].m.slice(); try { drawMsgs(true); } catch(e){} }
-    const out = await _frC.apply(this, arguments);
-    try { if (key) { const L = (CX.msgs[key] || []).filter(m => m.id > 0 && !m.pending).slice(-40).map(m => ({ ...m, local: null, att: null, xhr: null })); if (L.length) { MC[key] = { t: Date.now(), m: L }; mcSave(); } } } catch(e){}
-    return out; };
-
   // ملصق وصلك وعجبك: اضغط عليه وأضف حزمته كاملة
   async function stickerInfoSheet(k){
     sheet(`${TI("sticker")} حزمة الملصق`, `<div id="sib"><div class="sk"><i class="s"></i><i></i></div></div>`, async (el, close) => {
@@ -14573,6 +14560,29 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const _mmE = msgMenu; msgMenu = function(id){ const out = _mmE.apply(this, arguments);
     try { const sh = [...document.querySelectorAll(".sheet")].pop(), ed = sh && sh.querySelector('.card [data-a="edit"]'); if (ed) ed.parentElement.prepend(ed); } catch(e){}
     return out; };
+
+  // ---- بدون رمش: الرسائل اللي ما تغيّرت تبقى نفسها (الصور والصوت ما تنعاد) ----
+  let MH = new Map();
+  const _mhS = msgHTML; msgHTML = function(m){ const h = _mhS.apply(this, arguments); try { if (m && m.id) MH.set(m.id, h); } catch(e){} return h; };
+  const _dmS = drawMsgs; drawMsgs = function(){
+    const box = document.getElementById("msgs"), k = S.chatRoom ? curKey() : "", old = new Map();
+    if (box && box.dataset.k === k) box.querySelectorAll(":scope > .msg[data-mid]").forEach(el => { if (el._h) old.set(el.dataset.mid, el); });
+    MH = new Map();
+    const out = _dmS.apply(this, arguments);
+    try { const b2 = document.getElementById("msgs"); if (b2) { b2.dataset.k = k; let sw = 0;
+      b2.querySelectorAll(":scope > .msg[data-mid]").forEach(el => { const h = MH.get(+el.dataset.mid); el._h = h; const o = old.get(el.dataset.mid); if (o && h && o._h === h && o !== el) { el.replaceWith(o); sw++; } });
+      if (sw) { tgGroup(); applyTicks(); } } } catch(e){}
+    return out; };
+  // «يحدّث…» ما يطلع كل شوي، بس إذا المحادثة فاضية
+  const _dsS = drawStat; drawStat = function(){ const k = S.chatRoom ? curKey() : "", L = S.chatRoom ? curList() : [];
+    if (k && CX.loading[k] && L.length) { const v = CX.loading[k]; CX.loading[k] = 0; try { return _dsS.apply(this, arguments); } finally { CX.loading[k] = v; } }
+    return _dsS.apply(this, arguments); };
+  // التحديث الكامل الهادئ مرة كل دقيقة (الرسائل الجديدة توصل فوراً بالبث المباشر)
+  let fullAt = 0, visAt = 0; document.addEventListener("visibilitychange", () => { if (!document.hidden) visAt = Date.now(); });
+  const _frQ = fetchRoom; fetchRoom = function(quiet, before, inc){
+    if (quiet === true && !before && arguments.length < 3 && Date.now() - visAt > 2000 && Date.now() - fullAt < 55000) return Promise.resolve();
+    if (!before && !inc) fullAt = Date.now();
+    return _frQ.apply(this, arguments); };
 
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };
