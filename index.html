@@ -14706,7 +14706,9 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     d.querySelector("[data-c]").onclick = close;
     d.querySelector("[data-tg]").onclick = () => openUrl(`https://t.me/${src}`);
     const embed = why => { ld.hidden = true; d.querySelector(".tvq").hidden = true; clearInterval(upT);
-      box.innerHTML = `<iframe src="https://t.me/${esc(src)}?embed=1&mode=tme" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="tvn">${esc(why || "هالفيديو يشتغل من التلي مباشرة")}</p>`; };
+      box.innerHTML = `<div class="tvx"><p>${esc(why || "ما گدرنا نشغّل الفيديو هنا")}</p><button class="btn" data-open>${TI("brand-telegram")} افتحه بالتلي</button><button class="btn sec" data-retry>${TI("refresh")} حاول مرة ثانية</button></div>`;
+      box.querySelector("[data-open]").onclick = () => openUrl(`https://t.me/${src}`);
+      box.querySelector("[data-retry]").onclick = () => { close(); tvPlayer(link, title, extra); }; };
     const lab = x => x.h ? x.h + "p" : "الأصلية";
     const paintQ = () => { d.querySelector(".tvq").hidden = L.length < 2;
       qs.innerHTML = [`<button data-q="auto" class="${auto ? "on" : ""}">تلقائي${auto && cur ? ` • ${lab(cur)}` : ""}</button>`]
@@ -14719,7 +14721,10 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       if (keepCur && cur && C.includes(cur)) return cur; const f = netFast(); return f >= 3 && C.length > 1 ? C[Math.min(1, C.length - 1)] : C[0]; };
     const attach = (el, x) => { el.onwaiting = () => { if (el !== v) return; clearTimeout(stallT); stallT = setTimeout(() => { stalls.push(Date.now()); if (auto) stepDown(); }, 1500); };
       el.onplaying = () => { clearTimeout(stallT); ld.hidden = true; };
-      el.onerror = () => { if (el !== v) return; x.bad = true; const nx = L.filter(y => !y.bad && y !== x)[0]; if (nx) switchTo(nx, true); else embed("المتصفح ما يدعم صيغة هالفيديو، فيشتغل من التلي"); }; };
+      el.onerror = () => { if (el !== v) return;
+        // نفس الجودة من مصدر ثاني قبل ما نتركها
+        if (x.alts && x.alts.length) { x.url = x.alts.shift(); const t = el.currentTime; el.src = x.url; el.load(); if (t) el.onloadedmetadata = () => { try { el.currentTime = t; } catch(e){} }; el.play().catch(() => {}); return; }
+        x.bad = true; const nx = L.filter(y => !y.bad && y !== x)[0]; if (nx) switchTo(nx, true); else embed("ما گدرنا نشغّله هنا"); }; };
     const show = msg => { badge.textContent = msg; badge.hidden = false; clearTimeout(badge._t); badge._t = setTimeout(() => badge.hidden = true, 1800); };
     // تبديل الجودة بدون ما يوكف: النسخة الجديدة تتحمّل بالخلفية من نفس الثانية وبعدين تتبدل
     const switchTo = (x, hard) => { if (!x || closed) return; lastSw = Date.now(); const prev = cur; cur = x; paintQ();
@@ -14745,7 +14750,8 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     vIndex().then(ix => { if (closed) return; const e = ix[key];
       if (e && e.q && e.q.length) { if (e.poster) v.poster = vUrl(key, "poster.jpg");
         if (e.audio === false) { const n = document.createElement("p"); n.className = "tvn"; n.textContent = "🔇 هالفيديو انرفع بدون صوت"; box.appendChild(n); }
-        return startList(e.q.map(q => ({ h: q.h, size: q.size, url: vUrl(key, q.h + ".mp4", q.size) }))); }
+        const orig = tvUrl(src);
+        return startList(e.q.map(q => ({ h: q.h, size: q.size, url: vUrl(key, q.h + ".mp4", q.size), alts: [`https://raw.githubusercontent.com/${VREPO}/media/v/${key}/${q.h}.mp4`, orig] }))); }
       // لسه ما تجهزت الجودات (تاخذ دقايق بعد النشر): نشغّل الأصلي من سيرفرنا
       return tvApi(src).then(r => { if (closed) return; if (r.thumb) v.poster = tvUrl(src, 0, 1);
         if (r.audio === false) { const n = document.createElement("p"); n.className = "tvn"; n.textContent = "🔇 هالفيديو انرفع بدون صوت"; box.appendChild(n); }
@@ -14818,6 +14824,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     .tvqs button{flex:none;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;display:flex;gap:6px;align-items:baseline}
     .tvqs button small{opacity:.6;font-size:11px}
     .tvqs button.on{background:#3390ec;border-color:#3390ec}
+    .tvx{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#ddd;padding:24px;text-align:center}.tvx .btn{max-width:260px;width:100%}
     .tvbadge{position:absolute;top:12px;inset-inline-end:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 9px;border-radius:10px;pointer-events:none}
     .avid img{display:block;width:100%;height:100%;object-fit:cover}
   `; document.head.appendChild(st); }
