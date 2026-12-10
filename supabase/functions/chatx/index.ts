@@ -167,7 +167,8 @@ async function serveAvatar(mid: number) {
 const STK_LIMIT = 30; // حزم لكل طالب
 function packName(s: string) {
   const t = String(s || "").trim();
-  const m = t.match(/(?:t\.me|telegram\.me)\/addstickers\/([A-Za-z0-9_]{1,64})/i) || t.match(/^([A-Za-z0-9_]{1,64})$/);
+  // يقبل: t.me/addstickers/X • t.me/addemoji/X • tg://addstickers?set=X • اسم الحزمة بس
+  const m = t.match(/add(?:stickers|emoji)\/([A-Za-z0-9_]{1,100})/i) || t.match(/[?&]set=([A-Za-z0-9_]{1,100})/i) || t.match(/^@?([A-Za-z0-9_]{1,100})$/);
   return m ? m[1] : null;
 }
 async function fetchPack(name: string) {
@@ -185,7 +186,7 @@ async function fetchPack(name: string) {
 function pick(s: any) { return s.fmt === "tgs" ? (s.th ? { f: s.th, ext: "webp", kind: "image" } : null) : { f: s.f, ext: s.fmt, kind: s.fmt === "webm" ? "video" : "image" }; }
 async function serveSticker(req: Request) {
   const sp = new URL(req.url).searchParams, pack = sp.get("p") || "", u = sp.get("u") || "";
-  if (!/^[A-Za-z0-9_]{1,64}$/.test(pack) || !/^[A-Za-z0-9_-]{4,40}$/.test(u)) return new Response("not found", { status: 404, headers: cors });
+  if (!/^[A-Za-z0-9_]{1,100}$/.test(pack) || !/^[A-Za-z0-9_-]{4,40}$/.test(u)) return new Response("not found", { status: 404, headers: cors });
   const key = `stk:${pack}:${u}`;
   const { data: c } = await db.from("file_cache").select("path").eq("tg_file", key).maybeSingle();
   const go = (path: string) => new Response(null, { status: 302, headers: { ...cors, Location: db.storage.from("files").getPublicUrl(path).data.publicUrl, "Cache-Control": "public, max-age=86400" } });
@@ -283,6 +284,15 @@ Deno.serve(async (req) => {
       await db.from("user_stickers").upsert({ tg_id: uid, pack: p.name }, { onConflict: "tg_id,pack", ignoreDuplicates: true });
       return json({ ok: true, name: p.name, title: p.title });
     }
+    // ملصق وصلك بالمحادثة وعجبك: نعرض حزمته وتگدر تضيفها
+    case "sticker_info": {
+      const { data: cm } = await db.from("chat_media").select("pack").eq("k", String(P.k || "")).maybeSingle();
+      if (!cm?.pack) return json({ error: "ما نعرف حزمة هالملصق" }, 404);
+      const { data: p } = await db.from("sticker_packs").select("name, title, stickers").eq("name", cm.pack).maybeSingle();
+      if (!p) return json({ error: "الحزمة انحذفت" }, 404);
+      const { data: own } = await db.from("user_stickers").select("pack").eq("tg_id", uid).eq("pack", p.name).maybeSingle();
+      return json({ ok: true, name: p.name, title: p.title, have: !!own, stickers: (p.stickers || []).filter((s: any) => pick(s)).map((s: any) => ({ u: s.u, e: s.e, v: s.fmt === "webm" })) });
+    }
     case "sticker_remove": {
       await db.from("user_stickers").delete().eq("tg_id", uid).eq("pack", String(P.pack || ""));
       return json({ ok: true });
@@ -295,7 +305,7 @@ Deno.serve(async (req) => {
       const s = (p?.stickers || []).find((x: any) => x.u === String(P.u || "")); const pk = s && pick(s);
       if (!pk) return json({ error: "الملصق مو موجود" }, 404);
       const k = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((x) => x.toString(16).padStart(2, "0")).join("");
-      const { error } = await db.from("chat_media").insert({ k, tg_file: pk.f, tg_id: uid, kind: pk.kind, ext: pk.ext, size: 0, name: "sticker." + pk.ext, mime: pk.ext === "webm" ? "video/webm" : "image/webp" });
+      const { error } = await db.from("chat_media").insert({ k, tg_file: pk.f, tg_id: uid, kind: pk.kind, ext: pk.ext, size: 0, name: "sticker." + pk.ext, mime: pk.ext === "webm" ? "video/webm" : "image/webp", pack: own.pack });
       if (error) return json({ error: "ما گدرنا نجهّز الملصق" }, 500);
       return json({ ok: true, k, ext: pk.ext, kind: pk.kind });
     }
