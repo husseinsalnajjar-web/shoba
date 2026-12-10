@@ -14684,61 +14684,77 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const tvApi = src => fetch(fnRegion(TVFN), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "tv", payload: { src } }) }).then(r => r.json());
   const netFast = () => { const c = navigator.connection || {}; if (c.saveData) return 0; const e = c.effectiveType || "4g", d = +c.downlink || 5; return /2g/.test(e) ? 0 : e === "3g" || d < 1.5 ? 1 : d < 5 ? 2 : 3; };
   const qLab = x => x.h ? `${x.h >= 1000 ? (x.h >= 2000 ? "4K" : x.h + "p") : x.h + "p"}` : "الأصلية";
+  // الجودات الجاهزة (240/360/480/720 بصوت) تتسوّى تلقائياً بـ GitHub وتنخدم من jsDelivr
+  const VREPO = "husseinsalnajjar-web/shoba", VIDX = { at: 0, j: null, p: null };
+  const vIndex = () => { if (VIDX.j && Date.now() - VIDX.at < 120e3) return Promise.resolve(VIDX.j);
+    return VIDX.p || (VIDX.p = fetch(`https://raw.githubusercontent.com/${VREPO}/media/v/index.json?t=${Math.floor(Date.now() / 120e3)}`).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { VIDX.j = j || {}; VIDX.at = Date.now(); VIDX.p = null; return VIDX.j; })); };
+  const vUrl = (key, f, size) => size && size > 19e6 ? `https://raw.githubusercontent.com/${VREPO}/media/v/${key}/${f}` : `https://cdn.jsdelivr.net/gh/${VREPO}@media/v/${key}/${f}`;
+  const AUTO_MAX = 480;
   function tvPlayer(link, title, extra){
     const m = String(link || "").match(TVRE); if (!m) return false;
-    const src = `${m[1]}/${m[2]}`; haptic();
+    const src = `${m[1]}/${m[2]}`, key = `${m[1]}_${m[2]}`; haptic();
     const d = document.createElement("div"); d.className = "tvp";
     d.innerHTML = `<div class="tvh"><button data-c aria-label="سكّر">${TI("x")}</button><b dir="auto">${esc(title || "فيديو")}</b><button data-tg aria-label="فتح بالتلي">${TI("brand-telegram")}</button></div>
-      <div class="tvb"><video playsinline controls preload="auto"></video><div class="tvl"><i></i><span>يجهّز الفيديو…</span></div></div>
+      <div class="tvb"><video playsinline controls preload="auto"></video><div class="tvl"><i></i><span>يجهّز الفيديو…</span></div><span class="tvbadge" hidden></span></div>
       <div class="tvq" hidden><span>${TI("adjustments")} الجودة</span><div class="tvqs"></div></div>`;
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
-    const v = d.querySelector("video"), ld = d.querySelector(".tvl"), qs = d.querySelector(".tvqs");
-    let L = [], cur = null, tried = new Set(), slowT = 0;
-    const close = () => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch(e){} d.remove(); document.removeEventListener("keydown", esc2); };
+    const box = d.querySelector(".tvb"), ld = d.querySelector(".tvl"), qs = d.querySelector(".tvqs"), badge = d.querySelector(".tvbadge");
+    let v = box.querySelector("video"), L = [], cur = null, auto = lsGet("tvq2", "auto") === "auto", stallT = 0, lastSw = 0, stalls = [], upT = 0, closed = false, swapping = null;
+    v.muted = false; v.volume = 1;
+    const close = () => { closed = true; clearInterval(upT); [v, swapping].forEach(x => { try { x && (x.pause(), x.removeAttribute("src"), x.load()); } catch(e){} }); d.remove(); document.removeEventListener("keydown", esc2); };
     const esc2 = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", esc2);
     d.querySelector("[data-c]").onclick = close;
     d.querySelector("[data-tg]").onclick = () => openUrl(`https://t.me/${src}`);
-    const embed = why => { ld.hidden = true; d.querySelector(".tvq").hidden = true;
-      d.querySelector(".tvb").innerHTML = `<iframe src="https://t.me/${esc(src)}?embed=1&mode=tme" allow="autoplay; fullscreen" allowfullscreen></iframe>
-        <p class="tvn">${esc(why || "هالفيديو يشتغل من التلي مباشرة")}</p>`; };
+    const embed = why => { ld.hidden = true; d.querySelector(".tvq").hidden = true; clearInterval(upT);
+      box.innerHTML = `<iframe src="https://t.me/${esc(src)}?embed=1&mode=tme" allow="autoplay; fullscreen" allowfullscreen></iframe><p class="tvn">${esc(why || "هالفيديو يشتغل من التلي مباشرة")}</p>`; };
+    const lab = x => x.h ? x.h + "p" : "الأصلية";
     const paintQ = () => { d.querySelector(".tvq").hidden = L.length < 2;
-      const pref = lsGet("tvq", "auto");
-      qs.innerHTML = [`<button data-q="auto" class="${pref === "auto" ? "on" : ""}">تلقائي${pref === "auto" && cur ? ` • ${qLab(cur)}` : ""}</button>`]
-        .concat(L.map(x => `<button data-q="${x.h}" class="${pref !== "auto" && cur && cur.h === x.h ? "on" : ""}">${qLab(x)}<small>${x.size ? (x.size / 1048576).toFixed(1) + "MB" : ""}</small></button>`)).join("");
-      qs.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { haptic(); lsSet("tvq", b.dataset.q); play(choose(), true); }); };
-    const choose = () => { const pref = lsGet("tvq", "auto");
-      if (pref !== "auto") { const h = +pref; return L.find(x => x.h === h) || L.filter(x => x.h <= h).pop() || L[0]; }
-      const f = netFast(), ok = L.filter(x => !tried.has(x.h));
-      const cap = [360, 480, 720, 1080][f], under = ok.filter(x => x.h && x.h <= cap);
-      return under.pop() || ok.find(x => x.h) || ok[ok.length - 1] || L[0]; };
-    const play = (x, keep) => { if (!x) return embed(); const t = keep ? v.currentTime : 0, was = keep ? !v.paused : true; cur = x; paintQ();
-      ld.hidden = false; clearTimeout(slowT); slowT = setTimeout(() => { const s = ld.querySelector("span"); if (s && !ld.hidden) s.textContent = "أول مرة ينفتح ياخذ ثواني، بعدها يصير فوري…"; }, 3500);
-      v.src = x.src ? tvUrl(x.src) : tvUrl(src, x.h || 0); v.load();
-      v.onloadedmetadata = () => { if (t) try { v.currentTime = t; } catch(e){} };
-      v.oncanplay = () => { ld.hidden = true; clearTimeout(slowT); if (was) v.play().catch(() => {}); };
-      v.onplaying = () => { ld.hidden = true; };
-      v.onerror = () => { tried.add(x.h); const nx = L.filter(y => !tried.has(y.h)).reverse()[0];
-        if (nx) play(nx, true); else embed("المتصفح ما يدعم صيغة هالفيديو، فيشتغل من التلي"); }; };
-    // يبدي فوراً من آخر معلومات محفوظة (أو أعلى جودة) بدون ما ينتظر السيرفر
-    const TVK = "tvm:" + src, cached = lsGet(TVK, null);
-    if (cached && cached.list && cached.list.length) { L = cached.list.filter(x => !L.length || x.h); if (L.some(x => x.h)) L = L.filter(x => x.h); if (cached.thumb) v.poster = tvUrl(src, 0, 1); play(choose()); }
-    else { cur = { h: 0 }; ld.hidden = false; v.src = tvUrl(src); v.oncanplay = () => { ld.hidden = true; v.play().catch(() => {}); }; v.onerror = () => { if (L.length) { tried.add(0); play(choose()); } }; }
-    tvApi(src).then(r => {
-      if (!d.isConnected) return;
-      try { lsSet(TVK, { list: r.list || [], thumb: !!r.thumb, audio: r.audio, t: Date.now() }); } catch(e){}
-      const started = !!cur;
-      if (r.thumb) v.poster = tvUrl(src, 0, 1);
-      v.muted = false; v.volume = 1;
-      if (r.audio === false) { const n = document.createElement("p"); n.className = "tvn"; n.textContent = "🔇 هالفيديو انرفع بدون صوت"; d.querySelector(".tvb").appendChild(n); }
-      L = (r.list || []).slice(); if (L.some(x => x.h)) L = L.filter(x => x.h); // النسخة الأصلية (mov) إذا عدنا نسخة مشغّلة منها
-      // نسخ خفيفة انرفعت ويه الفيديو (تتجهز بجهاز اللي نشر الإعلان)
-      const vt = document.createElement("video");
-      (extra || []).forEach(q => { const mm = String(q.url || "").match(TVRE); if (!mm || (q.mime && !vt.canPlayType(q.mime.split(";")[0]))) return;
-        if (!L.some(x => x.h === q.h)) L.push({ h: q.h, size: q.size || 0, src: `${mm[1]}/${mm[2]}` }); });
-      L.sort((a, b) => a.h - b.h);
-      if (!L.length) return embed(r.big && r.big.length ? "الفيديو كبير، فيشتغل من التلي" : "");
-      if (!started || v.error) play(choose()); else { if (!cur.h) cur = L[L.length - 1]; paintQ(); }
-    }).catch(() => embed());
+      qs.innerHTML = [`<button data-q="auto" class="${auto ? "on" : ""}">تلقائي${auto && cur ? ` • ${lab(cur)}` : ""}</button>`]
+        .concat(L.map(x => `<button data-q="${x.h}" class="${!auto && cur === x ? "on" : ""}">${lab(x)}${x.size ? `<small>${(x.size / 1048576).toFixed(1)}MB</small>` : ""}</button>`)).join("");
+      qs.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { haptic(); auto = b.dataset.q === "auto"; lsSet("tvq2", auto ? "auto" : b.dataset.q);
+        const x = auto ? pickAuto(true) : L.find(y => String(y.h) === b.dataset.q); if (x && x !== cur) switchTo(x); else paintQ(); }); };
+    const capped = () => L.filter(x => x.h && x.h <= AUTO_MAX);
+    // تلقائي: يبدي بأقل جودة ويصعد خطوة خطوة لحد 480 حسب النت
+    const pickAuto = keepCur => { const C = capped(); if (!C.length) return L[0];
+      if (keepCur && cur && C.includes(cur)) return cur; const f = netFast(); return f >= 3 && C.length > 1 ? C[Math.min(1, C.length - 1)] : C[0]; };
+    const attach = (el, x) => { el.onwaiting = () => { if (el !== v) return; clearTimeout(stallT); stallT = setTimeout(() => { stalls.push(Date.now()); if (auto) stepDown(); }, 1500); };
+      el.onplaying = () => { clearTimeout(stallT); ld.hidden = true; };
+      el.onerror = () => { if (el !== v) return; x.bad = true; const nx = L.filter(y => !y.bad && y !== x)[0]; if (nx) switchTo(nx, true); else embed("المتصفح ما يدعم صيغة هالفيديو، فيشتغل من التلي"); }; };
+    const show = msg => { badge.textContent = msg; badge.hidden = false; clearTimeout(badge._t); badge._t = setTimeout(() => badge.hidden = true, 1800); };
+    // تبديل الجودة بدون ما يوكف: النسخة الجديدة تتحمّل بالخلفية من نفس الثانية وبعدين تتبدل
+    const switchTo = (x, hard) => { if (!x || closed) return; lastSw = Date.now(); const prev = cur; cur = x; paintQ();
+      if (hard || v.readyState < 2 || v.paused && !v.currentTime) { v.src = x.url; v.load(); v.play().catch(() => {}); attach(v, x); if (prev) show(lab(x)); return; }
+      if (swapping) { try { swapping.removeAttribute("src"); swapping.load(); swapping.remove(); } catch(e){} }
+      const nv = document.createElement("video"); nv.playsInline = true; nv.setAttribute("playsinline", ""); nv.preload = "auto"; nv.controls = true; nv.muted = v.muted; nv.volume = v.volume; nv.style.cssText = "position:absolute;inset:0;opacity:0;pointer-events:none";
+      nv.src = x.url; box.appendChild(nv); swapping = nv; const t = v.currentTime, playing = !v.paused;
+      nv.onloadedmetadata = () => { try { nv.currentTime = Math.min(t + .25, (nv.duration || t + 1) - .1); } catch(e){} };
+      nv.oncanplay = () => { if (swapping !== nv || closed) return; nv.oncanplay = null; const old = v; v = nv; swapping = null; attach(v, x);
+        try { v.currentTime = old.currentTime; } catch(e){} v.style.cssText = ""; if (playing) v.play().catch(() => {}); old.pause(); old.removeAttribute("src"); old.load(); old.remove(); show(lab(x)); };
+      nv.onerror = () => { if (swapping === nv) { swapping = null; nv.remove(); x.bad = true; cur = prev; paintQ(); } }; };
+    const stepDown = () => { const C = capped().filter(y => !y.bad), i = C.indexOf(cur); if (i > 0 && Date.now() - lastSw > 3000) switchTo(C[i - 1]); };
+    const tick = () => { if (closed || !auto || v.paused || swapping) return;
+      const C = capped().filter(y => !y.bad), i = C.indexOf(cur); if (i < 0 || i >= C.length - 1) return;
+      let ahead = 0; for (let k = 0; k < v.buffered.length; k++) if (v.buffered.start(k) <= v.currentTime + .5) ahead = Math.max(ahead, v.buffered.end(k) - v.currentTime);
+      const full = v.duration && v.buffered.length && v.buffered.end(v.buffered.length - 1) >= v.duration - .5;
+      stalls = stalls.filter(s => Date.now() - s < 15000);
+      if (!stalls.length && Date.now() - lastSw > 5000 && (ahead > 8 || full)) switchTo(C[i + 1]); };
+    const startList = list => { L = list; if (!L.length) return embed();
+      const pref = lsGet("tvq2", "auto"); const first = auto ? pickAuto() : (L.find(x => String(x.h) === pref) || L.filter(x => x.h <= +pref).pop() || L[0]);
+      paintQ(); switchTo(first, true); upT = setInterval(tick, 1500);
+      setTimeout(() => { const s = ld.querySelector("span"); if (s && !ld.hidden) s.textContent = "أول مرة ينفتح ياخذ ثواني، بعدها يصير فوري…"; }, 3500); };
+    vIndex().then(ix => { if (closed) return; const e = ix[key];
+      if (e && e.q && e.q.length) { if (e.poster) v.poster = vUrl(key, "poster.jpg");
+        if (e.audio === false) { const n = document.createElement("p"); n.className = "tvn"; n.textContent = "🔇 هالفيديو انرفع بدون صوت"; box.appendChild(n); }
+        return startList(e.q.map(q => ({ h: q.h, size: q.size, url: vUrl(key, q.h + ".mp4", q.size) }))); }
+      // لسه ما تجهزت الجودات (تاخذ دقايق بعد النشر): نشغّل الأصلي من سيرفرنا
+      return tvApi(src).then(r => { if (closed) return; if (r.thumb) v.poster = tvUrl(src, 0, 1);
+        if (r.audio === false) { const n = document.createElement("p"); n.className = "tvn"; n.textContent = "🔇 هالفيديو انرفع بدون صوت"; box.appendChild(n); }
+        let O = (r.list || []).slice(); if (O.some(x => x.h)) O = O.filter(x => x.h);
+        const vt = document.createElement("video");
+        (extra || []).forEach(q => { const mm = String(q.url || "").match(TVRE); if (mm && !(q.mime && !vt.canPlayType(q.mime.split(";")[0])) && !O.some(x => x.h === q.h)) O.push({ h: q.h, size: q.size || 0, src: `${mm[1]}/${mm[2]}` }); });
+        O = O.map(x => ({ h: x.h, size: x.size, url: x.src ? tvUrl(x.src) : tvUrl(src, x.h || 0) })).sort((a, b) => a.h - b.h);
+        if (!O.length) return embed(r.big && r.big.length ? "الفيديو كبير، فيشتغل من التلي" : "");
+        auto = false; startList(O.slice(-1)); show("الجودات تتجهز خلال دقايق"); }); }).catch(() => embed());
     return true;
   }
   window.tvPlayer = tvPlayer;
@@ -14779,7 +14795,8 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       return out; }; }
   // معاينة فيديو الإعلان: صورة الغلاف بدل مربع أسود
   { const fixAnnVids = () => document.querySelectorAll('.avid video[src*="t.me/"]').forEach(vv => { const m = (vv.getAttribute("src") || "").match(TVRE); if (!m) return;
-      const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = tvUrl(`${m[1]}/${m[2]}`, 0, 1); im.onerror = () => im.remove(); vv.replaceWith(im); });
+      const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = tvUrl(`${m[1]}/${m[2]}`, 0, 1); im.onerror = () => im.remove(); vv.replaceWith(im);
+      vIndex().then(ix => { const e = ix[`${m[1]}_${m[2]}`]; if (e && e.poster) im.src = vUrl(`${m[1]}_${m[2]}`, "poster.jpg"); }); });
     const _rdV = render; render = function(){ const out = _rdV.apply(this, arguments); try { fixAnnVids(); } catch(e){} return out; };
     new MutationObserver(() => { try { fixAnnVids(); } catch(e){} }).observe(document.getElementById("app") || document.body, { childList: true, subtree: true }); }
   { const st = document.createElement("style"); st.textContent = `
@@ -14801,6 +14818,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     .tvqs button{flex:none;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;display:flex;gap:6px;align-items:baseline}
     .tvqs button small{opacity:.6;font-size:11px}
     .tvqs button.on{background:#3390ec;border-color:#3390ec}
+    .tvbadge{position:absolute;top:12px;inset-inline-end:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 9px;border-radius:10px;pointer-events:none}
     .avid img{display:block;width:100%;height:100%;object-fit:cover}
   `; document.head.appendChild(st); }
 
