@@ -15035,9 +15035,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     const kindL = k => k === "tg" ? "حساب تلي" : "حساب الموقع";
     const row = (x, me) => `<div class="item dupi" data-del="${me ? "me" : esc(x.h)}"><div class="badge">${TI(x.kind === "tg" ? "brand-telegram" : "world")}</div><div class="t"><b dir="auto">${esc(x.name)}${me ? ` <span class="mg okk">اللي فاتح بيه هسه</span>` : ""}</b><small>${kindL(x.kind)}${x.username ? ` • @${esc(x.username)}` : " • بدون يوزر"}${x.at && !me ? ` • آخر نشاط ${agoAr(x.at)}` : ""}</small></div><span class="dupx">${TI("trash")}</span></div>`;
     sheet(`${TI("users")} عندك حسابين`, `<p class="hint2" style="margin:0 16px 10px;line-height:1.8">لگينا ${r.list.length > 1 ? r.list.length + " حسابات ثانية" : "حساب ثاني"} بنفس اسمك وبنفس كروبك. لازم يبقى حساب واحد بس.<br><b>اضغط على الحساب اللي تريد تحذفه:</b></p>
-      <div class="card menu">${row(r.me, true)}${r.list.map(x => row(x, false)).join("")}</div>
-      <button class="btn sec" id="dupno" style="margin-top:12px">مو آني، هذا شخص ثاني بنفس الاسم</button>`, (el, close) => {
-      el.querySelector("#dupno").onclick = () => { try { localStorage.setItem(nokey, "1"); } catch(e){} close(); };
+      <div class="card menu">${row(r.me, true)}${r.list.map(x => row(x, false)).join("")}</div>`, (el, close) => {
       el.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const me = b.dataset.del === "me", o = me ? r.me : r.list.find(x => x.h === b.dataset.del);
         const keep = me ? r.list[0] : r.me;
         const warn = me ? `راح ينحذف الحساب اللي فاتح بيه هسه (${kindL(r.me.kind)}) وتطلع منه. بعدها ادخل بحسابك الثاني (${kindL(keep.kind)}${keep.username ? " @" + keep.username : ""}).` : `راح ينحذف ${kindL(o.kind)}${o.username ? " @" + o.username : ""} وتبقى بهذا الحساب.`;

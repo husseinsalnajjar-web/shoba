@@ -1,5 +1,5 @@
 // Supabase Edge Function: acct — حسابين بنفس الاسم (الطالب يختار ويحذف واحد)
-// نفس الكروب + نفس أول 3 كلمات من الاسم. «مؤكد» = الحسابين مربوطين أو نفس اليوزر → يحذف مباشرة، غير هيج يروح طلب للمالك.
+// نفس الكروب + نفس أول 3 كلمات من الاسم. الاسم الثلاثي ما يتشابه، فيحذف مباشرة اللي يختاره الطالب.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -42,7 +42,8 @@ async function dupFind(uid: number) {
   const { data: hs } = await db.rpc("dm_hashes", { ids: C.map((x: any) => Number(x.tg_id)) });
   const un = (x: any) => String(x || "").toLowerCase();
   return { me, list: C.map((x: any) => ({ id: Number(x.tg_id), h: (hs as any)?.[String(x.tg_id)] as string, name: x.full_name, username: x.username, kind: Number(x.tg_id) > 0 ? "tg" : "web", at: x.updated_at,
-    sure: linked.has(Number(x.tg_id)) || (!!me.username && un(me.username) === un(x.username)) })) };
+    // الاسم الثلاثي ما يتشابه بنفس الكروب: نفس الاسم = نفس الشخص
+    sure: true || linked.has(Number(x.tg_id)) || (!!me.username && un(me.username) === un(x.username)) })) };
 }
 
 Deno.serve(async (req) => {
