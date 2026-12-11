@@ -14852,7 +14852,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     const d = document.createElement("div"); d.className = "dmv"; d.dataset.k = k;
     d.innerHTML = `<div class="dmh"><button class="dmb" data-x aria-label="رجوع">${`<span style="display:inline-block;transform:scaleX(-1)">${TI("chevron-left")}</span>`}</button><div class="dmt"><b dir="auto">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="dmha"></div></div><div class="dmc"></div>`;
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
-    d.querySelector("[data-x]").onclick = () => { d.remove(); if (k === "th") { DM.open = null; dmLoad().catch(() => {}); } };
+    d.querySelector("[data-x]").onclick = () => { d.remove(); if (k === "th") { if (DM.open) xApi("dm_seen", { thread: DM.open.id, off: true }).catch(() => {}); DM.open = null; dmLoad().catch(() => {}); } };
     return d; };
   const roleLab = w => w.role === "owner" ? "المالك" : w.role ? "ممثل/إدارة" : w.grp ? `كروب ${w.grp}` : "";
   async function dmHome(){ haptic(); const d = dmShell("home", "الرسائل الخاصة"); d.querySelector(".dmc").innerHTML = `<p class="dmn">يحمّل…</p>`;
@@ -14880,7 +14880,11 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       <label>المحظورين</label><div class="card">${(h.blocked || []).map(b => `<div class="item"><div class="t"><b>${esc(b.name)}</b></div><button class="ib" data-ub="${esc(b.h)}">شيل الحظر</button></div>`).join("") || `<p style="padding:10px 14px;color:var(--hint)">ماكو أحد محظور</p>`}</div>`, (el, close) => {
       el.querySelectorAll("[data-al]").forEach(b => b.onclick = async () => { try { await xApi("dm_prefs", { allow: b.dataset.al }); h.allow = b.dataset.al; toast("انحفظ ✅"); close(); } catch(e){ toast(e.message); } });
       el.querySelectorAll("[data-ub]").forEach(b => b.onclick = async () => { try { await xApi("dm_block", { h: b.dataset.ub, on: false }); await dmLoad(); close(); toast("انشال الحظر"); } catch(e){ toast(e.message); } }); }); }
-  async function dmThread(t){ haptic(); DM.open = t; DM.msgs = []; DM.read = 0;
+  // «فاتح المحادثة»: نبلّغ السيرفر كل 20 ثانية حتى ما يوصله إشعار وهو يحچي
+  const dmView = on => { const t = DM.open; if (!t) return; xApi("dm_seen", { thread: t.id, off: !on }).catch(() => {}); };
+  setInterval(() => { if (DM.open && !document.hidden && document.querySelector('.dmv[data-k="th"]')) dmView(true); }, 20000);
+  document.addEventListener("visibilitychange", () => { if (DM.open) dmView(!document.hidden); });
+  async function dmThread(t){ haptic(); DM.open = t; DM.msgs = []; DM.read = 0; setTimeout(() => dmView(true), 300);
     const d = dmShell("th", t.who ? t.who.name : "محادثة", t.who ? roleLab(t.who) : "");
     d.querySelector(".dmha").innerHTML = t.who && t.who.role !== "owner" ? `<button class="dmb" data-menu aria-label="خيارات">${TI("dots-vertical")}</button>` : "";
     const mb = d.querySelector("[data-menu]"); if (mb) mb.onclick = () => sheet("خيارات", `<div class="card menu"><div class="item" id="dmbk"><div class="badge">${TI("x")}</div><div class="t"><b>حظر ${esc(t.who.name)}</b><small>ما يگدر يراسلك بعد</small></div></div></div>`, (el, close) => {

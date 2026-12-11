@@ -383,7 +383,9 @@ async function notifyDm(id: number) {
   const { data: m } = await db.from("dm_messages").select("id, thread, sender, body").eq("id", id).maybeSingle(); if (!m) return { skip: 1 };
   const { data: t } = await db.from("dm_threads").select("a, b, status").eq("id", m.thread).maybeSingle(); if (!t) return { skip: 2 };
   const to = Number(t.a) === Number(m.sender) ? Number(t.b) : Number(t.a);
-  // الإشعار يوصل فوراً
+  // الإشعار يوصل فوراً، إلا إذا هو فاتح نفس المحادثة هسه (يحچي وياك)
+  const { data: vw } = await db.from("dm_reads").select("viewing_at").eq("thread", m.thread).eq("tg_id", to).maybeSingle();
+  if (vw?.viewing_at && Date.now() - new Date(vw.viewing_at).getTime() < 35e3) return { skip: "viewing" };
   const [{ data: ps }, { data: st }] = await Promise.all([db.from("push_subs").select("endpoint, p256dh, auth").eq("tg_id", to), db.from("students").select("full_name, first_name").eq("tg_id", m.sender).maybeSingle()]);
   const nm = st?.full_name || st?.first_name || "واحد";
   const text = t.status === "pending" ? `✉️ طلب مراسلة من ${nm}\n${String(m.body || "").slice(0, 140)}` : `💬 ${nm} (خاص)\n${String(m.body || "").slice(0, 140)}`;
@@ -467,7 +469,9 @@ Deno.serve(async (req) => {
     }
     case "dm_seen": {
       const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "no" }, 404);
-      await db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: +P.id || 0 }); return json({ ok: true });
+      const row: any = { thread: t.id, tg_id: uid, viewing_at: P.off ? null : new Date().toISOString() };
+      if (P.id) row.last_id = +P.id; else { const { data: cur } = await db.from("dm_reads").select("last_id").eq("thread", t.id).eq("tg_id", uid).maybeSingle(); row.last_id = cur?.last_id || 0; }
+      await db.from("dm_reads").upsert(row); return json({ ok: true });
     }
     case "dm_send": {
       const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
