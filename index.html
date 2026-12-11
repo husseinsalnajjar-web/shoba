@@ -6664,19 +6664,8 @@ startRealtime = function(){
   if (CX.rt || !authed()) return; CX.rt = 1;
   const go = () => { try {
     const c = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    c.channel("chat-ping2").on("postgres_changes", { event: "*", schema: "public", table: "chat_ping" }, p => {
-      const n = p.new || {}; if (!n.room) return; const prev = S.chat.pings[n.room] || 0; const inc = +n.last_id > prev; if (inc) S.chat.pings[n.room] = +n.last_id;
-      if (S.tab === "chat" && S.chatRoom === n.room && !document.hidden) fetchRoom(true, undefined, inc);
-      else if (inc) roomsSoon();
-    }).subscribe(st => { if (st === "SUBSCRIBED") setNet(true); });
-    // متابعة فورية للإعلانات والمنشورات والمواعيد والتصويتات لحظة نشرها حتى لو التطبيق مفتوح
-    let _rtT = 0;
-    const liveSoon = () => { clearTimeout(_rtT); _rtT = setTimeout(() => { if (typeof silentBgSync === "function") silentBgSync(true); }, 600); };
-    const ch2 = c.channel("app-live-sync");
-    ["announcements", "posts", "exams", "timetable_changes", "polls"].forEach(tbl => {
-      ch2.on("postgres_changes", { event: "*", schema: "public", table: tbl }, liveSoon);
-    });
-    ch2.subscribe();
+    // عدّاد الجديد والرسائل يوصلون بالبث مع الرسالة نفسها (أخف على السيرفر من متابعة جداول قاعدة البيانات)
+    setNet(true);
   } catch(e){} };
   if (window.supabase) go(); else { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"; sc.onload = go; document.head.appendChild(sc); }
 };
@@ -14644,7 +14633,11 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     S.chat.pings[room] = Math.max(S.chat.pings[room] || 0, p.id);
     if (isNew) {
       if (p.kind === "poll") { if (S.chatRoom === room) fetchRoom(true, undefined, true); return; }
-      const keys = rtKeys(room, p.topic); if (!keys.length) { if (S.chatRoom !== room) roomsSoon(); return; }
+      const keys = rtKeys(room, p.topic);
+      // محادثة ما فاتحها: نزيد عدّاد الجديد بالجهاز نفسه بدون ما نسأل السيرفر (كان كل رسالة = طلب من كل طالب)
+      if (!keys.length) { if (S.chatRoom !== room && !(RT.me && p.u === RT.me)) { const u = CX.unread[room] || {};
+          CX.unread[room] = { ...u, room, n: (u.n || 0) + 1, last_id: p.id, mention: u.mention || (!!RT.me && (p.mn || []).includes(RT.me)) };
+          renderNav(); if (S.tab === "chat" && !S.chatRoom && !S.subject) render(); } return; }
       const m = rtShape(room, p);
       // رسالتي: التطبيق أصلاً عارضها (تنتظر رد السيرفر)
       if (m.mine || keys.some(k => CX.msgs[k].some(x => x.id < 0 && (x.body || "") === m.body))) return;
@@ -14670,6 +14663,11 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     if (p.k === "x" && S.chatRoom === room && !document.hidden) { clearTimeout(RT.rxT); RT.rxT = setTimeout(() => fetchRoom(true, undefined, false), 700); }
   }
   window.__cxrt = { RT, rtMsg, rtEv };
+  // احتياط: إذا البث ما اشتغل، نحدّث قائمة المحادثات كل دقيقة بس والتطبيق مفتوح
+  setInterval(() => { if (document.hidden || !authed() || !S.chat.loaded) return; if (!Object.values(RT.live).some(Boolean)) loadChatRooms(); }, 60000);
+  // الرسالة اللي ما انرسلت لأن السيرفر مشغول: تنعاد وحدها بعد ثواني (لحد 4 مرات) بدل ما تبقى فاشلة
+  { const _dsR = doSend; doSend = async function(t){ await _dsR.apply(this, arguments);
+      if (t && t.fail && t.netFail && (t.tries = (t.tries || 0) + 1) <= 4) setTimeout(() => { if (t.fail) doSend(t); }, 1500 * t.tries); }; }
   { const _lcrR = loadChatRooms; loadChatRooms = async function(){ const out = await _lcrR.apply(this, arguments); rtSetup(); return out; }; }
   // لمن البث شغّال، تنبيه «أكو جديد» ما يحتاج يجيب المحادثة من السيرفر مرة ثانية
   { const _frR = fetchRoom; fetchRoom = function(quiet, before, inc){
