@@ -123,12 +123,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let b: any = {}; try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   if (b.action === "on_dm") {
-    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    const { data: secs } = await db.from("settings").select("value").in("key", ["sync_secret", "s2_secret"]); const sec = { value: (secs || []).map((x: any) => x.value).find((v: string) => !!v && v === b.secret) || "" };
     if (!sec?.value || b.secret !== sec.value) return json({ error: "unauthorized" }, 401);
     try { return json({ ok: true, ...(await onDm(+b.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
   if (b.action === "on_comment") {
-    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    const { data: secs } = await db.from("settings").select("value").in("key", ["sync_secret", "s2_secret"]); const sec = { value: (secs || []).map((x: any) => x.value).find((v: string) => !!v && v === b.secret) || "" };
     if (!sec?.value || b.secret !== sec.value) return json({ error: "unauthorized" }, 401);
     try { return json({ ok: true, ...(await onComment(+b.id || 0, String(b.ev || "new"))) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }

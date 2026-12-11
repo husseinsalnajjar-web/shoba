@@ -468,14 +468,14 @@ Deno.serve(async (req) => {
 
   // من قاعدة البيانات (رسالة جديدة) بالرمز السري
   if (A === "notify") {
-    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    const { data: secs } = await db.from("settings").select("value").in("key", ["sync_secret", "s2_secret"]); const sec = { value: (secs || []).map((x: any) => x.value).find((v: string) => !!v && v === body.secret) || "" };
     if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
     if (body.dm) { try { return json({ ok: true, ...(await notifyDm(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); } }
     try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
 
   if (A === "tv_probe") { // فحص من قاعدة البيانات بالرمز السري
-    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    const { data: secs } = await db.from("settings").select("value").in("key", ["sync_secret", "s2_secret"]); const sec = { value: (secs || []).map((x: any) => x.value).find((v: string) => !!v && v === body.secret) || "" };
     if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
     const src = tvSrc(body.src); if (!src) return json({ error: "bad src" }, 400);
     const meta: any = await tvMeta(src, !body.cached);
