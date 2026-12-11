@@ -6416,7 +6416,7 @@ async function cmSheet(kind, id){
       el.querySelector("#cmw").innerHTML = `${S.admin ? `<div class="card" style="margin:0 16px 10px"><div class="apr"><div class="t"><b>التعليقات ${r.off ? "مطفية" : "مفعّلة"}</b><small>${r.off ? "محد يكدر يعلّق، والتعليقات القديمة تبقى ظاهرة" : "الطلاب يكدرون يعلّقون"}</small></div><button class="sw ${r.off ? "" : "on"}" id="cmsw" aria-label="تفعيل التعليقات"></button></div>
           <div class="apr"><div class="t"><b>${r.all ? "تطلع لكل الشعب" : "كل كروب يشوف تعليقاته بس"}</b><small>${r.all ? "الكل يشوف تعليقات الكل" : "تعليقات المشرفين تطلع للكل • انت تشوف الكل"}</small></div><button class="sw ${r.all ? "on" : ""}" id="cmall" aria-label="لكل الشعب"></button></div></div>`
         : r.all ? "" : `<p class="cmh" style="margin-top:-4px">${TI("users")} تشوف تعليقات كروبك${r.grp ? " " + esc(r.grp) : ""} بس، وتعليقات المشرفين</p>`}
-        <div class="cml" id="cml">${r.comments.length ? r.comments.map(c => `<div class="cmi${c.mine ? " me" : ""}"><div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="ad">مشرف</span>` : c.grp ? `<span>كروب ${esc(c.grp)}</span>` : ""}<span>• ${agoAr(c.created_at)}</span>${c.mine || r.admin ? `<button data-cdel="${c.id}" aria-label="حذف">${TI("trash")}</button>` : ""}</div><p dir="auto">${esc(c.body)}</p></div>`).join("") : `<div class="empty" style="padding:18px 0">ماكو تعليقات بعد${r.off ? "" : "، كن أول واحد"}</div>`}</div>
+        <div class="cml" id="cml">${r.comments.length ? (window.socTree ? window.socTree(r, kind, id) : r.comments.map(c => `<div class="cmi${c.mine ? " me" : ""}"><div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="ad">مشرف</span>` : c.grp ? `<span>كروب ${esc(c.grp)}</span>` : ""}<span>• ${agoAr(c.created_at)}</span>${c.mine || r.admin ? `<button data-cdel="${c.id}" aria-label="حذف">${TI("trash")}</button>` : ""}</div><p dir="auto">${esc(c.body)}</p></div>`).join("")) : `<div class="empty" style="padding:18px 0">ماكو تعليقات بعد${r.off ? "" : "، كن أول واحد"}</div>`}</div>
         ${r.off ? `<div class="cmoff">🔒 التعليقات مطفية على هذا</div>` : `<div class="cmf"><textarea id="cmt" dir="auto" maxlength="800" placeholder="اكتب تعليقك…">${esc(txt)}</textarea><button id="cms" aria-label="إرسال">${TI("send")}</button></div>`}`;
       const l = el.querySelector("#cml"); if (l) l.scrollTop = l.scrollHeight;
       const sa = el.querySelector("#cmall"); if (sa) sa.onclick = async () => { haptic(); try { r = await mediaApi("cm_toggle", { kind, ref: id, all: !r.all }); if (it) it.comments_all = r.all; toast(r.all ? "التعليقات صارت لكل الشعب" : "كل كروب يشوف تعليقاته بس"); draw(true); } catch(e){ toast(e.message); } };
@@ -6424,7 +6424,7 @@ async function cmSheet(kind, id){
       el.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => { if (!confirm("تحذف التعليق؟")) return; try { r = await mediaApi("cm_del", { kind, ref: id, id: +b.dataset.cdel }); draw(true); render(); } catch(e){ toast(e.message); } });
       const send = el.querySelector("#cms"); if (send) send.onclick = async () => {
         const t = el.querySelector("#cmt").value.trim(); if (!t) return;
-        send.disabled = true; try { r = await mediaApi("cm_add", { kind, ref: id, body: t }); haptic(); draw(false); render(); } catch(e){ toast(e.message); send.disabled = false; }
+        send.disabled = true; try { const before = new Set(r.comments.map(c => c.id)); r = await mediaApi("cm_add", { kind, ref: id, body: t }); if (window.socAfter) await window.socAfter(kind, id, r, before, t); haptic(); draw(false); render(); } catch(e){ toast(e.message); send.disabled = false; }
       };
     };
     draw(false);
@@ -7837,8 +7837,8 @@ async function annComments(id, focus){
     const roots = r.comments.filter(c => !rep[c.id] || !byId.has(rep[c.id])), kids = c => r.comments.filter(x => rep[x.id] === c.id);
     const one = (c, sub) => `<div class="acm${c.mine ? " me" : ""}${sub ? " sub" : ""}" data-c="${c.id}"><span class="av" style="background:${nameColor(c.name || "")}">${esc(String(c.name || "؟").trim()[0])}</span><div class="t">
         <div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="mg adm">مشرف</span>` : c.grp ? grpPill(c.grp) : ""}<small>${agoAr(c.created_at)}</small></div>
-        <div class="b" dir="auto">${linkify(c.body).replace(/\n/g, "<br>")}</div>
-        <div class="ab">${r.off ? "" : `<button data-cr="${c.id}">${TI("arrow-back-up")} رد</button>`}${!c.mine ? `<button data-crp="${c.id}">${TI("flag")}</button>` : ""}${c.mine || r.admin ? `<button data-cd="${c.id}">${TI("trash")}</button>` : ""}</div></div></div>`;
+        <div class="b" dir="auto">${(window.socMent || (x => x))(linkify(c.body)).replace(/\n/g, "<br>")}</div>
+        <div class="ab">${window.socLikeBtn ? window.socLikeBtn("ann", id, c.id) : ""}${r.off ? "" : `<button data-cr="${c.id}">${TI("arrow-back-up")} رد</button>`}${!c.mine ? `<button data-crp="${c.id}">${TI("flag")}</button>` : ""}${c.mine || r.admin ? `<button data-cd="${c.id}">${TI("trash")}</button>` : ""}</div></div></div>`;
     const tree = c => one(c, false) + kids(c).map(k => one(k, true) + kids(k).map(z => one(z, true)).join("")).join("");
     curV.querySelector("#acms").innerHTML = `<div class="clab">${TI("messages")} النقاش • ${r.comments.length}${r.all ? "" : `<small> • ${S.admin ? "كل كروب يشوف تعليقاته" : "تشوف تعليقات كروبك والمشرفين"}</small>`}</div>
       ${S.admin ? `<div class="apr2"><button class="${r.off ? "" : "on"}" id="acoff">${TI("messages")} ${r.off ? "التعليقات مطفية" : "التعليقات مفعّلة"}</button><button class="${r.all ? "on" : ""}" id="acall">${TI("world")} ${r.all ? "لكل الشعب" : "كل كروب وحده"}</button></div>` : ""}
@@ -7857,6 +7857,7 @@ async function annComments(id, focus){
         try { const before = new Set(r.comments.map(c => c.id)); const x = await mediaApi("cm_add", { kind: "ann", ref: id, body: t });
           const mine = x.comments.filter(c => c.mine && !before.has(c.id)).pop();
           if (replyTo && mine) await annApi("cm_reply", { id: mine.id, reply_to: replyTo }).catch(() => {});
+          if (mine && window.socMentionSend) await window.socMentionSend(mine.id, t);
           ta.value = ""; replyTo = null; haptic(); await annComments(id); annRefresh(id); const L = curV.querySelector(".avb"); L.scrollTop = L.scrollHeight; }
         catch(e){ toast(e.message); } finally { send.disabled = false; } }; }
     if (focus) { const L = curV.querySelector(".avb"), c = curV.querySelector("#acms"); if (L && c) L.scrollTop = c.offsetTop - 60; }
@@ -7864,7 +7865,7 @@ async function annComments(id, focus){
   if (cachedCm) paint(cachedCm.r, cachedCm.rep);
   let r, rep = {};
   try {
-    const req = Promise.all([mediaApi("cm_list", { kind: "ann", ref: id }), annApi("cm_meta", { ref: id }).then(x => x.replies).catch(() => ({}))]);
+    const req = Promise.all([mediaApi("cm_list", { kind: "ann", ref: id }), annApi("cm_meta", { ref: id }).then(x => x.replies).catch(() => ({})), window.socMeta ? window.socMeta("ann", id).catch(() => null) : null]).then(x => x.slice(0, 2));
     const tout = new Promise((_, rej) => setTimeout(() => rej(new Error("تأخر الاتصال بالتعليقات")), 6500));
     [r, rep] = await Promise.race([req, tout]);
     if (typeof _RAM !== "undefined") { _RAM.annCm = _RAM.annCm || {}; _RAM.annCm[id] = { r, rep }; }
@@ -15046,6 +15047,101 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const ot = el.querySelector("#dupother"); if (ot) ot.onclick = () => run(true); }); };
   setTimeout(dupRun, 2500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(dupRun, 1500); });
   { const st = document.createElement("style"); st.textContent = `.dupc{display:flex;gap:12px;align-items:center;margin:0 16px 8px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}.dupc.me{border-color:#22c55e;box-shadow:inset 0 0 0 1px #22c55e}.dupc b{display:block;font-size:14.5px}.dupc small{color:var(--hint);font-size:12.5px;line-height:1.6}`; document.head.appendChild(st); }
+
+  // ===== التعليقات مثل مواقع التواصل: لايك، رد، منشن @، والجرس 🔔 =====
+  const SOC = { meta: {}, people: null, ment: {}, reply: null, unread: 0, list: null };
+  const socApi = async (action, payload) => { const r = await fetch(fnRegion(`${SUPABASE_URL}/functions/v1/social`), { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+    const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j; };
+  window.socMeta = async (kind, ref) => { const m = await socApi("meta", { kind, ref }); SOC.meta[kind + ":" + ref] = m; return m; };
+  const socPeople = async () => { if (!SOC.people) SOC.people = socApi("people", {}).then(r => r.people || []).catch(() => { SOC.people = null; return []; }); return SOC.people; };
+  socPeople.cached = () => (Array.isArray(SOC._pl) ? SOC._pl : []);
+  // المنشن يطلع ملوّن داخل التعليق
+  window.socMent = html => { const L = SOC._pl || []; if (!L.length || html.indexOf("@") < 0) return html;
+    for (const p of L) { const n = esc(p.name || ""); if (n.length > 2 && html.includes("@" + n)) html = html.split("@" + n).join(`<span class="cmat">@${n}</span>`); } return html; };
+  window.socLikeBtn = (kind, ref, cid) => { const m = SOC.meta[kind + ":" + ref] || {}, n = (m.likes || {})[cid] || 0, on = (m.mine || []).includes(cid);
+    return `<button class="cmlk${on ? " on" : ""}" data-like="${cid}" data-lk="${kind}|${esc(ref)}">${on ? "❤️" : "🤍"}${n ? ` <span>${n}</span>` : ""}</button>`; };
+  // شجرة التعليقات بشيت الواجبات والامتحانات: الردود تطلع تحت التعليق
+  window.socTree = (r, kind, ref) => { const m = SOC.meta[kind + ":" + ref] || {}, rep = m.replies || {}, by = new Map(r.comments.map(c => [c.id, c]));
+    const kids = c => r.comments.filter(x => rep[x.id] === c.id), roots = r.comments.filter(c => !rep[c.id] || !by.has(rep[c.id]));
+    const one = (c, sub) => `<div class="cmi${c.mine ? " me" : ""}${sub ? " sub" : ""}${(m.at_me || []).includes(c.id) ? " atme" : ""}" data-c="${c.id}"><div class="h"><b>${esc(c.mine ? "أنا" : c.name || "")}</b>${c.is_admin ? `<span class="ad">مشرف</span>` : c.grp ? `<span>كروب ${esc(c.grp)}</span>` : ""}<span>• ${agoAr(c.created_at)}</span>${c.mine || r.admin ? `<button data-cdel="${c.id}" aria-label="حذف">${TI("trash")}</button>` : ""}</div>
+      <p dir="auto">${window.socMent(esc(c.body))}</p><div class="cma">${window.socLikeBtn(kind, ref, c.id)}${r.off ? "" : `<button data-rep="${c.id}" data-rk="${kind}:${esc(ref)}" data-rn="${esc(c.mine ? "تعليقك" : c.name || "")}">${TI("arrow-back-up")} رد</button>`}</div></div>`;
+    const tree = c => one(c, false) + kids(c).map(k => one(k, true) + kids(k).map(z => one(z, true)).join("")).join("");
+    return roots.map(tree).join(""); };
+  // بعد ما ينكتب التعليق: نربطه بالرد، ونوصّل إشعار للي انذكروا
+  window.socMentionSend = async (cid, text) => { const L = await socPeople(); const hs = L.filter(p => p.name && text.includes("@" + p.name)).map(p => p.h).slice(0, 10);
+    if (hs.length) await socApi("mention", { id: cid, hs }).catch(() => {}); };
+  window.socAfter = async (kind, ref, r, before, text) => { const mine = (r.comments || []).filter(c => c.mine && !before.has(c.id)).pop(); if (!mine) return;
+    const rp = SOC.reply && SOC.reply.key === kind + ":" + ref ? SOC.reply.id : null; SOC.reply = null;
+    await Promise.all([rp ? socApi("reply", { id: mine.id, reply_to: rp }).catch(() => {}) : null, window.socMentionSend(mine.id, text)]);
+    await window.socMeta(kind, ref).catch(() => {}); };
+  // قبل ما ينفتح شيت التعليقات نجيب اللايكات والردود (لحد ثانيتين ونص)
+  { const _cmS = cmSheet; cmSheet = async function(kind, id){ SOC.reply = null; socPeople().then(L => SOC._pl = L);
+      await Promise.race([window.socMeta(kind, id).catch(() => {}), new Promise(r => setTimeout(r, 2500))]); return _cmS.apply(this, arguments); }; }
+  socPeople().then(L => SOC._pl = L).catch(() => {});
+  document.addEventListener("click", async e => {
+    const lb = e.target.closest("[data-like]"); if (lb) { e.preventDefault(); e.stopPropagation(); haptic();
+      const cid = +lb.dataset.like, [kind, ref] = lb.dataset.lk.split("|"), key = kind + ":" + ref, m = SOC.meta[key] = SOC.meta[key] || { likes: {}, mine: [], replies: {} };
+      const on = (m.mine || []).includes(cid); m.likes = m.likes || {}; m.mine = m.mine || [];
+      m.likes[cid] = Math.max(0, (m.likes[cid] || 0) + (on ? -1 : 1)); m.mine = on ? m.mine.filter(x => x !== cid) : [...m.mine, cid]; lb.outerHTML = window.socLikeBtn(kind, ref, cid);
+      try { const x = await socApi("like", { id: cid }); m.likes[cid] = x.n; m.mine = x.liked ? [...new Set([...m.mine, cid])] : m.mine.filter(y => y !== cid);
+        const b2 = document.querySelector(`[data-like="${cid}"]`); if (b2) b2.outerHTML = window.socLikeBtn(kind, ref, cid); } catch(er){ toast(er.message); } return; }
+    const rb = e.target.closest("[data-rep]"); if (rb) { const sh = rb.closest(".sheet") || document; const ta = sh.querySelector("#cmt"); if (!ta) return;
+      SOC.reply = { key: rb.dataset.rk, id: +rb.dataset.rep };
+      let bar = sh.querySelector(".cmrb"); if (!bar) { bar = document.createElement("div"); bar.className = "cmrb"; ta.closest(".cmf").before(bar); }
+      bar.innerHTML = `${TI("arrow-back-up")}<span>رد على <b>${esc(rb.dataset.rn)}</b></span><button aria-label="إلغاء">${TI("x")}</button>`;
+      bar.querySelector("button").onclick = () => { SOC.reply = null; bar.remove(); }; ta.focus(); }
+  }, true);
+  // اختيار المنشن: اكتب @ وأول حروف الاسم
+  document.addEventListener("input", async e => { const ta = e.target; if (!ta || (ta.id !== "cmt" && ta.id !== "act")) return;
+    const before = ta.value.slice(0, ta.selectionStart), mm = before.match(/(^|\s)@([^\s@]{0,20})$/);
+    let box = document.getElementById("socmp");
+    if (!mm) { if (box) box.remove(); return; }
+    const L = (await socPeople()).filter(p => !mm[2] || String(p.name).includes(mm[2])).slice(0, 6);
+    if (!L.length) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement("div"); box.id = "socmp"; document.body.appendChild(box); }
+    const rc = ta.getBoundingClientRect(); box.style.left = Math.max(8, rc.left) + "px"; box.style.width = Math.min(rc.width, innerWidth - 16) + "px"; box.style.bottom = (innerHeight - rc.top + 6) + "px";
+    box.innerHTML = L.map((p, i) => `<button data-mi="${i}"><b>${esc(p.name)}</b>${p.grp ? `<small>كروب ${esc(p.grp)}</small>` : ""}</button>`).join("");
+    box.querySelectorAll("[data-mi]").forEach(b => b.onmousedown = b.onclick = ev => { ev.preventDefault(); const p = L[+b.dataset.mi], st = ta.selectionStart;
+      const pre = ta.value.slice(0, st).replace(/@([^\s@]{0,20})$/, "@" + p.name + " "); ta.value = pre + ta.value.slice(st); ta.selectionStart = ta.selectionEnd = pre.length; box.remove(); ta.focus(); }); }, true);
+  document.addEventListener("focusout", e => { if (e.target && (e.target.id === "cmt" || e.target.id === "act")) setTimeout(() => { const b = document.getElementById("socmp"); if (b) b.remove(); }, 200); }, true);
+
+  // ===== الجرس 🔔: كل إشعاراتك =====
+  const socCount = async () => { if (!authed()) return; try { const r = await socApi("count", {}); SOC.unread = r.unread || 0; socBadge(); } catch(e){} };
+  const socBadge = () => { const b = document.getElementById("dkBellN"); if (b) { b.textContent = SOC.unread > 9 ? "9+" : String(SOC.unread); b.style.display = SOC.unread ? "flex" : "none"; } };
+  const socBell = () => { const dock = document.getElementById("topDock"); if (!dock || !authed() || dock.querySelector("#dkBell")) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "dk-btn"; b.id = "dkBell"; b.setAttribute("aria-label", "الإشعارات");
+    b.innerHTML = `${TI("bell")}<span>إشعارات</span><i class="dk-bdg" id="dkBellN" style="display:none">0</i>`; b.onclick = socSheet;
+    const pad = dock.querySelector("#dkPad"); if (pad) pad.before(b); else dock.appendChild(b); socBadge(); };
+  const KIND_N = { comment: ["messages", "علّق"], reply: ["arrow-back-up", "رد على تعليقك"], like: ["star", "عجبه تعليقك"], mention: ["at", "ذكرك بتعليق"] };
+  async function socSheet(){ haptic();
+    sheet(`${TI("bell")} الإشعارات`, `<div id="socl"><div class="sk"><i class="s"></i><i></i></div></div>`, async (el, close) => {
+      let r; try { r = await socApi("notifs", {}); } catch(e){ el.querySelector("#socl").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+      const L = r.list || [];
+      el.querySelector("#socl").innerHTML = (L.some(x => !x.read_at) ? `<button class="btn sec" id="socall" style="margin:0 16px 10px;width:calc(100% - 32px)">${TI("checks")} علّم الكل مقروء</button>` : "")
+        + (L.length ? `<div class="card">${L.map(n => { const k = KIND_N[n.kind] || KIND_N.comment;
+          return `<div class="item socn${n.read_at ? "" : " socnew"}" data-n="${n.id}"><div class="badge">${TI(k[0])}</div><div class="t"><b>${esc(n.actor_name || "واحد")} ${n.kind === "comment" ? `علّق على «${esc(n.title || "")}»` : k[1]}</b><small dir="auto">${esc(n.body || "")}</small><small>${agoAr(n.created_at)}</small></div></div>`; }).join("")}</div>`
+          : `<div class="empty">${TI("bell")}<br>ماكو إشعارات بعد<br><small>توصلك هنا التعليقات والردود واللايكات والمنشن</small></div>`);
+      const a = el.querySelector("#socall"); if (a) a.onclick = async () => { await socApi("read", {}).catch(() => {}); SOC.unread = 0; socBadge(); el.querySelectorAll(".socn.socnew").forEach(x => x.classList.remove("socnew")); a.remove(); };
+      el.querySelectorAll("[data-n]").forEach(row => row.onclick = () => { const n = L.find(x => String(x.id) === row.dataset.n); if (!n) return;
+        if (!n.read_at) { socApi("read", { id: n.id }).catch(() => {}); SOC.unread = Math.max(0, SOC.unread - 1); socBadge(); }
+        close(); setTimeout(() => { if (n.ref_kind === "ann" && typeof annOpen === "function") annOpen(n.ref, true); else cmSheet(n.ref_kind || "exam", n.ref); }, 250); });
+    }); }
+  { const _rSB = render; render = function(){ const out = _rSB.apply(this, arguments); try { socBell(); } catch(e){} return out; }; }
+  setTimeout(() => { socBell(); socCount(); }, 2000);
+  setInterval(() => { if (!document.hidden) socCount(); }, 90000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) socCount(); });
+  { const st = document.createElement("style"); st.textContent = `
+    .cma{display:flex;gap:6px;margin-top:6px}.cma button,.cmlk{border:0;background:var(--bg3);color:var(--text);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+    .cma button svg{width:14px;height:14px}.cmlk.on{background:color-mix(in srgb,#e5484d 14%,var(--bg3))}.cmlk span{font-weight:700}
+    .cmi.sub{margin-inline-start:22px;border-inline-start:2px solid var(--line);padding-inline-start:10px}.cmi.atme{box-shadow:inset 0 0 0 1.5px var(--gold)}
+    .cmat{color:#3390ec;font-weight:700}
+    .cmrb{display:flex;align-items:center;gap:8px;margin:0 16px 6px;padding:6px 10px;border-radius:10px;background:var(--bg3);font-size:13px;color:#3390ec}.cmrb span{flex:1;color:var(--text)}.cmrb button{border:0;background:none;color:var(--hint)}
+    #socmp{position:fixed;z-index:99999;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden;display:flex;flex-direction:column}
+    #socmp button{border:0;background:none;color:var(--text);text-align:start;padding:9px 12px;font:inherit;display:flex;justify-content:space-between;gap:8px}#socmp button small{color:var(--hint)}#socmp button+button{border-top:1px solid var(--line)}
+    .socn.socnew{background:color-mix(in srgb,#3390ec 9%,transparent)}.socn .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #dkBell{position:relative}
+  `; document.head.appendChild(st); }
 
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };
