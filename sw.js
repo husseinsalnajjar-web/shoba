@@ -1,5 +1,5 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v33";
+const CACHE = "shoba-v34";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
 const MEDIA = "shoba-media-v1", MEDIA_MAX = 2500;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];

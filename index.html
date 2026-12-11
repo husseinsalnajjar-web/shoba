@@ -6611,7 +6611,10 @@ function setNet(on){
 }
 window.addEventListener("online", () => setNet(true));
 window.addEventListener("offline", () => setNet(false));
-async function chatApi(action, payload){
+async function chatApi(action, payload){ const t0 = Date.now();
+  try { const r = await chatApi0(action, payload); if (Date.now() - t0 > 6000) window.__srvSlow = Date.now() + 180e3; return r; }
+  catch(e){ if (Date.now() - t0 > 6000 || /5\d\d|timeout|Failed to fetch|abort/i.test(String(e && e.message))) window.__srvSlow = Date.now() + 180e3; throw e; } }
+async function chatApi0(action, payload){
   let r;
   try { r = await fetch(CHAT_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) }); }
@@ -10483,8 +10486,8 @@ async function prewarmAllChatRooms(){
           res.msgs.slice(-15).forEach(m => { if (m.media && m.media.t === "image" && m.media.k && typeof fileUrl === "function") pinImgInRAM(fileUrl(m.media.k)); });
         }
       } catch(e){}
-      if (typeof loadMembers === "function") loadMembers(r.id).catch(() => {});
-      await new Promise(ok => setTimeout(ok, 220));
+      await new Promise(ok => setTimeout(ok, 1500));
+      if (window.__srvSlow && Date.now() < window.__srvSlow) break;
     }
   } catch(e){}
 }
@@ -14668,7 +14671,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   }
   window.__cxrt = { RT, rtMsg, rtEv };
   // احتياط: إذا البث ما اشتغل، نحدّث قائمة المحادثات كل دقيقة بس والتطبيق مفتوح
-  setInterval(() => { if (document.hidden || !authed() || !S.chat.loaded) return; if (!Object.values(RT.live).some(Boolean)) loadChatRooms(); }, 60000);
+  setInterval(() => { if (document.hidden || !authed() || !S.chat.loaded || (window.__srvSlow && Date.now() < window.__srvSlow)) return; if (!Object.values(RT.live).some(Boolean)) loadChatRooms(); }, 180000);
   // الرسالة اللي ما انرسلت لأن السيرفر مشغول: تنعاد وحدها بعد ثواني (لحد 4 مرات) بدل ما تبقى فاشلة
   { const _dsR = doSend; doSend = async function(t){ await _dsR.apply(this, arguments);
       if (t && t.fail && t.netFail && (t.tries = (t.tries || 0) + 1) <= 4) setTimeout(() => { if (t.fail) doSend(t); }, 1500 * t.tries); }; }
@@ -15371,7 +15374,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
 
 // ===== تخفيف الضغط على السيرفر: كلشي يشتغل من ذاكرة الجهاز، والسيرفر ينسأل بس لمن يتغيّر شي (Claude) =====
 // التحديثات توصل فوراً بالبث المباشر (realtime)، فالفحص الدوري صار احتياط بس وبفترات أطول
-{ const SLOW = { quick: 120e3, bg: 600e3, bgVis: 90e3, live: 120e3, warm: 15 * 60e3 };
+{ const SLOW = { quick: 120e3, bg: 600e3, bgVis: 120e3, live: 180e3, warm: 45 * 60e3 };
   let qAt = 0, bgAt = 0, lvAt = 0, warmAt = 0;
   // 1) نفس الطلب إذا انطلب مرتين سوة ينرسل مرة وحدة والاثنين ياخذون نفس الجواب
   { const _f = window.fetch, inflight = new Map();
@@ -15385,12 +15388,13 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   // 2) فحص الجديد (إعلان/منشور/موعد): البث المباشر يجيبه فوراً، وهذا احتياط كل دقيقتين
   const _qlc = quickLiveCheck; quickLiveCheck = function(){ if (Date.now() - qAt < SLOW.quick) return; qAt = Date.now(); return _qlc.apply(this, arguments); };
   // 3) المزامنة الكاملة بالخلفية: كل 10 دقايق، أو لمن يرجع للتطبيق بعد دقيقة ونص، أو لمن البث يبلّغ بتغيير
-  const _sbs = silentBgSync; silentBgSync = function(force){ const now = Date.now();
+  const _sbs = silentBgSync; silentBgSync = function(force){ const now = Date.now(); if (!force && window.__srvSlow && now < window.__srvSlow) return;
     if (!force && now - bgAt < (document.visibilityState === "visible" && now - (window.__visAt || 0) < 3000 ? SLOW.bgVis : SLOW.bg)) return;
     bgAt = now; return _sbs.apply(this, arguments); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) window.__visAt = Date.now(); }, true);
   // 4) تحميل رسائل كل المحادثات بالخلفية: مرة كل ربع ساعة بس
-  const _paw = prewarmAllChatRooms; prewarmAllChatRooms = async function(){ if (Date.now() - warmAt < SLOW.warm) return; warmAt = Date.now(); _bgRoomsWarmed = false; return _paw.apply(this, arguments); };
+  try { warmAt = +localStorage.getItem("warm_at") || 0; } catch(e){}
+  const _paw = prewarmAllChatRooms; prewarmAllChatRooms = async function(){ if (Date.now() - warmAt < SLOW.warm || (window.__srvSlow && Date.now() < window.__srvSlow)) return; warmAt = Date.now(); try { localStorage.setItem("warm_at", String(warmAt)); } catch(e){} _bgRoomsWarmed = false; return _paw.apply(this, arguments); };
   // 5) المراجعة الحية: كل دقيقتين
   const _lvc = liveCheck; liveCheck = function(){ if (Date.now() - lvAt < SLOW.live) return; lvAt = Date.now(); return _lvc.apply(this, arguments); };
 }
