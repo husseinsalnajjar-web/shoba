@@ -13,16 +13,16 @@ const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 // كاش قصير (10 ثواني) لقراءات الجداول اللي تنقرا بكل طلب — يخفف الضغط على السيرفر الصغير
-const CT = new Set(["admins", "students", "chat_bans", "chat_mods", "chat_mutes", "chat_cfg", "subjects", "chat_topics", "settings"]);
+const TTL: Record<string, number> = { students: 25000, admins: 60000, chat_cfg: 60000, chat_topics: 60000, subjects: 60000, settings: 60000, chat_mods: 60000, chat_bans: 5000, chat_mutes: 5000 };
 const CC = new Map<string, { t: number; st: number; h: [string, string][]; b: ArrayBuffer }>();
 const ctab = (u: string) => (u.match(/\/rest\/v1\/([a-z_]+)/) || [])[1] || "";
 const cfetch: typeof fetch = async (input, init) => {
   const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   const m = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase(), tb = ctab(u);
-  if (!CT.has(tb)) return fetch(input, init);
+  const ttl = TTL[tb]; if (ttl === undefined) return fetch(input, init);
   if (m !== "GET" && m !== "HEAD") { for (const k of CC.keys()) if (ctab(k) === tb) CC.delete(k); return fetch(input, init); }
   const hd = new Headers(init?.headers); const key = u + "|" + (hd.get("accept") || "") + "|" + (hd.get("prefer") || "") + "|" + (hd.get("range") || "");
-  const c = CC.get(key); if (c && Date.now() - c.t < 10000) return new Response(c.b.slice(0), { status: c.st, headers: c.h });
+  const c = CC.get(key); if (c && Date.now() - c.t < ttl) return new Response(c.b.slice(0), { status: c.st, headers: c.h });
   const r = await fetch(input, init); if (!r.ok) return r;
   const b = await r.arrayBuffer(), h = [...r.headers.entries()] as [string, string][];
   if (CC.size > 800) CC.clear(); CC.set(key, { t: Date.now(), st: r.status, h, b });
