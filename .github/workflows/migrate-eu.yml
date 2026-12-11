@@ -1,0 +1,125 @@
+# نقل البوصلة من سيدني (htkuiwkklrzgopyycary) إلى فرانكفورت (eclvkilksriermlcabwo)
+# يشتغل بس يدوياً من تبويب Actions. الأسرار يحطها صاحب المشروع بنفسه:
+#   OLD_DB_URL  = رابط Session pooler لمشروع سيدني
+#   NEW_DB_URL  = رابط Session pooler لمشروع فرانكفورت
+#   SUPABASE_ACCESS_TOKEN = توكن حساب Supabase
+# ما يطبع ولا سر، وما يمس مشروع سيدني (قراءة بس).
+name: migrate-eu
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "db = قاعدة البيانات + الجدولة | functions = الدوال | storage = الملفات | check = مقارنة الأعداد"
+        required: true
+        default: db
+        type: choice
+        options: [db, functions, storage, check]
+      wipe:
+        description: "امسح جداول فرانكفورت قبل النسخ (لإعادة المحاولة)"
+        type: boolean
+        default: false
+
+concurrency: migrate-eu
+env:
+  OLD_REF: htkuiwkklrzgopyycary
+  NEW_REF: eclvkilksriermlcabwo
+  FUNCS: "acct ann api chat chatlast chatx cmnotify csync dept edu events live media office reqs social study tvx webreg"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Postgres 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> $GITHUB_PATH
+
+      - name: DB — dump from Sydney, restore to Frankfurt
+        if: inputs.step == 'db'
+        env: { OLD: "${{ secrets.OLD_DB_URL }}", NEW: "${{ secrets.NEW_DB_URL }}" }
+        run: |
+          set -euo pipefail
+          test -n "$OLD" && test -n "$NEW" || { echo "::error::الأسرار OLD_DB_URL / NEW_DB_URL ناقصة"; exit 1; }
+          mkdir -p d
+          supabase db dump --db-url "$OLD" --role-only -f d/roles.sql
+          supabase db dump --db-url "$OLD" -f d/schema.sql
+          supabase db dump --db-url "$OLD" --data-only --use-copy -f d/data.sql
+          sed -i "s/$OLD_REF/$NEW_REF/g" d/schema.sql
+          # الجدولة (pg_cron) بنفس الأوقات، بعنوان فرانكفورت
+          psql "$OLD" -At -F $'\t' -c "select jobname, schedule, command from cron.job where active" > d/cron.tsv
+          python3 - <<'PY'
+          import os
+          old, new = os.environ["OLD_REF"], os.environ["NEW_REF"]
+          q = lambda s: "$CRONQ$" + s + "$CRONQ$"
+          out = []
+          for line in open("d/cron.tsv", encoding="utf-8"):
+              parts = line.rstrip("\n").split("\t", 2)
+              if len(parts) < 3: continue
+              n, s, c = parts
+              out.append(f"select cron.schedule({q(n)}, {q(s)}, {q(c.replace(old, new))});")
+          open("d/cron.sql", "w", encoding="utf-8").write("\n".join(out) + "\n")
+          print("cron jobs:", len(out))
+          PY
+          if [ "${{ inputs.wipe }}" = "true" ]; then
+            psql "$NEW" -v ON_ERROR_STOP=1 -c "drop schema if exists public cascade; create schema public; grant usage on schema public to anon, authenticated, service_role; grant all on schema public to postgres, service_role;"
+            psql "$NEW" -c "select cron.unschedule(jobid) from cron.job" || true
+          fi
+          psql "$NEW" -c "create extension if not exists pg_cron; create extension if not exists pg_net; create extension if not exists pgcrypto; create extension if not exists \"uuid-ossp\";"
+          psql "$NEW" -v ON_ERROR_STOP=0 -f d/roles.sql
+          psql "$NEW" -v ON_ERROR_STOP=1 --single-transaction -f d/schema.sql
+          psql "$NEW" -v ON_ERROR_STOP=1 --single-transaction -c "SET session_replication_role = replica" -f d/data.sql
+          psql "$NEW" -v ON_ERROR_STOP=1 -f d/cron.sql
+          echo "✅ DB done"
+
+      - name: Functions — copy every live function to Frankfurt
+        if: inputs.step == 'functions'
+        env: { SUPABASE_ACCESS_TOKEN: "${{ secrets.SUPABASE_ACCESS_TOKEN }}" }
+        run: |
+          set -uo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::السر SUPABASE_ACCESS_TOKEN ناقص"; exit 1; }
+          supabase init --force >/dev/null 2>&1 || true
+          fail=""
+          for f in $FUNCS; do
+            rm -rf "supabase/functions/$f"
+            supabase functions download "$f" --project-ref "$OLD_REF" --use-api || supabase functions download "$f" --project-ref "$OLD_REF" || { fail="$fail $f(download)"; continue; }
+            supabase functions deploy "$f" --project-ref "$NEW_REF" --no-verify-jwt --use-api || { fail="$fail $f(deploy)"; continue; }
+            echo "✅ $f"
+          done
+          echo "الأسرار اللي تحتاجها الدوال (الأسماء بس):"
+          grep -rhoE 'Deno\.env\.get\("[A-Z0-9_]+"\)' supabase/functions | sed -E 's/.*"(.*)".*/\1/' | sort -u | grep -vE '^SUPABASE_(URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)$' || true
+          supabase secrets list --project-ref "$NEW_REF" | cut -c1-40 || true
+          [ -z "$fail" ] || { echo "::error::فشل:$fail"; exit 1; }
+
+      - name: Storage — copy files
+        if: inputs.step == 'storage'
+        env: { SUPABASE_ACCESS_TOKEN: "${{ secrets.SUPABASE_ACCESS_TOKEN }}", OLD: "${{ secrets.OLD_DB_URL }}", NEW: "${{ secrets.NEW_DB_URL }}" }
+        run: |
+          set -euo pipefail
+          supabase init --force >/dev/null 2>&1 || true
+          for b in $(psql "$OLD" -At -c "select id from storage.buckets"); do
+            pub=$(psql "$OLD" -At -c "select public from storage.buckets where id='$b'")
+            psql "$NEW" -c "insert into storage.buckets(id,name,public) values ('$b','$b',$pub) on conflict (id) do nothing"
+            supabase link --project-ref "$OLD_REF" >/dev/null
+            supabase --experimental storage cp -r "ss:///$b" "st/$b" -j 6
+            supabase link --project-ref "$NEW_REF" >/dev/null
+            supabase --experimental storage cp -r "st/$b" "ss:///" -j 6
+            echo "✅ bucket $b: $(find st/$b -type f | wc -l) files"
+          done
+
+      - name: Check — row counts Sydney vs Frankfurt
+        if: inputs.step == 'check' || inputs.step == 'db'
+        env: { OLD: "${{ secrets.OLD_DB_URL }}", NEW: "${{ secrets.NEW_DB_URL }}" }
+        run: |
+          q="select string_agg(relname||'='||n_live_tup, ' ' order by relname) from pg_stat_user_tables where schemaname='public'"
+          psql "$OLD" -c "analyze" >/dev/null 2>&1 || true; psql "$NEW" -c "analyze" >/dev/null
+          echo "OLD: $(psql "$OLD" -At -c "$q")" | tr ' ' '\n' > old.txt
+          echo "NEW: $(psql "$NEW" -At -c "$q")" | tr ' ' '\n' > new.txt
+          diff old.txt new.txt && echo "✅ الأعداد متطابقة" || echo "⚠️ فرق بالأعداد (طبيعي إذا انكتبت رسائل جديدة بسيدني بعد النسخ)"
+          echo "cron: $(psql "$NEW" -At -c 'select count(*) from cron.job')"
