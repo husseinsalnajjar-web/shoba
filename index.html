@@ -15195,9 +15195,10 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const DV = { rec: null, chunks: [], t0: 0, tick: 0, stream: null, cancel: false };
   async function dmVoice(){ if (DV.rec) return;
     const mime = typeof vnMime === "function" ? vnMime() : "";
-    if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("جهازك ما يدعم التسجيل هنا");
-    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch(e){ return toast("اسمح للتطبيق يستخدم المايك من إعدادات الجهاز"); }
-    let rec; try { rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 48000 }) : new MediaRecorder(stream); } catch(e){ stream.getTracks().forEach(t => t.stop()); return toast("ما كدر يبدي التسجيل"); }
+    const fb = e => { window.__dmVF = DM.open ? DM.open.id : 0; if (typeof vnFallback === "function") vnFallback(e); else toast("جهازك ما يدعم التسجيل هنا"); };
+    if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fb({ name: "NotSupported" });
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch(e){ return fb(e); }
+    let rec; try { rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 48000 }) : new MediaRecorder(stream); } catch(e){ stream.getTracks().forEach(t => t.stop()); return fb(e); }
     Object.assign(DV, { rec, stream, chunks: [], t0: Date.now(), cancel: false });
     rec.ondataavailable = e => { if (e.data && e.data.size) DV.chunks.push(e.data); };
     rec.onstop = dvDone; rec.start(250); haptic();
@@ -15212,6 +15213,16 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     const type = (rec.mimeType || chunks[0].type || "audio/webm").split(";")[0], blob = new Blob(chunks, { type });
     let file; try { file = typeof vnPrepare === "function" ? (await vnPrepare(blob, dur, type)).file : new File([blob], `voice-${Date.now()}.${/mp4|aac/.test(type) ? "m4a" : "webm"}`, { type }); } catch(e){ return toast("ما كدر يجهّز التسجيل"); }
     if (DM.push) DM.push("", { file, t: "audio", name: file.name, size: file.size, d: dur }, URL.createObjectURL(blob)); }
+  window.dmThreadOpen = t => dmThread(t);
+  // المايك ما انفتح بالخاص: نفس بدائل الكروب (مسجّل الموبايل/الكاميرا/ملف جاهز) بس ترسل للخاص
+  { const _vsf = vnSendFile, _vst = vnStart;
+    const dmOn = () => window.__dmVF && DM.open && String(DM.open.id) === String(window.__dmVF) && DM.push && document.querySelector('.dmv[data-k="th"]');
+    vnSendFile = async function(f){ if (!dmOn()) return _vsf.apply(this, arguments); window.__dmVF = 0;
+      let src = f; if (f.size > 20 * 1024 * 1024) { if (!/^video\//.test(f.type || "") || typeof vnShrink !== "function") return toast("الملف أكبر من 20MB");
+        try { const o = await vnShrink(f); src = o.file || o; } catch(e){ return toast("ما كدر يصغّر المقطع. سجّل مقطع أقصر"); } }
+      let r; try { r = await vnPrepare(src, 0, src.type); } catch(e){ return toast("ما كدر يجهّز التسجيل"); }
+      DM.push("", { file: r.file, t: "audio", name: r.file.name, size: r.file.size, d: r.dur }, URL.createObjectURL(r.file)); };
+    vnStart = function(){ if (dmOn()) { window.__dmVF = 0; return dmVoice(); } return _vst.apply(this, arguments); }; }
   { const _dmT = dmThread; dmThread = async function(t){ const out = _dmT.apply(this, arguments);
       setTimeout(() => { const d = document.querySelector('.dmv[data-k="th"]'); if (!d || d.querySelector("#dmmic")) return; const send = d.querySelector("#dmsend"); if (!send) return;
         send.insertAdjacentHTML("beforebegin", `<button class="dmi" id="dmmic" aria-label="رسالة صوتية">${TI("microphone")}</button>`); d.querySelector("#dmmic").onclick = dmVoice;
