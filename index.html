@@ -14507,8 +14507,9 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   let STK = null, stkPack = null;
   try { stkPack = localStorage.getItem("stk_pack"); } catch(e){}
   async function sendSticker(pack, s){
-    const room = S.chatRoom; if (!room) return;
+    const room = S.chatRoom; if (!room && !DM.stk) return;
     let r; try { r = await xApi("sticker_use", { pack, u: s.u }); } catch(e){ return toast(e.message); }
+    if (DM.stk && document.querySelector('.dmv[data-k="th"]')) { const f = DM.stk; DM.stk = null; return f(r, stkUrl(pack, s.u)); }
     const name = "sticker." + r.ext, url = stkUrl(pack, s.u), key = curKey(), L = CX.msgs[key] = CX.msgs[key] || [];
     const t = { id: -(Date.now() * 10), room, key, name: S.fname || "أنا", grp: S.grp, body: "", reply_to: CX.reply || null, rq: null, topic: sendTopic(room), kind: "msg", mine: true, pending: true,
       created_at: new Date().toISOString(), local: url, att: { kind: r.kind, name, size: 0, url }, upK: r.k, media: { t: r.kind, name, size: 0 }, mentions: [], prog: 1 };
@@ -14833,7 +14834,12 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   `; document.head.appendChild(st); }
 
   // ===== المحادثات الخاصة (طلب مراسلة، حظر، بلاغ، نفس الشعبة؛ المالك يراسل الكل) =====
-  const DM = { home: null, open: null, sub: null, at: 0, msgs: [], read: 0, timer: 0 };
+  const DM = { home: null, open: null, sub: null, at: 0, msgs: [], read: 0, timer: 0, reply: null, edit: null, stk: null };
+  // صورة الشخص بالتلي (نفس صور المحادثات) — تنجاب مرة وحدة وتنحفظ بالذاكرة
+  const dmAv = h => { if (!h) return Promise.resolve(null); const k = "d:" + h; if (!AVC.has(k)) AVC.set(k, fetch(fnRegion(`${XFN}?avd=${h}`)).then(r => r.ok ? r.blob() : null).then(b => b && b.size ? URL.createObjectURL(b) : null).catch(() => null)); return AVC.get(k); };
+  const dmAvFill = root => root.querySelectorAll("[data-avh]").forEach(a => { if (a.dataset.done || !a.dataset.avh) return; a.dataset.done = 1; dmAv(a.dataset.avh).then(u => { if (u) { const t = a.textContent; a.innerHTML = `<img src="${u}" alt="">`; a.querySelector("img").onerror = () => { a.textContent = t; }; } }); });
+  const dmStkM = md => md && /^sticker\./.test(md.name || "");
+  const dmWhat = m => m.body ? m.body : m.media ? (dmStkM(m.media) ? "🎨 ملصق" : (KIND_AR[m.media.t] || "📎 ملف")) : "";
   const dmFmt = d => { try { const x = new Date(d), n = new Date(); return x.toDateString() === n.toDateString() ? x.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" }) : x.toLocaleDateString("ar-IQ", { day: "numeric", month: "short" }); } catch(e){ return ""; } };
   const dmUnread = () => ((DM.home && DM.home.threads) || []).reduce((a, t) => a + (t.unread || 0) + (t.status === "pending" && !t.mine_req ? 1 : 0), 0);
   const dmLoad = async () => { const r = await xApi("dm_home", {}); DM.home = r; DM.at = Date.now(); dmSub(); try { cxDrawList(); } catch(e){} return r; };
@@ -14842,17 +14848,17 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   function dmEvent(p, isNew){
     if (!p) return; const mine = DM.home && p.u === DM.home.me;
     if (DM.open && DM.open.id === p.thread) {
-      if (isNew) { if (!DM.msgs.some(m => m.id === p.id)) { DM.msgs.push({ id: p.id, mine, body: p.body, created_at: p.created_at }); dmPaint(true);
+      if (isNew) { if (!DM.msgs.some(m => m.id === p.id)) { DM.msgs.push({ id: p.id, mine, body: p.body, created_at: p.created_at, media: p.media, reply_to: p.reply_to, edited: p.edited, reacts: p.reacts || {} }); dmPaint(true);
           if (!mine && !document.hidden) xApi("dm_seen", { thread: p.thread, id: p.id }).catch(() => {}); } }
-      else { const m = DM.msgs.find(x => x.id === p.id); if (m) { m.deleted = p.deleted; m.body = p.deleted ? "" : p.body; dmPaint(); } }
+      else { const m = DM.msgs.find(x => x.id === p.id); if (m) { m.deleted = p.deleted; m.body = p.deleted ? "" : p.body; m.media = p.deleted ? null : p.media; m.edited = p.edited; m.reacts = p.reacts || {}; dmPaint(); } }
     }
     clearTimeout(DM.timer); DM.timer = setTimeout(() => dmLoad().then(() => { if (document.querySelector(".dmv[data-k=home]")) dmHomePaint(); }).catch(() => {}), 600);
   }
-  const dmShell = (k, title, sub) => { document.querySelectorAll(`.dmv[data-k="${k}"]`).forEach(x => x.remove());
+  const dmShell = (k, title, sub, avh) => { document.querySelectorAll(`.dmv[data-k="${k}"]`).forEach(x => x.remove());
     const d = document.createElement("div"); d.className = "dmv"; d.dataset.k = k;
-    d.innerHTML = `<div class="dmh"><button class="dmb" data-x aria-label="رجوع">${`<span style="display:inline-block;transform:scaleX(-1)">${TI("chevron-left")}</span>`}</button><div class="dmt"><b dir="auto">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="dmha"></div></div><div class="dmc"></div>`;
-    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
-    d.querySelector("[data-x]").onclick = () => { d.remove(); if (k === "th") { if (DM.open) xApi("dm_seen", { thread: DM.open.id, off: true }).catch(() => {}); DM.open = null; dmLoad().catch(() => {}); } };
+    d.innerHTML = `<div class="dmh"><button class="dmb" data-x aria-label="رجوع">${`<span style="display:inline-block;transform:scaleX(-1)">${TI("chevron-left")}</span>`}</button>${avh !== undefined ? `<div class="dmav sm" data-avh="${esc(avh || "")}">${esc(String(title || "?").trim().charAt(0))}</div>` : ""}<div class="dmt"><b dir="auto">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="dmha"></div></div><div class="dmc"></div>`;
+    document.body.appendChild(d); dmAvFill(d); requestAnimationFrame(() => d.classList.add("on"));
+    d.querySelector("[data-x]").onclick = () => { d.remove(); if (k === "th") { DM.reply = DM.edit = DM.stk = null; if (DM.open) xApi("dm_seen", { thread: DM.open.id, off: true }).catch(() => {}); DM.open = null; dmLoad().catch(() => {}); } };
     return d; };
   const roleLab = w => w.role === "owner" ? "المالك" : w.role ? "ممثل/إدارة" : w.grp ? `كروب ${w.grp}` : "";
   async function dmHome(){ haptic(); const d = dmShell("home", "الرسائل الخاصة"); d.querySelector(".dmc").innerHTML = `<p class="dmn">يحمّل…</p>`;
@@ -14861,11 +14867,11 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     try { await dmLoad(); dmHomePaint(); } catch(e){ d.querySelector(".dmc").innerHTML = `<p class="dmn">${esc(e.message)}</p>`; } }
   function dmHomePaint(){ const d = document.querySelector('.dmv[data-k="home"]'); if (!d || !DM.home) return; const T = DM.home.threads || [];
     const req = T.filter(t => t.status === "pending" && !t.mine_req), rest = T.filter(t => !(t.status === "pending" && !t.mine_req) && t.status !== "declined");
-    const row = t => `<div class="dmr" data-t="${t.id}"><div class="dmav">${esc((t.who.name || "?").trim().charAt(0))}</div><div class="dmm"><div class="dmrt"><b dir="auto">${esc(t.who.name)}</b><small>${dmFmt(t.last_at)}</small></div>
+    const row = t => `<div class="dmr" data-t="${t.id}"><div class="dmav" data-avh="${esc(t.who.h || "")}">${esc((t.who.name || "?").trim().charAt(0))}</div><div class="dmm"><div class="dmrt"><b dir="auto">${esc(t.who.name)}</b><small>${dmFmt(t.last_at)}</small></div>
       <div class="dmrs"><span dir="auto">${t.status === "pending" ? (t.mine_req ? "⏳ بانتظار قبول طلبك" : "✉️ طلب مراسلة") : esc(t.last || roleLab(t.who))}</span>${t.unread ? `<i>${t.unread}</i>` : ""}</div></div></div>`;
     d.querySelector(".dmc").innerHTML = (req.length ? `<div class="dmsec">طلبات مراسلة (${req.length})</div>${req.map(row).join("")}` : "") +
       (rest.length ? rest.map(row).join("") : req.length ? "" : `<div class="dmempty">${TI("messages")}<p>ماكو محادثات خاصة بعد</p><button class="btn" data-new2>${TI("pencil")} ابدأ محادثة</button></div>`);
-    d.querySelectorAll("[data-t]").forEach(r => r.onclick = () => { const t = T.find(x => String(x.id) === r.dataset.t); if (t) dmThread(t); });
+    d.querySelectorAll("[data-t]").forEach(r => r.onclick = () => { const t = T.find(x => String(x.id) === r.dataset.t); if (t) dmThread(t); }); dmAvFill(d);
     const n2 = d.querySelector("[data-new2]"); if (n2) n2.onclick = dmPick; }
   function dmPick(){ const P = (DM.home && DM.home.people) || [];
     sheet(`${TI("pencil")} محادثة جديدة`, `<input class="f" id="dmq" placeholder="ابحث بالاسم…" dir="auto"><div class="card" id="dmpl" style="max-height:55vh;overflow:auto;margin-top:8px"></div>
@@ -14885,15 +14891,29 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   setInterval(() => { if (DM.open && !document.hidden && document.querySelector('.dmv[data-k="th"]')) dmView(true); }, 20000);
   document.addEventListener("visibilitychange", () => { if (DM.open) dmView(!document.hidden); });
   async function dmThread(t){ haptic(); DM.open = t; DM.msgs = []; DM.read = 0; setTimeout(() => dmView(true), 300);
-    const d = dmShell("th", t.who ? t.who.name : "محادثة", t.who ? roleLab(t.who) : "");
+    DM.reply = DM.edit = null; const d = dmShell("th", t.who ? t.who.name : "محادثة", t.who ? roleLab(t.who) : "", t.who ? t.who.h || "" : "");
     d.querySelector(".dmha").innerHTML = t.who && t.who.role !== "owner" ? `<button class="dmb" data-menu aria-label="خيارات">${TI("dots-vertical")}</button>` : "";
     const mb = d.querySelector("[data-menu]"); if (mb) mb.onclick = () => sheet("خيارات", `<div class="card menu"><div class="item" id="dmbk"><div class="badge">${TI("x")}</div><div class="t"><b>حظر ${esc(t.who.name)}</b><small>ما يگدر يراسلك بعد</small></div></div></div>`, (el, close) => {
       el.querySelector("#dmbk").onclick = async () => { if (!confirm("تحظره؟")) return; try { await xApi("dm_block", { h: t.who.h, on: true }); close(); d.remove(); DM.open = null; dmLoad(); toast("انحظر"); } catch(e){ toast(e.message); } }; });
-    d.querySelector(".dmc").outerHTML = `<div class="dmc dmlist"><p class="dmn">يحمّل…</p></div><div class="dmbar"></div><div class="dmcomp"><textarea id="dmtx" rows="1" dir="auto" placeholder="اكتب رسالة…"></textarea><button id="dmsend" aria-label="إرسال">${TI("send")}</button></div>`;
+    d.querySelector(".dmc").outerHTML = `<div class="dmc dmlist"><p class="dmn">يحمّل…</p></div><div class="dmbar"></div><div class="dmrb" hidden></div><div class="dmcomp"><button class="dmi" id="dmatt" aria-label="صورة أو ملف">${TI("paperclip")}</button><textarea id="dmtx" rows="1" dir="auto" placeholder="اكتب رسالة…"></textarea><button class="dmi" id="dmstk" aria-label="ملصقات">${TI("sticker")}</button><button id="dmsend" aria-label="إرسال">${TI("send")}</button><input type="file" id="dmfile" hidden multiple></div>`;
     const tx = d.querySelector("#dmtx"); tx.oninput = () => { tx.style.height = "auto"; tx.style.height = Math.min(120, tx.scrollHeight) + "px"; };
-    const send = async () => { const v = tx.value.trim(); if (!v) return; tx.value = ""; tx.oninput(); const tmp = { id: -Date.now(), mine: true, body: v, created_at: new Date().toISOString(), pend: true }; DM.msgs.push(tmp); dmPaint(true);
-      try { const r = await xApi("dm_send", { thread: t.id, body: v }); tmp.id = r.id; tmp.pend = false; if (DM.msgs.filter(m => m.id === r.id).length > 1) DM.msgs.splice(DM.msgs.indexOf(tmp), 1); dmPaint(); }
-      catch(e){ tmp.fail = true; dmPaint(); toast(e.message); } };
+    const push = async (body, media, local) => { const tmp = { id: -Date.now() - Math.random(), mine: true, body, media, local, reply_to: DM.reply, reacts: {}, created_at: new Date().toISOString(), pend: true };
+      DM.reply = null; dmRB(); DM.msgs.push(tmp); dmPaint(true);
+      try { if (media && media.file) { const up = await dmUpload(media.file, t.id); media = { k: up.k, t: up.kind, name: up.name, size: up.size, w: media.w, h: media.h }; tmp.media = media; }
+        const r = await xApi("dm_send", { thread: t.id, body, media: media ? { k: media.k, w: media.w, h: media.h } : null, reply_to: tmp.reply_to });
+        tmp.id = r.id; tmp.pend = false; if (DM.msgs.filter(m => m.id === r.id).length > 1) DM.msgs.splice(DM.msgs.indexOf(tmp), 1); dmPaint(); }
+      catch(e){ tmp.fail = true; tmp.pend = false; dmPaint(); toast(e.message); } };
+    const send = async () => { const v = tx.value.trim(); if (!v) return; tx.value = ""; tx.oninput();
+      if (DM.edit) { const m = DM.msgs.find(x => x.id === DM.edit); DM.edit = null; dmRB(); if (!m) return; const old = m.body; m.body = v; m.edited = true; dmPaint();
+        try { await xApi("dm_edit", { id: m.id, body: v }); } catch(e){ m.body = old; dmPaint(); toast(e.message); } return; }
+      push(v, null); };
+    d.querySelector("#dmatt").onclick = () => d.querySelector("#dmfile").click();
+    d.querySelector("#dmfile").onchange = async e => { const F = [...e.target.files]; e.target.value = ""; const cap = tx.value.trim(); if (cap) { tx.value = ""; tx.oninput(); }
+      for (const [i, f] of F.entries()) { if (f.size > 20 * 1024 * 1024) { toast("الحد الأقصى للملف 20MB"); continue; }
+        const kind = /^image\//.test(f.type) && !/svg/.test(f.type) ? "image" : /^video\//.test(f.type) ? "video" : /^audio\//.test(f.type) ? "audio" : "file", url = URL.createObjectURL(f);
+        let w, h; if (kind === "image") await new Promise(r => { const im = new Image(); im.onload = () => { w = im.naturalWidth; h = im.naturalHeight; r(); }; im.onerror = r; im.src = url; });
+        push(i === 0 ? cap : "", { file: f, t: kind, name: f.name, size: f.size, w, h }, url); } };
+    d.querySelector("#dmstk").onclick = () => { DM.stk = (r, url) => push("", { k: r.k, t: r.kind, name: "sticker." + r.ext, size: 0 }, url); stickerSheet(); };
     d.querySelector("#dmsend").onclick = send; tx.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); send(); } };
     try { const r = await xApi("dm_fetch", { thread: t.id }); DM.msgs = r.msgs || []; DM.read = r.read; t.status = r.status; t.mine_req = r.mine_req; dmPaint(true); dmBar(); }
     catch(e){ d.querySelector(".dmlist").innerHTML = `<p class="dmn">${esc(e.message)}</p>`; } }
@@ -14904,13 +14924,49 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     else if (t.status === "pending") { b.innerHTML = `<p>⏳ بانتظار قبول طلبك. تگدر تدز لحد 3 رسائل.</p>`; comp.hidden = false; }
     else if (t.status === "declined") { b.innerHTML = `<p>انرفض طلب المراسلة</p>`; comp.hidden = !(DM.home && DM.home.owner); }
     else { b.innerHTML = ""; comp.hidden = false; } }
+  async function dmUpload(file, thread){ return new Promise((res, rej) => { const fd = new FormData(); fd.append("thread", thread); fd.append("file", file, file.name || "file");
+      fd.append("initData", tg && inTG ? tg.initData : ""); if (!inTG && WEBTOK) fd.append("webToken", WEBTOK);
+      const x = new XMLHttpRequest(); x.open("POST", fnRegion(XFN)); x.setRequestHeader("apikey", SUPABASE_KEY); x.setRequestHeader("Authorization", `Bearer ${SUPABASE_KEY}`);
+      x.onload = () => { let j; try { j = JSON.parse(x.responseText); } catch(e){ j = { error: "فشل الرفع" }; } x.status < 300 && j.ok ? res(j) : rej(new Error(j.error || "فشل الرفع")); };
+      x.onerror = () => rej(new Error("انقطع الاتصال أثناء الرفع")); x.send(fd); }); }
+  // شريط الرد/التعديل فوق مكان الكتابة
+  function dmRB(){ const d = document.querySelector('.dmv[data-k="th"]'); if (!d) return; const b = d.querySelector(".dmrb"); if (!b) return;
+    const id = DM.edit || DM.reply, m = id && DM.msgs.find(x => x.id === id);
+    if (!m) { b.hidden = true; b.innerHTML = ""; return; }
+    b.hidden = false; b.innerHTML = `${TI(DM.edit ? "pencil" : "arrow-back-up")}<div><b>${DM.edit ? "تعديل الرسالة" : m.mine ? "رد على رسالتك" : "رد على " + esc(DM.open && DM.open.who ? DM.open.who.name : "")}</b><span dir="auto">${esc(dmWhat(m).slice(0, 90))}</span></div><button aria-label="إلغاء">${TI("x")}</button>`;
+    b.querySelector("button").onclick = () => { if (DM.edit) { const tx = d.querySelector("#dmtx"); tx.value = ""; tx.oninput(); } DM.reply = DM.edit = null; dmRB(); }; }
+  function dmMedia(m){ const md = m.media; if (!md) return "";
+    const src = m.local || (md.k ? fileUrl(md.k) : ""), ar = md.w && md.h ? `aspect-ratio:${md.w}/${md.h};` : "";
+    if (dmStkM(md)) return `<div class="dmstk">${md.t === "video" ? `<video src="${esc(src)}" autoplay loop muted playsinline></video>` : `<img src="${esc(src)}" alt="ملصق">`}</div>`;
+    if (md.t === "image") return `<div class="dmimg" data-img="${esc(src)}" style="${ar}"><img src="${esc(src)}" loading="lazy" alt=""></div>`;
+    if (md.t === "video") return `<div class="dmimg vid" data-vid="${esc(src)}" style="${ar}"><video src="${esc(src)}#t=0.1" preload="metadata" muted playsinline></video><span class="mplay">▶</span></div>`;
+    const [lab, col] = ftOf(md.name, md.t); return `<div class="dmfile" data-fl="${esc(md.k || "")}"><span style="background:${col}">${esc(lab)}</span><div><b dir="auto">${esc(md.name || "ملف")}</b><small>${m.pend ? "جاري الرفع…" : fmtSize(md.size)}</small></div></div>`; }
   function dmPaint(bottom){ const d = document.querySelector('.dmv[data-k="th"]'); if (!d) return; const box = d.querySelector(".dmlist"); if (!box) return;
-    const nb = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
-    box.innerHTML = DM.msgs.length ? DM.msgs.map(m => `<div class="dmmsg${m.mine ? " me" : ""}${m.pend ? " pend" : ""}" data-id="${m.id}"><div dir="auto">${m.deleted ? `<i class="dmdel">انحذفت</i>` : bodyHTML(m.body || "")}</div><small>${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
-    box.querySelectorAll(".dmmsg[data-id]").forEach(el => el.onclick = e => { if (e.target.closest("a,[data-link]")) return; const m = DM.msgs.find(x => String(x.id) === el.dataset.id); if (!m || m.id < 0 || m.deleted) return;
-      sheet("الرسالة", `<div class="card menu"><div class="item" id="mcp"><div class="badge">${TI("copy")}</div><div class="t"><b>نسخ</b></div></div>${m.mine ? `<div class="item" id="mdl"><div class="badge">${TI("trash")}</div><div class="t"><b>حذف</b></div></div>` : `<div class="item" id="mrp"><div class="badge">${TI("flag")}</div><div class="t"><b>بلاغ</b><small>توصل للممثل والمالك ويا نص الرسالة بس</small></div></div>`}</div>`, (el2, close) => {
-        el2.querySelector("#mcp").onclick = () => { try { navigator.clipboard.writeText(m.body || ""); toast("انسخت"); } catch(e){} close(); };
-        const dl = el2.querySelector("#mdl"); if (dl) dl.onclick = async () => { try { await xApi("dm_del", { id: m.id }); m.deleted = true; m.body = ""; dmPaint(); close(); } catch(e){ toast(e.message); } };
+    const nb = box.scrollHeight - box.scrollTop - box.clientHeight < 120, me = DM.home && DM.home.me, by = new Map(DM.msgs.map(m => [m.id, m])), who = DM.open && DM.open.who ? DM.open.who.name : "";
+    let lastDay = "";
+    box.innerHTML = DM.msgs.length ? DM.msgs.map(m => { const dd = new Date(m.created_at), day = dd.toDateString(), sep = day !== lastDay ? `<div class="dmday"><span>${dayLabel(dd)}</span></div>` : ""; lastDay = day;
+      const rp = m.reply_to ? by.get(m.reply_to) : null, stk = !m.deleted && dmStkM(m.media), img = !m.deleted && !stk && m.media && (m.media.t === "image" || m.media.t === "video");
+      const q = m.reply_to ? `<div class="dmq" data-jump="${m.reply_to}"><b>${rp ? (rp.mine ? "إنت" : esc(who)) : ""}</b><span dir="auto">${rp ? esc(dmWhat(rp).slice(0, 80)) : "رسالة سابقة"}</span></div>` : "";
+      const R = Object.entries(m.reacts || {}).filter(([, v]) => v && v.length);
+      const rc = R.length ? `<div class="dmrx">${R.map(([e, v]) => `<button data-rx="${esc(e)}" class="${v.includes(me) ? "on" : ""}">${e}${v.length > 1 ? ` ${v.length}` : ""}</button>`).join("")}</div>` : "";
+      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
+    const react = async (m, e) => { const R = m.reacts = m.reacts || {}; const had = (R[e] || []).includes(me);
+      for (const k of Object.keys(R)) { R[k] = R[k].filter(x => x !== me); if (!R[k].length) delete R[k]; } if (!had) (R[e] = R[e] || []).push(me); dmPaint(); haptic();
+      try { const r = await xApi("dm_react", { id: m.id, emoji: e }); m.reacts = r.reacts; dmPaint(); } catch(er){ toast(er.message); } };
+    box.querySelectorAll(".dmmsg[data-id]").forEach(el => el.onclick = e => { if (e.target.closest("a,[data-link]")) return; const m = DM.msgs.find(x => String(x.id) === el.dataset.id); if (!m) return;
+      const im = e.target.closest("[data-img]"); if (im) return lightbox(im.dataset.img);
+      const vd = e.target.closest("[data-vid]"); if (vd) return vlightbox(vd.dataset.vid);
+      const fl = e.target.closest("[data-fl]"); if (fl && fl.dataset.fl) return openUrl(fileUrl(fl.dataset.fl, 1));
+      const rx = e.target.closest("[data-rx]"); if (rx && m.id > 0) return react(m, rx.dataset.rx);
+      const j = e.target.closest("[data-jump]"); if (j) { const t = box.querySelector(`[data-id="${j.dataset.jump}"]`); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); } return; }
+      if (m.id < 0 || m.deleted) return;
+      const canW = DM.open && (DM.open.status === "open" || (DM.home && DM.home.owner)), canEd = m.mine && !dmStkM(m.media);
+      sheet("الرسالة", `${canW ? `<div class="dmemo">${EMO.slice(0, 8).map(x => `<button data-e="${x}">${x}</button>`).join("")}</div>` : ""}<div class="card menu">${canW ? `<div class="item" id="mre"><div class="badge">${TI("arrow-back-up")}</div><div class="t"><b>رد</b></div></div>` : ""}${canEd ? `<div class="item" id="med"><div class="badge">${TI("pencil")}</div><div class="t"><b>تعديل</b></div></div>` : ""}${m.body ? `<div class="item" id="mcp"><div class="badge">${TI("copy")}</div><div class="t"><b>نسخ</b></div></div>` : ""}${m.mine ? `<div class="item" id="mdl"><div class="badge">${TI("trash")}</div><div class="t"><b>حذف</b></div></div>` : `<div class="item" id="mrp"><div class="badge">${TI("flag")}</div><div class="t"><b>بلاغ</b><small>توصل للممثل والمالك ويا نص الرسالة بس</small></div></div>`}</div>`, (el2, close) => {
+        el2.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { close(); react(m, b.dataset.e); });
+        const re = el2.querySelector("#mre"); if (re) re.onclick = () => { close(); DM.edit = null; DM.reply = m.id; dmRB(); const tx = d.querySelector("#dmtx"); tx && tx.focus(); };
+        const ed = el2.querySelector("#med"); if (ed) ed.onclick = () => { close(); DM.reply = null; DM.edit = m.id; dmRB(); const tx = d.querySelector("#dmtx"); tx.value = m.body || ""; tx.oninput(); tx.focus(); };
+        const cp = el2.querySelector("#mcp"); if (cp) cp.onclick = () => { copyTxt(m.body || ""); close(); };
+        const dl = el2.querySelector("#mdl"); if (dl) dl.onclick = async () => { try { await xApi("dm_del", { id: m.id }); m.deleted = true; m.body = ""; m.media = null; dmPaint(); close(); } catch(e){ toast(e.message); } };
         const rp = el2.querySelector("#mrp"); if (rp) rp.onclick = async () => { const why = prompt("شنو المشكلة؟ (إزعاج، كلام مسيء، …)"); if (why === null) return; try { await xApi("dm_report", { id: m.id, reason: why }); close(); toast("وصل البلاغ ✅"); } catch(e){ toast(e.message); } }; }); });
     if (bottom || nb) box.scrollTop = box.scrollHeight; }
   // صف «الرسائل الخاصة» بأعلى قائمة المحادثات
@@ -14945,6 +15001,27 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     .dmcomp textarea{flex:1;border:0;outline:none;resize:none;background:var(--bg3);color:var(--text);border-radius:20px;padding:10px 14px;font:inherit;font-size:16px;max-height:120px}
     body:has(.dmv) .sheet-bg{z-index:9500}
     .dmcomp button{border:0;width:42px;height:42px;border-radius:50%;background:#3390ec;color:#fff;display:grid;place-items:center;flex:none}
+    .dmcomp .dmi{background:transparent;color:var(--hint);width:38px}
+    .dmcomp textarea:focus,.dmcomp textarea:focus-visible{outline:none!important;box-shadow:none!important;border:0!important}.dmemo{overflow-x:auto;scrollbar-width:none}.dmemo button{flex:none}
+    .dmav{overflow:hidden;position:relative}.dmav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.dmav.sm{width:38px;height:38px;font-size:15px}
+    .dmlist{background:#dfe7ee}
+    .dmday{align-self:center;margin:6px 0}.dmday span{background:rgba(0,0,0,.18);color:#fff;font-size:12px;padding:3px 10px;border-radius:12px}
+    .dmq{border-inline-start:3px solid #3390ec;background:rgba(51,144,236,.1);border-radius:6px;padding:3px 8px;margin-bottom:4px;font-size:13px;display:flex;flex-direction:column;cursor:pointer}
+    .dmmsg.me .dmq{border-color:#fff;background:rgba(255,255,255,.18)}.dmq b{font-size:12.5px;color:#3390ec}.dmmsg.me .dmq b{color:#fff}.dmq span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+    .dmimg{position:relative;border-radius:12px;overflow:hidden;max-width:260px;max-height:340px;background:rgba(0,0,0,.08);margin:0 0 4px}.dmimg img,.dmimg video{display:block;width:100%;height:100%;object-fit:cover}
+    .dmmsg.hasimg{padding:5px 5px 4px}.dmmsg.hasimg .dmbody,.dmmsg.hasimg small{padding:0 6px}
+    .dmimg .mplay{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center}
+    .dmmsg.stk{background:transparent!important;box-shadow:none;padding:0}.dmmsg.stk small{background:rgba(0,0,0,.25);color:#fff;border-radius:8px;padding:0 6px;display:inline-block}
+    .dmstk img,.dmstk video{width:150px;height:150px;object-fit:contain;display:block}
+    .dmfile{display:flex;gap:10px;align-items:center;min-width:180px;cursor:pointer;padding:2px 0 4px}.dmfile>span{width:42px;height:42px;border-radius:10px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+    .dmfile div{min-width:0}.dmfile b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}.dmfile small{opacity:.7}
+    .dmrx{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.dmrx button{border:0;border-radius:999px;padding:2px 8px;font:inherit;font-size:13px;background:rgba(51,144,236,.14);color:inherit}
+    .dmmsg.me .dmrx button{background:rgba(255,255,255,.22)}.dmrx button.on{box-shadow:inset 0 0 0 1.5px #3390ec}.dmmsg.me .dmrx button.on{box-shadow:inset 0 0 0 1.5px #fff}
+    .dmmsg.flash{animation:dmfl 1s}@keyframes dmfl{0%,60%{filter:brightness(.85)}}
+    .dmrb{display:flex;gap:10px;align-items:center;padding:6px 12px;background:var(--bg);border-top:1px solid rgba(127,127,127,.12);color:#3390ec}.dmrb[hidden]{display:none}
+    .dmrb div{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}.dmrb span{color:var(--text);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmrb button{border:0;background:none;color:var(--hint)}
+    .dmemo{display:flex;justify-content:space-between;gap:4px;padding:0 14px 10px}.dmemo button{border:0;background:var(--bg3);border-radius:50%;width:40px;height:40px;font-size:21px}
+    @media (prefers-color-scheme:dark){.dmlist{background:#0e1621}}
   `; document.head.appendChild(st); }
 
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;

@@ -138,11 +138,20 @@ async function notifyReact(msgId: number, who: number, emoji: string) {
 }
 
 // ===== صور الأعضاء: صورة حسابه بالتلي (نجيبها برقم الرسالة حتى ما ينكشف رقم حسابه) =====
+let AVH: { at: number; m: Map<string, number> } | null = null;
+async function serveAvatarDm(h: string) {
+  if (!/^[0-9a-f]{8,64}$/.test(h)) return new Response("none", { status: 404, headers: cors });
+  if (!AVH || Date.now() - AVH.at > 30 * 60e3) AVH = { at: Date.now(), m: new Map((await dmPeople()).map((x) => [x.h, x.id])) };
+  return serveAvatarTid(AVH.m.get(h) || 0);
+}
 async function serveAvatar(mid: number) {
-  const none = () => new Response("none", { status: 404, headers: { ...cors, "Cache-Control": "public, max-age=21600" } });
   const { data: m } = await db.from("chat_messages").select("tg_id").eq("id", mid).maybeSingle();
-  if (!m) return none();
-  let tid = Number(m.tg_id);
+  return serveAvatarTid(m ? Number(m.tg_id) : 0);
+}
+async function serveAvatarTid(tid0: number) {
+  const none = () => new Response("none", { status: 404, headers: { ...cors, "Cache-Control": "public, max-age=21600" } });
+  if (!tid0) return none();
+  let tid = tid0;
   if (tid < -1e13) { const { data: lk } = await db.from("tg_links").select("tg_id").eq("web_id", tid).maybeSingle(); if (!lk?.tg_id) return none(); tid = Number(lk.tg_id); }
   if (!(tid > 0)) return none();
   const wk = Math.floor(Date.now() / (7 * 864e5)); // نحدّثها كل أسبوع
@@ -380,7 +389,8 @@ async function dmThreadFor(uid: number, id: number) {
   return t;
 }
 async function notifyDm(id: number) {
-  const { data: m } = await db.from("dm_messages").select("id, thread, sender, body").eq("id", id).maybeSingle(); if (!m) return { skip: 1 };
+  const { data: m } = await db.from("dm_messages").select("id, thread, sender, body, media").eq("id", id).maybeSingle(); if (!m) return { skip: 1 };
+  if (!m.body && m.media) m.body = /^sticker\./.test(m.media.name || "") ? "🎨 ملصق" : (({ image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي" } as any)[m.media.t] || "📎 " + (m.media.name || "ملف"));
   const { data: t } = await db.from("dm_threads").select("a, b, status").eq("id", m.thread).maybeSingle(); if (!t) return { skip: 2 };
   const to = Number(t.a) === Number(m.sender) ? Number(t.b) : Number(t.a);
   // الإشعار يوصل فوراً، إلا إذا هو فاتح نفس المحادثة هسه (يحچي وياك)
@@ -393,11 +403,49 @@ async function notifyDm(id: number) {
   return { sent };
 }
 
+// رفع صورة/فيديو/ملف للخاص: ينحفظ بقناة التلي مثل ملفات المحادثات ويتخدم من نفس الرابط
+async function dmUpload(req: Request) {
+  let form: FormData; try { form = await req.formData(); } catch { return json({ error: "الملف كبير أو الاتصال انقطع", retry: true }, 400); }
+  const user = (await verifyTelegram(String(form.get("initData") || ""))) || (await verifyWebToken(String(form.get("webToken") || "")));
+  if (!user) return json({ error: "سجّل دخولك أول" }, 401);
+  const uid = Number(user.id), t = await dmThreadFor(uid, +(form.get("thread") || 0));
+  if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
+  const me = await dmWho(uid);
+  if (!me.owner && t.status !== "open") return json({ error: "الصور والملفات بعد ما ينقبل طلب المراسلة" }, 403);
+  const file = form.get("file");
+  if (!(file instanceof File) || !file.size) return json({ error: "ماكو ملف" }, 400);
+  if (file.size > 20 * 1024 * 1024) return json({ error: "الحد الأقصى للملف 20MB" }, 400);
+  const { count } = await db.from("chat_media").select("k", { count: "exact", head: true }).eq("tg_id", uid).gte("created_at", new Date(Date.now() - 3600e3).toISOString());
+  if (!me.owner && (count || 0) >= 30) return json({ error: "وصلت حد الملفات لهالساعة، جرّب بعدين" }, 429);
+  const type = String(file.type || "").toLowerCase();
+  const fname = String(file.name || "file").replace(/[\\/\u0000-\u001f<>"]/g, "_").slice(-120) || "file";
+  const ext = (fname.includes(".") ? fname.split(".").pop()! : "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6);
+  const kind = type.startsWith("image/") && !/svg/.test(type) ? "image" : type.startsWith("video/") ? "video" : type.startsWith("audio/") ? "audio" : "file";
+  const { data: chs } = await db.from("settings").select("key, value").in("key", ["chat_channel", "files_channel"]);
+  const ch = String((chs || []).find((x: any) => x.key === "chat_channel")?.value || (chs || []).find((x: any) => x.key === "files_channel")?.value || "").trim();
+  if (!ch) return json({ error: "قناة التخزين مو مضبوطة" }, 400);
+  const fd = new FormData(); fd.append("chat_id", /^(@|-?\d+$)/.test(ch) ? ch : "@" + ch);
+  fd.append("document", file, kind === "file" || kind === "audio" ? fname : `dm.${ext || (kind === "image" ? "jpg" : "mp4")}`);
+  fd.append("caption", "🔒 ملف محادثة خاصة"); fd.append("disable_notification", "true");
+  const r: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => null);
+  if (!r?.ok) return json({ error: "فشل الرفع: " + (r?.description || "خطأ بالاتصال"), retry: true }, 502);
+  const m = r.result, fid = m.document?.file_id || m.video?.file_id || m.audio?.file_id || m.animation?.file_id || (m.photo && m.photo[m.photo.length - 1]?.file_id);
+  if (!fid) return json({ error: "فشل الرفع", retry: true }, 502);
+  const k = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const { error } = await db.from("chat_media").insert({ k, tg_file: fid, tg_id: uid, kind, ext: ext || null, size: file.size, ch, ch_msg: m.message_id || null, name: fname, mime: type || null });
+  if (error) return json({ error: "فشل حفظ الملف", retry: true }, 500);
+  return json({ ok: true, k, kind, ext, name: fname, size: file.size });
+}
+const dmMsg = (m: any, uid: number) => ({ id: m.id, mine: Number(m.sender) === uid, body: m.deleted ? "" : m.body, deleted: m.deleted, created_at: m.created_at,
+  media: m.deleted ? null : m.media, reply_to: m.reply_to, edited: m.edited, reacts: m.reacts || {} });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method === "GET") { const sp = new URL(req.url).searchParams, av = sp.get("avm"), tv = sp.get("tv");
     if (sp.has("tvs")) return serveTv(req);
+    if (sp.get("avd")) return serveAvatarDm(String(sp.get("avd")));
     return tv ? serveAnnVideo(req, tv) : av ? serveAvatar(+av || 0) : serveSticker(req); }
+  if ((req.headers.get("content-type") || "").includes("multipart/form-data")) return dmUpload(req);
   let body: any = {};
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const A = String(body.action || ""), P = body.payload || {};
@@ -457,7 +505,7 @@ Deno.serve(async (req) => {
     }
     case "dm_fetch": {
       const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
-      let q = db.from("dm_messages").select("id, sender, body, created_at, deleted").eq("thread", t.id).order("id", { ascending: false }).limit(60);
+      let q = db.from("dm_messages").select("id, sender, body, created_at, deleted, media, reply_to, edited, reacts").eq("thread", t.id).order("id", { ascending: false }).limit(60);
       if (P.after) q = q.gt("id", +P.after); if (P.before) q = q.lt("id", +P.before);
       const { data: ms } = await q; const L = (ms || []).reverse();
       const other = Number(t.a) === uid ? Number(t.b) : Number(t.a);
@@ -465,7 +513,7 @@ Deno.serve(async (req) => {
       if (top && !P.before) await db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: top });
       const { data: rr } = await db.from("dm_reads").select("last_id").eq("thread", t.id).eq("tg_id", other).maybeSingle();
       return json({ ok: true, status: t.status, mine_req: Number(t.requested_by) === uid, read: rr?.last_id || 0,
-        msgs: L.map((m: any) => ({ id: m.id, mine: Number(m.sender) === uid, body: m.deleted ? "" : m.body, deleted: m.deleted, created_at: m.created_at })) });
+        msgs: L.map((m: any) => dmMsg(m, uid)) });
     }
     case "dm_seen": {
       const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "no" }, 404);
@@ -475,18 +523,24 @@ Deno.serve(async (req) => {
     }
     case "dm_send": {
       const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
-      const body2 = String(P.body || "").trim().slice(0, 4000); if (!body2) return json({ error: "الرسالة فاضية" }, 400);
+      const body2 = String(P.body || "").trim().slice(0, 4000);
+      let media: any = null;
+      if (P.media && P.media.k) { const { data: cm } = await db.from("chat_media").select("k, kind, name, size, tg_id").eq("k", String(P.media.k)).maybeSingle();
+        if (!cm || Number(cm.tg_id) !== uid) return json({ error: "الملف مو موجود" }, 400);
+        media = { k: cm.k, t: cm.kind, name: cm.name, size: cm.size, w: +P.media.w || undefined, h: +P.media.h || undefined, d: +P.media.d || undefined }; }
+      if (!body2 && !media) return json({ error: "الرسالة فاضية" }, 400);
       const me = await dmWho(uid), other = Number(t.a) === uid ? Number(t.b) : Number(t.a);
       if (!me.owner) {
         const { data: bl } = await db.from("dm_blocks").select("tg_id").eq("tg_id", other).eq("blocked", uid).maybeSingle(); if (bl) return json({ error: "ما يستقبل رسائل منك" }, 403);
         if (t.status === "declined") return json({ error: "انرفض طلب المراسلة" }, 403);
         if (t.status === "pending") { if (Number(t.requested_by) !== uid) return json({ error: "اقبل الطلب أول حتى ترد" }, 403);
           const { count } = await db.from("dm_messages").select("id", { count: "exact", head: true }).eq("thread", t.id).eq("sender", uid);
-          if ((count || 0) >= DM_MAX_PENDING) return json({ error: "انتظر لحد ما يقبل طلبك" }, 429); }
+          if ((count || 0) >= DM_MAX_PENDING) return json({ error: "انتظر لحد ما يقبل طلبك" }, 429);
+          if (media && !/^sticker\./.test(media.name || "")) return json({ error: "الصور والملفات بعد ما ينقبل طلب المراسلة" }, 403); }
       }
-      const { data: m, error } = await db.from("dm_messages").insert({ thread: t.id, sender: uid, body: body2 }).select("id, created_at").single();
+      const { data: m, error } = await db.from("dm_messages").insert({ thread: t.id, sender: uid, body: body2 || null, media, reply_to: +P.reply_to || null }).select("id, created_at").single();
       if (error) return json({ error: error.message }, 500);
-      await Promise.all([db.from("dm_threads").update({ last_at: m.created_at, last_body: body2.slice(0, 120), ...(me.owner && t.status !== "open" ? { status: "open" } : {}) }).eq("id", t.id), db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: m.id })]);
+      await Promise.all([db.from("dm_threads").update({ last_at: m.created_at, last_body: (body2 || (media ? (/^sticker\./.test(media.name || "") ? "🎨 ملصق" : media.t === "image" ? "🖼️ صورة" : media.t === "video" ? "🎬 فيديو" : "📎 " + media.name) : "")).slice(0, 120), ...(me.owner && t.status !== "open" ? { status: "open" } : {}) }).eq("id", t.id), db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: m.id })]);
       return json({ ok: true, id: m.id, created_at: m.created_at });
     }
     case "dm_answer": {
@@ -499,6 +553,22 @@ Deno.serve(async (req) => {
       const { data: m } = await db.from("dm_messages").select("id, sender").eq("id", +P.id || 0).maybeSingle();
       if (!m || Number(m.sender) !== uid) return json({ error: "مو رسالتك" }, 403);
       await db.from("dm_messages").update({ deleted: true, body: null }).eq("id", m.id); return json({ ok: true });
+    }
+    case "dm_edit": {
+      const { data: m } = await db.from("dm_messages").select("id, sender, deleted, media").eq("id", +P.id || 0).maybeSingle();
+      if (!m || Number(m.sender) !== uid || m.deleted) return json({ error: "مو رسالتك" }, 403);
+      const b = String(P.body || "").trim().slice(0, 4000); if (!b && !m.media) return json({ error: "الرسالة فاضية" }, 400);
+      await db.from("dm_messages").update({ body: b || null, edited: true }).eq("id", m.id); return json({ ok: true });
+    }
+    case "dm_react": {
+      const { data: m } = await db.from("dm_messages").select("id, thread, reacts, deleted").eq("id", +P.id || 0).maybeSingle();
+      if (!m || m.deleted || !(await dmThreadFor(uid, m.thread))) return json({ error: "الرسالة مو موجودة" }, 404);
+      const e = String(P.emoji || "").slice(0, 8); if (!e) return json({ error: "no" }, 400);
+      const { data: rt } = await db.rpc("dm_me", { uid }); const h = String((rt as any)?.me || ""); if (!h) return json({ error: "no" }, 500);
+      const R: Record<string, string[]> = {}; let had = false;
+      for (const [k, v] of Object.entries(m.reacts || {})) { const L = (v as string[]).filter((x) => x !== h); if (k === e && L.length !== (v as string[]).length) had = true; if (L.length) R[k] = L; }
+      if (!had) (R[e] = R[e] || []).push(h); // تفاعل واحد لكل شخص، والضغط مرة ثانية يشيله
+      await db.from("dm_messages").update({ reacts: R }).eq("id", m.id); return json({ ok: true, reacts: R });
     }
     case "dm_block": {
       const PP = await dmPeople(), o = PP.find((x) => x.h === String(P.h || "")); if (!o) return json({ error: "ما لگينا الشخص" }, 404);
