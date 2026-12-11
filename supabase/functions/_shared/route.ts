@@ -17,7 +17,7 @@ if (S2_ON) {
     if (!to2) return base(input as any, init);
     const req = input instanceof Request ? input : null;
     const h = new Headers(init?.headers ?? req?.headers);
-    h.set("apikey", K2); h.set("Authorization", "Bearer " + K2);
+    h.set("apikey", K2); if (K2.startsWith("eyJ")) h.set("Authorization", "Bearer " + K2); else h.delete("Authorization");
     return base(S2 + "/rest/v1/" + rest, { method: init?.method ?? req?.method ?? "GET", headers: h, body: init?.body ?? (req ? req.body : undefined), signal: init?.signal ?? req?.signal, ...(req?.body ? { duplex: "half" } : {}) } as any);
   }) as typeof fetch;
 }
