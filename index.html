@@ -14928,8 +14928,8 @@ function shareToChat(text, what){
 const deepLink = (k, id) => `${APP_TG_LINK}?startapp=${k}_${id}`;
 function openDeep(sp){ const m = /^(ann|ev|post)_([A-Za-z0-9-]+)$/.exec(String(sp || "")); if (!m) return false;
   try { if (m[1] === "ann") annOpen(m[2]); else if (m[1] === "ev") evOpen(m[2]); else sbPreview(m[2]); return true; } catch(e){ return false; } }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href*="startapp="]'); if (!a) return;
-  const sp = (String(a.getAttribute("href")).match(/startapp=([^&#\s]+)/) || [])[1]; if (sp && /^(ann|ev|post)_/.test(sp)) { e.preventDefault(); e.stopPropagation(); haptic(); openDeep(sp); } }, true);
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href*="startapp="],[data-link*="startapp="]'); if (!a) return;
+  const sp = (String(a.getAttribute("data-link") || a.getAttribute("href")).match(/startapp=([^&#\s]+)/) || [])[1]; if (sp && /^(ann|ev|post)_/.test(sp)) { e.preventDefault(); e.stopPropagation(); haptic(); openDeep(sp); } }, true);
 setTimeout(() => { try { const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("open"); if (sp && (authed() || /^wl_/.test(sp))) openDeep(sp); } catch(e){} }, 1800);
 const fmtWhen = d => { try { return new Date(d).toLocaleString("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }); } catch(e){ return ""; } };
 { const _as = annShare; annShare = function(id){
