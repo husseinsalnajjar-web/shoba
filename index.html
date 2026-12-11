@@ -8774,13 +8774,14 @@ function sbPreview(pid){
   const tr = sbTrOf(p), trP = !p.translated_from && S.posts.find(x => x.translated_from === p.id), orig = p.translated_from && S.posts.find(x => x.id === p.translated_from);
   const dr = sbDrive(p), r = sbRev(p.id), isImg = p.type === "image";
   const prevBox = isImg && !dr && /^https?:/.test(p.url || "") && !/t\.me\//.test(p.url) ? `<img src="${esc(p.url)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')">`
-    : dr ? `<img src="https://drive.google.com/thumbnail?id=${dr}&sz=w800" alt="" loading="lazy" onerror="this.parentNode.classList.add('none')">` : "";
+    : dr ? `<img src="https://drive.google.com/thumbnail?id=${dr}&sz=w800" alt="" loading="lazy" onerror="this.parentNode.classList.add('none');const h=this.closest('.sbpv')&&this.closest('.sbpv').querySelector('.uxdrv');if(h)h.hidden=false">` : "";
   const host = (() => { try { return new URL(p.url).hostname.replace(/^www\./, ""); } catch(e){ return ""; } })();
   const dl = dr ? `https://drive.google.com/uc?export=download&id=${dr}` : "";
   sheet(`<span class="kch" style="--kc:${c}">${s ? ic(s.icon) : ""} ${esc(s ? s.name : "")}</span>`, `<div class="sbpv" style="--sc:${c}">
     <div class="sbpvh"><span class="sbsrcb ${p.section === "student" ? "st" : "dr"}">${TI(p.section === "student" ? "pencil" : "school")} ${sbSrc(p)}${p.source === "classroom" ? " • Classroom" : ""}${p.section === "student" && p.created_by && p.source !== "ai_translate" ? " • @" + esc(p.created_by) : ""}</span>
       <h3 dir="auto">${esc(p.title)}</h3></div>
     ${prevBox ? `<div class="sbthumb">${prevBox}<span class="ph">${TI(ICON[p.type] || "file-text")}<small>ما تتوفر معاينة لهذا الملف</small></span></div>` : `<div class="sbthumb none"><span class="ph">${TI(ICON[p.type] || "file-text")}<small>${esc(sbType(p))}${host ? " • " + esc(host) : ""}</small></span></div>`}
+    ${dr ? `<div class="uxdrv" hidden role="note">${TI("alert-triangle")}<div><b>المعاينة ما اشتغلت</b><small>يمكن الملف على Drive يحتاج صلاحية. اضغط «فتح بـ Drive»، وإذا طلبها Google اضغط «طلب الوصول» بنفسك.</small><button type="button" class="btn sec" data-uxdrv>${TI("link")} فتح بـ Drive</button></div></div>` : ""}
     <div class="evrows" style="--kc:${c}">
       <div>${TI(ICON[p.type] || "file-text")}<span>النوع</span><b>${sbType(p)}</b></div>
       <div>${TI("calendar-due")}<span>انضاف</span><b>${fmtDate(p.created_at)} • ${sbAgo(p.created_at)}</b></div>
@@ -8798,6 +8799,7 @@ function sbPreview(pid){
   </div>`, (el, close) => {
     const q = x => el.querySelector(x);
     q("[data-sbo]").onclick = () => { close(); sbOpen(p); };
+    const ud = q("[data-uxdrv]"); if (ud) ud.onclick = () => openUrl("https://drive.google.com/file/d/" + dr + "/view");
     const sb = q("[data-sbs]"); if (sb) sb.onclick = () => { close(); studySheet(p.id); };
     const pd = q("[data-sbpad]"); if (pd) pd.onclick = () => { if (typeof addScratchTask === "function") { addScratchTask(`📖 ${s ? s.name + ": " : ""}${p.title}`); haptic(); toast("انضافت المحاضرة لورقتك السريعة 📝"); } };
     const pf = q("[data-sbpdf]"); if (pf) pf.onclick = () => { sbRecord(p.id); openUrl(PDF_APP + "?id=" + encodeURIComponent(pdfId(p))); };
@@ -13473,7 +13475,7 @@ function openGlobalSearch(){
       const box = document.getElementById("mpHereBox"); if (!box) return;
       box.innerHTML = mapHereOn()
         ? `<div class="map-here"><span>📍</span><div><b>إنت هسه يم ${mapBdi(hereName())}</b><small>أي قاعة تختارها، الطريق إلها يبدي من هنا</small></div><button type="button" class="mh-ed" id="mpHereEd">غيّر</button><button type="button" id="mpHereX" aria-label="إلغاء مكاني">✕</button></div>`
-        : `<button type="button" class="map-here map-here-ask" id="mpHereAsk"><span>📍</span><div><b>وين إنت هسه؟</b><small>حدد مكانك، والبوصلة توصلك منه لأي قاعة</small></div><span class="chev">‹</span></button>`;
+        : `<button type="button" class="map-here map-here-ask" id="mpHereAsk"><span>📍</span><div><b>وين إنت هسه؟</b><small>اختار إنت نقطة البداية من الخريطة (بدون GPS)، والبوصلة توصلك منه لأي قاعة</small></div><span class="chev">‹</span></button>`;
       const ask = box.querySelector("#mpHereAsk"), ed = box.querySelector("#mpHereEd"), x = box.querySelector("#mpHereX");
       if (ask) ask.onclick = () => { haptic(); pickHere(); };
       if (ed) ed.onclick = () => { haptic(); pickHere(); };
@@ -15497,6 +15499,7 @@ body:not(.ux-home) #topDock #wowIsland{display:none!important}
 /* ورقتي والإعدادات انتقلت لقائمة «المزيد» */
 #topDock #dkPad,#topDock #dkSet{display:none!important}
 .uxevm{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:8px}.uxevm[hidden]{display:none}.uxevt.hasn::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);margin-inline-start:4px;display:inline-block}
+.uxdrv{display:flex;gap:12px;align-items:flex-start;margin:12px 0;padding:12px;border-radius:14px;background:color-mix(in srgb,#f59e0b 12%,var(--bg));border:1px solid color-mix(in srgb,#f59e0b 40%,transparent)}.uxdrv[hidden]{display:none}.uxdrv>.ti{color:#d97706;flex:none}.uxdrv b{display:block;font-size:15px}.uxdrv small{display:block;font-size:13.5px;line-height:1.6;color:var(--hint);margin:4px 0 8px}.uxdrv .btn{margin:0;min-height:44px}
 #uxMore{position:relative}
 .uxgl{display:block;margin:16px 16px 8px;font-size:13px;font-weight:700;color:var(--hint)}
 #uxMoreM{position:fixed;z-index:9000;inset-inline-start:16px;top:64px;min-width:200px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:8px;display:flex;flex-direction:column;gap:4px}
@@ -15572,7 +15575,8 @@ body:not(.ux-home) #topDock #wowIsland{display:none!important}
     const cm = sec.find(b => b.matches("[data-cm]")); if (cm && /\(\d+\)/.test(cm.textContent)) tg.classList.add("hasn");
     sec.forEach(b => box.appendChild(b)); });
   new MutationObserver(() => { try { if (S.tab === "exams" || S.tab === "hub") evMore(); } catch(e){} }).observe(document.body, { childList: true, subtree: true });
-  const post = () => { try { document.body.classList.toggle("ux-home", S.tab === "home" && !S.subject); addMore(); if (S.tab === "chat" && !S.chatRoom) groupCtools(); if (S.tab === "home") blitzX(); } catch(e){} };
+  const homeOrder = () => { const t = $q("#hmTools"), c = $q(".hmcont"); if (t && c && t.parentNode === c.parentNode && t.compareDocumentPosition(c) & 4) t.before(c); };
+  const post = () => { try { document.body.classList.toggle("ux-home", S.tab === "home" && !S.subject); if (S.tab === "home") homeOrder(); addMore(); if (S.tab === "chat" && !S.chatRoom) groupCtools(); if (S.tab === "home") blitzX(); } catch(e){} };
   const _r = render; render = function(){ const o = _r.apply(this, arguments); post(); return o; };
   post();
 })();
