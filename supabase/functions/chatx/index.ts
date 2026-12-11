@@ -33,6 +33,8 @@ const cfetch: typeof fetch = async (input, init) => {
 };
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { global: { fetch: cfetch } });
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
+// البث المباشر للمحادثات صار بالسيرفر 2؟ (يتفعّل وي سر S2_SERVICE_KEY)
+const RT2 = !!Deno.env.get("S2_SERVICE_KEY");
 const APP_LINK = "https://t.me/IT_AI_AB_bot/app";
 const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
 const KB = { inline_keyboard: [[{ text: "💬 فتح المحادثة", url: APP_LINK }]] };
@@ -502,7 +504,7 @@ Deno.serve(async (req) => {
       const rm = new Map((rd || []).map((x: any) => [x.thread, x.last_id]));
       const unread: Record<string, number> = {}; for (const m of last || []) if (Number(m.sender) !== uid && m.id > (rm.get(m.thread) || 0)) unread[m.thread] = (unread[m.thread] || 0) + 1;
       const vis = PP.filter((x) => x.id !== uid && (me.owner || me.staff || x.role || !me.sec || !x.sec || x.sec === me.sec));
-      return json({ ok: true, me: (rt as any)?.me, topic: (rt as any)?.topic, owner: me.owner, allow: pf?.allow || "all",
+      return json({ ok: true, rt2: RT2, me: (rt as any)?.me, topic: (rt as any)?.topic, owner: me.owner, allow: pf?.allow || "all",
         threads: T.map((t: any) => { const o: any = pm.get(Number(t.a) === uid ? Number(t.b) : Number(t.a)) || {};
           return { id: t.id, status: t.status, mine_req: Number(t.requested_by) === uid, last_at: t.last_at, last: t.last_body, unread: unread[t.id] || 0, who: { h: o.h, name: o.name || "حساب محذوف", grp: o.grp, role: o.role } }; }),
         people: vis.map((x) => ({ h: x.h, name: x.name, grp: x.grp, role: x.role })).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar")),
@@ -626,7 +628,7 @@ Deno.serve(async (req) => {
         return (!!ad && (ad.role !== "rep" || +ad.section === n)) || (st?.grp && SEC[st.grp] === n) || mine.has(r); });
       const { data, error } = await db.rpc("cx_topics", { rooms: ok, uid });
       if (error) return json({ error: error.message }, 500);
-      return json({ ok: true, ...data });
+      return json({ ok: true, ...data, rt2: RT2 });
     }
     // الجهاز استلم قائمة المحادثات (آخر رسالة بكل وحدة) ← وصلت لجهازه
     case "got": {

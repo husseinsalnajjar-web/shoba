@@ -14603,14 +14603,19 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   // ===== الرسائل توصل بأجزاء من الثانية: السيرفر يبث الرسالة نفسها لحظة ما تنكتب، والتطبيق يعرضها فوراً =====
   // القديم محفوظ بالجهاز، والسيرفر يرسل بس الجديد (رسالة/تعديل/حذف/شافها/وصلت/تفاعل)
   const RT = { me: "", ch: {}, live: {}, sig: "", at: 0, cl: null, busy: 0, fix: {}, fixT: {}, rxT: 0 };
-  const rtCl = () => RT.cl || (window.supabase ? (RT.cl = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })) : null);
+  // البث المباشر للمحادثات: من السيرفر 2 (فرانكفورت) إذا السيرفر گال rt2، وإلا السيرفر 1
+  const RT2_URL = "https://eclvkilksriermlcabwo.supabase.co", RT2_KEY = "sb_publishable_fthMGROexIvWD2bNfu4vGQ_B32MWmyA";
+  const rtFlag = v => { if (typeof v !== "boolean" || v === !!window.__rt2) return; window.__rt2 = v;
+    try { Object.values(RT.ch).forEach(c => { try { c.unsubscribe(); } catch(e){} }); } catch(e){} RT.ch = {}; RT.live = {}; RT.sig = ""; RT.cl = null;
+    try { if (DM.sub) { DM.sub.unsubscribe(); DM.sub = null; } } catch(e){} setTimeout(() => { try { rtSetup(); dmSub(); } catch(e){} }, 300); };
+  const rtCl = () => RT.cl || (window.supabase ? (RT.cl = window.supabase.createClient(window.__rt2 ? RT2_URL : SUPABASE_URL, window.__rt2 ? RT2_KEY : SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })) : null);
   const rtSetup = async () => {
     if (RT.busy || !authed() || !S.chat.loaded) return;
     if (!window.supabase) { setTimeout(rtSetup, 1500); return; }
     const rooms = chatRooms().map(r => r.id).filter(Boolean), sig = rooms.join(",");
     if (!rooms.length || (RT.sig === sig && Date.now() - RT.at < 6 * 3600e3)) return;
     RT.busy = 1;
-    try { const r = await xApi("rt", { rooms }); RT.me = r.me || ""; RT.sig = sig; RT.at = Date.now(); const cl = rtCl(); if (!cl) return;
+    try { const r = await xApi("rt", { rooms }); if (typeof r.rt2 === "boolean" && r.rt2 !== !!window.__rt2) { window.__rt2 = r.rt2; Object.values(RT.ch).forEach(c => { try { c.unsubscribe(); } catch(e){} }); RT.ch = {}; RT.live = {}; RT.cl = null; } RT.me = r.me || ""; RT.sig = sig; RT.at = Date.now(); const cl = rtCl(); if (!cl) return;
       Object.entries(r.topics || {}).forEach(([room, topic]) => { if (RT.ch[room]) return;
         RT.ch[room] = cl.channel(topic)
           .on("broadcast", { event: "i" }, x => { try { rtMsg(room, x.payload, true); } catch(e){} })
@@ -14847,7 +14852,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const dmWhat = m => m.body ? m.body : m.media ? (dmStkM(m.media) ? "🎨 ملصق" : (KIND_AR[m.media.t] || "📎 ملف")) : "";
   const dmFmt = d => { try { const x = new Date(d), n = new Date(); return x.toDateString() === n.toDateString() ? x.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" }) : x.toLocaleDateString("ar-IQ", { day: "numeric", month: "short" }); } catch(e){ return ""; } };
   const dmUnread = () => ((DM.home && DM.home.threads) || []).reduce((a, t) => a + (t.unread || 0) + (t.status === "pending" && !t.mine_req ? 1 : 0), 0);
-  const dmLoad = async () => { const r = await xApi("dm_home", {}); DM.home = r; DM.at = Date.now(); dmSub(); try { cxDrawList(); } catch(e){} try { renderNav(); } catch(e){} return r; };
+  const dmLoad = async () => { const r = await xApi("dm_home", {}); try { rtFlag(r.rt2); } catch(e){} DM.home = r; DM.at = Date.now(); dmSub(); try { cxDrawList(); } catch(e){} try { renderNav(); } catch(e){} return r; };
   const dmSub = () => { const h = DM.home; if (!h || !h.topic || DM.sub) return; const cl = rtCl(); if (!cl) return;
     DM.sub = cl.channel(h.topic).on("broadcast", { event: "m" }, x => dmEvent(x.payload, true)).on("broadcast", { event: "u" }, x => dmEvent(x.payload, false)).subscribe(); };
   function dmEvent(p, isNew){
