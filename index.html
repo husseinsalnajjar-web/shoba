@@ -15158,6 +15158,21 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   { const q = new URLSearchParams(location.search).get("dm");
     if (q) { try { const u = new URL(location.href); u.searchParams.delete("dm"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch(e){}
       const go = (n = 0) => { if (authed()) dmOpenId(q).catch(() => {}); else if (n < 20) setTimeout(() => go(n + 1), 500); }; setTimeout(go, 1200); } }
+  // الرجوع لنفس المكان: من يطلع الطالب من التطبيق ويرجع، يفتح على آخر صفحة/محادثة كان بيها (مو الرئيسية)
+  { const LK = "ux_last_v1";
+    const _dmT = dmThread; dmThread = function(t){ try { window.__dmCur = t && t.id; } catch(e){} return _dmT.apply(this, arguments); };
+    const save = () => { try { const dm = document.querySelector(".dmv") && window.__dmCur ? String(window.__dmCur) : "";
+      localStorage.setItem(LK, JSON.stringify({ tab: S.tab, room: S.chatRoom || "", dm, at: Date.now() })); } catch(e){} };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+    addEventListener("pagehide", save); setInterval(() => { if (!document.hidden) save(); }, 15000);
+    let L = null; try { L = JSON.parse(localStorage.getItem(LK) || "null"); } catch(e){}
+    let deep = /[?&](dm|room|ann|open|tab)=/.test(location.search); try { deep = deep || !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param); } catch(e){}
+    if (L && !deep && Date.now() - L.at < 12 * 36e5 && (L.tab && L.tab !== "home" || L.dm)) {
+      const go = (n = 0) => { if (!authed() || !S.grp) { if (n < 30) setTimeout(() => go(n + 1), 400); return; }
+        try { if (L.dm) { if (S.tab !== "chat") switchTab("chat"); dmOpenId(L.dm).catch(() => {}); }
+          else if (L.tab === "chat" && L.room) openRoom(L.room);
+          else if (L.tab && L.tab !== S.tab) switchTab(L.tab); } catch(e){} };
+      setTimeout(go, 300); } }
   try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", e => { const u = e.data && e.data.open; const m = String(u || "").match(/[?&]dm=(\d+)/); if (m) dmOpenId(m[1]).catch(() => {}); }); } catch(e){}
 
   // سحب الرسالة يمين أو يسار = رد عليها
