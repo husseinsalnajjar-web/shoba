@@ -15496,6 +15496,7 @@ body.cxroom #msgs .msg .mn{color:var(--gold)!important}
 body:not(.ux-home) #topDock #wowIsland{display:none!important}
 /* ورقتي والإعدادات انتقلت لقائمة «المزيد» */
 #topDock #dkPad,#topDock #dkSet{display:none!important}
+.uxevm{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:8px}.uxevm[hidden]{display:none}.uxevt.hasn::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);margin-inline-start:4px;display:inline-block}
 #uxMore{position:relative}
 .uxgl{display:block;margin:16px 16px 8px;font-size:13px;font-weight:700;color:var(--hint)}
 #uxMoreM{position:fixed;z-index:9000;inset-inline-start:16px;top:64px;min-width:200px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:8px;display:flex;flex-direction:column;gap:4px}
@@ -15560,6 +15561,17 @@ body:not(.ux-home) #topDock #wowIsland{display:none!important}
     const w = document.createElement("div"); w.className = "uxBlitzW"; b.before(w); w.appendChild(b);
     const x = document.createElement("button"); x.type = "button"; x.className = "uxBlitzX"; x.setAttribute("aria-label", "إخفاء التحدي"); x.textContent = "✕"; w.appendChild(x);
     x.onclick = e => { e.stopPropagation(); try { localStorage.setItem("ux_blitz_off", "1"); } catch(e){} w.remove(); toast("انخفى التحدي — تلگاه بأدوات المذاكرة"); }; };
+
+  // 5) المواعيد: الأزرار الثانوية (التقويم، خطة الإنقاذ، علّق، حوّل للكروب) تحت «المزيد»
+  const evMore = () => document.querySelectorAll(".crow2").forEach(r => {
+    const sec = [...r.querySelectorAll(":scope > [data-evcal], :scope > [data-evplan], :scope > [data-cm^='exam|'], :scope > [data-evshr]")];
+    if (!sec.length) return; let box = r.querySelector(":scope > .uxevm"), tg = r.querySelector(":scope > .uxevt");
+    if (!box) { tg = document.createElement("button"); tg.type = "button"; tg.className = "cal uxevt"; tg.setAttribute("aria-expanded", "false"); tg.innerHTML = `${TI("dots-vertical")} المزيد`;
+      box = document.createElement("span"); box.className = "uxevm"; box.hidden = true; r.append(tg, box);
+      tg.onclick = e => { e.stopPropagation(); box.hidden = !box.hidden; tg.setAttribute("aria-expanded", String(!box.hidden)); }; }
+    const cm = sec.find(b => b.matches("[data-cm]")); if (cm && /\(\d+\)/.test(cm.textContent)) tg.classList.add("hasn");
+    sec.forEach(b => box.appendChild(b)); });
+  new MutationObserver(() => { try { if (S.tab === "exams" || S.tab === "hub") evMore(); } catch(e){} }).observe(document.body, { childList: true, subtree: true });
   const post = () => { try { document.body.classList.toggle("ux-home", S.tab === "home" && !S.subject); addMore(); if (S.tab === "chat" && !S.chatRoom) groupCtools(); if (S.tab === "home") blitzX(); } catch(e){} };
   const _r = render; render = function(){ const o = _r.apply(this, arguments); post(); return o; };
   post();
