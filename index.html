@@ -15024,6 +15024,32 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     @media (prefers-color-scheme:dark){.dmlist{background:#0e1621}}
   `; document.head.appendChild(st); }
 
+  // ===== حسابين بنفس الاسم: نطلب من الطالب يختار واحد ويحذف الثاني =====
+  const acctApi = async (action, payload) => { const r = await fetch(fnRegion(`${SUPABASE_URL}/functions/v1/acct`), { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
+    const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j; };
+  const dupRun = async () => { if (!authed() || dupRun.done) return; dupRun.done = 1;
+    let r; try { r = await acctApi("dup_check", {}); } catch(e){ return; }
+    if (!r.me || !(r.list || []).length) return;
+    const nokey = "dup_no:" + r.list.map(x => x.h).sort().join(","); try { if (localStorage.getItem(nokey)) return; } catch(e){}
+    const kindL = k => k === "tg" ? "حساب تلي" : "حساب الموقع";
+    const row = (x, me) => `<div class="item dupi" data-del="${me ? "me" : esc(x.h)}"><div class="badge">${TI(x.kind === "tg" ? "brand-telegram" : "world")}</div><div class="t"><b dir="auto">${esc(x.name)}${me ? ` <span class="mg okk">اللي فاتح بيه هسه</span>` : ""}</b><small>${kindL(x.kind)}${x.username ? ` • @${esc(x.username)}` : " • بدون يوزر"}${x.at && !me ? ` • آخر نشاط ${agoAr(x.at)}` : ""}</small></div><span class="dupx">${TI("trash")}</span></div>`;
+    sheet(`${TI("users")} عندك حسابين`, `<p class="hint2" style="margin:0 16px 10px;line-height:1.8">لگينا ${r.list.length > 1 ? r.list.length + " حسابات ثانية" : "حساب ثاني"} بنفس اسمك وبنفس كروبك. لازم يبقى حساب واحد بس.<br><b>اضغط على الحساب اللي تريد تحذفه:</b></p>
+      <div class="card menu">${row(r.me, true)}${r.list.map(x => row(x, false)).join("")}</div>
+      <button class="btn sec" id="dupno" style="margin-top:12px">مو آني، هذا شخص ثاني بنفس الاسم</button>`, (el, close) => {
+      el.querySelector("#dupno").onclick = () => { try { localStorage.setItem(nokey, "1"); } catch(e){} close(); };
+      el.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const me = b.dataset.del === "me", o = me ? r.me : r.list.find(x => x.h === b.dataset.del);
+        const keep = me ? r.list[0] : r.me;
+        const warn = me ? `راح ينحذف الحساب اللي فاتح بيه هسه (${kindL(r.me.kind)}) وتطلع منه. بعدها ادخل بحسابك الثاني (${kindL(keep.kind)}${keep.username ? " @" + keep.username : ""}).` : `راح ينحذف ${kindL(o.kind)}${o.username ? " @" + o.username : ""} وتبقى بهذا الحساب.`;
+        if (!confirm(`${warn}\n\nالحذف نهائي وما يرجع. متأكد؟`)) return;
+        try { const x = await acctApi("dup_delete", { which: me ? "me" : o.h, keep: me ? keep.h : undefined }); close();
+          if (x.pending) return toast("اليوزرين مختلفين، فوصل طلبك للمالك حتى يتأكد ويحذفه ✅");
+          if (x.deleted === "me") { toast("انحذف هذا الحساب ✅"); try { localStorage.removeItem("wt"); } catch(e){} setTimeout(() => location.reload(), 1200); return; }
+          toast("انحذف الحساب الثاني ✅"); }
+        catch(e){ toast(e.message); } }); }); };
+  setTimeout(dupRun, 6000); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(dupRun, 1500); });
+  { const st = document.createElement("style"); st.textContent = `.dupi{cursor:pointer}.dupi .dupx{color:#e5484d;opacity:.8}.dupi .dupx svg{width:20px;height:20px}`; document.head.appendChild(st); }
+
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };
   const _dcT = drawComposer; drawComposer = function(){ const out = _dcT.apply(this, arguments); try { addStkBtn(); } catch(e){} return out; };
