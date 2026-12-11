@@ -7632,7 +7632,7 @@ function annCard(a, full){
   return `<article class="anc${a.pinned ? " pin" : ""}${isNew ? " nw" : ""}${au.official ? " off" : ""}${full ? " full" : ""}" data-aid="${a.id}">
     <div class="anh"><span class="av" style="background:${nameColor(au.name)}">${esc(String(au.name).replace("@", "").trim()[0] || "؟")}</span>
       <div class="t"><b>${esc(au.name)}${au.official ? `<span class="aof">${TI("shield")} رسمي</span>` : ""}</b><small>${au.role ? esc(au.role) + " • " : ""}<time title="${esc(d.toLocaleString("ar-IQ"))}">${agoAr(a.created_at)}</time></small></div>
-      ${a.pinned ? `<span class="apin">${TI("pin")}</span>` : ""}${isNew ? `<span class="new">جديد</span>` : ""}<button class="amn" data-amenu="${a.id}" aria-label="خيارات">${TI("dots-vertical")}</button></div>
+      ${a.pinned ? `<span class="apin">${TI("pin")}</span>` : ""}${isNew ? `<span class="new">غير مقروء</span>` : ""}<button class="amn" data-amenu="${a.id}" aria-label="خيارات">${TI("dots-vertical")}</button></div>
     ${sj || gt || a.status === "pending" ? `<div class="atags">${sj ? `<span style="--c:${esc(sj.color || subjStyle(sj.name).c)}">${ic(sj.icon)} ${esc(sj.name)}</span>` : ""}${gt ? `<span>${TI("users")} ${esc(gt)}</span>` : ""}${a.status === "pending" ? `<span class="pend">${TI("hourglass")} ينتظر الموافقة</span>` : ""}</div>` : ""}
     <h3 dir="auto">${esc(a.title)}</h3>
     ${a.body ? `<div class="anb${long ? " clamp" : ""}" dir="auto">${linkify(a.body).replace(/\n/g, "<br>")}</div>${long ? `<button class="amr" data-aopen="${a.id}">اقرأ المزيد</button>` : ""}` : ""}
@@ -7663,12 +7663,12 @@ function annFiltered(){
 const annFiltering = () => !!(AX.q || AX.subj || AX.grp || AX.who || AX.from || AX.to || AX.f !== "all");
 pageAnn = function(){
   const newN = annAll().filter(a => new Date(a.created_at).getTime() > AX.since && !a.pinned).length;
-  const F = [["all", "الكل"], ["new", `جديد${newN ? " " + newN : ""}`], ["pin", "مثبّت"], ["saved", "محفوظ"], ["image", "صور"], ["file", "ملفات"], ["link", "روابط"], ["poll", "تصويت"]];
+  const F = [["all", "الكل"], ["new", `غير المقروء${newN ? " " + newN : ""}`], ["pin", "المثبّت"], ["saved", "محفوظ"], ["image", "صور"], ["file", "ملفات"], ["link", "روابط"], ["poll", "تصويت"]];
   app.innerHTML = `<header class="anhd"><h1>${TI("speakerphone")}<span class="gt">إعلانات الشعبة</span></h1><p>${AX.prefs.muted ? `${TI("bell-off")} إشعارات الإعلانات مكتومة` : AX.prefs.subjects ? `${TI("bell")} تتابع ${AX.prefs.subjects.length} مواد` : `${TI("bell")} توصلك إشعارات كل الإعلانات`}</p></header>
     ${S.offline ? `<div class="aoff">${TI("wifi-off")} ماكو اتصال: تشوف آخر نسخة محفوظة</div>` : ""}
     <div class="atools"><div class="asrch">${TI("search")}<input id="aq" placeholder="دوّر بالإعلانات…" value="${esc(AX.q)}" dir="auto">${AX.q ? `<button id="aqx" aria-label="مسح">✕</button>` : ""}</div>
       <button class="ib${AX.subj || AX.grp || AX.who || AX.from || AX.to ? " on" : ""}" id="aflt" aria-label="فلاتر">${TI("filter")}</button><button class="ib${AX.prefs.muted ? "" : " on"}" id="abell" aria-label="الإشعارات">${TI(AX.prefs.muted ? "bell-off" : "bell")}</button></div>
-    <div class="fchips achips">${F.map(f => `<button data-af2="${f[0]}" class="${AX.f === f[0] ? "on" : ""}">${f[1]}</button>`).join("")}</div>
+    <div class="fchips achips">${F.filter((f, i) => i < 3 || AX.fmore || AX.f === f[0]).map(f => `<button data-af2="${f[0]}" class="${AX.f === f[0] ? "on" : ""}">${f[1]}</button>`).join("")}<button id="afmore" aria-expanded="${!!AX.fmore}">${AX.fmore ? "أقل ‹" : "أنواع أخرى ›"}</button></div>
     ${annActivePills()}
     ${S.admin ? `<div class="aadm"><button class="btn" id="addAnn" style="margin:0">${TI("plus")} إعلان جديد</button>${AX.sched ? `<button class="ib" id="asch" aria-label="المجدولة">${TI("clock")}<i>${AX.sched}</i></button>` : ""}${AX.high ? `<button class="ib${AX.reports ? " red" : ""}" id="arep" aria-label="البلاغات">${TI("flag")}${AX.reports ? `<i>${AX.reports}</i>` : ""}</button>` : ""}</div>` : ""}
     <div id="annlist"></div>`;
@@ -7676,6 +7676,7 @@ pageAnn = function(){
   qi.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { AX.q = qi.value; AX.lim = 15; annDrawList(); const x = document.getElementById("aqx"); if (!x && AX.q) qi.insertAdjacentHTML("afterend", `<button id="aqx" aria-label="مسح">✕</button>`), (document.getElementById("aqx").onclick = annClearQ); }, 220); };
   const qx = document.getElementById("aqx"); if (qx) qx.onclick = annClearQ;
   document.getElementById("aflt").onclick = annFilterSheet; document.getElementById("abell").onclick = annPrefsSheet;
+  { const fm = document.getElementById("afmore"); if (fm) fm.onclick = () => { AX.fmore = !AX.fmore; haptic(); render(); }; }
   app.querySelectorAll("[data-af2]").forEach(b => b.onclick = () => { AX.f = b.dataset.af2; AX.lim = 15; app.querySelectorAll("[data-af2]").forEach(x => x.classList.toggle("on", x === b)); haptic(); annDrawList(); });
   app.querySelectorAll("[data-apill]").forEach(b => b.onclick = () => { AX[b.dataset.apill] = ""; render(); });
   const ad = document.getElementById("addAnn"); if (ad) ad.onclick = () => annForm();
@@ -9060,7 +9061,7 @@ function hmFeed(){
   const au = a => typeof annAuthor === "function" ? annAuthor(a) : { name: a.created_by ? "@" + a.created_by : "الإدارة" };
   return `<div class="hmh"><span>${TI("speakerphone")} موجز الشعبة${fresh.length ? ` <i class="hmcnt">${fresh.length} جديد</i>` : ""}</span><button data-hmtab="ann">الكل ${TI("chevron-left")}</button></div>
     <div class="card hmfeed">${L.map(a => { const n = (S.cmc || {})["ann:" + a.id] || 0, nw = fresh.includes(a);
-      return `<button class="hmf${a.pinned ? " pin" : ""}" data-hmann="${a.id}"><span class="t"><small>${a.pinned ? `${TI("pin")} مثبّت • ` : nw ? `<b class="nwd">جديد</b> • ` : ""}${esc(au(a).name)} • ${agoAr(a.created_at)}</small>
+      return `<button class="hmf${a.pinned ? " pin" : ""}" data-hmann="${a.id}"><span class="t"><small>${a.pinned ? `${TI("pin")} مثبّت • ` : nw ? `<b class="nwd">غير مقروء</b> • ` : ""}${esc(au(a).name)} • ${agoAr(a.created_at)}</small>
         <b dir="auto">${esc(a.title)}</b>${a.body ? `<em dir="auto">${esc(String(a.body).replace(/\s+/g, " ").slice(0, 120))}</em>` : ""}</span>
         <span class="hmfm">${n ? `${TI("messages")}${n}` : ""}${(a.files || []).length ? TI("paperclip") : ""}</span></button>`; }).join("")}</div>`;
 }
@@ -15230,7 +15231,12 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   { const _rmW = roomMenu; roomMenu = function(){ const out = _rmW.apply(this, arguments);
       setTimeout(() => { const card = [...document.querySelectorAll(".sheet .card")].find(c => c.querySelector("[data-rm]")); if (!card || card.querySelector("[data-rmw]")) return;
         card.insertAdjacentHTML("beforeend", `<div class="item" data-rmw><div class="badge">${TI("photo")}</div><div class="t"><b>خلفية المحادثة</b><small>تنحفظ بجهازك</small></div></div>`);
-        card.querySelector("[data-rmw]").onclick = () => { const x = card.closest(".sheet-bg"); if (x) x.remove(); setTimeout(wallSheet, 150); }; }, 60);
+        card.querySelector("[data-rmw]").onclick = () => { const x = card.closest(".sheet-bg"); if (x) x.remove(); setTimeout(wallSheet, 150); };
+        const MG = ["cfg", "topics", "inv", "flags", "log"], OT = ["rules", "font", "leave"], all = [...card.children];
+        const mk = (t, L) => { if (!L.length) return null; const lb = document.createElement("label"); lb.className = "uxgl"; lb.textContent = t; const c = document.createElement("div"); c.className = "card"; L.forEach(x => c.appendChild(x)); return [lb, c]; };
+        const g1 = all.filter(x => !MG.includes(x.dataset.rm) && !OT.includes(x.dataset.rm) && !x.hasAttribute("data-rmw")), g2 = all.filter(x => MG.includes(x.dataset.rm)), g3 = all.filter(x => OT.includes(x.dataset.rm) || x.hasAttribute("data-rmw"));
+        const parts = [mk("للاستخدام", g1), mk("الإدارة (حسب صلاحيتك)", g2), mk("إعدادات ثانية", g3)].filter(Boolean).flat();
+        card.replaceWith(...parts); }, 60);
       return out; }; }
   // بإعدادات الخاص
   { const _dsW = dmSettings; dmSettings = function(){ const out = _dsW.apply(this, arguments);
@@ -15476,6 +15482,7 @@ body:not(.ux-home) #topDock #wowIsland{display:none!important}
 /* ورقتي والإعدادات انتقلت لقائمة «المزيد» */
 #topDock #dkPad,#topDock #dkSet{display:none!important}
 #uxMore{position:relative}
+.uxgl{display:block;margin:16px 16px 8px;font-size:13px;font-weight:700;color:var(--hint)}
 #uxMoreM{position:fixed;z-index:9000;inset-inline-start:16px;top:64px;min-width:200px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:8px;display:flex;flex-direction:column;gap:4px}
 #uxMoreM button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--text);font:inherit;font-size:15px;text-align:start;cursor:pointer}
 #uxMoreM button:hover,#uxMoreM button:focus-visible{background:var(--sf2,var(--bg2))}
