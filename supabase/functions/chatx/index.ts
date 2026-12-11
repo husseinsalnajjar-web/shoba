@@ -4,6 +4,7 @@
 // • علامات الوصول: ✓ وصلت للسيرفر • ✓✓ وصلت لأجهزتهم • ✓✓ خضرة شافوها + «منو شافها»
 // • ملصقات يسحبها الطالب من التلي (رابط الحزمة)
 // • قنوات البث الفوري للمحادثات (rt)
+// • المحادثات الخاصة (dm_*)
 // • تشغيل فيديو الإعلانات بث مباشر (tv) + فيديوات قناة التلي بعدة جودات (tvs)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -341,6 +342,57 @@ async function serveTv(req: Request) {
   return new Response(a, { status: 200, headers: h });
 }
 
+// ===== المحادثات الخاصة =====
+// القواعد: نفس الشعبة، أو الممثلين والإدارة. أول رسالة = طلب مراسلة يقبله أو يرفضه. حظر وبلاغ. المالك يراسل أي أحد بدون قيود.
+const DM_MAX_PENDING = 3;
+async function dmWho(uid: number) {
+  const [{ data: st }, { data: ad }] = await Promise.all([db.from("students").select("tg_id, full_name, first_name, grp").eq("tg_id", uid).maybeSingle(), db.from("admins").select("role, section").eq("tg_id", uid).maybeSingle()]);
+  return { owner: ad?.role === "owner", staff: !!ad, sec: st?.grp ? SEC[st.grp] : (ad?.section ? +ad.section : 0) };
+}
+async function dmPeople() {
+  const [{ data: st }, { data: ad }] = await Promise.all([db.from("students").select("tg_id, full_name, first_name, grp").limit(3000), db.from("admins").select("tg_id, role, section").not("tg_id", "is", null)]);
+  const am = new Map((ad || []).map((a: any) => [Number(a.tg_id), a]));
+  const ids = [...new Set([...(st || []).map((x: any) => Number(x.tg_id)), ...am.keys()])];
+  const { data: hs } = await db.rpc("dm_hashes", { ids });
+  const sm = new Map((st || []).map((x: any) => [Number(x.tg_id), x]));
+  return ids.map((id) => { const s: any = sm.get(id), a: any = am.get(id);
+    return { id, h: (hs as any)?.[String(id)] as string, name: s?.full_name || s?.first_name || (a?.role === "owner" ? "المالك" : "مشرف"), grp: s?.grp || null, sec: s?.grp ? SEC[s.grp] : (a?.section ? +a.section : 0), role: a?.role || null }; });
+}
+async function dmCan(me: any, uid: number, other: any) {
+  if (me.owner) return { ok: true };
+  if (Number(other.id) === uid) return { ok: false, why: "ما تگدر تراسل نفسك" };
+  const [{ data: b1 }, { data: b2 }, { data: pf }] = await Promise.all([
+    db.from("dm_blocks").select("tg_id").eq("tg_id", other.id).eq("blocked", uid).maybeSingle(),
+    db.from("dm_blocks").select("tg_id").eq("tg_id", uid).eq("blocked", other.id).maybeSingle(),
+    db.from("dm_prefs").select("allow").eq("tg_id", other.id).maybeSingle()]);
+  if (b2) return { ok: false, why: "إنت حاظره، شيل الحظر أول" };
+  if (b1) return { ok: false, why: "ما يستقبل رسائل منك" };
+  if (other.role === "owner") return { ok: true };
+  const allow = pf?.allow || "all";
+  if (allow === "none" && !me.staff) return { ok: false, why: "هالشخص مسكّر الخاص" };
+  if (allow === "reps" && !me.staff) return { ok: false, why: "هالشخص يستقبل خاص من الممثلين بس" };
+  if (!me.staff && !other.role && me.sec && other.sec && me.sec !== other.sec) return { ok: false, why: "الخاص بين طلاب نفس الشعبة" };
+  return { ok: true };
+}
+async function dmThreadFor(uid: number, id: number) {
+  const { data: t } = await db.from("dm_threads").select("*").eq("id", id).maybeSingle();
+  if (!t || (Number(t.a) !== uid && Number(t.b) !== uid)) return null;
+  return t;
+}
+async function notifyDm(id: number) {
+  const { data: m } = await db.from("dm_messages").select("id, thread, sender, body").eq("id", id).maybeSingle(); if (!m) return { skip: 1 };
+  const { data: t } = await db.from("dm_threads").select("a, b, status").eq("id", m.thread).maybeSingle(); if (!t) return { skip: 2 };
+  const to = Number(t.a) === Number(m.sender) ? Number(t.b) : Number(t.a);
+  await new Promise((r) => setTimeout(r, 4000)); // إذا فاتح المحادثة وقراها، ما نزعجه بإشعار
+  const { data: rd } = await db.from("dm_reads").select("last_id").eq("thread", m.thread).eq("tg_id", to).maybeSingle();
+  if (rd && rd.last_id >= m.id) return { skip: "read" };
+  const [{ data: ps }, { data: st }] = await Promise.all([db.from("push_subs").select("endpoint, p256dh, auth").eq("tg_id", to), db.from("students").select("full_name, first_name").eq("tg_id", m.sender).maybeSingle()]);
+  const nm = st?.full_name || st?.first_name || "واحد";
+  const text = t.status === "pending" ? `✉️ طلب مراسلة من ${nm}\n${String(m.body || "").slice(0, 140)}` : `💬 ${nm} (خاص)\n${String(m.body || "").slice(0, 140)}`;
+  let sent = 0; for (const p of ps || []) if (await pushTo(p, text)) sent++;
+  return { sent };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method === "GET") { const sp = new URL(req.url).searchParams, av = sp.get("avm"), tv = sp.get("tv");
@@ -354,6 +406,7 @@ Deno.serve(async (req) => {
   if (A === "notify") {
     const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
     if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
+    if (body.dm) { try { return json({ ok: true, ...(await notifyDm(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); } }
     try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
 
@@ -371,6 +424,101 @@ Deno.serve(async (req) => {
   const uid = Number(user.id);
 
   switch (A) {
+    // ===== الخاص =====
+    case "dm_home": {
+      const me = await dmWho(uid);
+      const [{ data: th }, { data: rt }, { data: pf }, { data: bl }] = await Promise.all([
+        db.from("dm_threads").select("*").or(`a.eq.${uid},b.eq.${uid}`).order("last_at", { ascending: false }).limit(200),
+        db.rpc("dm_me", { uid }), db.from("dm_prefs").select("allow").eq("tg_id", uid).maybeSingle(), db.from("dm_blocks").select("blocked").eq("tg_id", uid)]);
+      const T = th || [], tids = T.map((t: any) => t.id);
+      const PP = await dmPeople(), pm = new Map(PP.map((x) => [x.id, x]));
+      const [{ data: rd }, { data: last }] = await Promise.all([
+        tids.length ? db.from("dm_reads").select("thread, last_id").eq("tg_id", uid).in("thread", tids) : Promise.resolve({ data: [] } as any),
+        tids.length ? db.from("dm_messages").select("thread, id, sender").in("thread", tids).order("id", { ascending: false }).limit(800) : Promise.resolve({ data: [] } as any)]);
+      const rm = new Map((rd || []).map((x: any) => [x.thread, x.last_id]));
+      const unread: Record<string, number> = {}; for (const m of last || []) if (Number(m.sender) !== uid && m.id > (rm.get(m.thread) || 0)) unread[m.thread] = (unread[m.thread] || 0) + 1;
+      const vis = PP.filter((x) => x.id !== uid && (me.owner || me.staff || x.role || !me.sec || !x.sec || x.sec === me.sec));
+      return json({ ok: true, me: (rt as any)?.me, topic: (rt as any)?.topic, owner: me.owner, allow: pf?.allow || "all",
+        threads: T.map((t: any) => { const o: any = pm.get(Number(t.a) === uid ? Number(t.b) : Number(t.a)) || {};
+          return { id: t.id, status: t.status, mine_req: Number(t.requested_by) === uid, last_at: t.last_at, last: t.last_body, unread: unread[t.id] || 0, who: { h: o.h, name: o.name || "حساب محذوف", grp: o.grp, role: o.role } }; }),
+        people: vis.map((x) => ({ h: x.h, name: x.name, grp: x.grp, role: x.role })).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar")),
+        blocked: (bl || []).map((b: any) => { const o: any = pm.get(Number(b.blocked)) || {}; return { h: o.h, name: o.name || "—" }; }) });
+    }
+    case "dm_open": {
+      const me = await dmWho(uid), PP = await dmPeople(), o = PP.find((x) => x.h === String(P.to || ""));
+      if (!o) return json({ error: "ما لگينا الشخص" }, 404);
+      const a = Math.min(uid, o.id), b = Math.max(uid, o.id);
+      const { data: ex } = await db.from("dm_threads").select("*").eq("a", a).eq("b", b).maybeSingle();
+      if (ex) return json({ ok: true, thread: ex.id, status: ex.status });
+      const can = await dmCan(me, uid, o); if (!can.ok) return json({ error: can.why }, 403);
+      const { data: t, error } = await db.from("dm_threads").insert({ a, b, requested_by: uid, status: me.owner || me.staff || o.role === "owner" ? "open" : "pending" }).select().single();
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true, thread: t.id, status: t.status });
+    }
+    case "dm_fetch": {
+      const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
+      let q = db.from("dm_messages").select("id, sender, body, created_at, deleted").eq("thread", t.id).order("id", { ascending: false }).limit(60);
+      if (P.after) q = q.gt("id", +P.after); if (P.before) q = q.lt("id", +P.before);
+      const { data: ms } = await q; const L = (ms || []).reverse();
+      const other = Number(t.a) === uid ? Number(t.b) : Number(t.a);
+      const top = L.length ? L[L.length - 1].id : 0;
+      if (top && !P.before) await db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: top });
+      const { data: rr } = await db.from("dm_reads").select("last_id").eq("thread", t.id).eq("tg_id", other).maybeSingle();
+      return json({ ok: true, status: t.status, mine_req: Number(t.requested_by) === uid, read: rr?.last_id || 0,
+        msgs: L.map((m: any) => ({ id: m.id, mine: Number(m.sender) === uid, body: m.deleted ? "" : m.body, deleted: m.deleted, created_at: m.created_at })) });
+    }
+    case "dm_seen": {
+      const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "no" }, 404);
+      await db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: +P.id || 0 }); return json({ ok: true });
+    }
+    case "dm_send": {
+      const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
+      const body2 = String(P.body || "").trim().slice(0, 4000); if (!body2) return json({ error: "الرسالة فاضية" }, 400);
+      const me = await dmWho(uid), other = Number(t.a) === uid ? Number(t.b) : Number(t.a);
+      if (!me.owner) {
+        const { data: bl } = await db.from("dm_blocks").select("tg_id").eq("tg_id", other).eq("blocked", uid).maybeSingle(); if (bl) return json({ error: "ما يستقبل رسائل منك" }, 403);
+        if (t.status === "declined") return json({ error: "انرفض طلب المراسلة" }, 403);
+        if (t.status === "pending") { if (Number(t.requested_by) !== uid) return json({ error: "اقبل الطلب أول حتى ترد" }, 403);
+          const { count } = await db.from("dm_messages").select("id", { count: "exact", head: true }).eq("thread", t.id).eq("sender", uid);
+          if ((count || 0) >= DM_MAX_PENDING) return json({ error: "انتظر لحد ما يقبل طلبك" }, 429); }
+      }
+      const { data: m, error } = await db.from("dm_messages").insert({ thread: t.id, sender: uid, body: body2 }).select("id, created_at").single();
+      if (error) return json({ error: error.message }, 500);
+      await Promise.all([db.from("dm_threads").update({ last_at: m.created_at, last_body: body2.slice(0, 120), ...(me.owner && t.status !== "open" ? { status: "open" } : {}) }).eq("id", t.id), db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: m.id })]);
+      return json({ ok: true, id: m.id, created_at: m.created_at });
+    }
+    case "dm_answer": {
+      const t = await dmThreadFor(uid, +P.thread || 0); if (!t) return json({ error: "المحادثة مو موجودة" }, 404);
+      if (Number(t.requested_by) === uid) return json({ error: "الطرف الثاني هو اللي يقبل" }, 400);
+      await db.from("dm_threads").update({ status: P.accept ? "open" : "declined" }).eq("id", t.id);
+      return json({ ok: true, status: P.accept ? "open" : "declined" });
+    }
+    case "dm_del": {
+      const { data: m } = await db.from("dm_messages").select("id, sender").eq("id", +P.id || 0).maybeSingle();
+      if (!m || Number(m.sender) !== uid) return json({ error: "مو رسالتك" }, 403);
+      await db.from("dm_messages").update({ deleted: true, body: null }).eq("id", m.id); return json({ ok: true });
+    }
+    case "dm_block": {
+      const PP = await dmPeople(), o = PP.find((x) => x.h === String(P.h || "")); if (!o) return json({ error: "ما لگينا الشخص" }, 404);
+      if (o.role === "owner") return json({ error: "ما يصير" }, 400);
+      if (P.on) await db.from("dm_blocks").upsert({ tg_id: uid, blocked: o.id }); else await db.from("dm_blocks").delete().eq("tg_id", uid).eq("blocked", o.id);
+      return json({ ok: true });
+    }
+    case "dm_prefs": {
+      const allow = ["all", "reps", "none"].includes(P.allow) ? P.allow : "all";
+      await db.from("dm_prefs").upsert({ tg_id: uid, allow, updated_at: new Date().toISOString() }); return json({ ok: true, allow });
+    }
+    case "dm_report": {
+      const { data: m } = await db.from("dm_messages").select("id, thread, sender, body").eq("id", +P.id || 0).maybeSingle(); if (!m) return json({ error: "الرسالة مو موجودة" }, 404);
+      const t = await dmThreadFor(uid, m.thread); if (!t || Number(m.sender) === uid) return json({ error: "ما يصير" }, 403);
+      await db.from("dm_reports").insert({ thread: m.thread, msg_id: m.id, reporter: uid, reason: String(P.reason || "").slice(0, 80), body: m.body });
+      const [{ data: s1 }, { data: s2 }, { data: ads }] = await Promise.all([db.from("students").select("full_name, grp").eq("tg_id", m.sender).maybeSingle(), db.from("students").select("full_name").eq("tg_id", uid).maybeSingle(), db.from("admins").select("tg_id, role, section").in("role", ["owner", "rep"]).not("tg_id", "is", null)]);
+      const sec = s1?.grp ? SEC[s1.grp] : 0;
+      const to = (ads || []).filter((a: any) => a.role === "owner" || (sec && +a.section === sec)).map((a: any) => a.tg_id);
+      const text = `🚩 بلاغ على رسالة خاصة\nمن: ${s1?.full_name || "—"}${s1?.grp ? ` (كروب ${s1.grp})` : ""}\nالمبلِّغ: ${s2?.full_name || "—"}\nالسبب: ${P.reason || "—"}\n\n«${String(m.body || "").slice(0, 600)}»`;
+      for (const t2 of to) await tgApi("sendMessage", { chat_id: t2, text });
+      return json({ ok: true });
+    }
     // جودات فيديو (إعلان أو محادثة)
     case "tv": {
       const src = tvSrc(P.src); if (!src) return json({ error: "رابط الفيديو مو مفهوم" }, 400);
