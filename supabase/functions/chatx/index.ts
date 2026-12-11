@@ -383,9 +383,7 @@ async function notifyDm(id: number) {
   const { data: m } = await db.from("dm_messages").select("id, thread, sender, body").eq("id", id).maybeSingle(); if (!m) return { skip: 1 };
   const { data: t } = await db.from("dm_threads").select("a, b, status").eq("id", m.thread).maybeSingle(); if (!t) return { skip: 2 };
   const to = Number(t.a) === Number(m.sender) ? Number(t.b) : Number(t.a);
-  await new Promise((r) => setTimeout(r, 4000)); // إذا فاتح المحادثة وقراها، ما نزعجه بإشعار
-  const { data: rd } = await db.from("dm_reads").select("last_id").eq("thread", m.thread).eq("tg_id", to).maybeSingle();
-  if (rd && rd.last_id >= m.id) return { skip: "read" };
+  // الإشعار يوصل فوراً
   const [{ data: ps }, { data: st }] = await Promise.all([db.from("push_subs").select("endpoint, p256dh, auth").eq("tg_id", to), db.from("students").select("full_name, first_name").eq("tg_id", m.sender).maybeSingle()]);
   const nm = st?.full_name || st?.first_name || "واحد";
   const text = t.status === "pending" ? `✉️ طلب مراسلة من ${nm}\n${String(m.body || "").slice(0, 140)}` : `💬 ${nm} (خاص)\n${String(m.body || "").slice(0, 140)}`;
