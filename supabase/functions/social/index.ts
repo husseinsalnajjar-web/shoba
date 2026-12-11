@@ -39,16 +39,16 @@ async function verifyWebToken(t: string) {
 }
 
 // ===== التوصيل: إشعار الموبايل، وإذا ماكو يوصل بالبوت =====
-async function pushTo(sub: any, text: string) {
+async function pushTo(sub: any, text: string, url = SITE) {
   if (!VAPID_PRIVATE) return false;
   const lines = text.split("\n").map((x) => x.trim()).filter(Boolean);
-  const body = JSON.stringify({ title: (lines[0] || "البوصلة").slice(0, 90), body: lines.slice(1).join("\n").slice(0, 400), url: SITE });
+  const body = JSON.stringify({ title: (lines[0] || "البوصلة").slice(0, 90), body: lines.slice(1).join("\n").slice(0, 400), url });
   try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, body, { TTL: 12 * 3600 }); return true; }
   catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("endpoint", sub.endpoint); return false; }
 }
-async function deliver(to: number, text: string) {
+async function deliver(to: number, text: string, url = SITE) {
   const { data: ps } = await db.from("push_subs").select("endpoint, p256dh, auth").eq("tg_id", to);
-  let ok = false; for (const p of ps || []) if (await pushTo(p, text)) ok = true;
+  let ok = false; for (const p of ps || []) if (await pushTo(p, text, url)) ok = true;
   if (ok) return "push";
   let chat = to;
   if (to < -1e13) { const { data: lk } = await db.from("tg_links").select("tg_id").eq("web_id", to).maybeSingle(); if (!lk?.tg_id) return "none"; chat = Number(lk.tg_id); }
@@ -102,6 +102,20 @@ async function onComment(id: number, ev: string) {
   out.followers = n; return out;
 }
 
+// ===== رسالة خاصة: إشعار فوري يفتح نفس المحادثة (إلا إذا هو فاتحها هسه) =====
+async function onDm(id: number) {
+  const { data: m } = await db.from("dm_messages").select("id, thread, sender, body, media").eq("id", id).maybeSingle(); if (!m) return { skip: 1 };
+  const { data: t } = await db.from("dm_threads").select("a, b, status").eq("id", m.thread).maybeSingle(); if (!t) return { skip: 2 };
+  const to = Number(t.a) === Number(m.sender) ? Number(t.b) : Number(t.a);
+  const { data: vw } = await db.from("dm_reads").select("viewing_at").eq("thread", m.thread).eq("tg_id", to).maybeSingle();
+  if (vw?.viewing_at && Date.now() - new Date(vw.viewing_at).getTime() < 35e3) return { skip: "viewing" };
+  const { data: st } = await db.from("students").select("full_name, first_name").eq("tg_id", m.sender).maybeSingle();
+  const nm = st?.full_name || st?.first_name || "واحد";
+  const what = m.body ? short(m.body, 140) : m.media ? (/^sticker\./.test(m.media.name || "") ? "🎨 ملصق" : /^voice-/.test(m.media.name || "") ? "🎤 رسالة صوتية" : ({ image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي" } as any)[m.media.t] || "📎 " + (m.media.name || "ملف")) : "";
+  const text = t.status === "pending" ? `✉️ طلب مراسلة من ${nm}\n${what}` : `💬 ${nm} (خاص)\n${what}`;
+  return { sent: await deliver(to, text, SITE + "?dm=" + m.thread) };
+}
+
 // ===== الأشخاص اللي ينگدر منشنهم (نفس طريقة الخاص: هاش بدل الرقم) =====
 async function people() {
   const [{ data: st }, { data: ad }] = await Promise.all([db.from("students").select("tg_id, full_name, first_name, grp").not("full_name", "is", null).limit(3000), db.from("admins").select("tg_id, role").not("tg_id", "is", null)]);
@@ -114,6 +128,11 @@ async function people() {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let b: any = {}; try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  if (b.action === "on_dm") {
+    const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
+    if (!sec?.value || b.secret !== sec.value) return json({ error: "unauthorized" }, 401);
+    try { return json({ ok: true, ...(await onDm(+b.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
+  }
   if (b.action === "on_comment") {
     const { data: sec } = await db.from("settings").select("value").eq("key", "sync_secret").maybeSingle();
     if (!sec?.value || b.secret !== sec.value) return json({ error: "unauthorized" }, 401);

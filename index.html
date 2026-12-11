@@ -14841,7 +14841,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const dmWhat = m => m.body ? m.body : m.media ? (dmStkM(m.media) ? "🎨 ملصق" : (KIND_AR[m.media.t] || "📎 ملف")) : "";
   const dmFmt = d => { try { const x = new Date(d), n = new Date(); return x.toDateString() === n.toDateString() ? x.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" }) : x.toLocaleDateString("ar-IQ", { day: "numeric", month: "short" }); } catch(e){ return ""; } };
   const dmUnread = () => ((DM.home && DM.home.threads) || []).reduce((a, t) => a + (t.unread || 0) + (t.status === "pending" && !t.mine_req ? 1 : 0), 0);
-  const dmLoad = async () => { const r = await xApi("dm_home", {}); DM.home = r; DM.at = Date.now(); dmSub(); try { cxDrawList(); } catch(e){} return r; };
+  const dmLoad = async () => { const r = await xApi("dm_home", {}); DM.home = r; DM.at = Date.now(); dmSub(); try { cxDrawList(); } catch(e){} try { renderNav(); } catch(e){} return r; };
   const dmSub = () => { const h = DM.home; if (!h || !h.topic || DM.sub) return; const cl = rtCl(); if (!cl) return;
     DM.sub = cl.channel(h.topic).on("broadcast", { event: "m" }, x => dmEvent(x.payload, true)).on("broadcast", { event: "u" }, x => dmEvent(x.payload, false)).subscribe(); };
   function dmEvent(p, isNew){
@@ -14898,10 +14898,11 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     const tx = d.querySelector("#dmtx"); tx.oninput = () => { tx.style.height = "auto"; tx.style.height = Math.min(120, tx.scrollHeight) + "px"; };
     const push = async (body, media, local) => { const tmp = { id: -Date.now() - Math.random(), mine: true, body, media, local, reply_to: DM.reply, reacts: {}, created_at: new Date().toISOString(), pend: true };
       DM.reply = null; dmRB(); DM.msgs.push(tmp); dmPaint(true);
-      try { if (media && media.file) { const up = await dmUpload(media.file, t.id); media = { k: up.k, t: up.kind, name: up.name, size: up.size, w: media.w, h: media.h }; tmp.media = media; }
-        const r = await xApi("dm_send", { thread: t.id, body, media: media ? { k: media.k, w: media.w, h: media.h } : null, reply_to: tmp.reply_to });
+      try { if (media && media.file) { const up = await dmUpload(media.file, t.id); media = { k: up.k, t: up.kind, name: up.name, size: up.size, w: media.w, h: media.h, d: media.d }; tmp.media = media; }
+        const r = await xApi("dm_send", { thread: t.id, body, media: media ? { k: media.k, w: media.w, h: media.h, d: media.d } : null, reply_to: tmp.reply_to });
         tmp.id = r.id; tmp.pend = false; if (DM.msgs.filter(m => m.id === r.id).length > 1) DM.msgs.splice(DM.msgs.indexOf(tmp), 1); dmPaint(); }
       catch(e){ tmp.fail = true; tmp.pend = false; dmPaint(); toast(e.message); } };
+    DM.push = push;
     const send = async () => { const v = tx.value.trim(); if (!v) return; tx.value = ""; tx.oninput();
       if (DM.edit) { const m = DM.msgs.find(x => x.id === DM.edit); DM.edit = null; dmRB(); if (!m) return; const old = m.body; m.body = v; m.edited = true; dmPaint();
         try { await xApi("dm_edit", { id: m.id, body: v }); } catch(e){ m.body = old; dmPaint(); toast(e.message); } return; }
@@ -14939,6 +14940,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     if (dmStkM(md)) return `<div class="dmstk">${md.t === "video" ? `<video src="${esc(src)}" autoplay loop muted playsinline></video>` : `<img src="${esc(src)}" alt="ملصق">`}</div>`;
     if (md.t === "image") return `<div class="dmimg" data-img="${esc(src)}" style="${ar}"><img src="${esc(src)}" loading="lazy" alt=""></div>`;
     if (md.t === "video") return `<div class="dmimg vid" data-vid="${esc(src)}" style="${ar}"><video src="${esc(src)}#t=0.1" preload="metadata" muted playsinline></video><span class="mplay">▶</span></div>`;
+    if (md.t === "audio") return `<div class="dmaud">${/^voice-/.test(md.name || "") ? "🎤" : "🎵"}<audio controls preload="none" src="${esc(src)}"></audio></div>`;
     const [lab, col] = ftOf(md.name, md.t); return `<div class="dmfile" data-fl="${esc(md.k || "")}"><span style="background:${col}">${esc(lab)}</span><div><b dir="auto">${esc(md.name || "ملف")}</b><small>${m.pend ? "جاري الرفع…" : fmtSize(md.size)}</small></div></div>`; }
   function dmPaint(bottom){ const d = document.querySelector('.dmv[data-k="th"]'); if (!d) return; const box = d.querySelector(".dmlist"); if (!box) return;
     const nb = box.scrollHeight - box.scrollTop - box.clientHeight < 120, me = DM.home && DM.home.me, by = new Map(DM.msgs.map(m => [m.id, m])), who = DM.open && DM.open.who ? DM.open.who.name : "";
@@ -15141,6 +15143,111 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     #socmp button{border:0;background:none;color:var(--text);text-align:start;padding:9px 12px;font:inherit;display:flex;justify-content:space-between;gap:8px}#socmp button small{color:var(--hint)}#socmp button+button{border-top:1px solid var(--line)}
     .socn.socnew{background:color-mix(in srgb,#3390ec 9%,transparent)}.socn .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #dkBell{position:relative}
+  `; document.head.appendChild(st); }
+
+  // ===== الخاص: رد بالسحب، فويسات، خلفية المحادثة، عدّاد أحمر، والإشعار يفتح المحادثة =====
+  // عدّاد الخاص ينضاف لرقم المحادثات بالقائمة السفلية (مثل الشعب)
+  { const _ncD = navCounts; navCounts = function(){ const c = _ncD.apply(this, arguments); try { if (DM.home) c.chat = (c.chat || 0) + dmUnread(); } catch(e){} return c; }; }
+  setTimeout(() => { if (authed() && !DM.home) dmLoad().catch(() => {}); }, 2500);
+  // الضغط على إشعار رسالة خاصة يفتح نفس المحادثة
+  const dmOpenId = async id => { if (!authed()) return; if (!DM.home || !(DM.home.threads || []).some(x => String(x.id) === String(id))) await dmLoad();
+    const t = ((DM.home && DM.home.threads) || []).find(x => String(x.id) === String(id));
+    document.querySelectorAll(".dmv").forEach(x => x.remove()); if (t) dmThread(t); else dmHome(); };
+  { const q = new URLSearchParams(location.search).get("dm");
+    if (q) { try { const u = new URL(location.href); u.searchParams.delete("dm"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch(e){}
+      const go = (n = 0) => { if (authed()) dmOpenId(q).catch(() => {}); else if (n < 20) setTimeout(() => go(n + 1), 500); }; setTimeout(go, 1200); } }
+  try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", e => { const u = e.data && e.data.open; const m = String(u || "").match(/[?&]dm=(\d+)/); if (m) dmOpenId(m[1]).catch(() => {}); }); } catch(e){}
+
+  // سحب الرسالة يمين أو يسار = رد عليها
+  { let sw = null;
+    document.addEventListener("touchstart", e => { const el = e.target.closest && e.target.closest('.dmv[data-k="th"] .dmmsg[data-id]'); if (!el || +el.dataset.id < 0) { sw = null; return; }
+      sw = { el, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false }; }, { passive: true });
+    document.addEventListener("touchmove", e => { if (!sw) return; const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+      if (!sw.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) < 10) return; sw.on = true; }
+      sw.dx = Math.max(-80, Math.min(80, dx)); sw.el.style.transition = "none"; sw.el.style.transform = `translateX(${sw.dx}px)`;
+      sw.el.classList.toggle("swr", Math.abs(sw.dx) > 55); }, { passive: true });
+    document.addEventListener("touchend", () => { if (!sw) return; const s = sw; sw = null; s.el.style.transition = "transform .18s"; s.el.style.transform = ""; s.el.classList.remove("swr");
+      if (!s.on) return; DM.swiped = Date.now();
+      if (Math.abs(s.dx) > 55 && DM.open && (DM.open.status === "open" || (DM.home && DM.home.owner))) { const m = DM.msgs.find(x => String(x.id) === s.el.dataset.id); if (!m || m.deleted) return;
+        haptic(); DM.edit = null; DM.reply = m.id; dmRB(); const tx = document.querySelector("#dmtx"); if (tx) tx.focus(); } }, { passive: true });
+    window.addEventListener("click", e => { if (DM.swiped && Date.now() - DM.swiped < 450 && e.target.closest && e.target.closest(".dmlist")) { e.stopPropagation(); e.preventDefault(); } }, true); }
+
+  // الفويس بالخاص
+  const DV = { rec: null, chunks: [], t0: 0, tick: 0, stream: null, cancel: false };
+  async function dmVoice(){ if (DV.rec) return;
+    const mime = typeof vnMime === "function" ? vnMime() : "";
+    if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("جهازك ما يدعم التسجيل هنا");
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch(e){ return toast("اسمح للتطبيق يستخدم المايك من إعدادات الجهاز"); }
+    let rec; try { rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 48000 }) : new MediaRecorder(stream); } catch(e){ stream.getTracks().forEach(t => t.stop()); return toast("ما كدر يبدي التسجيل"); }
+    Object.assign(DV, { rec, stream, chunks: [], t0: Date.now(), cancel: false });
+    rec.ondataavailable = e => { if (e.data && e.data.size) DV.chunks.push(e.data); };
+    rec.onstop = dvDone; rec.start(250); haptic();
+    const comp = document.querySelector('.dmv[data-k="th"] .dmcomp'); if (!comp) return;
+    const bar = document.createElement("div"); bar.className = "dmrec"; bar.innerHTML = `<button data-c aria-label="إلغاء">${TI("trash")}</button><i></i><b id="dvt">0:00</b><span>يسجّل…</span><button data-s aria-label="إرسال">${TI("send")}</button>`;
+    comp.appendChild(bar); bar.querySelector("[data-c]").onclick = () => dvStop(true); bar.querySelector("[data-s]").onclick = () => dvStop(false);
+    DV.tick = setInterval(() => { const s = (Date.now() - DV.t0) / 1000, t = document.getElementById("dvt"); if (t) t.textContent = Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); if (s >= 300) dvStop(false); }, 250); }
+  function dvStop(cancel){ if (!DV.rec) return; DV.cancel = cancel; clearInterval(DV.tick); try { DV.rec.state !== "inactive" ? DV.rec.stop() : dvDone(); } catch(e){ dvDone(); } }
+  async function dvDone(){ const rec = DV.rec, dur = Math.round((Date.now() - DV.t0) / 1000), cancel = DV.cancel, chunks = DV.chunks.slice();
+    try { DV.stream && DV.stream.getTracks().forEach(t => t.stop()); } catch(e){} DV.rec = null; DV.stream = null; document.querySelectorAll(".dmrec").forEach(x => x.remove());
+    if (!rec || cancel) return; if (dur < 1 || !chunks.length) return toast("التسجيل قصير كلش");
+    const type = (rec.mimeType || chunks[0].type || "audio/webm").split(";")[0], blob = new Blob(chunks, { type });
+    let file; try { file = typeof vnPrepare === "function" ? (await vnPrepare(blob, dur, type)).file : new File([blob], `voice-${Date.now()}.${/mp4|aac/.test(type) ? "m4a" : "webm"}`, { type }); } catch(e){ return toast("ما كدر يجهّز التسجيل"); }
+    if (DM.push) DM.push("", { file, t: "audio", name: file.name, size: file.size, d: dur }, URL.createObjectURL(blob)); }
+  { const _dmT = dmThread; dmThread = async function(t){ const out = _dmT.apply(this, arguments);
+      setTimeout(() => { const d = document.querySelector('.dmv[data-k="th"]'); if (!d || d.querySelector("#dmmic")) return; const send = d.querySelector("#dmsend"); if (!send) return;
+        send.insertAdjacentHTML("beforebegin", `<button class="dmi" id="dmmic" aria-label="رسالة صوتية">${TI("microphone")}</button>`); d.querySelector("#dmmic").onclick = dmVoice;
+        const tx = d.querySelector("#dmtx"), mic = d.querySelector("#dmmic"); const sync = () => { const has = !!tx.value.trim(); mic.style.display = has ? "none" : ""; send.style.display = has ? "" : "none"; };
+        tx.addEventListener("input", sync); sync();
+        send.addEventListener("click", () => setTimeout(sync, 60)); tx.addEventListener("keydown", e => { if (e.key === "Enter") setTimeout(sync, 60); });
+        d.querySelector(".dmha").insertAdjacentHTML("afterbegin", `<button class="dmb" data-wall aria-label="الخلفية">${TI("photo")}</button>`); d.querySelector("[data-wall]").onclick = wallSheet; }, 0);
+      return out; }; }
+
+  // ===== خلفية المحادثات: تختارها مرة وتنحفظ بجهازك =====
+  const WALLS = [["", "الافتراضي", "linear-gradient(180deg,#eef2f6,#e2e8ee)"], ["linear-gradient(160deg,#cfe7ff,#eef6ff)", "سماء"], ["linear-gradient(160deg,#d4f3e1,#f0fbf5)", "نعناع"],
+    ["linear-gradient(160deg,#ffe0cf,#fff3ea)", "خوخ"], ["linear-gradient(160deg,#e3d8ff,#f5f1ff)", "بنفسجي"], ["linear-gradient(160deg,#fde2ec,#fff4f8)", "وردي"],
+    ["radial-gradient(rgba(0,0,0,.08) 1px,transparent 1.6px) 0 0/18px 18px,#eef1f4", "نقاط"], ["linear-gradient(160deg,#243447,#0e1621)", "ليلي"], ["linear-gradient(160deg,#1f3b2f,#0f1d17)", "غابة"]];
+  const wallGet = () => { try { return localStorage.getItem("chat_wall") || ""; } catch(e){ return ""; } };
+  function wallApply(){ let v = wallGet(), css = "";
+    if (v === "img") { let img = ""; try { img = localStorage.getItem("chat_wall_img") || ""; } catch(e){} if (img) v = `url("${img}") center/cover no-repeat`; else v = ""; }
+    if (v) css = `html body.cxroom,html[data-theme] body.cxroom{background:${v}!important;background-attachment:fixed!important}.dmv .dmlist,.dmv[data-k="th"] .dmc{background:${v}!important;background-attachment:local!important}`;
+    let st = document.getElementById("cxwall"); if (!st) { st = document.createElement("style"); st.id = "cxwall"; document.head.appendChild(st); } st.textContent = css; }
+  wallApply();
+  function wallSheet(){ const cur = wallGet();
+    sheet(`${TI("photo")} خلفية المحادثات`, `<p class="hint2" style="margin:0 16px 10px">تنحفظ بجهازك بس، وتطلع بكل المحادثات والخاص.</p>
+      <div class="wallg">${WALLS.map(w => `<button data-w="${esc(w[0])}" class="${cur === w[0] ? "on" : ""}" style="background:${w[2] || w[0]}"><span>${w[1]}</span></button>`).join("")}
+      <button data-wimg class="${cur === "img" ? "on" : ""}">${TI("photo")}<span>صورة من جهازك</span></button></div><input type="file" id="wallf" accept="image/*" hidden>`, (el, close) => {
+      el.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { try { localStorage.setItem("chat_wall", b.dataset.w); } catch(e){} wallApply(); haptic(); close(); toast("تغيّرت الخلفية ✅"); });
+      el.querySelector("[data-wimg]").onclick = () => el.querySelector("#wallf").click();
+      el.querySelector("#wallf").onchange = async e => { const f = e.target.files[0]; if (!f) return;
+        try { const url = URL.createObjectURL(f), im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+          const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); let q = .82, data = c.toDataURL("image/jpeg", q); while (data.length > 1.4e6 && q > .4) { q -= .12; data = c.toDataURL("image/jpeg", q); }
+          localStorage.setItem("chat_wall_img", data); localStorage.setItem("chat_wall", "img"); wallApply(); haptic(); close(); toast("تغيّرت الخلفية ✅"); }
+        catch(er){ toast("ما گدرنا نحفظ الصورة، جرّب صورة أصغر"); } }; }); }
+  window.wallSheet = wallSheet;
+  // بقائمة محادثة الشعبة
+  { const _rmW = roomMenu; roomMenu = function(){ const out = _rmW.apply(this, arguments);
+      setTimeout(() => { const card = [...document.querySelectorAll(".sheet .card")].find(c => c.querySelector("[data-rm]")); if (!card || card.querySelector("[data-rmw]")) return;
+        card.insertAdjacentHTML("beforeend", `<div class="item" data-rmw><div class="badge">${TI("photo")}</div><div class="t"><b>خلفية المحادثة</b><small>تنحفظ بجهازك</small></div></div>`);
+        card.querySelector("[data-rmw]").onclick = () => { const x = card.closest(".sheet-bg"); if (x) x.remove(); setTimeout(wallSheet, 150); }; }, 60);
+      return out; }; }
+  // بإعدادات الخاص
+  { const _dsW = dmSettings; dmSettings = function(){ const out = _dsW.apply(this, arguments);
+      setTimeout(() => { const sh = [...document.querySelectorAll(".sheet")].pop(); if (!sh || sh.querySelector("[data-dwall]")) return;
+        const c = sh.querySelector(".card.menu"); if (c) { c.insertAdjacentHTML("afterend", `<label>الشكل</label><div class="card"><div class="item" data-dwall><div class="badge">${TI("photo")}</div><div class="t"><b>خلفية المحادثات</b><small>تنحفظ بجهازك</small></div></div></div>`);
+          sh.querySelector("[data-dwall]").onclick = () => { const x = sh.closest(".sheet-bg"); if (x) x.remove(); setTimeout(wallSheet, 150); }; } }, 60);
+      return out; }; }
+  { const st = document.createElement("style"); st.textContent = `
+    .dmmsg.swr{box-shadow:0 0 0 2px #3390ec}
+    .dmaud{display:flex;align-items:center;gap:6px;min-width:220px}.dmaud audio{width:220px;height:36px}
+    .dmrec{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--bg)}
+    .dmrec i{width:10px;height:10px;border-radius:50%;background:#e5484d;animation:dmblink 1s infinite}@keyframes dmblink{50%{opacity:.2}}
+    .dmrec span{flex:1;color:var(--hint)}.dmrec button[data-c]{background:transparent!important;color:#e5484d!important}
+    .dmcomp{position:relative}
+    .wallg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px}
+    .wallg button{height:110px;border-radius:14px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:8px;font:inherit;color:#222;cursor:pointer;background:var(--bg3)}
+    .wallg button span{background:rgba(255,255,255,.8);border-radius:999px;padding:2px 8px;font-size:12px}.wallg button.on{border-color:#3390ec}
+    .wallg [data-wimg]{justify-content:center;color:var(--text)}.wallg [data-wimg] span{background:none}
   `; document.head.appendChild(st); }
 
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;

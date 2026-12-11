@@ -1,5 +1,5 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v24";
+const CACHE = "shoba-v25";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
 const MEDIA = "shoba-media-v1", MEDIA_MAX = 700;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
@@ -98,7 +98,7 @@ self.addEventListener("notificationclick", (e) => {
   // أمان: الإشعار يفتح بس صفحات التطبيق نفسه أو روابط https، وأي شي ثاني يرجع للرئيسية
   if (!url.startsWith(self.registration.scope) && !url.startsWith("https://")) url = self.registration.scope;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
-    for (const c of cs) if (c.url.startsWith(self.registration.scope) && "focus" in c) return c.focus();
+    for (const c of cs) if (c.url.startsWith(self.registration.scope) && "focus" in c) { try { c.postMessage({ open: url }); } catch (_) {} return c.focus(); }
     return clients.openWindow(url);
   }));
 });
