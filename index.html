@@ -14924,19 +14924,26 @@ function shareToChat(text, what){
       try { await chatApi("send", { room: b.dataset.shr, topic: "", body: (note ? note + "\n\n" : "") + text }); close(); toast("انحوّل للمحادثة ✅"); haptic(); }
       catch(e){ toast(e.message); delete b.dataset.busy; b.style.opacity = ""; } }); });
 }
+// رابط يفتح الشي داخل التطبيق (من المحادثة ينفتح فوراً، ومن برّا يفتح التطبيق عليه)
+const deepLink = (k, id) => `${APP_TG_LINK}?startapp=${k}_${id}`;
+function openDeep(sp){ const m = /^(ann|ev|post)_([A-Za-z0-9-]+)$/.exec(String(sp || "")); if (!m) return false;
+  try { if (m[1] === "ann") annOpen(m[2]); else if (m[1] === "ev") evOpen(m[2]); else sbPreview(m[2]); return true; } catch(e){ return false; } }
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href*="startapp="]'); if (!a) return;
+  const sp = (String(a.getAttribute("href")).match(/startapp=([^&#\s]+)/) || [])[1]; if (sp && /^(ann|ev|post)_/.test(sp)) { e.preventDefault(); e.stopPropagation(); haptic(); openDeep(sp); } }, true);
+setTimeout(() => { try { const sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("open"); if (sp && authed()) openDeep(sp); } catch(e){} }, 1800);
 const fmtWhen = d => { try { return new Date(d).toLocaleString("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }); } catch(e){ return ""; } };
 { const _as = annShare; annShare = function(id){
     const a = annById(id); if (!a) return _as.apply(this, arguments);
     sheet(`${TI("share-3")} مشاركة الإعلان`, `<div class="card menu"><div class="item" id="sh1"><div class="badge">${TI("messages")}</div><div class="t"><b>حوّله لمحادثة كروب</b></div></div><div class="item" id="sh2"><div class="badge">${TI("share-3")}</div><div class="t"><b>مشاركة برّا التطبيق</b></div></div></div>`, (el, close) => {
       el.querySelector("#sh1").onclick = () => { close(); const vids = (a.files || []).filter(f => f && f.url).map(f => f.url);
-        shareToChat(`📢 ${a.title}${a.body ? "\n" + String(a.body).slice(0, 600) : ""}${vids.length ? "\n" + vids.slice(0, 3).join("\n") : ""}`, "الإعلان"); };
+        shareToChat(`📢 ${a.title}${a.body ? "\n" + String(a.body).slice(0, 300) : ""}\n👉 ${deepLink("ann", a.id)}`, "الإعلان"); };
       el.querySelector("#sh2").onclick = () => { close(); _as(id); }; }); }; }
 // زر بالواجبات والامتحانات
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-evshr]"); if (!b) return; e.stopPropagation();
   const x = (S.exams || []).find(y => String(y.id) === b.dataset.evshr); if (!x) return;
   const sub = (S.subjects || []).find(y => y.id === x.subject_id);
   const kind = typeof isTaskK === "function" && isTaskK(x.kind) ? "📝 واجب" : "⏳ امتحان";
-  shareToChat(`${kind}: ${x.title}${sub ? "\n📚 " + sub.name : ""}\n🗓️ ${fmtWhen(x.exam_at)}${x.note ? "\n" + x.note : ""}${x.url ? "\n" + x.url : ""}`, kind.slice(3)); }, true);
+  shareToChat(`${kind}: ${x.title}${sub ? "\n📚 " + sub.name : ""}\n🗓️ ${fmtWhen(x.exam_at)}${x.note ? "\n" + x.note : ""}\n👉 ${deepLink("ev", x.id)}`, kind.slice(3)); }, true);
 { const addEvBtns = () => document.querySelectorAll(".crow2, .evact").forEach(r => { if (r.querySelector("[data-evshr]")) return;
     const id = (r.querySelector("[data-evcal],[data-evdone],[data-cm^='exam|']") || {}).dataset; const ev = id && (id.evcal || id.evdone || (id.cm || "").split("|")[1]); if (!ev) return;
     r.insertAdjacentHTML("beforeend", `<button class="${r.classList.contains("crow2") ? "cal" : ""}" data-evshr="${esc(ev)}">${TI("share-3")} حوّل للكروب</button>`); });
@@ -14946,7 +14953,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
     try { const p = (S.posts || []).find(x => String(x.id) === String(pid)), sh = [...document.querySelectorAll(".sheet")].pop();
       if (p && sh && !sh.querySelector("[data-pshr]")) { const sub = (S.subjects || []).find(y => y.id === p.subject_id);
         const b = document.createElement("button"); b.className = "btn sec"; b.dataset.pshr = 1; b.innerHTML = `${TI("share-3")} حوّلها للكروب`; b.style.margin = "8px 16px";
-        b.onclick = () => shareToChat(`📚 ${p.title}${sub ? " — " + sub.name : ""}${p.url ? "\n" + p.url : ""}`, "المحاضرة"); (sh.querySelector(".stwrap") || sh).appendChild(b); } } catch(e){}
+        b.onclick = () => shareToChat(`📚 ${p.title}${sub ? " — " + sub.name : ""}\n👉 ${deepLink("post", p.id)}`, "المحاضرة"); (sh.querySelector(".stwrap") || sh).appendChild(b); } } catch(e){}
     return out; }; }
 </script>
 </body>
