@@ -15331,6 +15331,33 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const _lvc = liveCheck; liveCheck = function(){ if (Date.now() - lvAt < SLOW.live) return; lvAt = Date.now(); return _lvc.apply(this, arguments); };
 }
 
+// ===== المزامنة الذكية: البيانات محفوظة بجهاز الطالب، والسيرفر يرسل بس الجدول اللي تغيّر (Claude) =====
+// أول شي نسأل السيرفر سؤال صغير «شنو تغيّر؟» (بصمة لكل جدول)، ونسحب بس الجداول اللي بصمتها تغيّرت.
+{ const Q = { subjects: ["subjects", () => "select=*&order=sort.asc,created_at.asc"], posts: ["posts", () => "select=*&order=created_at.desc&limit=1000"],
+    announcements: ["announcements", () => "select=*&order=pinned.desc,created_at.desc&limit=100"], exams: ["exams", () => "select=*&order=exam_at.asc"],
+    settings: ["settings", () => "select=*"], schedule: ["schedule", () => "select=*&order=day.asc,start_time.asc"], timetable: ["tt", () => "select=*&order=day.asc,period.asc"],
+    timetable_changes: ["ttc", () => "select=*&date=gte." + isoDate(-1)], holidays: ["hol", () => "select=*&order=start_date.asc&end_date=gte." + isoDate(0)] };
+  const sigGet = () => fetch(`${SUPABASE_URL}/rest/v1/rpc/app_sig`, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" }, body: "{}" })
+    .then(r => r.ok ? r.json() : null).catch(() => null);
+  const _loadFull = load;
+  load = async function(){
+    let old = null, cache = null; try { old = JSON.parse(localStorage.getItem("cache_sig") || "null"); cache = JSON.parse(localStorage.getItem("cache") || "null"); } catch(e){}
+    const sig = await sigGet();
+    if (!sig || !old || !cache || !cache.d || !Array.isArray(S.subjects) || !S.subjects.length) {
+      await _loadFull.apply(this, arguments); if (sig) try { localStorage.setItem("cache_sig", JSON.stringify(sig)); } catch(e){} return; }
+    const changed = Object.keys(Q).filter(k => sig[k] !== old[k]);
+    if (!changed.length) { S.offline = null; return; } // ماكو شي جديد: ولا طلب ثاني
+    const got = await Promise.all(changed.map(k => rest(Q[k][0] === "tt" ? "timetable" : Q[k][0] === "ttc" ? "timetable_changes" : Q[k][0] === "hol" ? "holidays" : Q[k][0], Q[k][1]())));
+    const d = cache.d;
+    changed.forEach((k, i) => { const f = Q[k][0], v = got[i];
+      if (f === "settings") { S.settings = Object.fromEntries(v.map(x => [x.key, x.value])); d.settings = S.settings; } else { S[f] = v; d[f] = v; } });
+    S.offline = null;
+    try { localStorage.setItem("cache", JSON.stringify({ t: Date.now(), d })); localStorage.setItem("cache_sig", JSON.stringify(sig)); } catch(e){}
+  };
+  // نطلب من المتصفح ما يمسح بيانات التطبيق المحفوظة بالجهاز
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); }); } catch(e){}
+}
+
 // ===== تحويل إعلان أو واجب أو امتحان أو محاضرة لمحادثة كروب (Claude) =====
 function shareToChat(text, what){
   const rooms = (typeof chatRooms === "function" ? chatRooms() : []).filter(r => r && r.id);
