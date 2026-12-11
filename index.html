@@ -15148,7 +15148,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   // ===== الخاص: رد بالسحب، فويسات، خلفية المحادثة، عدّاد أحمر، والإشعار يفتح المحادثة =====
   // عدّاد الخاص ينضاف لرقم المحادثات بالقائمة السفلية (مثل الشعب)
   { const _ncD = navCounts; navCounts = function(){ const c = _ncD.apply(this, arguments); try { if (DM.home) c.chat = (c.chat || 0) + dmUnread(); } catch(e){} return c; }; }
-  setTimeout(() => { if (authed() && !DM.home) dmLoad().catch(() => {}); }, 2500);
+  setTimeout(() => { if (authed()) dmLoad().catch(() => {}); }, 2500);
   // الضغط على إشعار رسالة خاصة يفتح نفس المحادثة
   const dmOpenId = async id => { if (!authed()) return; if (!DM.home || !(DM.home.threads || []).some(x => String(x.id) === String(id))) await dmLoad();
     const t = ((DM.home && DM.home.threads) || []).find(x => String(x.id) === String(id));
@@ -15249,6 +15249,35 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     .wallg button span{background:rgba(255,255,255,.8);border-radius:999px;padding:2px 8px;font-size:12px}.wallg button.on{border-color:#3390ec}
     .wallg [data-wimg]{justify-content:center;color:var(--text)}.wallg [data-wimg] span{background:none}
   `; document.head.appendChild(st); }
+
+  // ===== لقطة من حالة التطبيق بجهاز الطالب: من يفتح يطلع كلشي فوراً (المحادثات، الخاص، التصويتات، الإعلانات) والجديد يوصل بعدين =====
+  { const uidKey = () => { try { const u = tg && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user; if (u && u.id) return "t" + u.id; if (WEBTOK) return "w" + String(WEBTOK).split(".")[0].slice(0, 24); } catch(e){} return ""; };
+    const SNAP = "snap_v1";
+    const snapSave = () => { const u = uidKey(); if (!u || !authed()) return;
+      try { const o = { u, t: Date.now(), chat: S.chat && S.chat.loaded ? { sec: S.chat.sec, secs: S.chat.secs, admin: S.chat.admin, muted: S.chat.muted, pings: S.chat.pings } : null,
+          polls: S.polls || null, top: S.top || null, ax: AX && AX.meta ? { meta: AX.meta, saved: [...(AX.saved || [])], prefs: AX.prefs } : null, dm: DM.home || null, unread: CX.unread || null };
+        localStorage.setItem(SNAP, JSON.stringify(o)); } catch(e){} };
+    const snapLoad = () => { try { const o = JSON.parse(localStorage.getItem(SNAP) || "null"); if (!o || o.u !== uidKey() || Date.now() - o.t > 14 * 864e5) return;
+        if (o.chat && S.chat && !S.chat.loaded) Object.assign(S.chat, o.chat, { loaded: true });
+        if (o.polls && !S.polls) S.polls = o.polls; if (o.top && !S.top) S.top = o.top;
+        if (o.ax && AX && !Object.keys(AX.meta || {}).length) { AX.meta = o.ax.meta || {}; AX.saved = new Set(o.ax.saved || []); AX.prefs = o.ax.prefs || AX.prefs; }
+        if (o.dm && !DM.home) DM.home = o.dm;
+        if (o.unread && CX.unread && !Object.keys(CX.unread).length) Object.assign(CX.unread, o.unread);
+        try { renderNav(); render(); } catch(e){}
+        // اللقطة للعرض الفوري بس: نجيب الجديد بعدها مباشرة
+        setTimeout(() => { if (!authed()) return; loadChatRooms(); loadPolls(); loadTop(); annLoadMeta(true); dmLoad().catch(() => {}); }, 1500); } catch(e){} };
+    let snapDone = false; const snapOnce = () => { if (snapDone) return; snapDone = true; snapLoad(); }; setTimeout(snapOnce, 300);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) snapSave(); });
+    window.addEventListener("pagehide", snapSave); setInterval(snapSave, 60000);
+    // بالخلفية وبهدوء: صور الإعلانات وصور الملازم تنحفظ بجهاز الطالب، فمن يفتحها تطلع فوراً
+    const warmDisk = () => { if (document.hidden || !navigator.onLine) return; const c = navigator.connection || {}; if (c.saveData || /2g/.test(c.effectiveType || "")) return;
+      const urls = new Set();
+      (S.announcements || []).slice(0, 40).forEach(a => (a.files || []).forEach(f => { if (f && f.k === "image" && f.url) urls.add(f.url); }));
+      (S.posts || []).slice(0, 60).forEach(p => { if (p && p.type === "image" && p.url) urls.add(p.url); });
+      const L = [...urls].filter(u => /^https:\/\/[^/]+supabase\.co\//.test(u)).slice(0, 80); let i = 0;
+      const step = () => { if (i >= L.length || document.hidden) return; fetch(L[i++], { credentials: "omit" }).catch(() => {}).finally(() => (window.requestIdleCallback || setTimeout)(step, 300)); };
+      step(); };
+    setTimeout(warmDisk, 8000); }
 
   const addStkBtn = () => { const c = document.getElementById("composer"), att = c && c.querySelector("#catt"); if (!att || c.querySelector("#cstk")) return;
     att.insertAdjacentHTML("afterend", `<button id="cstk" class="catt" aria-label="ملصقات">${TI("sticker")}</button>`); c.querySelector("#cstk").onclick = stickerSheet; };

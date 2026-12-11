@@ -1,7 +1,7 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v26";
+const CACHE = "shoba-v27";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
-const MEDIA = "shoba-media-v1", MEDIA_MAX = 700;
+const MEDIA = "shoba-media-v1", MEDIA_MAX = 2500;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 // ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
 SHELL.push("./claude-v3.css", "./claude-v3.js");
@@ -22,8 +22,11 @@ self.addEventListener("fetch", (e) => {
     const isStk = p.endsWith("/functions/v1/chatx") && q.has("p") && q.has("u");
     const isImg = p.endsWith("/functions/v1/chat") && q.has("f") && !q.has("dl") && (req.destination === "image" || req.headers.get("x-warm") === "1");
     const isTvT = p.endsWith("/functions/v1/tvx") && q.get("t") === "1";
-    const isPub = p.includes("/storage/v1/object/public/files/av/") || p.includes("/storage/v1/object/public/files/stk/");
-    if (isAv || isStk || isImg || isPub || isTvT) { e.respondWith(mediaHit(req, isAv ? 3 * 864e5 : 0, e)); return; }
+    const isPub = p.includes("/storage/v1/object/public/files/");
+    // صور وملفات الإعلانات والملازم والمحادثات: تنحفظ بجهاز الطالب أول مرة، وبعدها تفتح فوراً بدون نت
+    const isAnn = p.endsWith("/functions/v1/api") && q.has("cm");
+    const isFile = p.endsWith("/functions/v1/chat") && q.has("f");
+    if (isAv || isStk || isImg || isPub || isTvT || isAnn || isFile) { e.respondWith(mediaHit(req, isAv ? 3 * 864e5 : 0, e)); return; }
   }
   // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة ويحدّثها بالخلفية)
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
@@ -69,8 +72,12 @@ async function mediaHit(req, maxAge, e) {
   const key = req.url, cache = await caches.open(MEDIA);
   const hit = await cache.match(key);
   const net = () => fetch(key, { mode: "cors", credentials: "omit" }).then(async (r) => {
-    if (r && r.ok && (r.headers.get("content-type") || "").match(/image|video\/webm/) && +(r.headers.get("content-length") || 0) < 4e6) {
-      const b = await r.clone().blob(); await cache.put(key, new Response(b, { headers: { "content-type": r.headers.get("content-type") || "image/webp", "x-at": String(Date.now()), "access-control-allow-origin": "*" } })); trim(cache);
+    // الصور والملصقات والملفات (PDF، صوت، فيديو صغير) لحد 25MB للملف الواحد
+    if (r && r.ok && +(r.headers.get("content-length") || 0) < 25e6) {
+      const b = await r.clone().blob();
+      if (b.size && b.size < 25e6) { const h = { "content-type": r.headers.get("content-type") || "application/octet-stream", "x-at": String(Date.now()), "access-control-allow-origin": "*" };
+        const cd = r.headers.get("content-disposition"); if (cd) h["content-disposition"] = cd;
+        await cache.put(key, new Response(b, { headers: h })); trim(cache); }
     }
     return r;
   });
