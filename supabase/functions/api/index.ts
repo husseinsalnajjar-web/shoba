@@ -923,6 +923,48 @@ Deno.serve(async (req) => {
     await db.from("quiz_subs").upsert({ tg_id: user.id }, { onConflict: "tg_id", ignoreDuplicates: true });
     return json({ ok: true, on: true });
   }
+  // نسخة احتياطية لسجل المذاكرة: مرة باليوم، ملف مشفّر بقناة المحادثات، والسيرفر يحفظ بس رقم الملف
+  if (body.action === "focus_backup" || body.action === "focus_restore") {
+    if (!user) return json({ error: "سجّل دخول أول" }, 403);
+    const key = await crypto.subtle.importKey("raw", await hmac(new TextEncoder().encode("focus-backup:v1"), BOT_TOKEN), "AES-GCM", false, ["encrypt", "decrypt"]);
+    const { data: row } = await db.from("focus_backups").select("tg_file, ch_msg, day, updated_at").eq("tg_id", user.id).maybeSingle();
+    if (body.action === "focus_restore") {
+      if (!row) return json({ ok: true, none: true });
+      const f: any = await tgApi("getFile", { file_id: row.tg_file });
+      if (!f?.ok || !f.result?.file_path) return json({ ok: false, error: "النسخة مو متوفرة هسه" }, 502);
+      const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
+      if (!r.ok) return json({ ok: false, error: "النسخة مو متوفرة هسه" }, 502);
+      const buf = new Uint8Array(await r.arrayBuffer());
+      try {
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+        return json({ ok: true, day: row.day, at: row.updated_at, data: new TextDecoder().decode(pt) });
+      } catch { return json({ ok: false, error: "النسخة تالفة" }, 500); }
+    }
+    // اليوم اللي تمثله النسخة: اليوم أو البارحة بس (لمن يفتح الصبح ويكمّل نسخة البارحة)
+    const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), yday = new Date(Date.now() + 3 * 3600e3 - 864e5).toISOString().slice(0, 10);
+    const day = body.payload?.day === yday ? yday : today;
+    if (row && (row.day > day || (row.day === day && Date.now() - new Date(row.updated_at).getTime() < 6 * 3600e3))) return json({ ok: true, skipped: true, day: row.day });
+    const data = String(body.payload?.data || "");
+    if (data.length < 2 || data.length > 700000) return json({ error: "حجم النسخة مو مقبول" }, 400);
+    try { JSON.parse(data); } catch { return json({ error: "نسخة غير صالحة" }, 400); }
+    const ch = ((await setting("chat_channel")) || "").trim();
+    if (!ch) return json({ error: "قناة المحادثات مو مضبوطة" }, 400);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(data)));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    const fd = new FormData();
+    fd.append("chat_id", /^(@|-?\d+$)/.test(ch) ? ch : "@" + ch);
+    fd.append("document", new Blob([out]), `focus-${day}.bin`);
+    fd.append("caption", `🗂 نسخة سجل مذاكرة • ${day}`);
+    fd.append("disable_notification", "true");
+    const r: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => null);
+    const fid = r?.result?.document?.file_id;
+    if (!r?.ok || !fid) return json({ ok: false, error: "ما انحفظت النسخة، نحاول بعدين" }, 502);
+    await db.from("focus_backups").upsert({ tg_id: user.id, tg_file: fid, ch_msg: r.result.message_id || null, day, bytes: out.length, updated_at: new Date().toISOString() });
+    // النسخة القديمة ما نحتاجها، نشيلها حتى القناة تبقى نظيفة
+    if (row?.ch_msg) tgApi("deleteMessage", { chat_id: /^(@|-?\d+$)/.test(ch) ? ch : "@" + ch, message_id: row.ch_msg }).catch(() => {});
+    return json({ ok: true, day });
+  }
   if (body.action === "subscribe" || body.action === "unsubscribe") {
     if (!user) return json({ error: "افتح التطبيق من داخل تيليكرام" }, 403);
     if (body.action === "subscribe") await db.from("subscribers").upsert({ tg_id: user.id, username: user.username || null, first_name: user.first_name || null });

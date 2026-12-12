@@ -4801,8 +4801,10 @@ function ftFinish(){
   if (!FOCUS) return null;
   const f = FOCUS, ms = Math.min(ftEl(f), f.mode === "down" ? f.len * 6e4 : 12 * 36e5), mins = Math.round(ms / 6e4);
   FOCUS = null; ftSync(); ftWake(false); ftZen(false);
-  if (mins > 0) { SP.focus[dayKey()] = (SP.focus[dayKey()] || 0) + mins; saveSP(); }
-  const r = { f, mins, ms, done: f.mode === "down" && ms >= f.len * 6e4 - 2000, at: Date.now() };
+  const before = SP.focus[dayKey()] || 0;
+  if (mins > 0) { SP.focus[dayKey()] = before + mins; saveSP(); }
+  if (before < FTM.C.goal && before + mins >= FTM.C.goal) setTimeout(() => { toast(`🎯 وصلت هدفك اليوم (${ftMin(FTM.C.goal)})! عاشت إيدك`); try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){} }, 900);
+  const r = { n: ftLog().filter(x => x.day === dayKey()).length + 1, f, mins, ms, done: f.mode === "down" && ms >= f.len * 6e4 - 2000, at: Date.now() };
   if (ms >= 60e3) { FTM.END = r; FTM.sv(FTM.K.end, r); } else toast("الجلسة أقل من دقيقة، ما انحسبت");
   return r;
 }
@@ -4824,7 +4826,7 @@ function focusSheet(){
       // ① خلصت الجلسة: وين وصلت؟
       if (FTM.END) {
         const r = FTM.END, f = r.f, prev = f.lec ? ftLecP()[f.lec] : null, lab = ftLabel(f);
-        box.innerHTML = `<div class="ftend"><div class="ftbig">${r.done ? "🎉" : "👏"}</div><h3>ذاكرت ${r.mins >= 60 ? ftMin(r.mins) : r.mins + (r.mins > 10 ? " دقيقة" : r.mins > 2 ? " دقايق" : " دقيقة")}${r.done ? " 👌" : ""}</h3>${lab ? `<p class="hint2">${esc(lab)}</p>` : ""}</div>
+        box.innerHTML = `<div class="ftend"><div class="ftbig">${r.done ? "🎉" : "👏"}</div><h3>ذاكرت ${r.mins >= 60 ? ftMin(r.mins) : r.mins + (r.mins > 10 ? " دقيقة" : r.mins > 2 ? " دقايق" : " دقيقة")}${r.done ? " 👌" : ""}</h3>${lab ? `<p class="hint2">${esc(lab)}</p>` : ""}${r.n > 1 ? `<p class="hint2">الجلسة رقم ${r.n} اليوم 💪</p>` : ""}</div>
           ${f.lec ? `<label class="flab">وصلت لأي صفحة؟</label>
             <div class="fpg"><input type="number" inputmode="numeric" min="0" data-pg placeholder="الصفحة" value="${prev && prev.page ? prev.page : ""}"><span>من</span><input type="number" inputmode="numeric" min="1" data-tot placeholder="كل الصفحات" value="${prev && prev.total ? prev.total : ""}"></div>`
             : `<label class="flab">شكد كملت من اللي ناوي عليه؟</label>`}
@@ -4839,6 +4841,7 @@ function focusSheet(){
           box.querySelectorAll("[data-qp]").forEach(b => b.classList.toggle("on", +b.dataset.qp === pct)); };
         const calc = () => { const a = +pg.value, b = +tot.value; if (a > 0 && b > 0) { pct = Math.min(100, Math.round(a / b * 100)); show(); } };
         if (pg) { pg.oninput = calc; tot.oninput = calc; }
+        box.querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); box.querySelector("[data-save]").click(); } }));
         box.querySelectorAll("[data-qp]").forEach(b => b.onclick = () => { haptic(); pct = +b.dataset.qp;
           if (pg && +tot.value > 0) pg.value = Math.round(+tot.value * pct / 100); show(); });
         const save = withProg => { const ex = { note: (box.querySelector("[data-note]").value || "").trim() || null };
@@ -4867,9 +4870,11 @@ function focusSheet(){
         box.innerHTML = `${ring(p, ftClock(f.mode === "down" ? ftLeft(f) : el2), f.mode === "down" ? "باقي" : "قريت")}
           ${lab ? `<p class="ftlbl">${esc(lab)}</p>` : ""}
           <p class="hint2" style="text-align:center">${f.paused ? "موقّف شوية ⏸" : f.mode === "down" ? "ركّز… خلّي الموبايل على جنب 📵" : "اقرا براحتك، ولمن تخلص اضغط «خلصت»"}</p>
-          <div class="strow"><button data-pause>${f.paused ? `${TI("player-play")} كمّل` : `${TI("player-pause")} وقّف شوية`}</button><button data-zen>${TI("moon")} وضع التركيز</button></div>
+          <div class="strow"><button data-pause>${f.paused ? `${TI("player-play")} كمّل` : `${TI("player-pause")} وقّف شوية`}</button>${f.mode === "down" ? `<button data-plus>+5 دقايق</button>` : ""}<button data-zen>${TI("moon")} تركيز</button></div>
           <button class="btn" data-stop style="margin-top:10px">${TI("check")} خلصت</button>`;
         box.querySelector("[data-pause]").onclick = () => { ftPause(); draw(); };
+        const pl = box.querySelector("[data-plus]"); if (pl) pl.onclick = () => { haptic(); FOCUS.len += 5; ftSync(); draw(); toast("زدنا 5 دقايق ⏳"); };
+        const rg = box.querySelector(".fzr"); if (rg) { rg.style.cursor = "pointer"; rg.title = "اضغط حتى توقف/تكمّل"; rg.onclick = () => { ftPause(); draw(); }; }
         box.querySelector("[data-zen]").onclick = () => { ftZen(true); };
         box.querySelector("[data-stop]").onclick = () => { ftFinish(); draw(); };
         return;
@@ -4882,6 +4887,8 @@ function focusSheet(){
       box.innerHTML = `<div class="ftop"><div class="ring ftg" style="--p:${gp.toFixed(1)}"><b><span>${ftMin(today)}</span><small>من ${ftMin(FTM.C.goal)}</small></b></div>
           <div class="fts"><div><b>🔥 ${st}</b><small>${st === 1 ? "يوم" : "أيام"} ورا بعض</small></div><div><b>${ftMin(ftWeek())}</b><small>آخر 7 أيام</small></div>
           <button data-fh>${TI("history")} سجلي</button></div></div>
+        ${(() => { const e = Object.entries(P).filter(([id, q]) => q.pct < 100 && S.posts.some(x => x.id === id)).sort((a, b) => b[1].at - a[1].at)[0]; if (!e) return "";
+            const [id, q] = e, s = ftSubj(q.subj); return `<button class="fres" data-res="${id}" data-rs="${q.subj || ""}"><span>${TI("player-play")}</span><div><small>كمّل من وين وقفت</small><b dir="auto">${esc(q.t || "")}</b><i class="fmini"><i style="width:${q.pct}%"></i></i></div><em>${q.page && q.total ? `ص ${q.page}/${q.total}` : q.pct + "%"}</em></button>`; })()}
         <div class="fseg"><button data-mode="down" class="${FTM.C.mode === "down" ? "on" : ""}">⏳ مؤقت</button><button data-mode="up" class="${FTM.C.mode === "up" ? "on" : ""}">⏱️ اقرا وهو يحسب</button></div>
         <label class="flab">شنو تذاكر؟ (اختياري)</label>
         <div class="fsub">${S.subjects.map(s => `<button data-sj="${s.id}" class="${FTM.sel.subj === s.id ? "on" : ""}">${esc(s.icon || "")} ${esc(typeof shortName === "function" ? shortName(s.name) : s.name)}</button>`).join("")}</div>
@@ -4892,6 +4899,7 @@ function focusSheet(){
             ${FTM.cust || ![25, 45, 60].includes(FTM.C.len) ? `<div class="fcust"><input type="number" inputmode="numeric" min="5" max="240" data-cl value="${FTM.C.len}"><span>دقيقة</span></div>` : ""}`
           : `<p class="hint2" style="margin:12px 16px 0">شغّله وإنت تقرا، ووقّفه لمن تخلص — يحسبلك كم قريت بالضبط، وبالآخر يسألك وين وصلت.</p>`}
         <button class="btn" data-m="go" style="margin-top:14px">${TI("player-play")} ابدأ</button>`;
+      const rs = box.querySelector("[data-res]"); if (rs) rs.onclick = () => { haptic(); FTM.sel = { subj: rs.dataset.rs || null, lec: rs.dataset.res }; ftStart(); draw(); };
       box.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { haptic(); FTM.C.mode = b.dataset.mode; ftSaveC(); draw(); });
       box.querySelectorAll("[data-sj]").forEach(b => b.onclick = () => { haptic(); FTM.sel = { subj: FTM.sel.subj === b.dataset.sj ? null : b.dataset.sj, lec: null }; draw(); });
       box.querySelectorAll("[data-lc]").forEach(b => b.onclick = () => { haptic(); FTM.sel.lec = FTM.sel.lec === b.dataset.lc ? null : b.dataset.lc; draw(); });
@@ -4927,6 +4935,10 @@ function ftHistory(){
     <div class="stats3"><div><b>${ftMin(ftToday())}</b><small>اليوم</small></div><div><b>${ftMin(ftWeek())}</b><small>آخر 7 أيام</small></div><div><b>🔥 ${ftStreak()}</b><small>أيام ورا بعض</small></div></div>
     <div class="stsec"><h4>${TI("chart-bar")} آخر 7 أيام <small class="hint2">الخط = هدفك</small></h4>
       <div class="wk ftwk" style="--gl:${(FTM.C.goal / mx * 70).toFixed(0)}px">${days.map(x => `<div><i style="height:${Math.max(4, x.m / mx * 70).toFixed(0)}px" class="${x.m >= FTM.C.goal ? "hit" : ""}"></i><small>${new Date(x.d + "T12:00:00").toLocaleDateString("ar-IQ", { weekday: "narrow" })}</small></div>`).join("")}</div></div>
+    ${(() => { const since = Date.now() - 7 * 864e5, by = {}; L.filter(r => r.at >= since).forEach(r => { const k = r.subj || "_"; by[k] = (by[k] || 0) + r.mins; });
+        const es = Object.entries(by).sort((a, b) => b[1] - a[1]); if (!es.length) return ""; const top = es[0][1];
+        return `<div class="stsec"><h4>${TI("chart-bar")} توزيع المواد هالأسبوع</h4>${es.map(([k, m]) => { const s = ftSubj(k);
+          return `<div class="fsrow"><span>${s ? esc((s.icon || "") + " " + (typeof shortName === "function" ? shortName(s.name) : s.name)) : "بدون مادة"}</span><i class="mbar big"><i style="width:${(m / top * 100).toFixed(0)}%"></i></i><b>${ftMin(m)}</b></div>`; }).join("")}</div>`; })()}
     <div class="stsec"><h4>${TI("book")} وين وصلت بالمحاضرات</h4>
       ${lecs.length ? lecs.map(([id, q]) => { const s = ftSubj(q.subj); return `<div class="flrow"><div><b dir="auto">${esc(q.t || "محاضرة")}</b><small>${s ? esc(s.name) + " • " : ""}${q.page && q.total ? `ص ${q.page} من ${q.total} • ` : ""}${dayName(ftDk(q.at))}</small></div>
         <i class="mbar big"><i style="width:${q.pct}%"></i></i><b>${q.pct}%</b></div>`; }).join("") : `<p class="hint2">لمن تختار محاضرة بالمؤقت، هنا تشوف وين وصلت بيها.</p>`}</div>
@@ -4940,7 +4952,11 @@ function ftHistory(){
       <h4 style="margin-top:12px">${TI("coffee")} طول الاستراحة</h4>
       <div class="fqp">${[5, 10, 15].map(m => `<button data-brkl="${m}" class="${FTM.C.brk === m ? "on" : ""}">${m} دقايق</button>`).join("")}</div>
       <label class="ftog"><input type="checkbox" data-snd ${FTM.C.sound ? "checked" : ""}> صوت لمن يخلص الوقت</label></div>
-    <p class="hint2" style="margin:12px 16px">🔒 هذا السجل محفوظ بجهازك بس، محد يشوفه غيرك.</p>
+    <div class="stsec"><h4>${TI("download")} النسخة الاحتياطية</h4>
+      <p class="hint2" style="margin:0">سجلك محفوظ بجهازك، وكل يوم بالليل تنحفظ منه نسخة مشفّرة بالتلي — إذا دخلت من جهاز ثاني ترجع تلقائياً.</p>
+      <p class="hint2" style="margin:6px 0 0">${(() => { const a = +localStorage.getItem("focus_bk_at") || 0; return a ? `آخر نسخة: ${dayName(ftDk(a))} ${tm(a)}` : "بعد ما انحفظت نسخة"; })()}</p>
+      <div class="strow" style="margin:10px 0 0"><button data-bk>${TI("upload")} احفظ نسخة هسه</button><button data-rst>${TI("refresh")} رجّع من النسخة</button></div></div>
+    <p class="hint2" style="margin:12px 16px">🔒 محد يشوف سجلك غيرك، حتى النسخة مشفّرة.</p>
     <button class="btn" data-open style="margin:0 16px 8px;width:calc(100% - 32px)">${TI("clock")} رجوع للمؤقت</button></div>`, (el, close) => {
     el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const L2 = ftLog(), i = L2.findIndex(r => r.id === b.dataset.del); if (i < 0) return;
       const r = L2[i]; if (!confirm("تحذف هاي الجلسة من السجل؟")) return;
@@ -4949,6 +4965,8 @@ function ftHistory(){
     el.querySelectorAll("[data-brkl]").forEach(b => b.onclick = () => { haptic(); FTM.C.brk = +b.dataset.brkl; ftSaveC(); close(); ftHistory(); });
     el.querySelector("[data-snd]").onchange = e => { FTM.C.sound = e.target.checked ? 1 : 0; ftSaveC(); };
     el.querySelector("[data-open]").onclick = () => { close(); focusSheet(); };
+    el.querySelector("[data-bk]").onclick = async e => { haptic(); e.currentTarget.disabled = true; await ftBackup(true); close(); ftHistory(); };
+    el.querySelector("[data-rst]").onclick = async e => { haptic(); e.currentTarget.disabled = true; await ftRestore(true); close(); ftHistory(); };
   });
 }
 
@@ -5004,6 +5022,68 @@ setTimeout(() => {
   if (FTM.END && typeof authed === "function" && authed()) focusSheet();
 }, 2500);
 
+
+// ===== حفظ دائم بالجهاز + نسخة يومية بقناة المحادثات + استرجاع بجهاز جديد =====
+// localStorage + نسخة ثانية بـ IndexedDB، ونطلب من المتصفح ما يمسحهن (persist)
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch(e){}
+const ftIDB = (() => { let p = null; const open = () => p || (p = new Promise((res, rej) => { try { const r = indexedDB.open("shoba_ft", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch(e){ rej(e); } }));
+  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction("kv", mode), q = fn(t.objectStore("kv")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  return { set: (k, v) => tx("readwrite", s => s.put(v, k)).catch(() => {}), get: k => tx("readonly", s => s.get(k)).catch(() => undefined) }; })();
+const FT_KEEP = [FTM.K.log, FTM.K.lec, FTM.K.cfg];
+{ const _sv = FTM.sv; FTM.sv = function(k, v){ _sv.call(FTM, k, v);
+    if (FT_KEEP.includes(k)) { ftIDB.set(k, v == null ? null : JSON.stringify(v)); if (k !== FTM.K.cfg) try { localStorage.setItem("focus_dirty", String(Date.now())); } catch(e){} } }; }
+const ftSnap = () => { const days = {}; for (let i = 0; i < 180; i++) { const d = dayKey(-i); if (SP.focus[d]) days[d] = SP.focus[d]; }
+  return { v: 1, at: Date.now(), log: ftLog(), lec: ftLecP(), cfg: FTM.C, days }; };
+// دمج نسخة (من IndexedDB أو من القناة) ويه اللي بالجهاز، بدون ما يضيع شي من الطرفين
+function ftMerge(o){
+  if (!o || typeof o !== "object") return 0; let n = 0;
+  const L = ftLog(), have = new Set(L.map(r => r.id));
+  (o.log || []).forEach(r => { if (r && r.id && !have.has(r.id)) { L.push(r); have.add(r.id); n++; } });
+  L.sort((a, b) => b.at - a.at); FTM.sv(FTM.K.log, L.slice(0, 800));
+  const P = ftLecP(); Object.entries(o.lec || {}).forEach(([id, q]) => { if (q && (!P[id] || (q.at || 0) > (P[id].at || 0))) { P[id] = q; n++; } }); FTM.sv(FTM.K.lec, P);
+  if (o.cfg && !localStorage.getItem(FTM.K.cfg)) { FTM.C = Object.assign(FTM.C, o.cfg); ftSaveC(); }
+  let ch = false; Object.entries(o.days || {}).forEach(([d, m]) => { if ((+m || 0) > (SP.focus[d] || 0)) { SP.focus[d] = +m; ch = true; n++; } }); if (ch) saveSP();
+  return n;
+}
+// المتصفح مسح التخزين؟ نرجّعه من IndexedDB
+setTimeout(async () => { try { if (localStorage.getItem(FTM.K.log)) { FT_KEEP.forEach(k => { const v = localStorage.getItem(k); if (v) ftIDB.set(k, v); }); return; }
+  const [l, q, c] = await Promise.all(FT_KEEP.map(k => ftIDB.get(k)));
+  if (l || q) ftMerge({ log: l ? JSON.parse(l) : [], lec: q ? JSON.parse(q) : {}, cfg: c ? JSON.parse(c) : null }); } catch(e){} }, 1200);
+
+// نسخة بقناة المحادثات: بنهاية اليوم (من الساعة 10 بالليل)، أو أول ما يفتح باليوم الثاني إذا ما لحقت
+let ftBkBusy = false;
+async function ftBackup(manual){
+  if (ftBkBusy || typeof authed !== "function" || !authed() || !navigator.onLine) return;
+  const dirty = +localStorage.getItem("focus_dirty") || 0, last = +localStorage.getItem("focus_bk_at") || 0;
+  if (!manual && dirty <= last) return;
+  const today = dayKey(), yday = dayKey(-1), dd = ftDk(dirty);
+  let day = null;
+  if (dd < today) day = yday; else if (manual || new Date().getHours() >= 22) day = today;
+  if (!day) return;
+  const s = ftSnap(); if (!s.log.length && !Object.keys(s.lec).length && !Object.keys(s.days).length) return;
+  ftBkBusy = true;
+  try { const r = await api("focus_backup", { day, data: JSON.stringify(s) });
+    if (r && r.ok) { localStorage.setItem("focus_bk_at", String(r.skipped ? Math.max(last, dirty) : Date.now())); localStorage.setItem("focus_bk_day", r.day || day);
+      if (manual) toast(r.skipped ? "النسخة اليوم محفوظة من قبل ✓" : "انحفظت نسخة بالتلي ✓"); } }
+  catch(e){ if (manual) toast(e.message || "ما انحفظت، جرّب بعدين"); }
+  ftBkBusy = false;
+}
+async function ftRestore(manual){
+  if (typeof authed !== "function" || !authed()) return;
+  try { const r = await api("focus_restore", {});
+    if (r.none) { localStorage.setItem("focus_restored", "1"); if (manual) toast("بعد ماكو نسخة محفوظة"); return 0; }
+    const n = ftMerge(JSON.parse(r.data || "{}")); localStorage.setItem("focus_restored", "1");
+    if (n || manual) toast(n ? "رجّعنا سجل مذاكرتك من النسخة ✓" : "سجلك محدّث، ماكو شي ناقص ✓");
+    return n;
+  } catch(e){ if (manual) toast(e.message || "ما گدرنا نرجّع النسخة"); }
+}
+setTimeout(() => { // جهاز جديد أو انمسح التطبيق: نرجّع النسخة تلقائياً مرة وحدة
+  if (!localStorage.getItem("focus_restored") && !ftLog().length && !Object.keys(ftLecP()).length) ftRestore(false);
+  else ftBackup(false);
+}, 6000);
+setInterval(() => ftBackup(false), 60e3);
+document.addEventListener("visibilitychange", () => { if (document.hidden) ftBackup(false); });
 
 // ===== تحديث 3: لمحة اليوم، الأسبوع كامل، جدولي كصورة =====
 const V3_AR = { "programming fundamentals": "أساسيات البرمجة", "arabic language i": "اللغة العربية", "introduction to artificial intelligence": "مقدمة في الذكاء الاصطناعي",
@@ -15974,6 +16054,12 @@ html.cxa,html.cxa body,html.cxa #msgs,html.cxa #msgs *,.dmlist,.dmlist *{overflo
 .fses .fic{font-size:18px}.fses div{flex:1;min-width:0}.fses b{display:block;font-size:14px;line-height:1.4}.fses small{color:var(--hint);font-size:12px}
 .fses button{width:44px;height:44px;border:0;background:none;color:var(--hint);font-size:16px;cursor:pointer}
 .ftog{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}.ftog input{width:20px;height:20px}
+.fres{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:12px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.fres>span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--goldg,var(--gold));color:var(--btn-text,#fff);flex:none}
+.fres div{flex:1;min-width:0}.fres small{display:block;color:var(--hint);font-size:12px}.fres b{display:block;font-size:14px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fres .fmini{display:block;height:5px;border-radius:9px;background:var(--bg3);overflow:hidden;margin-top:4px}.fres .fmini i{display:block;height:100%;background:var(--gold)}
+.fres em{font-style:normal;font-size:12px;color:var(--gold);font-weight:700;flex:none}
+.fsrow{display:grid;grid-template-columns:96px 1fr 56px;align-items:center;gap:10px;padding:6px 0;font-size:13px}.fsrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsrow b{text-align:end;color:var(--gold);font-size:12px}
 #ftZen{position:fixed;inset:0;z-index:9800;background:radial-gradient(circle at 50% 35%,#2a2350,#0c0a1c 70%);color:#fff;display:grid;place-items:center;padding:24px;animation:ftIn .22s ease}
 @keyframes ftIn{from{opacity:0}to{opacity:1}}
 #ftZen .zc{text-align:center;width:min(100%,420px)}#ftZen small{opacity:.6;font-size:15px}
