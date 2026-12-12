@@ -92,7 +92,9 @@ async function canRoom(uid: number, room: string) {
     db.from("students").select("grp").eq("tg_id", uid).maybeSingle(), db.from("admins").select("role, section").eq("tg_id", uid).maybeSingle(),
     db.from("chat_members").select("room").eq("tg_id", uid).eq("room", room).maybeSingle()]);
   const s = room.match(/^sec:([123])$/);
-  if (s) { const n = +s[1]; return !!ad && (ad.role !== "rep" || +ad.section === n) || (st?.grp && SEC[st.grp] === n) || !!mem; }
+  // محادثات الشعب: المالك كلها، الممثل شعبته، والباقي حسب كروبه كطالب. إدارة القسم والدكاترة ممنوعين
+  if (s) { const n = +s[1]; if (["head", "coord", "doctor"].includes(ad?.role || "")) return false;
+    return ad?.role === "owner" || (ad?.role === "rep" && +ad.section === n) || (!!st?.grp && SEC[st.grp] === n) || !!mem; }
   return /^s:[0-9a-f-]{36}$/i.test(room);
 }
 async function markDeliv(uid: number, room: string, id: number) {
@@ -640,7 +642,8 @@ Deno.serve(async (req) => {
         db.from("chat_members").select("room").eq("tg_id", uid)]);
       const mine = new Set((mem || []).map((x: any) => x.room));
       const ok = want.filter((r: string) => { const s = r.match(/^sec:([123])$/); if (!s) return true; const n = +s[1];
-        return (!!ad && (ad.role !== "rep" || +ad.section === n)) || (st?.grp && SEC[st.grp] === n) || mine.has(r); });
+        if (["head", "coord", "doctor"].includes(ad?.role || "")) return false;
+        return ad?.role === "owner" || (ad?.role === "rep" && +ad.section === n) || (!!st?.grp && SEC[st.grp] === n) || mine.has(r); });
       const { data, error } = await db.rpc("cx_topics", { rooms: ok, uid });
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true, ...data, rt2: RT2 });
@@ -673,7 +676,7 @@ Deno.serve(async (req) => {
       const { data: m } = await db.from("chat_messages").select("id, room, tg_id").eq("id", +P.id || 0).maybeSingle();
       if (!m) return json({ error: "الرسالة مو موجودة" }, 404);
       const { data: ad } = await db.from("admins").select("role").eq("tg_id", uid).maybeSingle();
-      if (m.tg_id !== uid && !ad) return json({ error: "تگدر تشوف هذا لرسائلك بس" }, 403);
+      if (m.tg_id !== uid && (!ad || ["head", "coord", "doctor"].includes(ad.role) || !(await canRoom(uid, m.room)))) return json({ error: "تگدر تشوف هذا لرسائلك بس" }, 403);
       const [{ data: rs }, { data: ds }] = await Promise.all([
         db.from("chat_reads").select("tg_id, updated_at").eq("room", m.room).gte("last_id", m.id).neq("tg_id", m.tg_id).limit(500),
         db.from("chat_deliv").select("tg_id, updated_at").eq("room", m.room).gte("last_id", m.id).neq("tg_id", m.tg_id).limit(500)]);

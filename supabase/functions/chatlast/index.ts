@@ -63,7 +63,8 @@ async function lastFor(uid: number) {
   const modRooms = new Set((mods || []).map((x: any) => x.room));
   const isMod = (room: string) => owner || !!ad || modRooms.has(room);
   const banned = new Set((bans || []).filter((b: any) => b.kind === "ban" && active(b)).map((b: any) => b.room));
-  const list = [...secs.map((n) => "sec:" + n), ...(guest || []).map((x: any) => x.room).filter((r: string) => /^sec:[123]$/.test(r)), ...(subs || []).map((s: any) => "s:" + s.id)]
+  const office = ["head", "coord", "doctor"].includes(ad?.role || ""); // إدارة القسم والدكاترة: بدون محادثات الشعب
+  const list = [...(office ? [] : secs.map((n) => "sec:" + n)), ...(office ? [] : (guest || []).map((x: any) => x.room).filter((r: string) => /^sec:[123]$/.test(r))), ...(subs || []).map((s: any) => "s:" + s.id)]
     .filter((r, i, a) => a.indexOf(r) === i && (!banned.has(r) || isMod(r)));
   if (!list.length) return [];
   const { data: pg } = await db.from("chat_ping").select("room, last_id").in("room", list);

@@ -151,7 +151,10 @@ async function context(user: any) {
     isMod: (room: string) => owner || !!ad || modRooms.has(room),
     async can(room: string) {
       const b = banMap.get(room); if (b && b.kind === "ban" && !ctx.isMod(room)) return false;
-      const s = room.match(/^sec:([123])$/); if (s) return secs.includes(+s[1]) || guestRooms.has(room);
+      const s = room.match(/^sec:([123])$/);
+      // محادثات الشعب للطلاب بس: إدارة القسم والدكاترة ممنوعين حتى لو انضافوا بالغلط
+      if (s && ["head", "coord", "doctor"].includes(ad?.role || "")) return false;
+      if (s) return secs.includes(+s[1]) || guestRooms.has(room);
       const j = room.match(/^s:([0-9a-f-]{36})$/i);
       if (j) { const { data } = await db.from("subjects").select("id").eq("id", j[1]).maybeSingle(); return !!data; }
       return false;
