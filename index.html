@@ -6922,8 +6922,10 @@ const FT = { pdf: ["PDF", "#e5484d"], doc: ["DOC", "#4C8DFF"], docx: ["DOC", "#4
   zip: ["ZIP", "#9B6BFF"], rar: ["RAR", "#9B6BFF"], txt: ["TXT", "#8C919A"], mp3: ["MP3", "#E85DB0"], m4a: ["M4A", "#E85DB0"], wav: ["WAV", "#E85DB0"], ogg: ["OGG", "#E85DB0"] };
 const ftOf = (name, t) => { const e = String(name || "").split(".").pop().toLowerCase(); return FT[e] || (t === "audio" ? ["صوت", "#E85DB0"] : [e && e.length <= 4 ? e.toUpperCase() : "ملف", "#8C919A"]); };
 const KIND_AR = { image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي", file: "📎 ملف" };
-const timeAr = d => new Date(d).toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" });
-const dtAr = d => new Date(d).toLocaleString("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+// المنسّق ينبني مرة وحدة (بنائه كل رسالة كان ياخذ أغلب وقت رسم المحادثة)
+const _fmtT = new Intl.DateTimeFormat("ar-IQ", { hour: "numeric", minute: "2-digit" }), _fmtDT = new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+const timeAr = d => _fmtT.format(new Date(d));
+const dtAr = d => _fmtDT.format(new Date(d));
 const durAr = m => m >= 10080 ? Math.round(m / 10080) + " أسبوع" : m >= 1440 ? Math.round(m / 1440) + " يوم" : m >= 60 ? Math.round(m / 60) + " ساعة" : m + " دقيقة";
 const localDT = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 const copyTxt = async t => { try { await navigator.clipboard.writeText(t); toast("انسخ ✅"); } catch(e){ const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); toast("انسخ ✅"); } catch(_){ toast(t); } a.remove(); } };
@@ -7096,19 +7098,25 @@ function msgHTML(m, all, pinned){
 }
 drawMsgs = function(stick, olderFrom){
   const box = document.getElementById("msgs"); if (!box) return;
-  const room = S.chatRoom, key = curKey(), list = curList(), all = curTopic(room) === "*" && !CX.mode;
+  const room = S.chatRoom, key = curKey(), full = curList(), all = curTopic(room) === "*" && !CX.mode;
+  // نرسم آخر 70 رسالة بس، ولمن يصعد نزيد (رسم 300 رسالة مرة وحدة يثقّل الموبايل)
+  const WN = CX.win || (CX.win = {}); if (stick === "first" || !WN[key]) WN[key] = 70;
+  { const need = id => { const i = full.findIndex(m => m.id === id); if (i >= 0) WN[key] = Math.max(WN[key], full.length - i + 12); };
+    if (CX.flash) need(CX.flash); const rb0 = CX.readBefore[room]; if (stick === "first" && CX.newSep[room] && rb0) { const f = full.find(m => m.id > rb0 && !m.mine && m.id > 0); if (f) need(f.id); } }
+  const list = full.length > WN[key] ? full.slice(-WN[key]) : full, cut = list !== full;
   const atBottom = stick === true || stick === "first" || nearBottom(), y0 = scrollY, h0 = document.documentElement.scrollHeight;
   CX.names = CX.names || {}; const ns = CX.names[room] = CX.names[room] || new Set(); list.forEach(m => { if (m.name && m.id > 0) ns.add(m.name); });
   const pins = new Set((CX.pins[room] || []).map(p => p.id)), rb = CX.readBefore[room];
   let lastDay = "", sepAt = null;
   if (CX.newSep[room] && rb && !CX.mode) { const f = list.find(m => m.id > rb && !m.mine && m.id > 0); if (f && f !== list[0]) sepAt = f.id; }
   const tp = curTopic(room), t = tp === "*" ? null : topicOf(room, tp);
-  box.innerHTML = (CX.more[key] ? `<button class="morebtn" id="older">${TI("arrow-back-up")} رسائل أقدم</button>` : "")
+  box.innerHTML = (cut ? `<div class="winmore" id="winmore">${TI("arrow-back-up")} رسائل أقدم</div>` : CX.more[key] ? `<button class="morebtn" id="older">${TI("arrow-back-up")} رسائل أقدم</button>` : "")
     + (list.length ? "" : `<div class="empty">${CX.loading[key] ? "يحمّل…" : CX.mode && CX.mode.who ? "ماكو رسائل" : t ? `ماكو رسائل بموضوع «${esc(t.name)}» بعد<br>${t.closed ? "هذا الموضوع للمشرفين بس" : "كن أول واحد يكتب 👋"}` : /^sec:/.test(room) ? `هنا تحجي ويا كروبات شعبتك بس (${SECG[room.slice(4)] || ""})<br>كن أول واحد يكتب 👋` : "ما أكو رسائل بعد<br>كن أول واحد يكتب 👋"}</div>`)
     + list.map(m => { const dd = new Date(m.created_at), day = dd.toDateString(); const sep = day !== lastDay ? `<div class="dsep"><span>${dayLabel(dd)}</span></div>` : ""; lastDay = day;
       return sep + (m.id === sepAt ? `<div class="nsep" id="nsep"><span>رسائل جديدة</span></div>` : "") + msgHTML(m, all, pins.has(m.id)); }).join("");
   const o = document.getElementById("older");
-  if (o) o.onclick = async () => { o.disabled = true; o.textContent = "يحمّل…"; await fetchRoom(false, list.find(m => m.id > 0)?.id); };
+  if (o) o.onclick = async () => { o.disabled = true; o.textContent = "يحمّل…"; await fetchRoom(false, full.find(m => m.id > 0)?.id); };
+  const wm = document.getElementById("winmore"); if (wm) wm.onclick = () => window.cxMore && window.cxMore();
   if (olderFrom) scrollTo(0, y0 + document.documentElement.scrollHeight - h0);
   else if (stick === "first") requestAnimationFrame(() => {
     const f = CX.flash && box.querySelector(`[data-mid="${CX.flash}"]`), s = document.getElementById("nsep");
@@ -10154,7 +10162,7 @@ document.addEventListener("focusin", e => {
 { const _rd = render; render = function(){ const r = _rd.apply(this, arguments); document.body.classList.toggle("cxroom", S.tab === "chat" && !!S.chatRoom && authed()); return r; }; }
 
 // ===== شكل تيليكرام داخل المحادثة: تجميع رسائل نفس الشخص، صورة المرسل، ذيل الفقاعة =====
-{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && m.role === "rep" && m.kind !== "ann" && !(m.media && /stk|sticker/.test(m.media.t || "")) ? h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><b></b><b></b><b></b><b></b></i>') : h; }; }
+{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && m.role === "rep" && m.kind !== "ann" && !(m.media && /stk|sticker/.test(m.media.t || "")) ? h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>') : h; }; }
 { const _mh2 = msgHTML; msgHTML = function(m){
   const h = _mh2.apply(this, arguments), u = m.mine ? "me" : String(m.uid || m.tg_id || m.name || "");
   return h.replace(/data-mid="(-?\d+)"/, `data-mid="$1" data-u="${esc(u)}" data-n="${esc(m.name || "")}" data-t="${+new Date(m.created_at) || 0}"`); }; }
@@ -14496,7 +14504,7 @@ async function eduCall(action, payload){
   // ابدأ تحميل كل الأقسام بالخلفية فوراً بدون انتظار
   preloadAllBackground();
   notifGateWatch();
-  if ("serviceWorker" in navigator && !inTG) navigator.serviceWorker.register("sw.js").then(reg => { _swReg = reg; checkPush(); }).catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(reg => { _swReg = reg; if (!inTG) checkPush(); }).catch(() => {}); // داخل التلي هم: التطبيق ينحفظ بالجهاز ويفتح منه فوراً
   if (authed()) {
     api("whoami").then(w => {
       S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null;
@@ -15289,7 +15297,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const R = Object.entries(m.reacts || {}).filter(([, v]) => v && v.length);
       const rc = R.length ? `<div class="dmrx">${R.map(([e, v]) => `<button data-rx="${esc(e)}" class="${v.includes(me) ? "on" : ""}">${e}${v.length > 1 ? ` ${v.length}` : ""}</button>`).join("")}</div>` : "";
       const isR = !stk && (m.mine ? S.admin === "rep" : !!(DM.open && DM.open.who && DM.open.who.role === "rep"));
-      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${isR ? " rep" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${isR ? '<i class="fire" aria-hidden="true"><b></b><b></b><b></b><b></b></i>' : ""}${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
+      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${isR ? " rep" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${isR ? '<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>' : ""}${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
     const react = async (m, e) => { const R = m.reacts = m.reacts || {}; const had = (R[e] || []).includes(me);
       for (const k of Object.keys(R)) { R[k] = R[k].filter(x => x !== me); if (!R[k].length) delete R[k]; } if (!had) (R[e] = R[e] || []).push(me); dmPaint(); haptic();
       try { const r = await xApi("dm_react", { id: m.id, emoji: e }); m.reacts = r.reacts; dmPaint(); } catch(er){ toast(er.message); } };
@@ -16261,6 +16269,37 @@ body.cxroom{touch-action:pan-y}
 body.cxroom #msgs .msg.gcont,#msgs .msg.gcont{margin-top:0!important}
 #msgs .msg.gend{margin-bottom:9px!important}
 #msgs .msg.msg.rep.gcont{margin-top:4px!important}
+</style>
+
+<script id="perfFix">
+// يصعد لفوك المحادثة: نضيف 60 رسالة أقدم بدون ما تتحرك الشاشة
+window.cxMore = () => {
+  const key = curKey(), full = curList(); if (!CX.win || !CX.win[key] || full.length <= CX.win[key]) return false;
+  CX.win[key] += 60; drawMsgs(); return true;
+};
+{ let busy = 0;
+  addEventListener("scroll", () => { if (busy || scrollY > 700 || !(S.tab === "chat" && S.chatRoom) || !document.getElementById("winmore")) return;
+    busy = 1; requestAnimationFrame(() => { window.cxMore(); setTimeout(() => { busy = 0; }, 250); }); }, { passive: true }); }
+// النار مال الممثل تتحرك بس وهي ظاهرة بالشاشة
+{ const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("fon", e.isIntersecting)), { rootMargin: "80px" }) : null;
+  const scan = () => { document.querySelectorAll(".msg.rep:not([data-fo]),.dmmsg.rep:not([data-fo])").forEach(el => { el.dataset.fo = 1; if (io) io.observe(el); else el.classList.add("fon"); }); };
+  let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(); }); }).observe(document.body, { childList: true, subtree: true }); }
+</script>
+<style id="perfStyle">
+.winmore{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px auto 4px;padding:6px 14px;border-radius:99px;background:rgba(0,0,0,.18);color:#fff;font-size:12.5px;width:max-content;cursor:pointer}
+/* النار على كرت الشاشة: دوران transform وتوهّج opacity بدل box-shadow و filter اللي يعيدون الرسم كل فريم */
+.msg.rep,.dmmsg.rep{animation:none!important;box-shadow:0 0 10px -2px rgba(255,90,20,.55),0 8px 22px -10px rgba(140,19,39,.8)!important}
+.fire{background:none!important;-webkit-mask:none!important;mask:none!important;padding:0!important;filter:none!important;animation:none!important;inset:-1.5px}
+.fire .fr{position:absolute;inset:0;border-radius:inherit;overflow:hidden;padding:1.5px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.fire .fr::before{content:"";position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;max-width:900px;max-height:900px;margin:-450px 0 0 -450px;
+  background:conic-gradient(#ff2a00,#ff9a1f,#ffd36b,#ff5a14,#b3001b,#ff7a00,#ffe08a,#ff2a00);animation:frot 3.2s linear infinite;animation-play-state:paused;will-change:transform}
+.fire::after{content:"";position:absolute;inset:-4px;border-radius:inherit;box-shadow:0 0 14px 1px rgba(255,120,20,.75);opacity:.35;animation:fglow 2.4s ease-in-out infinite;animation-play-state:paused}
+@keyframes frot{to{transform:rotate(360deg)}}
+@keyframes fglow{0%,100%{opacity:.3}40%{opacity:.85}70%{opacity:.45}}
+.fire b{animation-play-state:paused!important}
+.fon .fire .fr::before,.fon .fire::after,.fon .fire b{animation-play-state:running!important}
+@media (prefers-reduced-motion:reduce){.fire .fr::before,.fire::after{animation:none!important}}
 </style>
 </body>
 </html>
