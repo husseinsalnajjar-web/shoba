@@ -122,7 +122,7 @@ const SECG: Record<number, string[]> = { 1: ["A", "B"], 2: ["C", "D"], 3: ["E", 
 const TOPICS = [{ slug: "", name: "عام", icon: "messages" }, { slug: "q", name: "أسئلة", icon: "help" }, { slug: "lec", name: "محاضرات", icon: "presentation" },
   { slug: "hw", name: "واجبات", icon: "clipboard-text" }, { slug: "ex", name: "امتحانات", icon: "calendar-due" }];
 const EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏", "✅", "🎉", "💯", "🤔"];
-const MSG_COLS = "id, room, tg_id, name, grp, body, media, reply_to, is_admin, role, created_at, topic, edited_at, fwd, link, kind, mentions, ref";
+const MSG_COLS = "id, room, tg_id, name, grp, body, media, reply_to, is_admin, role, created_at, topic, edited_at, fwd, link, kind, mentions, ref, clr";
 const active = (b: any) => b && (!b.until || new Date(b.until) > new Date());
 async function roomName(room: string) {
   const s = room.match(/^sec:(\d)$/); if (s) return "شعبة " + s[1];
@@ -131,7 +131,7 @@ async function roomName(room: string) {
 }
 async function context(user: any) {
   const [{ data: st }, { data: ad }, { data: gm }, { data: mods }, { data: guest }, { data: bans }] = await Promise.all([
-    db.from("students").select("grp, full_name").eq("tg_id", user.id).maybeSingle(),
+    db.from("students").select("grp, full_name, clr").eq("tg_id", user.id).maybeSingle(),
     db.from("admins").select("role, section").eq("tg_id", user.id).maybeSingle(),
     db.from("chat_mutes").select("until").eq("tg_id", user.id).maybeSingle(),
     db.from("chat_mods").select("room").eq("tg_id", user.id),
@@ -200,6 +200,9 @@ async function enrich(rows: any[], ctx: Ctx, room: string) {
     mod ? db.from("chat_flags").select("msg_id").eq("status", "open").in("msg_id", ids) : Promise.resolve({ data: [] }),
   ] as any);
   const rqMap = new Map((rq || []).map((r: any) => [r.id, r]));
+  const sids = [...new Set(rows.map((x: any) => x.tg_id))];
+  const { data: sc } = sids.length ? await db.from("students").select("tg_id, clr").in("tg_id", sids).not("clr", "is", null) : { data: [] as any[] };
+  const clrMap = new Map((sc || []).map((x: any) => [Number(x.tg_id), x.clr]));
   const now = new Date().toISOString();
   return rows.map((m) => {
     const rs = (rx || []).filter((r: any) => r.msg_id === m.id), agg: Record<string, { n: number; me: boolean }> = {};
@@ -230,7 +233,7 @@ async function enrich(rows: any[], ctx: Ctx, room: string) {
     return { id: m.id, name: m.name, grp: m.grp, body: m.body, media: m.media || null, reply_to: m.reply_to,
       rq: m.reply_to ? (r ? { name: r.name, body: String(r.body || "").slice(0, 90), mt: r.media?.t || null, kind: r.kind } : { gone: true }) : null,
       is_admin: m.is_admin, role: m.role, created_at: m.created_at, topic: m.topic || "", edited: !!m.edited_at, fwd: m.fwd || null, link: m.link || null,
-      kind: m.kind || "msg", mine: m.tg_id === uid, uid: mod ? m.tg_id : undefined, at_me: Array.isArray(m.mentions) && m.mentions.includes(uid), re_me: !!r && Number(r.tg_id) === uid && m.tg_id !== uid,
+      kind: m.kind || "msg", mine: m.tg_id === uid, uid: mod ? m.tg_id : undefined, at_me: Array.isArray(m.mentions) && m.mentions.includes(uid), clr: clrMap.get(Number(m.tg_id)) || null, re_me: !!r && Number(r.tg_id) === uid && m.tg_id !== uid,
       reacts: Object.entries(agg).map(([e, a]) => ({ e, n: a.n, me: a.me })).sort((a, b) => b.n - a.n),
       saved: (sv || []).some((x: any) => x.msg_id === m.id), poll, flags: mod ? (fl || []).filter((x: any) => x.msg_id === m.id).length : undefined };
   });
@@ -378,7 +381,7 @@ async function mediaOf(k: string, uid: number, mod: boolean) {
 async function insertMsg(ctx: Ctx, room: string, o: any) {
   const row = { room, tg_id: ctx.user.id, name: ctx.name, grp: ctx.st?.grp || null, body: o.body || "", media: o.media || null, reply_to: o.reply_to || null,
     is_admin: !!ctx.ad || ctx.modRooms.has(room), role: ctx.ad?.role || (ctx.modRooms.has(room) ? "mod" : null), topic: o.topic || null, fwd: o.fwd || null,
-    kind: o.kind || "msg", mentions: o.mentions?.length ? o.mentions : null, ref: o.ref || null };
+    kind: o.kind || "msg", mentions: o.mentions?.length ? o.mentions : null, ref: o.ref || null, clr: (ctx.st as any)?.clr || null };
   const { data, error } = await db.from("chat_messages").insert(row).select("id, created_at").single();
   if (error) throw new Error(/محظور/.test(error.message) ? "محظور من الكتابة بهذي المحادثة" : error.message);
   if (row.body && URL_RE.test(row.body)) bg(attachPreview(data.id, row.body));
@@ -416,6 +419,13 @@ async function handle(action: string, ctx: Ctx, P: any) {
       name: ctx.name, grp: ctx.st?.grp || null, muted: ctx.gmute, unread: un || [], notif: nt || [], pings: pg || [], flags: fc || 0, sched: sc || 0 };
   }
 
+  // لون رسائلي: الطالب يختار، والكل يشوفه (الرسائل الجديدة)
+  if (action === "set_color") {
+    const c = String(P.clr || ""); const OK = ["", "rose", "violet", "sky", "teal", "lime", "amber", "coral", "slate"];
+    if (!OK.includes(c)) return { error: "لون مو موجود", status: 400 };
+    await db.from("students").update({ clr: c || null }).eq("tg_id", uid);
+    return { ok: true, clr: c || null };
+  }
   if (action === "fetch") {
     await needRoom();
     const limit = 50;

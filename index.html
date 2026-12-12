@@ -39,7 +39,7 @@
     if (dark === undefined) dark = !window.matchMedia || window.matchMedia("(prefers-color-scheme: dark)").matches;
     try { var pf = localStorage.getItem("theme"); if (pf === "light" || pf === "dark") dark = pf === "dark"; } catch(e){}
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    var ac = "nebula"; try { ac = localStorage.getItem("accent") || "nebula"; } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac;
+    var ac = "aurora"; try { ac = localStorage.getItem("accent") || "aurora"; if (ac === "nebula" && !localStorage.getItem("theme_v2")) { ac = "aurora"; localStorage.setItem("accent", ac); } localStorage.setItem("theme_v2", "1"); } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac;
     // الأجهزة الضعيفة أو توفير البيانات: نطفي الزجاج الضبابي والخلفية المتحركة حتى يبقى التطبيق سلس
     try { var nv = navigator, cn = nv.connection || {}; if ((nv.deviceMemory && nv.deviceMemory <= 2) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 2) || cn.saveData) document.documentElement.classList.add("lite"); } catch(e){} })();
 </script>
@@ -2040,6 +2040,9 @@
     --shadow:0 24px 56px -20px rgba(30,36,80,.3);--navbg:rgba(255,255,255,.8)}
   /* اللون الجديد الافتراضي: سديمي (بنفسجي ← أزرق) */
   html[data-theme=dark][data-accent=nebula]{--gold:#9B8CFF;--goldg:linear-gradient(120deg,#C3B6FF 0%,#9B8CFF 38%,#6E8BFF 100%);--line:rgba(155,140,255,.2);--glow:rgba(130,120,255,.38);--link:#B0A4FF;--btn:#9B8CFF;--btn-text:#0D0B24;--a2:#5EC8FF}
+  /* الثيم الجديد: شفق (فيروزي ← زمردي ← سماوي) */
+  html[data-theme=dark][data-accent=aurora]{--gold:#2FD8B4;--goldg:linear-gradient(120deg,#9BF5DF 0%,#2FD8B4 40%,#2BA6E8 100%);--line:rgba(47,216,180,.2);--glow:rgba(47,216,180,.34);--link:#5FE3C6;--btn:#2FD8B4;--btn-text:#04211B;--a2:#4FA8FF}
+  html[data-theme=light][data-accent=aurora]{--gold:#0E9F82;--goldg:linear-gradient(120deg,#3FD1B0 0%,#0E9F82 45%,#1A7FC9 100%);--line:rgba(14,159,130,.24);--glow:rgba(14,159,130,.22);--link:#0C8A71;--btn:#0E9F82;--btn-text:#fff;--a2:#1A7FC9}
   html[data-theme=light][data-accent=nebula]{--gold:#5843E0;--goldg:linear-gradient(120deg,#8A74FF 0%,#5843E0 45%,#3E6BF2 100%);--line:rgba(88,67,224,.22);--glow:rgba(88,67,224,.24);--link:#5843E0;--btn:#5843E0;--btn-text:#fff;--a2:#1F9BE0}
 
   body{font-family:"Readex Pro Variable","Readex Pro","IBM Plex Sans Arabic",-apple-system,"Segoe UI",Tahoma,sans-serif!important;
@@ -5714,8 +5717,8 @@ whatsNew = function(){
 
 
 // ===== تحديث 5: لون التطبيق، قصة أسبوعك، عدّاد الامتحان =====
-const ACCENTS = [["nebula", "سديمي", "#9B8CFF"], ["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["sage", "نعناعي", "#8FCB9B"], ["coral", "مرجاني", "#F4A27F"], ["blue", "أزرق", "#7DB2FF"], ["violet", "بنفسجي", "#A98BFF"], ["rose", "وردي", "#F59AB8"], ["slate", "رصاصي", "#A9B8CC"]];
-const accentPref = () => { try { return localStorage.getItem("accent") || "nebula"; } catch(e){ return "nebula"; } }; // اللون التلقائي: سديمي (البوصلة 2.0)
+const ACCENTS = [["aurora", "شفق", "#2FD8B4"], ["nebula", "سديمي", "#9B8CFF"], ["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["sage", "نعناعي", "#8FCB9B"], ["coral", "مرجاني", "#F4A27F"], ["blue", "أزرق", "#7DB2FF"], ["violet", "بنفسجي", "#A98BFF"], ["rose", "وردي", "#F59AB8"], ["slate", "رصاصي", "#A9B8CC"]];
+const accentPref = () => { try { return localStorage.getItem("accent") || "aurora"; } catch(e){ return "aurora"; } }; // اللون التلقائي: سديمي (البوصلة 2.0)
 function applyAccent(){ const a = accentPref(); if (a === "gold") delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a; }
 applyAccent();
 function appearanceSheet(){
@@ -16592,5 +16595,55 @@ html body #msgs .msg.rep .mn::after{color:#8fc4ff!important}
       if (ch) { try { if (window.CXC && CXC[room]) delete CXC[room]; } catch(_){} if (CX.pins && !r.pins) CX.pins[room] = []; } } } catch(e){}
     return r; }; }
 </script>
+
+<script id="msgColors">
+// ===== لون رسائل كل طالب: يختاره هو، والكل يشوفه =====
+const UCLR = [["", "بدون", "transparent"], ["rose", "وردي", "#ff8fb1"], ["violet", "بنفسجي", "#a98bff"], ["sky", "سمائي", "#5cb8ff"], ["teal", "فيروزي", "#2fd8b4"], ["lime", "أخضر", "#8bd65a"], ["amber", "ذهبي", "#ffc44d"], ["coral", "مرجاني", "#ff8a65"], ["slate", "رمادي", "#9aa7b8"]];
+const NAMECLR = {};
+{ const _mh = msgHTML; msgHTML = function(m){ const h = _mh.apply(this, arguments);
+    try { if (!m || m.kind === "ann") return h; if (m.clr !== undefined && m.name) NAMECLR[m.name] = m.clr;
+      const c = m.clr !== undefined ? m.clr : (m.mine ? (S.myClr || null) : NAMECLR[m.name]);
+      if (!c || (m.is_admin && (m.role === "rep" || m.role === "owner"))) return h;
+      return h.replace('class="msg', 'class="msg uc uc-' + c); } catch(e){ return h; } }; }
+try { S.myClr = localStorage.getItem("my_clr") || ""; } catch(e){}
+{ const _rm = roomMenu; roomMenu = function(){ const r = _rm.apply(this, arguments);
+    const sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop(), sz = sh && sh.querySelector(".szmenu"); if (!sz) return r;
+    sz.insertAdjacentHTML("beforeend", `<label>لون رسائلي (يشوفه الكل)</label><div class="ucpick">${UCLR.map(([k, l, c]) => `<button data-uc="${k}" title="${l}" class="${(S.myClr || "") === k ? "on" : ""}" style="--c:${c}">${k ? "" : "✕"}</button>`).join("")}</div>`);
+    sz.querySelectorAll("[data-uc]").forEach(b => b.onclick = async () => { const k = b.dataset.uc; haptic();
+      sz.querySelectorAll("[data-uc]").forEach(x => x.classList.toggle("on", x === b));
+      try { await chatApi("set_color", { clr: k }); S.myClr = k; try { localStorage.setItem("my_clr", k); } catch(e){}
+        (CX.msgs[curKey()] || []).forEach(m => { if (m.mine) m.clr = k || null; }); drawMsgs(); toast(k ? "تغيّر لون رسائلك ✓" : "رجعت رسائلك للون العادي"); } catch(e){ toast(e.message); } });
+    return r; }; }
+</script>
+<style id="msgColorsStyle">
+.ucpick{display:flex;flex-wrap:wrap;gap:8px}
+.ucpick button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--c);color:var(--hint);font-size:13px;cursor:pointer}
+.ucpick button.on{box-shadow:0 0 0 3px var(--gold);border-color:var(--bg)}
+/* الفاتح: ألوان ناعمة وكتابة غامقة */
+html[data-theme] body #msgs .msg.msg.uc{border:1px solid transparent!important;color:#1d1d1f!important}
+html[data-theme] body #msgs .msg.msg.uc .mb,html[data-theme] body #msgs .msg.msg.uc .mb *{color:#1d1d1f!important}
+html[data-theme] body #msgs .msg.msg.uc .mt,html[data-theme] body #msgs .msg.msg.uc .mt span{color:rgba(0,0,0,.5)!important}
+html[data-theme] body #msgs .msg.msg.uc .rq{background:rgba(255,255,255,.45)!important}
+html[data-theme] body #msgs .msg.msg.uc-rose{background:linear-gradient(140deg,#ffe3ec,#ffc9da)!important}
+html[data-theme] body #msgs .msg.msg.uc-violet{background:linear-gradient(140deg,#efe8ff,#dccfff)!important}
+html[data-theme] body #msgs .msg.msg.uc-sky{background:linear-gradient(140deg,#e2f2ff,#c6e4ff)!important}
+html[data-theme] body #msgs .msg.msg.uc-teal{background:linear-gradient(140deg,#dcfbf3,#bff3e6)!important}
+html[data-theme] body #msgs .msg.msg.uc-lime{background:linear-gradient(140deg,#ecfadf,#d6f3bd)!important}
+html[data-theme] body #msgs .msg.msg.uc-amber{background:linear-gradient(140deg,#fff4d6,#ffe6a8)!important}
+html[data-theme] body #msgs .msg.msg.uc-coral{background:linear-gradient(140deg,#ffe8df,#ffcfbf)!important}
+html[data-theme] body #msgs .msg.msg.uc-slate{background:linear-gradient(140deg,#eef1f5,#dde3ea)!important}
+/* الغامق: نفس الألوان بس أعمق وكتابة بيضة */
+html[data-theme=dark] body #msgs .msg.msg.uc,html[data-theme=dark] body #msgs .msg.msg.uc .mb,html[data-theme=dark] body #msgs .msg.msg.uc .mb *{color:#fff!important}
+html[data-theme=dark] body #msgs .msg.msg.uc .mt,html[data-theme=dark] body #msgs .msg.msg.uc .mt span{color:rgba(255,255,255,.6)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc .rq{background:rgba(0,0,0,.2)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-rose{background:linear-gradient(140deg,#5a1f33,#7a2b47)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-violet{background:linear-gradient(140deg,#35245e,#4a3482)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-sky{background:linear-gradient(140deg,#173a5c,#1f4f7d)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-teal{background:linear-gradient(140deg,#0f4a40,#146257)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-lime{background:linear-gradient(140deg,#2b4a17,#3a6320)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-amber{background:linear-gradient(140deg,#5a4310,#7a5a14)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-coral{background:linear-gradient(140deg,#5c2a1b,#7d3a25)!important}
+html[data-theme=dark] body #msgs .msg.msg.uc-slate{background:linear-gradient(140deg,#2b323d,#3a4350)!important}
+</style>
 </body>
 </html>
