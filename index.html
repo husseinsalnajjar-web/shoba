@@ -16466,5 +16466,39 @@ html.pwa body{-webkit-user-select:none;user-select:none}html.pwa input,html.pwa 
 .smem{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}.smem button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);font-size:21px;cursor:pointer}.smem button.on{background:var(--bg3);box-shadow:0 0 0 2px var(--gold)}
 .smtg{grid-column:1/-1;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;padding:10px;border-radius:14px;background:linear-gradient(135deg,#37aee2,#1e96c8);color:#fff;font-weight:700;text-decoration:none}
 </style>
+
+<script id="forMeJump">
+// ===== مثل التلي: دخلت متأخر؟ زر @ يوديك للردود والمنشن عليك وحدة وحدة =====
+(() => {
+  const FM = {}, SEEN = {};
+  const forMe = m => m && !m.mine && m.id > 0 && m.kind !== "ann" && (m.at_me || m.re_me || (m.reply_to && (findMsg(m.reply_to) || {}).mine));
+  const btn = () => document.getElementById("cment");
+  const go = () => { const room = S.chatRoom, set = FM[room]; if (!set || !set.size) return; const id = Math.min(...set); set.delete(id); (SEEN[room] = SEEN[room] || new Set()).add(id); haptic(); paint();
+    const el = document.querySelector(`#msgs [data-mid="${id}"]`);
+    if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    else if (curList().some(m => m.id === id)) { CX.flash = id; drawMsgs(); } else jumpTo(room, id); };
+  const ensure = () => { const d = document.getElementById("cdown"); if (!d || btn()) return; d.insertAdjacentHTML("beforebegin", `<button class="cment" id="cment" aria-label="الردود والمنشن عليك">@<i></i></button>`); btn().onclick = go; };
+  const paint = () => { ensure(); const b = btn(); if (!b) return; const n = (FM[S.chatRoom] || new Set()).size; b.classList.toggle("on", n > 0); b.querySelector("i").textContent = n > 99 ? "99+" : n; };
+  const collect = first => { const room = S.chatRoom; if (!room) return;
+    if (first) { FM[room] = new Set(); SEEN[room] = new Set(); }
+    const rb = CX.readBefore && CX.readBefore[room]; if (rb == null) return;
+    const set = FM[room] = FM[room] || new Set(), seen = SEEN[room] = SEEN[room] || new Set();
+    for (const m of curList()) if (m.id > rb && !seen.has(m.id) && forMe(m)) set.add(m.id); };
+  // شفتها بعينك (ظهرت بالشاشة)؟ تنشال من العداد
+  const check = () => { const room = S.chatRoom, set = FM[room]; if (!set || !set.size) return; let ch = 0;
+    for (const id of [...set]) { const el = document.querySelector(`#msgs [data-mid="${id}"]`); if (!el) continue; const r = el.getBoundingClientRect();
+      if (r.top > 60 && r.bottom < innerHeight - 70) { set.delete(id); (SEEN[room] = SEEN[room] || new Set()).add(id); ch = 1; } }
+    if (ch) paint(); };
+  const _dm = drawMsgs; drawMsgs = function(stick){ const r = _dm.apply(this, arguments); try { collect(stick === "first"); paint(); setTimeout(check, 400); } catch(e){} return r; };
+  let q = 0; addEventListener("scroll", () => { if (!q && S.chatRoom) q = requestAnimationFrame(() => { q = 0; check(); }); }, { passive: true });
+})();
+</script>
+<style id="forMeStyle">
+.cment{position:fixed;z-index:32;inset-inline-end:14px;bottom:calc(var(--cbh,90px) + 68px);width:46px;height:46px;border-radius:50%;border:0;background:var(--goldg,var(--gold));color:#fff;
+  font:800 20px/1 inherit;display:none;place-items:center;box-shadow:0 8px 20px -8px rgba(108,92,231,.7);cursor:pointer}
+.cment.on{display:grid;animation:cmIn .2s ease}
+.cment i{position:absolute;top:-6px;inset-inline-start:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#ff3b30;color:#fff;font:700 11px/20px inherit;font-style:normal;text-align:center;box-sizing:border-box}
+@keyframes cmIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+</style>
 </body>
 </html>

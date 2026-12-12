@@ -192,7 +192,7 @@ async function enrich(rows: any[], ctx: Ctx, room: string) {
   const [{ data: rx }, { data: sv }, { data: rq }, { data: pl }, { data: pv }, { data: ap }, { data: av }, { data: fl }] = await Promise.all([
     db.from("chat_reactions").select("msg_id, tg_id, emoji").in("msg_id", ids),
     db.from("chat_saved").select("msg_id").eq("tg_id", uid).in("msg_id", ids),
-    rids.length ? db.from("chat_messages").select("id, name, body, media, kind").in("id", rids) : Promise.resolve({ data: [] }),
+    rids.length ? db.from("chat_messages").select("id, name, body, media, kind, tg_id").in("id", rids) : Promise.resolve({ data: [] }),
     pollIds.length ? db.from("chat_polls").select("*").in("msg_id", pollIds) : Promise.resolve({ data: [] }),
     pollIds.length ? db.from("chat_poll_votes").select("msg_id, tg_id, choice").in("msg_id", pollIds) : Promise.resolve({ data: [] }),
     appPolls.length ? db.from("polls").select("*").in("id", appPolls) : Promise.resolve({ data: [] }),
@@ -230,7 +230,7 @@ async function enrich(rows: any[], ctx: Ctx, room: string) {
     return { id: m.id, name: m.name, grp: m.grp, body: m.body, media: m.media || null, reply_to: m.reply_to,
       rq: m.reply_to ? (r ? { name: r.name, body: String(r.body || "").slice(0, 90), mt: r.media?.t || null, kind: r.kind } : { gone: true }) : null,
       is_admin: m.is_admin, role: m.role, created_at: m.created_at, topic: m.topic || "", edited: !!m.edited_at, fwd: m.fwd || null, link: m.link || null,
-      kind: m.kind || "msg", mine: m.tg_id === uid, uid: mod ? m.tg_id : undefined, at_me: Array.isArray(m.mentions) && m.mentions.includes(uid),
+      kind: m.kind || "msg", mine: m.tg_id === uid, uid: mod ? m.tg_id : undefined, at_me: Array.isArray(m.mentions) && m.mentions.includes(uid), re_me: !!r && Number(r.tg_id) === uid && m.tg_id !== uid,
       reacts: Object.entries(agg).map(([e, a]) => ({ e, n: a.n, me: a.me })).sort((a, b) => b.n - a.n),
       saved: (sv || []).some((x: any) => x.msg_id === m.id), poll, flags: mod ? (fl || []).filter((x: any) => x.msg_id === m.id).length : undefined };
   });
