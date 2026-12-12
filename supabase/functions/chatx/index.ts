@@ -546,7 +546,8 @@ Deno.serve(async (req) => {
       const other = Number(t.a) === uid ? Number(t.b) : Number(t.a);
       const top = L.length ? L[L.length - 1].id : 0;
       if (top && !P.before) await db.from("dm_reads").upsert({ thread: t.id, tg_id: uid, last_id: top });
-      const { data: rr } = await db.from("dm_reads").select("last_id").eq("thread", t.id).eq("tg_id", other).maybeSingle();
+      const [{ data: rr0 }, { data: oad }] = await Promise.all([db.from("dm_reads").select("last_id").eq("thread", t.id).eq("tg_id", other).maybeSingle(), db.from("admins").select("role").eq("tg_id", other).maybeSingle()]);
+      const rr = oad?.role === "owner" ? null : rr0; // المالك يقرا بدون ما يبين
       return json({ ok: true, status: t.status, mine_req: Number(t.requested_by) === uid, read: rr?.last_id || 0,
         msgs: L.map((m: any) => dmMsg(m, uid)) });
     }
@@ -680,7 +681,10 @@ Deno.serve(async (req) => {
       const [{ data: rs }, { data: ds }] = await Promise.all([
         db.from("chat_reads").select("tg_id, updated_at").eq("room", m.room).gte("last_id", m.id).neq("tg_id", m.tg_id).limit(500),
         db.from("chat_deliv").select("tg_id, updated_at").eq("room", m.room).gte("last_id", m.id).neq("tg_id", m.tg_id).limit(500)]);
-      const seen = new Set((rs || []).map((x: any) => x.tg_id)), dl = (ds || []).filter((x: any) => !seen.has(x.tg_id));
+      // المالك مخفي: ما يطلع بـ «منو شاف» ولا «وصلته» عند أي أحد
+      const { data: own } = await db.from("admins").select("tg_id").eq("role", "owner"); const hide = new Set((own || []).map((x: any) => Number(x.tg_id)).filter((x: number) => x !== uid));
+      const rs2 = (rs || []).filter((x: any) => !hide.has(Number(x.tg_id))), ds2 = (ds || []).filter((x: any) => !hide.has(Number(x.tg_id)));
+      const seen = new Set(rs2.map((x: any) => x.tg_id)), dl = ds2.filter((x: any) => !seen.has(x.tg_id));
       const ids = [...seen, ...dl.map((x: any) => x.tg_id)];
       const { data: st } = ids.length ? await db.from("students").select("tg_id, full_name, first_name, grp").in("tg_id", ids) : { data: [] as any[] };
       const nm = new Map((st || []).map((x: any) => [x.tg_id, x]));
