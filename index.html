@@ -16252,20 +16252,31 @@ window.tgNoSwipe = () => {
 window.tgNoSwipe(); setTimeout(window.tgNoSwipe, 1500);
 try { const W = window.Telegram && window.Telegram.WebApp; if (W && W.onEvent) { W.onEvent("activated", window.tgNoSwipe); W.onEvent("viewportChanged", () => window.tgNoSwipe()); } } catch(e){}
 document.addEventListener("visibilitychange", () => { if (!document.hidden) window.tgNoSwipe(); });
-// مكانك بالمحادثة يبقى نفسه لمن تنفتح/تنسد الكيبورد (بدون قفزة)
+// مكانك بالمحادثة يبقى نفسه لمن تنفتح/تنسد الكيبورد أو تنفتح الملصقات أو القائمة (بدون قفزة ولا رجّة)
 (() => {
-  let fromBottom = 0, lastH = 0;
-  const inChat = () => document.body.classList.contains("cxroom") || !!document.querySelector('.dmv[data-k="th"]');
-  const rec = () => { const se = document.scrollingElement || document.documentElement; fromBottom = se.scrollHeight - (se.scrollTop + innerHeight); };
-  addEventListener("scroll", () => { if (inChat()) rec(); }, { passive: true });
-  const keep = () => {
-    const h = window.visualViewport ? visualViewport.height : innerHeight;
-    if (Math.abs(h - lastH) < 40) { lastH = h; return; } lastH = h;
-    if (!document.body.classList.contains("cxroom")) return;
-    const se = document.scrollingElement || document.documentElement, fb = Math.max(0, fromBottom);
-    requestAnimationFrame(() => { se.scrollTop = se.scrollHeight - innerHeight - (fb < 80 ? 0 : fb); rec(); });
+  let atB = true, anc = null, ancTop = 0, rsAt = 0, raf = 0, lastH = 0;
+  const inRoom = () => document.body.classList.contains("cxroom");
+  const se = () => document.scrollingElement || document.documentElement;
+  const vh = () => (window.visualViewport ? visualViewport.height : innerHeight);
+  const rec = () => { // نسجّل مكانك بس من سكرولك إنت، مو من حركة الصفحة وقت تغيّر حجم الشاشة
+    if (!inRoom() || Date.now() - rsAt < 450) return;
+    const e = se(); atB = e.scrollHeight - (e.scrollTop + vh()) < 120;
+    const box = document.getElementById("msgs"); anc = null; if (!box || atB) return;
+    for (const m of box.children) { const r = m.getBoundingClientRect(); if (r.bottom > 70) { anc = m.dataset.mid || null; ancTop = r.top; break; } }
   };
-  addEventListener("resize", keep); if (window.visualViewport) visualViewport.addEventListener("resize", keep);
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; rec(); }); }, { passive: true });
+  const fix = () => { if (!inRoom()) return; const e = se();
+    if (atB) { e.scrollTop = e.scrollHeight; return; }
+    const el = anc && document.querySelector(`#msgs [data-mid="${anc}"]`); if (el) { const d = el.getBoundingClientRect().top - ancTop; if (Math.abs(d) > 1) e.scrollTop += d; } };
+  const onResize = () => { const h = vh(); if (Math.abs(h - lastH) < 2) return; lastH = h; rsAt = Date.now();
+    fix(); requestAnimationFrame(fix); setTimeout(fix, 120); setTimeout(fix, 300); setTimeout(() => { rsAt = 0; }, 460); };
+  addEventListener("resize", onResize); if (window.visualViewport) visualViewport.addEventListener("resize", onResize);
+  // الملصقات/مربع الكتابة يكبر أو يصغر: نفس الشي
+  const watch = () => { const c = document.getElementById("composer"); if (!c || c._rw) return; c._rw = 1;
+    try { let ph = c.offsetHeight; new ResizeObserver(() => { const nh = c.offsetHeight; if (nh === ph) return; ph = nh; rsAt = Date.now(); fix(); requestAnimationFrame(fix); setTimeout(() => { rsAt = 0; }, 300); }).observe(c); } catch(_){} };
+  setInterval(watch, 1000);
+  // لمن تضغط على مربع الكتابة وإنت بالآخر: تبقى بالآخر
+  document.addEventListener("focusin", e => { if (e.target && e.target.id === "cmsg") rsAt = Date.now(); }, true);
 })();
 </script>
 <style id="lpStyle">
