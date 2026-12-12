@@ -3617,7 +3617,7 @@ function upcomingDayHTML(from){
 }
 S.fname = (() => { try { return localStorage.getItem("fname") || ""; } catch(e){ return ""; } })();
 const cleanName = n => String(n || "").replace(/[<>"'`]/g, "").replace(/\s+/g, " ").trim();
-const validName = n => n.length >= 8 && n.length <= 60 && n.split(" ").length >= 3;
+const validName = n => n.length >= 8 && n.length <= 60 && n.split(" ").length >= 3 && !/[0-9٠-٩@#_/\\]/.test(n) && n.split(" ").every(w => w.length >= 2);
 function saveName(n){ S.fname = n; try { localStorage.setItem("fname", n); } catch(e){} }
 async function setGroup(g){
   S.grp = g; try { localStorage.setItem("grp", g); } catch(e){}
@@ -3632,21 +3632,40 @@ function readName(el){
   if (!validName(n)) { toast("اكتب اسمك الثلاثي كاملاً"); i.focus(); return false; }
   saveName(n); return true;
 }
-function nameSheet(){
-  sheet("✍️ اسمك الثلاثي", nameField() + `<button class="btn" id="wsave">حفظ</button>`, (el, close) => {
+// شيت إجباري: ما ينسد بالـ✕ ولا بالضغط برّه، وإذا انشال يرجع لحد ما ينحفظ الاسم
+function lockSheet(el){
+  const bg = el.closest(".sheet-bg"); if (!bg) return; bg.classList.add("forced");
+  const x = bg.querySelector("[data-x]"); if (x) x.remove();
+  bg.addEventListener("click", e => { if (e.target === bg) e.stopImmediatePropagation(); }, true);
+}
+const needNameGate = () => authed() && !S.admin && S.nameKnown === false;
+let nameGateT = 0;
+new MutationObserver(() => { if (nameGateT || !needNameGate() || document.querySelector(".sheet-bg.forced")) return;
+  nameGateT = setTimeout(() => { nameGateT = 0; if (needNameGate() && !document.querySelector(".sheet-bg.forced")) (S.grp ? nameSheet(true) : welcomeSheet(true)); }, 400);
+}).observe(document.documentElement, { childList: true, subtree: true });
+function nameSheet(force){
+  if (force && document.querySelector(".sheet-bg.forced")) return;
+  sheet("✍️ اسمك الثلاثي", (force ? `<p style="margin:4px 16px 10px;color:var(--hint);line-height:1.6">حتى تكمل باستعمال التطبيق، اكتب اسمك الثلاثي الحقيقي (الاسم واسم الأب والجد).</p>` : "") + nameField() + `<button class="btn" id="wsave">حفظ</button>`, (el, close) => {
+    if (force) lockSheet(el);
+    const i = el.querySelector("#wname"); if (i) i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); el.querySelector("#wsave").click(); } });
     el.querySelector("#wsave").onclick = async () => {
       if (!readName(el)) return;
-      try { await api("set_group", { grp: S.grp, full_name: S.fname }); close(); haptic(); toast("تم حفظ اسمك ✅"); } catch(e){ toast(e.message); }
+      const b = el.querySelector("#wsave"); b.disabled = true;
+      try { await api("set_group", { grp: S.grp, full_name: S.fname }); S.nameKnown = true; close(); haptic(); toast("تم حفظ اسمك ✅"); } catch(e){ toast(e.message); }
+      b.disabled = false;
     };
   });
 }
-function welcomeSheet(){
+function welcomeSheet(force){
+  if (force && document.querySelector(".sheet-bg.forced")) return;
   sheet("👋 أهلاً بك!", `${authed() ? nameField() : ""}<p style="margin:14px 16px 12px;color:var(--hint)">اختر كروبك حتى نعرض لك محاضراتك ونذكّرك بها</p>
     <div class="chipsg" style="justify-content:center">${"ABCDEF".split("").map(g => `<button data-wg="${g}" style="font-size:20px;padding:12px 18px">${g}</button>`).join("")}</div>
     <p style="margin:12px 16px 0;color:var(--hint);font-size:12.5px;text-align:center">سكشن 1 = A+B • سكشن 2 = C+D • سكشن 3 = E+F<br>تقدر تغيّره لاحقاً من تبويب الجدول</p>
     ${inTG && S.subscribed === false ? `<label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;color:var(--text)"><input type="checkbox" id="wrem" checked> 🔔 فعّل التذكيرات (المحاضرات والامتحانات)</label>` : ""}`, (el, close) => {
+    if (force || needNameGate()) lockSheet(el);
     el.querySelectorAll("[data-wg]").forEach(b => b.onclick = async () => {
       if (!readName(el)) return;
+      if (authed() && S.fname) S.nameKnown = true;
       const rem = el.querySelector("#wrem"); const want = rem && rem.checked;
       close(); await setGroup(b.dataset.wg); if (want) enableReminders();
     });
@@ -14481,13 +14500,15 @@ async function eduCall(action, payload){
   if (authed()) {
     api("whoami").then(w => {
       S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null;
-      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name;
+      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name && (n => n.length >= 8 && n.split(" ").length >= 3)(cleanName(w.full_name)); if (w.admin) S.admin = w.role;
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} }
       else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {});
       if (w.admin) { S.admin = w.role; safeBgRender(); if (isHigh()) refreshPending(); refreshGrpReq(); }
       else safeBgRender();
-      if (!S.grp) welcomeSheet();
-      else if (S.nameKnown === false) { if (S.fname) api("set_group", { grp: S.grp, full_name: S.fname }).catch(() => {}); else nameSheet(); }
+      if (!S.grp) welcomeSheet(!w.admin);
+      else if (S.nameKnown === false) { const lf = cleanName(S.fname);
+        if (lf && validName(lf) && lf !== cleanName(w.full_name || "")) api("set_group", { grp: S.grp, full_name: lf }).then(() => { S.nameKnown = true; }).catch(() => { if (!w.admin) nameSheet(true); });
+        else if (!w.admin) { if (w.full_name) saveName(""); nameSheet(true); } }
     }).catch(() => {});
   }
   await bgLoad;
@@ -16166,5 +16187,6 @@ html body #msgs .msg.rep .mav{background:linear-gradient(140deg,var(--dg1),var(-
 @keyframes spark2{0%{opacity:0;transform:translate(0,0) scale(1)}10%{opacity:1}100%{opacity:0;transform:translate(-7px,-18px) scale(.3)}}
 @media (prefers-reduced-motion:reduce){.msg.rep,.dmmsg.rep,.fire{animation:none}.fire b{display:none}}
 </style>
+<style id="forcedSheet">.sheet-bg.forced{z-index:9900}</style>
 </body>
 </html>
