@@ -1,15 +1,18 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v48";
+const CACHE = "shoba-v49";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
 const MEDIA = "shoba-media-v1", MEDIA_MAX = 2500;
+// المكتبات والخط (Supabase، تيليكرام، خط Readex): تنحفظ بالجهاز وتبقى، وتتحدث بالخلفية
+const LIB = "shoba-lib-v1";
+const LIBS = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js", "https://telegram.org/js/telegram-web-app.js", "https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css"];
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 // ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
 SHELL.push("./claude-v3.css", "./claude-v3.js");
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([caches.open(CACHE).then((c) => c.addAll(SHELL)), caches.open(LIB).then((c) => Promise.all(LIBS.map((u) => c.match(u).then((h) => h || c.add(u).catch(() => {})))))]).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== MEDIA).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== MEDIA && k !== LIB).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -27,6 +30,13 @@ self.addEventListener("fetch", (e) => {
     const isAnn = p.endsWith("/functions/v1/api") && q.has("cm");
     const isFile = p.endsWith("/functions/v1/chat") && q.has("f");
     if (isAv || isStk || isImg || isPub || isTvT || isAnn || isFile) { e.respondWith(mediaHit(req, isAv ? 3 * 864e5 : 0, e)); return; }
+  }
+  // المكتبات والخطوط: من الجهاز فوراً، ونحدّثها بالخلفية
+  if (url.hostname === "cdn.jsdelivr.net" || (url.hostname === "telegram.org" && url.pathname.startsWith("/js/"))) {
+    e.respondWith(caches.open(LIB).then((c) => c.match(req).then((hit) => {
+      const net = fetch(req).then((r) => { if (r && (r.ok || r.type === "opaque")) c.put(req, r.clone()); return r; }).catch(() => hit);
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; })));
+    return;
   }
   // البيانات والخادم: دائماً من الشبكة (التطبيق نفسه يحفظ آخر نسخة ويحدّثها بالخلفية)
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
