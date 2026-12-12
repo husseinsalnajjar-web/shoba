@@ -4754,31 +4754,256 @@ function dictSheet(){
 }
 
 // ===== مؤقت المذاكرة (بومودورو) =====
+// ===== مؤقت المذاكرة: مؤقت + «اقرا وهو يحسب» + سجل محفوظ بالجهاز + وين وصلت بالمحاضرة =====
+// كلشي يبقى بجهاز الطالب (localStorage) — ماكو ترتيب ولا منافسة، بس تقدّمك إنت
 let FOCUS = null;
+const FTM = {
+  K: { run: "focus_run_v2", log: "focus_log_v1", lec: "focus_lec_v1", cfg: "focus_cfg_v1", end: "focus_end_v1", brk: "focus_brk_v1" },
+  ld(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch(e){ return d; } },
+  sv(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  sel: null, END: null, BRK: null, cust: false,
+};
+FTM.C = Object.assign({ goal: 60, len: 25, brk: 5, sound: 1, mode: "down", subj: null, lec: null }, FTM.ld(FTM.K.cfg, {}));
+FTM.END = FTM.ld(FTM.K.end, null); FTM.BRK = FTM.ld(FTM.K.brk, null);
+const ftSaveC = () => FTM.sv(FTM.K.cfg, FTM.C);
+const ftLog = () => FTM.ld(FTM.K.log, []);
+const ftLecP = () => FTM.ld(FTM.K.lec, {});
+const ftEl = f => f ? f.acc + (f.paused ? 0 : Date.now() - f.start) : 0;
+const ftLeft = f => f && f.mode === "down" ? Math.max(0, f.len * 6e4 - ftEl(f)) : 0;
+const ftSync = () => { if (FOCUS) { FOCUS.end = FOCUS.mode === "down" ? Date.now() + ftLeft(FOCUS) : Date.now() + 60 * 6e4; } FTM.sv(FTM.K.run, FOCUS); };
+FOCUS = FTM.ld(FTM.K.run, null); if (FOCUS && (!FOCUS.mode || Date.now() - FOCUS.start > 20 * 36e5)) FOCUS = null;
+const ftClock = ms => { const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0"); };
+const ftMin = m => m >= 60 ? `${Math.floor(m / 60)} س${m % 60 ? " و" + (m % 60) + " د" : ""}` : `${m} د`;
+const ftDk = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const ftWeek = () => { let t = 0; for (let i = 0; i < 7; i++) t += SP.focus[dayKey(-i)] || 0; return t; };
+function ftStreak(){ let n = 0, off = (SP.focus[dayKey()] || 0) > 0 ? 0 : -1; while ((SP.focus[dayKey(off)] || 0) > 0) { n++; off--; } return n; }
+const ftSubj = id => S.subjects.find(s => s.id === id);
+const ftLecs = sid => S.posts.filter(p => p.subject_id === sid && p.type !== "link" && p.status !== "pending")
+  .sort((a, b) => (a.section === "doctor" ? 0 : 1) - (b.section === "doctor" ? 0 : 1) || new Date(a.created_at) - new Date(b.created_at));
+const ftLabel = f => { const s = f && ftSubj(f.subj), t = f && f.lecT ? f.lecT : ""; if (s && t && t.includes(s.name)) return `${s.icon || ""} ${t}`.trim(); return [s ? `${s.icon || ""} ${s.name}`.trim() : "", t].filter(Boolean).join(" — "); };
+const ftBeep = () => { try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){} try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch(e){} if (FTM.C.sound) { try { playChime(); } catch(e){} } };
+
+// تشغيل الشاشة خلال وضع التركيز
+let ftWL = null;
+const ftWake = async on => { try { if (on && !ftWL && navigator.wakeLock) { ftWL = await navigator.wakeLock.request("screen"); ftWL.addEventListener("release", () => { ftWL = null; }); }
+  else if (!on && ftWL) { await ftWL.release(); ftWL = null; } } catch(e){} };
+
+function ftStart(){
+  const sel = FTM.sel || {}, lec = sel.lec ? S.posts.find(p => p.id === sel.lec) : null;
+  FOCUS = { mode: FTM.C.mode, len: FTM.C.mode === "down" ? FTM.C.len : 0, start: Date.now(), acc: 0, paused: false, subj: sel.subj || null, lec: lec ? lec.id : null, lecT: lec ? lec.title : "", away: 0 };
+  FTM.C.subj = FOCUS.subj; FTM.C.lec = FOCUS.lec; ftSaveC();
+  FTM.BRK = null; FTM.sv(FTM.K.brk, null); ftSync(); haptic();
+}
+function ftPause(){ if (!FOCUS) return; if (FOCUS.paused) { FOCUS.start = Date.now(); FOCUS.paused = false; } else { FOCUS.acc = ftEl(FOCUS); FOCUS.paused = true; } ftSync(); haptic(); }
+// تنهي الجلسة: الدقايق تنحسب بـ «تقدّمي»، والسؤال «وين وصلت؟» يطلع بعدها
+function ftFinish(){
+  if (!FOCUS) return null;
+  const f = FOCUS, ms = Math.min(ftEl(f), f.mode === "down" ? f.len * 6e4 : 12 * 36e5), mins = Math.round(ms / 6e4);
+  FOCUS = null; ftSync(); ftWake(false); ftZen(false);
+  if (mins > 0) { SP.focus[dayKey()] = (SP.focus[dayKey()] || 0) + mins; saveSP(); }
+  const r = { f, mins, ms, done: f.mode === "down" && ms >= f.len * 6e4 - 2000, at: Date.now() };
+  if (ms >= 60e3) { FTM.END = r; FTM.sv(FTM.K.end, r); } else toast("الجلسة أقل من دقيقة، ما انحسبت");
+  return r;
+}
+function logFocus(){ /* صار الحساب بـ ftFinish */ }
+function ftRecord(r, extra){
+  const L = ftLog(), rec = Object.assign({ id: Date.now().toString(36), at: r.at || Date.now(), day: dayKey(), mins: r.mins, mode: r.f.mode, len: r.f.len || 0,
+    subj: r.f.subj || null, lec: r.f.lec || null, lecT: r.f.lecT || "", away: r.f.away || 0 }, extra || {});
+  L.unshift(rec); FTM.sv(FTM.K.log, L.slice(0, 800));
+  if (rec.lec && rec.pct != null) { const P = ftLecP(); P[rec.lec] = { page: rec.page || null, total: rec.total || null, pct: rec.pct, at: rec.at, t: rec.lecT, subj: rec.subj }; FTM.sv(FTM.K.lec, P); }
+  FTM.END = null; FTM.sv(FTM.K.end, null);
+  return rec;
+}
+
 function focusSheet(){
   sheet(`${TI("clock")} مؤقت المذاكرة`, `<div class="stwrap"><div class="fz"></div></div>`, (el, close) => {
     const box = el.querySelector(".fz");
+    const ring = (p, txt, sub) => `<div class="ring fzr" style="--p:${Math.max(0, Math.min(100, p)).toFixed(1)}"><b dir="ltr"><span class="ftclk">${txt}</span>${sub ? `<small class="ftsub">${sub}</small>` : ""}</b></div>`;
     const draw = () => {
-      if (!FOCUS) { box.innerHTML = `<p class="hint2" style="margin:14px 16px">ذاكر بتركيز، وبعدها خذ استراحة قصيرة. وقتك ينحسب بـ «تقدّمي»</p>
-        <div class="strow" style="margin:12px 16px 0">${[25, 45, 60].map(m => `<button data-m="${m}">${m} دقيقة</button>`).join("")}</div>`;
-        box.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { haptic(); FOCUS = { end: Date.now() + b.dataset.m * 6e4, len: +b.dataset.m, start: Date.now() }; draw(); }); return; }
-      const left = Math.max(0, FOCUS.end - Date.now()), pc = 100 - left / (FOCUS.len * 6e4) * 100;
-      const mm = String(Math.floor(left / 6e4)).padStart(2, "0"), ss = String(Math.floor(left / 1e3) % 60).padStart(2, "0");
-      box.innerHTML = `<div class="ring fzr" style="--p:${pc.toFixed(1)}"><b dir="ltr">${mm}:${ss}</b></div>
-        <p class="hint2" style="text-align:center">${left ? "ركّز… خلّي الموبايل على جنب 📵" : "خلصت! خذ استراحة 5 دقايق ☕"}</p>
-        <button class="btn sec" data-stop>${left ? "إنهاء" : "تمام"}</button>`;
-      box.querySelector("[data-stop]").onclick = () => { logFocus(); FOCUS = null; draw(); };
-      if (!left) { logFocus(); try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){} try { playChime(); } catch(e){} FOCUS = null; }
+      // ① خلصت الجلسة: وين وصلت؟
+      if (FTM.END) {
+        const r = FTM.END, f = r.f, prev = f.lec ? ftLecP()[f.lec] : null, lab = ftLabel(f);
+        box.innerHTML = `<div class="ftend"><div class="ftbig">${r.done ? "🎉" : "👏"}</div><h3>ذاكرت ${r.mins >= 60 ? ftMin(r.mins) : r.mins + (r.mins > 10 ? " دقيقة" : r.mins > 2 ? " دقايق" : " دقيقة")}${r.done ? " 👌" : ""}</h3>${lab ? `<p class="hint2">${esc(lab)}</p>` : ""}</div>
+          ${f.lec ? `<label class="flab">وصلت لأي صفحة؟</label>
+            <div class="fpg"><input type="number" inputmode="numeric" min="0" data-pg placeholder="الصفحة" value="${prev && prev.page ? prev.page : ""}"><span>من</span><input type="number" inputmode="numeric" min="1" data-tot placeholder="كل الصفحات" value="${prev && prev.total ? prev.total : ""}"></div>`
+            : `<label class="flab">شكد كملت من اللي ناوي عليه؟</label>`}
+          <div class="fpct"><i style="width:${prev ? prev.pct : 0}%"></i><b>${prev ? prev.pct : 0}%</b></div>
+          <div class="fqp">${[25, 50, 75, 100].map(n => `<button data-qp="${n}">${n}%</button>`).join("")}</div>
+          <label class="flab">ملاحظة لنفسك (اختياري)</label><input class="f" data-note maxlength="140" dir="auto" placeholder="مثلاً: باقي المثال الأخير">
+          <div class="strow"><button class="ok" data-save>${TI("check")} حفظ</button><button data-skip>تخطّي</button></div>
+          ${r.done ? `<button class="btn sec" data-brk style="margin-top:10px">☕ استراحة ${FTM.C.brk} دقايق</button>` : ""}`;
+        let pct = prev ? prev.pct : null;
+        const pg = box.querySelector("[data-pg]"), tot = box.querySelector("[data-tot]"), bar = box.querySelector(".fpct i"), pb = box.querySelector(".fpct b");
+        const show = () => { const v = pct == null ? 0 : pct; bar.style.width = v + "%"; pb.textContent = v + "%";
+          box.querySelectorAll("[data-qp]").forEach(b => b.classList.toggle("on", +b.dataset.qp === pct)); };
+        const calc = () => { const a = +pg.value, b = +tot.value; if (a > 0 && b > 0) { pct = Math.min(100, Math.round(a / b * 100)); show(); } };
+        if (pg) { pg.oninput = calc; tot.oninput = calc; }
+        box.querySelectorAll("[data-qp]").forEach(b => b.onclick = () => { haptic(); pct = +b.dataset.qp;
+          if (pg && +tot.value > 0) pg.value = Math.round(+tot.value * pct / 100); show(); });
+        const save = withProg => { const ex = { note: (box.querySelector("[data-note]").value || "").trim() || null };
+          if (withProg && pct != null) { ex.pct = pct; if (pg && +pg.value > 0) ex.page = +pg.value; if (tot && +tot.value > 0) ex.total = +tot.value; }
+          ftRecord(r, ex); haptic(); toast(withProg && pct != null ? `انحفظ: ${pct}% ✓` : "انحفظت الجلسة ✓"); };
+        box.querySelector("[data-save]").onclick = () => { save(true); draw(); };
+        box.querySelector("[data-skip]").onclick = () => { save(false); draw(); };
+        const bb = box.querySelector("[data-brk]");
+        if (bb) bb.onclick = () => { save(true); FTM.BRK = { end: Date.now() + FTM.C.brk * 6e4, len: FTM.C.brk }; FTM.sv(FTM.K.brk, FTM.BRK); draw(); };
+        return;
+      }
+      // ② استراحة
+      if (FTM.BRK) {
+        const left = Math.max(0, FTM.BRK.end - Date.now());
+        box.innerHTML = `${ring(100 - left / (FTM.BRK.len * 6e4) * 100, ftClock(left), "استراحة")}
+          <p class="hint2" style="text-align:center">${left ? "قوم تمشّى، اشرب مي، ريّح عيونك ☕" : "خلصت الاستراحة، نرجع؟ 💪"}</p>
+          <div class="strow"><button class="ok" data-m="again">${TI("player-play")} جلسة ثانية</button><button data-endbrk>${left ? "إنهاء الاستراحة" : "بعدين"}</button></div>`;
+        box.querySelector("[data-m]").onclick = () => { FTM.BRK = null; FTM.sv(FTM.K.brk, null); FTM.sel = { subj: FTM.C.subj, lec: FTM.C.lec }; ftStart(); draw(); };
+        box.querySelector("[data-endbrk]").onclick = () => { FTM.BRK = null; FTM.sv(FTM.K.brk, null); draw(); };
+        return;
+      }
+      // ③ شغّال
+      if (FOCUS) {
+        const f = FOCUS, el2 = ftEl(f), lab = ftLabel(f);
+        const p = f.mode === "down" ? el2 / (f.len * 6e4) * 100 : (ftToday() + el2 / 6e4) / Math.max(1, FTM.C.goal) * 100;
+        box.innerHTML = `${ring(p, ftClock(f.mode === "down" ? ftLeft(f) : el2), f.mode === "down" ? "باقي" : "قريت")}
+          ${lab ? `<p class="ftlbl">${esc(lab)}</p>` : ""}
+          <p class="hint2" style="text-align:center">${f.paused ? "موقّف شوية ⏸" : f.mode === "down" ? "ركّز… خلّي الموبايل على جنب 📵" : "اقرا براحتك، ولمن تخلص اضغط «خلصت»"}</p>
+          <div class="strow"><button data-pause>${f.paused ? `${TI("player-play")} كمّل` : `${TI("player-pause")} وقّف شوية`}</button><button data-zen>${TI("moon")} وضع التركيز</button></div>
+          <button class="btn" data-stop style="margin-top:10px">${TI("check")} خلصت</button>`;
+        box.querySelector("[data-pause]").onclick = () => { ftPause(); draw(); };
+        box.querySelector("[data-zen]").onclick = () => { ftZen(true); };
+        box.querySelector("[data-stop]").onclick = () => { ftFinish(); draw(); };
+        return;
+      }
+      // ④ تجهيز الجلسة
+      if (!FTM.sel) FTM.sel = { subj: FTM.C.subj && ftSubj(FTM.C.subj) ? FTM.C.subj : null, lec: FTM.C.lec };
+      const today = ftToday(), st = ftStreak(), gp = Math.min(100, today / Math.max(1, FTM.C.goal) * 100), P = ftLecP();
+      const lecs = FTM.sel.subj ? ftLecs(FTM.sel.subj) : [];
+      if (FTM.sel.lec && !lecs.some(l => l.id === FTM.sel.lec)) FTM.sel.lec = null;
+      box.innerHTML = `<div class="ftop"><div class="ring ftg" style="--p:${gp.toFixed(1)}"><b><span>${ftMin(today)}</span><small>من ${ftMin(FTM.C.goal)}</small></b></div>
+          <div class="fts"><div><b>🔥 ${st}</b><small>${st === 1 ? "يوم" : "أيام"} ورا بعض</small></div><div><b>${ftMin(ftWeek())}</b><small>آخر 7 أيام</small></div>
+          <button data-fh>${TI("history")} سجلي</button></div></div>
+        <div class="fseg"><button data-mode="down" class="${FTM.C.mode === "down" ? "on" : ""}">⏳ مؤقت</button><button data-mode="up" class="${FTM.C.mode === "up" ? "on" : ""}">⏱️ اقرا وهو يحسب</button></div>
+        <label class="flab">شنو تذاكر؟ (اختياري)</label>
+        <div class="fsub">${S.subjects.map(s => `<button data-sj="${s.id}" class="${FTM.sel.subj === s.id ? "on" : ""}">${esc(s.icon || "")} ${esc(typeof shortName === "function" ? shortName(s.name) : s.name)}</button>`).join("")}</div>
+        ${FTM.sel.subj ? `<div class="flec">${lecs.length ? lecs.map(l => { const q = P[l.id];
+            return `<button data-lc="${l.id}" class="${FTM.sel.lec === l.id ? "on" : ""}"><span dir="auto">${esc(l.title)}</span>${q ? `<i class="fmini"><i style="width:${q.pct}%"></i></i><small>${q.page && q.total ? `ص ${q.page}/${q.total} • ` : ""}${q.pct}%</small>` : ""}</button>`; }).join("")
+          : `<p class="hint2">ماكو محاضرات بهاي المادة بعد</p>`}</div>` : ""}
+        ${FTM.C.mode === "down" ? `<div class="strow fdur">${[25, 45, 60].map(m => `<button data-len="${m}" class="${!FTM.cust && FTM.C.len === m ? "ok" : ""}">${m} دقيقة</button>`).join("")}<button data-cust class="${FTM.cust || ![25, 45, 60].includes(FTM.C.len) ? "ok" : ""}">مخصص</button></div>
+            ${FTM.cust || ![25, 45, 60].includes(FTM.C.len) ? `<div class="fcust"><input type="number" inputmode="numeric" min="5" max="240" data-cl value="${FTM.C.len}"><span>دقيقة</span></div>` : ""}`
+          : `<p class="hint2" style="margin:12px 16px 0">شغّله وإنت تقرا، ووقّفه لمن تخلص — يحسبلك كم قريت بالضبط، وبالآخر يسألك وين وصلت.</p>`}
+        <button class="btn" data-m="go" style="margin-top:14px">${TI("player-play")} ابدأ</button>`;
+      box.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { haptic(); FTM.C.mode = b.dataset.mode; ftSaveC(); draw(); });
+      box.querySelectorAll("[data-sj]").forEach(b => b.onclick = () => { haptic(); FTM.sel = { subj: FTM.sel.subj === b.dataset.sj ? null : b.dataset.sj, lec: null }; draw(); });
+      box.querySelectorAll("[data-lc]").forEach(b => b.onclick = () => { haptic(); FTM.sel.lec = FTM.sel.lec === b.dataset.lc ? null : b.dataset.lc; draw(); });
+      box.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { haptic(); FTM.cust = false; FTM.C.len = +b.dataset.len; ftSaveC(); draw(); });
+      const cb = box.querySelector("[data-cust]"); if (cb) cb.onclick = () => { haptic(); FTM.cust = true; draw(); const i = box.querySelector("[data-cl]"); if (i) { i.focus(); i.select(); } };
+      const cl = box.querySelector("[data-cl]"); if (cl) cl.onchange = () => { FTM.C.len = Math.max(5, Math.min(240, Math.round(+cl.value) || 25)); ftSaveC(); };
+      box.querySelector("[data-fh]").onclick = () => { close(); ftHistory(); };
+      box.querySelector("[data-m]").onclick = () => { if (cl) FTM.C.len = Math.max(5, Math.min(240, Math.round(+cl.value) || 25)); ftStart(); draw(); };
     };
-    draw();
-    const t = setInterval(() => { if (!document.body.contains(box)) return clearInterval(t); if (FOCUS) draw(); }, 1000);
+    box._ftDraw = draw; draw();
+    const t = setInterval(() => {
+      if (!document.body.contains(box)) return clearInterval(t);
+      if (FTM.END) return;
+      if (FOCUS && !FOCUS.paused) { const f = FOCUS, el2 = ftEl(f), c = box.querySelector(".ftclk"), rg = box.querySelector(".fzr");
+        if (c) c.textContent = ftClock(f.mode === "down" ? ftLeft(f) : el2);
+        if (rg) rg.style.setProperty("--p", Math.min(100, f.mode === "down" ? el2 / (f.len * 6e4) * 100 : (ftToday() + el2 / 6e4) / Math.max(1, FTM.C.goal) * 100).toFixed(1)); }
+      else if (FTM.BRK) draw();
+    }, 1000);
   });
 }
-function logFocus(){
-  if (!FOCUS) return; const m = Math.round((Math.min(Date.now(), FOCUS.end) - FOCUS.start) / 6e4);
-  if (m > 0) { SP.focus[dayKey()] = (SP.focus[dayKey()] || 0) + m; saveSP(); }
-  FOCUS.start = Date.now();
+const ftToday = () => SP.focus[dayKey()] || 0;
+
+// ===== سجلي: كلشي محفوظ بجهازك =====
+function ftHistory(){
+  const L = ftLog(), P = ftLecP();
+  const days = []; for (let i = 6; i >= 0; i--) days.push({ d: dayKey(-i), m: SP.focus[dayKey(-i)] || 0 });
+  const mx = Math.max(FTM.C.goal, ...days.map(x => x.m), 30);
+  const lecs = Object.entries(P).sort((a, b) => b[1].at - a[1].at).slice(0, 30);
+  const byDay = {}; L.slice(0, 120).forEach(r => (byDay[r.day] = byDay[r.day] || []).push(r));
+  const dayName = d => { const k0 = dayKey(), k1 = dayKey(-1); return d === k0 ? "اليوم" : d === k1 ? "البارحة" : new Date(d + "T12:00:00").toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long" }); };
+  const tm = ts => new Date(ts).toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit" });
+  sheet(`${TI("history")} سجل المذاكرة`, `<div class="stwrap">
+    <div class="stats3"><div><b>${ftMin(ftToday())}</b><small>اليوم</small></div><div><b>${ftMin(ftWeek())}</b><small>آخر 7 أيام</small></div><div><b>🔥 ${ftStreak()}</b><small>أيام ورا بعض</small></div></div>
+    <div class="stsec"><h4>${TI("chart-bar")} آخر 7 أيام <small class="hint2">الخط = هدفك</small></h4>
+      <div class="wk ftwk" style="--gl:${(FTM.C.goal / mx * 70).toFixed(0)}px">${days.map(x => `<div><i style="height:${Math.max(4, x.m / mx * 70).toFixed(0)}px" class="${x.m >= FTM.C.goal ? "hit" : ""}"></i><small>${new Date(x.d + "T12:00:00").toLocaleDateString("ar-IQ", { weekday: "narrow" })}</small></div>`).join("")}</div></div>
+    <div class="stsec"><h4>${TI("book")} وين وصلت بالمحاضرات</h4>
+      ${lecs.length ? lecs.map(([id, q]) => { const s = ftSubj(q.subj); return `<div class="flrow"><div><b dir="auto">${esc(q.t || "محاضرة")}</b><small>${s ? esc(s.name) + " • " : ""}${q.page && q.total ? `ص ${q.page} من ${q.total} • ` : ""}${dayName(ftDk(q.at))}</small></div>
+        <i class="mbar big"><i style="width:${q.pct}%"></i></i><b>${q.pct}%</b></div>`; }).join("") : `<p class="hint2">لمن تختار محاضرة بالمؤقت، هنا تشوف وين وصلت بيها.</p>`}</div>
+    <div class="stsec"><h4>${TI("list-details")} الجلسات</h4>
+      ${L.length ? Object.entries(byDay).map(([d, rs]) => `<div class="fday"><b>${dayName(d)}</b><small>${ftMin(rs.reduce((a, r) => a + r.mins, 0))}</small></div>` + rs.map(r => { const s = ftSubj(r.subj);
+        return `<div class="fses"><span class="fic">${r.mode === "up" ? "⏱️" : "⏳"}</span><div><b>${ftMin(r.mins)}${s || r.lecT ? " — " + esc(ftLabel(r).replace(/^\S*\p{Extended_Pictographic}\S*\s*/u, "")) : ""}</b>
+          <small>${tm(r.at)}${r.pct != null ? ` • ${r.page && r.total ? `ص ${r.page}/${r.total} • ` : ""}${r.pct}%` : ""}${r.note ? " • " + esc(r.note) : ""}</small></div><button data-del="${r.id}" aria-label="حذف">✕</button></div>`; }).join("")).join("")
+      : `<p class="hint2">بعدك ما سجّلت جلسات. شغّل المؤقت وابدأ أول وحدة 💪</p>`}</div>
+    <div class="stsec"><h4>${TI("target")} هدفي اليومي</h4>
+      <div class="fqp">${[30, 60, 90, 120, 180].map(m => `<button data-goal="${m}" class="${FTM.C.goal === m ? "on" : ""}">${ftMin(m)}</button>`).join("")}</div>
+      <h4 style="margin-top:12px">${TI("coffee")} طول الاستراحة</h4>
+      <div class="fqp">${[5, 10, 15].map(m => `<button data-brkl="${m}" class="${FTM.C.brk === m ? "on" : ""}">${m} دقايق</button>`).join("")}</div>
+      <label class="ftog"><input type="checkbox" data-snd ${FTM.C.sound ? "checked" : ""}> صوت لمن يخلص الوقت</label></div>
+    <p class="hint2" style="margin:12px 16px">🔒 هذا السجل محفوظ بجهازك بس، محد يشوفه غيرك.</p>
+    <button class="btn" data-open style="margin:0 16px 8px;width:calc(100% - 32px)">${TI("clock")} رجوع للمؤقت</button></div>`, (el, close) => {
+    el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const L2 = ftLog(), i = L2.findIndex(r => r.id === b.dataset.del); if (i < 0) return;
+      const r = L2[i]; if (!confirm("تحذف هاي الجلسة من السجل؟")) return;
+      L2.splice(i, 1); FTM.sv(FTM.K.log, L2); SP.focus[r.day] = Math.max(0, (SP.focus[r.day] || 0) - r.mins); saveSP(); close(); ftHistory(); });
+    el.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => { haptic(); FTM.C.goal = +b.dataset.goal; ftSaveC(); close(); ftHistory(); });
+    el.querySelectorAll("[data-brkl]").forEach(b => b.onclick = () => { haptic(); FTM.C.brk = +b.dataset.brkl; ftSaveC(); close(); ftHistory(); });
+    el.querySelector("[data-snd]").onchange = e => { FTM.C.sound = e.target.checked ? 1 : 0; ftSaveC(); };
+    el.querySelector("[data-open]").onclick = () => { close(); focusSheet(); };
+  });
 }
+
+// ===== وضع التركيز: شاشة كاملة هادية، والشاشة ما تطفي =====
+function ftZen(on){
+  let z = document.getElementById("ftZen");
+  if (!on) { if (z) z.remove(); ftWake(false); return; }
+  if (!FOCUS) return;
+  FOCUS.zen = true; ftSync(); ftWake(true);
+  if (!z) { z = document.createElement("div"); z.id = "ftZen"; z.setAttribute("role", "dialog"); document.body.appendChild(z); }
+  const paint = () => { if (!FOCUS) return ftZen(false); const f = FOCUS, lab = ftLabel(f);
+    z.innerHTML = `<div class="zc"><small>${f.mode === "down" ? "باقي" : "قريت"}</small><b dir="ltr">${ftClock(f.mode === "down" ? ftLeft(f) : ftEl(f))}</b>${lab ? `<p>${esc(lab)}</p>` : ""}
+      <div class="zb"><button data-zp>${f.paused ? "▶ كمّل" : "⏸ وقّف شوية"}</button><button data-zs>✓ خلصت</button><button data-zx>اطلع</button></div></div>`;
+    z.querySelector("[data-zp]").onclick = () => { ftPause(); paint(); };
+    z.querySelector("[data-zs]").onclick = () => { ftFinish(); ftZen(false); focusSheet(); };
+    z.querySelector("[data-zx]").onclick = () => { if (FOCUS) { FOCUS.zen = false; ftSync(); } ftZen(false); }; };
+  paint(); z._paint = paint;
+}
+
+// ===== حبة صغيرة تبين الوقت وإنت تتنقل بالتطبيق + الإنهاء التلقائي =====
+function ftPill(){
+  let p = document.getElementById("ftPill");
+  const show = (FOCUS || FTM.BRK) && !document.querySelector(".fz") && !document.getElementById("ftZen");
+  if (!show) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement("button"); p.id = "ftPill"; p.type = "button"; p.onclick = () => { haptic(); focusSheet(); }; document.body.appendChild(p); }
+  const f = FOCUS;
+  p.innerHTML = f ? `<i>${f.paused ? "⏸" : f.mode === "down" ? "⏳" : "⏱️"}</i><b dir="ltr">${ftClock(f.mode === "down" ? ftLeft(f) : ftEl(f))}</b>` : `<i>☕</i><b dir="ltr">${ftClock(Math.max(0, FTM.BRK.end - Date.now()))}</b>`;
+  p.classList.toggle("paused", !!(f && f.paused));
+}
+setInterval(() => {
+  const z = document.getElementById("ftZen"); if (z && z._paint && FOCUS && !FOCUS.paused) z._paint();
+  if (FOCUS && FOCUS.mode === "down" && !FOCUS.paused && ftLeft(FOCUS) <= 0) {
+    ftFinish(); ftBeep();
+    if (!document.hidden) { document.querySelectorAll(".sheet-bg").forEach(b => { if (b.querySelector(".fz")) b.remove(); }); focusSheet(); }
+  }
+  if (FTM.BRK && FTM.BRK.end <= Date.now() && !FTM.BRK.rang) { FTM.BRK.rang = 1; FTM.sv(FTM.K.brk, FTM.BRK); ftBeep(); if (!document.querySelector(".fz")) toast("☕ خلصت الاستراحة — نرجع نذاكر؟"); }
+  ftPill();
+}, 1000);
+document.addEventListener("click", () => setTimeout(ftPill, 80), true);
+// طلع من التطبيق وهو بوضع التركيز: لمن يرجع نذكّره بلطف (بدون عقوبة)
+let ftHid = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (FOCUS && !FOCUS.paused) ftHid = Date.now(); return; }
+  if (FOCUS && FOCUS.zen) ftWake(true);
+  if (ftHid && FOCUS && !FOCUS.paused && Date.now() - ftHid > 20e3) { FOCUS.away = (FOCUS.away || 0) + 1; ftSync();
+    toast(FOCUS.mode === "down" ? `رجعت 👋 باقي ${ftClock(ftLeft(FOCUS))}، كمّل` : "رجعت 👋 الوقت بعده يحسب، كمّل"); }
+  ftHid = 0;
+  if (FTM.END && !document.querySelector(".fz")) setTimeout(() => { if (FTM.END && !document.querySelector(".fz")) focusSheet(); }, 600);
+});
+// جلسة خلصت والتطبيق مسكّر: أول ما ينفتح يسأله وين وصل
+setTimeout(() => {
+  if (FOCUS && FOCUS.mode === "down" && !FOCUS.paused && ftLeft(FOCUS) <= 0) ftFinish();
+  if (FTM.END && typeof authed === "function" && authed()) focusSheet();
+}, 2500);
+
 
 // ===== تحديث 3: لمحة اليوم، الأسبوع كامل، جدولي كصورة =====
 const V3_AR = { "programming fundamentals": "أساسيات البرمجة", "arabic language i": "اللغة العربية", "introduction to artificial intelligence": "مقدمة في الذكاء الاصطناعي",
@@ -15708,5 +15933,58 @@ html.cxa,html.cxa body,html.cxa #msgs,html.cxa #msgs *,.dmlist,.dmlist *{overflo
 })();
 </script>
 
+<style id="ftStyle">
+/* ===== مؤقت المذاكرة ===== */
+.fzr b{align-content:center;gap:2px}.fzr .ftsub{display:block;font-size:12px;font-weight:500;color:var(--hint)}
+.ftop{display:flex;gap:14px;align-items:center;margin:14px 16px 0}
+.ftg{width:92px;height:92px;margin:0;flex-shrink:0}.ftg b{width:76px;height:76px;font-size:15px;align-content:center;gap:0}.ftg b small{font-size:11px;color:var(--hint);font-weight:500}
+.fts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.fts>div{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:8px;text-align:center}
+.fts b{display:block;font-size:16px;color:var(--gold)}.fts small{color:var(--hint);font-size:11px}
+.fts button{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--line);background:var(--bg3);color:var(--text);border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+.fseg{display:flex;margin:14px 16px 0;background:var(--bg3);border-radius:14px;padding:4px;gap:4px}
+.fseg button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;color:var(--hint);font:inherit;font-weight:700;cursor:pointer;transition:background .16s,color .16s}
+.fseg button.on{background:var(--bg);color:var(--text);box-shadow:0 2px 8px -3px rgba(0,0,0,.2)}
+.flab{display:block;margin:14px 16px 6px;font-size:13px;font-weight:700;color:var(--hint)}
+.fsub,.fqp{display:flex;gap:8px;overflow-x:auto;padding:0 16px 2px;scrollbar-width:none}.fsub::-webkit-scrollbar,.fqp::-webkit-scrollbar{display:none}
+.stsec .fqp{padding:0;flex-wrap:wrap}
+.fsub button,.fqp button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg3);color:var(--text);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.fsub button.on,.fqp button.on{background:var(--goldg,var(--gold));color:var(--btn-text,#fff);border-color:transparent}
+.flec{display:flex;flex-direction:column;gap:6px;margin:10px 16px 0;max-height:220px;overflow-y:auto}
+.flec button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;text-align:start;min-height:44px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.flec button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.flec button span{grid-column:1/-1;font-weight:600;line-height:1.4}
+.flec .fmini{height:5px;border-radius:9px;background:var(--bg3);overflow:hidden}.flec .fmini i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.flec small{font-size:12px;color:var(--hint)}
+.fcust{display:flex;align-items:center;gap:8px;margin:10px 16px 0}.fcust input{width:110px;min-height:44px;text-align:center;font:inherit;font-size:18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+.fcust span{color:var(--hint)}
+.ftlbl{text-align:center;font-weight:700;margin:4px 16px 0;line-height:1.5}
+.ftend{text-align:center;margin-top:14px}.ftend .ftbig{font-size:44px;line-height:1}.ftend h3{margin:8px 0 2px;font-size:20px}
+.fpg{display:flex;align-items:center;gap:8px;margin:0 16px}.fpg input{flex:1;min-width:0;min-height:48px;text-align:center;font:inherit;font-size:18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+.fpg span{color:var(--hint);font-weight:600}
+.fpct{display:flex;align-items:center;gap:10px;margin:12px 16px 10px}.fpct i{display:block;height:10px;flex:1;border-radius:9px;background:var(--bg3);position:relative;overflow:hidden}
+.fpct i{background:linear-gradient(var(--gold),var(--gold)) 0/0 100% no-repeat,var(--bg3)}.fpct>i{background:var(--gold);flex:none;max-width:calc(100% - 52px);transition:width .2s}
+.fpct b{min-width:44px;font-size:16px;color:var(--gold)}
+.ftend~.fpct{background:var(--bg3);border-radius:9px;padding:0}
+.ftwk{position:relative}.ftwk::before{content:"";position:absolute;inset-inline:0;bottom:calc(var(--gl) + 18px);border-top:1px dashed var(--gold);opacity:.6}
+.ftwk i.hit{background:var(--gold)!important}
+.flrow{display:grid;grid-template-columns:1fr 70px 40px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)}.flrow:last-child{border:0}
+.flrow b{font-size:14px;line-height:1.4}.flrow small{display:block;color:var(--hint);font-size:12px;margin-top:2px}.flrow>b{font-size:13px;color:var(--gold);text-align:end}
+.fday{display:flex;justify-content:space-between;margin:12px 0 4px;font-size:13px}.fday small{color:var(--hint)}
+.fses{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)}
+.fses .fic{font-size:18px}.fses div{flex:1;min-width:0}.fses b{display:block;font-size:14px;line-height:1.4}.fses small{color:var(--hint);font-size:12px}
+.fses button{width:44px;height:44px;border:0;background:none;color:var(--hint);font-size:16px;cursor:pointer}
+.ftog{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}.ftog input{width:20px;height:20px}
+#ftZen{position:fixed;inset:0;z-index:9800;background:radial-gradient(circle at 50% 35%,#2a2350,#0c0a1c 70%);color:#fff;display:grid;place-items:center;padding:24px;animation:ftIn .22s ease}
+@keyframes ftIn{from{opacity:0}to{opacity:1}}
+#ftZen .zc{text-align:center;width:min(100%,420px)}#ftZen small{opacity:.6;font-size:15px}
+#ftZen b{display:block;font-size:min(22vw,96px);font-weight:300;letter-spacing:2px;font-variant-numeric:tabular-nums;margin:6px 0}
+#ftZen p{opacity:.75;font-size:16px;line-height:1.6;margin:0 0 26px}
+#ftZen .zb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#ftZen .zb button{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#ftPill{position:fixed;z-index:850;inset-inline-start:16px;bottom:calc(var(--ux-nav,72px) + 18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--goldg,var(--gold));color:var(--btn-text,#fff);font:inherit;font-weight:700;box-shadow:0 10px 24px -10px rgba(80,50,200,.6);cursor:pointer}
+#ftPill b{font-variant-numeric:tabular-nums}#ftPill.paused{opacity:.75}
+body.cxroom #ftPill,body.kbopen #ftPill{display:none}
+@media (prefers-reduced-motion:reduce){#ftZen{animation:none}}
+</style>
 </body>
 </html>
