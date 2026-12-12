@@ -446,7 +446,9 @@ async function handle(action: string, ctx: Ctx, P: any) {
       const last = rows[rows.length - 1].id;
       if (last > readBefore && (topic === null)) await db.from("chat_reads").upsert({ tg_id: uid, room, last_id: last, updated_at: new Date().toISOString() });
     }
-    return { ok: true, msgs, more: !P.after && rows.length >= (P.around ? 25 : limit), perm: { ...pm, cfg: pm.mod ? pm.cfg : { slow: pm.cfg.slow, write: pm.cfg.write, files: pm.cfg.files, links: pm.cfg.links, polls: pm.cfg.polls } },
+    // أقدم رسالة موجودة بالمحادثة: أي شي أقدم منها محفوظ بالموبايل انحذف من السيرفر
+    const { data: mn } = await db.from("chat_messages").select("id").eq("room", room).order("id", { ascending: true }).limit(1).maybeSingle();
+    return { ok: true, min_id: mn ? mn.id : 0, msgs, more: !P.after && rows.length >= (P.around ? 25 : limit), perm: { ...pm, cfg: pm.mod ? pm.cfg : { slow: pm.cfg.slow, write: pm.cfg.write, files: pm.cfg.files, links: pm.cfg.links, polls: pm.cfg.polls } },
       topics: topics.filter((t) => !t.hidden || pm.mod), pins: pinMsgs, read_before: readBefore, notif: nt || [] };
   }
 

@@ -16583,5 +16583,14 @@ html body #msgs .msg.rep2 .mav{box-shadow:0 0 0 2px #5b8ff0!important}
 .msg.rep,.dmmsg.rep{box-shadow:0 0 10px -2px rgba(60,140,255,.55),0 8px 22px -10px rgba(140,19,39,.8)!important;border-color:rgba(110,170,255,.55)!important}
 html body #msgs .msg.rep .mn::after{color:#8fc4ff!important}
 </style>
+
+<script id="pruneDeleted">
+// رسائل انحذفت من السيرفر (مثلاً تنظيف محادثة): نشيلها من الموبايل هم
+{ const _ca = chatApi; chatApi = async function(a, P){ const r = await _ca.apply(this, arguments);
+    try { if (a === "fetch" && r && typeof r.min_id === "number" && P && P.room) { const room = P.room, lo = r.min_id || Infinity; let ch = 0;
+      for (const k of Object.keys(CX.msgs)) if (k.split("|")[0] === room) { const L = CX.msgs[k], n = L.filter(m => !(m.id > 0 && m.id < lo)); if (n.length !== L.length) { CX.msgs[k] = n; ch = 1; } }
+      if (ch) { try { if (window.CXC && CXC[room]) delete CXC[room]; } catch(_){} if (CX.pins && !r.pins) CX.pins[room] = []; } } } catch(e){}
+    return r; }; }
+</script>
 </body>
 </html>
