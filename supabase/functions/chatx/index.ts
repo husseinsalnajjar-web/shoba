@@ -473,7 +473,7 @@ Deno.serve(async (req) => {
     const { data: secs } = await db.from("settings").select("value").in("key", ["sync_secret", "s2_secret"]); const sec = { value: (secs || []).map((x: any) => x.value).find((v: string) => !!v && v === body.secret) || "" };
     if (!sec?.value || body.secret !== sec.value) return json({ error: "unauthorized" }, 401);
     if (body.dm) { try { return json({ ok: true, ...(await notifyDm(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); } }
-    try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : await notifyDefault(+body.id || 0)) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
+    try { return json({ ok: true, ...(body.react ? await notifyReact(+body.id || 0, +body.who || 0, String(body.emoji || "👍").slice(0, 8)) : (bgw(new Promise((r) => setTimeout(r, 4000)).then(() => notifyDefault(+body.id || 0))), { queued: true })) }); } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
   }
 
   if (A === "tv_probe") { // فحص من قاعدة البيانات بالرمز السري

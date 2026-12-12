@@ -7100,7 +7100,7 @@ drawMsgs = function(stick, olderFrom){
   const box = document.getElementById("msgs"); if (!box) return;
   const room = S.chatRoom, key = curKey(), full = curList(), all = curTopic(room) === "*" && !CX.mode;
   // نرسم آخر 70 رسالة بس، ولمن يصعد نزيد (رسم 300 رسالة مرة وحدة يثقّل الموبايل)
-  const WN = CX.win || (CX.win = {}); if (stick === "first" || !WN[key]) WN[key] = 70;
+  const WN = CX.win || (CX.win = {}); if (stick === "first" || !WN[key]) WN[key] = 40;
   { const need = id => { const i = full.findIndex(m => m.id === id); if (i >= 0) WN[key] = Math.max(WN[key], full.length - i + 12); };
     if (CX.flash) need(CX.flash); const rb0 = CX.readBefore[room]; if (stick === "first" && CX.newSep[room] && rb0) { const f = full.find(m => m.id > rb0 && !m.mine && m.id > 0); if (f) need(f.id); } }
   const list = full.length > WN[key] ? full.slice(-WN[key]) : full, cut = list !== full;
@@ -14988,6 +14988,9 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
           CX.unread[room] = { ...u, room, n: (u.n || 0) + 1, last_id: p.id, mention: u.mention || (!!RT.me && (p.mn || []).includes(RT.me)) };
           renderNav(); if (S.tab === "chat" && !S.chatRoom && !S.subject) render(); } return; }
       const m = rtShape(room, p);
+      // فاتح المحادثة والرسالة قدامه: نعلّمها مقروءة حتى السيرفر ما يرسله إشعار عليها
+      if (S.chatRoom === room && !document.hidden && !(RT.me && p.u === RT.me)) { clearTimeout(RT.rdT); RT.rdId = Math.max(RT.rdId || 0, p.id);
+        RT.rdT = setTimeout(() => { const id = RT.rdId; RT.rdId = 0; if (S.chatRoom === room && !document.hidden) chatApi("read", { room, id }).catch(() => {}); }, 700); }
       // رسالتي: التطبيق أصلاً عارضها (تنتظر رد السيرفر)
       if (m.mine || keys.some(k => CX.msgs[k].some(x => x.id < 0 && (x.body || "") === m.body))) return;
       let added = false;
@@ -16279,10 +16282,13 @@ body.cxroom #msgs .msg.gcont,#msgs .msg.gcont{margin-top:0!important}
 // يصعد لفوك المحادثة: نضيف 60 رسالة أقدم بدون ما تتحرك الشاشة
 window.cxMore = () => {
   const key = curKey(), full = curList(); if (!CX.win || !CX.win[key] || full.length <= CX.win[key]) return false;
-  CX.win[key] += 60; drawMsgs(); return true;
+  CX.win[key] += 50; drawMsgs(); return true;
 };
-{ let busy = 0;
-  addEventListener("scroll", () => { if (busy || scrollY > 700 || !(S.tab === "chat" && S.chatRoom) || !document.getElementById("winmore")) return;
+{ let busy = 0, touchAt = 0, lastY = 0;
+  // بس لمن الطالب نفسه يصعد (لمس أو عجلة)، مو لمن المحادثة توها تنفتح وتنزل لآخرها
+  ["touchmove", "wheel", "keydown"].forEach(ev => addEventListener(ev, () => { touchAt = Date.now(); }, { passive: true }));
+  addEventListener("scroll", () => { const up = scrollY < lastY; lastY = scrollY;
+    if (busy || !up || Date.now() - touchAt > 1500 || scrollY > 700 || !(S.tab === "chat" && S.chatRoom) || !document.getElementById("winmore")) return;
     busy = 1; requestAnimationFrame(() => { window.cxMore(); setTimeout(() => { busy = 0; }, 250); }); }, { passive: true }); }
 // النار مال الممثل تتحرك بس وهي ظاهرة بالشاشة
 { const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("fon", e.isIntersecting)), { rootMargin: "80px" }) : null;

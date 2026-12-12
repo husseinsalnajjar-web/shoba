@@ -1,5 +1,5 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v46";
+const CACHE = "shoba-v47";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
 const MEDIA = "shoba-media-v1", MEDIA_MAX = 2500;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
@@ -95,8 +95,12 @@ self.addEventListener("message", (e) => { if (e.data && e.data.type === "OFFICE_
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "البوصلة", {
-    body: d.body || "", icon: "icon-192.png", dir: "rtl", lang: "ar", image: d.image, data: { url: d.url || "./" },
+  // التطبيق مفتوح قدامك: ما نطلع إشعار (تشوف الجديد داخل التطبيق)
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    if (cs.some((c) => c.visibilityState === "visible" && c.focused)) return;
+    return self.registration.showNotification(d.title || "البوصلة", {
+      body: d.body || "", icon: "icon-192.png", dir: "rtl", lang: "ar", image: d.image, data: { url: d.url || "./" },
+    });
   }));
 });
 self.addEventListener("notificationclick", (e) => {

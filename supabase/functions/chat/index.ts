@@ -292,8 +292,12 @@ async function notify(m: any, mentioned: number[], replyTo: number | null) {
     const { data: act } = await db.from("chat_messages").select("tg_id").eq("room", room).gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).limit(1000);
     for (const a of act || []) if (!all.includes(a.tg_id) && !direct.has(a.tg_id)) all.push(a.tg_id);
   }
-  const targets = [...new Set([...direct, ...all])].filter((id) => id !== m.tg_id && !banned.has(id) && levelOf(id) !== "mute");
+  let targets = [...new Set([...direct, ...all])].filter((id) => id !== m.tg_id && !banned.has(id) && levelOf(id) !== "mute");
   if (!targets.length) return;
+  // اللي فاتح المحادثة هسه يشوف الرسالة بعينه: ننطي التطبيق 4 ثواني يعلّمها مقروءة، وما نرسله إشعار
+  if (m.kind !== "ann") { await new Promise((r) => setTimeout(r, 4000));
+    const { data: rd } = await db.from("chat_reads").select("tg_id").eq("room", room).gte("last_id", m.id).in("tg_id", targets);
+    const seen = new Set((rd || []).map((x: any) => Number(x.tg_id))); targets = targets.filter((id) => !seen.has(Number(id))); if (!targets.length) return; }
   const allIds = targets.filter((id) => all.includes(id) && lvl.get(String(id))?.level === "all");
   if (allIds.length) await db.from("chat_notif").update({ last_notified: new Date().toISOString() }).eq("room", room).in("tg_id", allIds);
   const rn = await roomName(room), tn = topic ? (await topicsOf(room)).find((t) => t.slug === topic)?.name : "";
