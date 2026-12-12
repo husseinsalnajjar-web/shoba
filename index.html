@@ -10162,7 +10162,7 @@ document.addEventListener("focusin", e => {
 { const _rd = render; render = function(){ const r = _rd.apply(this, arguments); document.body.classList.toggle("cxroom", S.tab === "chat" && !!S.chatRoom && authed()); return r; }; }
 
 // ===== شكل تيليكرام داخل المحادثة: تجميع رسائل نفس الشخص، صورة المرسل، ذيل الفقاعة =====
-{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && m.role === "rep" && m.kind !== "ann" && !(m.media && /stk|sticker/.test(m.media.t || "")) ? h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>') : h; }; }
+{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && (m.role === "rep" || m.role === "owner") && m.kind !== "ann" && !(m.media && /stk|sticker/.test(m.media.t || "")) ? h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>') : h; }; }
 { const _mh2 = msgHTML; msgHTML = function(m){
   const h = _mh2.apply(this, arguments), u = m.mine ? "me" : String(m.uid || m.tg_id || m.name || "");
   return h.replace(/data-mid="(-?\d+)"/, `data-mid="$1" data-u="${esc(u)}" data-n="${esc(m.name || "")}" data-t="${+new Date(m.created_at) || 0}"`); }; }
@@ -14508,7 +14508,7 @@ async function eduCall(action, payload){
   if (authed()) {
     api("whoami").then(w => {
       S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null;
-      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name && (n => n.length >= 8 && n.split(" ").length >= 3)(cleanName(w.full_name)); if (w.admin) S.admin = w.role;
+      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name && (n => n.length >= 8 && n.split(" ").length >= 3)(cleanName(w.full_name)); S.admin = w.admin ? w.role : null;
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} }
       else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {});
       if (w.admin) { S.admin = w.role; safeBgRender(); if (isHigh()) refreshPending(); refreshGrpReq(); }
@@ -15296,7 +15296,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const q = m.reply_to ? `<div class="dmq" data-jump="${m.reply_to}"><b>${rp ? (rp.mine ? "إنت" : esc(who)) : ""}</b><span dir="auto">${rp ? esc(dmWhat(rp).slice(0, 80)) : "رسالة سابقة"}</span></div>` : "";
       const R = Object.entries(m.reacts || {}).filter(([, v]) => v && v.length);
       const rc = R.length ? `<div class="dmrx">${R.map(([e, v]) => `<button data-rx="${esc(e)}" class="${v.includes(me) ? "on" : ""}">${e}${v.length > 1 ? ` ${v.length}` : ""}</button>`).join("")}</div>` : "";
-      const isR = !stk && (m.mine ? S.admin === "rep" : !!(DM.open && DM.open.who && DM.open.who.role === "rep"));
+      const isR = !stk && (m.mine ? (S.admin === "rep" || S.admin === "owner") : !!(DM.open && DM.open.who && /^(rep|owner)$/.test(DM.open.who.role || "")));
       return sep + `<div class="dmmsg${m.mine ? " me" : ""}${isR ? " rep" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${isR ? '<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>' : ""}${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
     const react = async (m, e) => { const R = m.reacts = m.reacts || {}; const had = (R[e] || []).includes(me);
       for (const k of Object.keys(R)) { R[k] = R[k].filter(x => x !== me); if (!R[k].length) delete R[k]; } if (!had) (R[e] = R[e] || []).push(me); dmPaint(); haptic();
@@ -15562,9 +15562,9 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   // ===== الضغط على صورة/اسم واحد بالمحادثة: تراسله بالتطبيق لو على التلي =====
   window.cxContact = async (mid, el) => {
     const m = typeof findMsg === "function" ? findMsg(mid) : null; if (!m || m.mine || m.id < 0) return;
-    haptic(); const isRep = m.is_admin && m.role === "rep", nm = m.name || "؟";
+    haptic(); const isRep = m.is_admin && (m.role === "rep" || m.role === "owner"), nm = m.name || "؟";
     const close = sheet(`${TI("user")} ${esc(nm)}`, `<div class="ctc${isRep ? " lux" : ""}"><div class="ctav" style="${isRep ? "" : `background:${nameColor(nm)}`}">${esc(nm.trim().charAt(0) || "؟")}</div>
-      <b class="ctn" dir="auto">${esc(nm)}</b><div class="ctr">${isRep ? `<span class="ctbadge">${TI("star")} ممثل الشعبة</span>` : m.is_admin ? `<span class="ctbadge2">${esc(ROLE_CH[m.role] || "مشرف")}</span>` : ""}${m.grp ? `<span class="ctg">كروب ${esc(m.grp)}</span>` : ""}</div>
+      <b class="ctn" dir="auto">${esc(nm)}</b><div class="ctr">${isRep ? `<span class="ctbadge">${TI("star")} ${m.role === "owner" ? "المالك" : "ممثل الشعبة"}</span>` : m.is_admin ? `<span class="ctbadge2">${esc(ROLE_CH[m.role] || "مشرف")}</span>` : ""}${m.grp ? `<span class="ctg">كروب ${esc(m.grp)}</span>` : ""}</div>
       <div class="ctbtns"><button class="ctb" data-ct="app" disabled><span>${TI("messages")}</span><div><b>راسله بالتطبيق</b><small>يحمّل…</small></div></button>
       <button class="ctb tg" data-ct="tg" disabled><span>${TI("brand-telegram")}</span><div><b>راسله على التلي</b><small>يحمّل…</small></div></button></div></div>`, (box, cl) => {
         const ba = box.querySelector('[data-ct="app"]'), bt = box.querySelector('[data-ct="tg"]');
@@ -15662,10 +15662,12 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     const SNAP = "snap_v1";
     const snapSave = () => { const u = uidKey(); if (!u || !authed()) return;
       try { const o = { u, t: Date.now(), chat: S.chat && S.chat.loaded ? { sec: S.chat.sec, secs: S.chat.secs, admin: S.chat.admin, muted: S.chat.muted, pings: S.chat.pings } : null,
-          polls: S.polls || null, top: S.top || null, ax: AX && AX.meta ? { meta: AX.meta, saved: [...(AX.saved || [])], prefs: AX.prefs } : null, dm: DM.home || null, unread: CX.unread || null };
+          me: { admin: S.admin || null, nameKnown: S.nameKnown, grpSrv: S.grpSrv || null, subscribed: S.subscribed, quiz: S.quiz, fname: S.fname || "" }, polls: S.polls || null, top: S.top || null, ax: AX && AX.meta ? { meta: AX.meta, saved: [...(AX.saved || [])], prefs: AX.prefs } : null, dm: DM.home || null, unread: CX.unread || null };
         localStorage.setItem(SNAP, JSON.stringify(o)); } catch(e){} };
     const snapLoad = () => { try { const o = JSON.parse(localStorage.getItem(SNAP) || "null"); if (!o || o.u !== uidKey() || Date.now() - o.t > 14 * 864e5) return;
         if (o.chat && S.chat && !S.chat.loaded) Object.assign(S.chat, o.chat, { loaded: true });
+        if (o.me) { if (o.me.admin && !S.admin) S.admin = o.me.admin; if (S.nameKnown === undefined && o.me.nameKnown) S.nameKnown = true;
+          if (S.subscribed === undefined) S.subscribed = o.me.subscribed; if (o.me.quiz && !S.quiz) S.quiz = o.me.quiz; if (!S.fname && o.me.fname) S.fname = o.me.fname; }
         if (o.polls && !S.polls) S.polls = o.polls; if (o.top && !S.top) S.top = o.top;
         if (o.ax && AX && !Object.keys(AX.meta || {}).length) { AX.meta = o.ax.meta || {}; AX.saved = new Set(o.ax.saved || []); AX.prefs = o.ax.prefs || AX.prefs; }
         if (o.dm && !DM.home) DM.home = o.dm;
