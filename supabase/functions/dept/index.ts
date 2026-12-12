@@ -12,7 +12,7 @@ const cors = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
-const APP_LINK = "https://t.me/IT_AI_AB_bot/app";
+const APP_LINK = "https://husseinsalnajjar-web.github.io/shoba/";
 const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
 const KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: APP_LINK }]] };
 const DAY_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];

@@ -31,7 +31,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const TABLES = ["subjects", "posts", "announcements", "exams", "schedule", "timetable", "holidays"];
 const OWNER_ONLY = ["subjects", "schedule", "holidays"];
-const APP_LINK = "https://t.me/IT_AI_AB_bot/app";
+const APP_LINK = "https://husseinsalnajjar-web.github.io/shoba/";
 const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
 // ===== إشعارات الموبايل (Web Push) =====
 const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";

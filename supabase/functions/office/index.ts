@@ -11,7 +11,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
-const APP_KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: "https://t.me/IT_AI_AB_bot/app" }]] };
+const APP_KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: "https://husseinsalnajjar-web.github.io/shoba/" }]] };
 const OFFICE_KB = (hash = "") => ({ inline_keyboard: [[{ text: "🏛️ فتح مكتب القسم", url: SITE + "office/" + hash }]] });
 
 // منو يدخل المكتب (نفس OFFICE_ROLES بالواجهة)

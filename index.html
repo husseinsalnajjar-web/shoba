@@ -2852,7 +2852,7 @@ function loadSDK(){
       s.onload = () => has() ? finish() : next(i + 1); s.onerror = () => next(i + 1);
       document.head.appendChild(s); setTimeout(() => { if (!has()) next(i + 1); }, 3500); };
     next(0); setTimeout(finish, 9000);
-  }).then(() => { tg = (window.Telegram && window.Telegram.WebApp) || null; inTG = !!(tg && tg.initData);
+  }).then(() => { tg = (window.Telegram && window.Telegram.WebApp) || null; inTG = !!(tg && tg.initData); try { const sp0 = new URLSearchParams(location.search).get("startapp"); if (!inTG && sp0 && tg && tg.initDataUnsafe && !tg.initDataUnsafe.start_param) tg.initDataUnsafe.start_param = sp0; } catch(e){}
                   if (tg) { try { tg.ready(); tg.expand(); } catch(e){} try { window.tgNoSwipe && window.tgNoSwipe(); } catch(e){} } });
 }
 
@@ -7849,7 +7849,7 @@ async function invitesSheet(){
     draw();
   });
 }
-const APP_TG_LINK = "https://t.me/IT_AI_AB_bot/app";
+const APP_TG_LINK = "https://husseinsalnajjar-web.github.io/shoba/"; // روابط المشاركة تفتح بالويب (التطبيق المثبّت أو المتصفح)
 async function flagsSheet(){
   let st = "open", L = [];
   const load = async () => { try { L = (await chatApi("flags", { status: st })).list; if (st === "open") S.chat.flags = L.length; } catch(e){ toast(e.message); } };
