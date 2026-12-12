@@ -2851,7 +2851,7 @@ function loadSDK(){
       document.head.appendChild(s); setTimeout(() => { if (!has()) next(i + 1); }, 3500); };
     next(0); setTimeout(finish, 9000);
   }).then(() => { tg = (window.Telegram && window.Telegram.WebApp) || null; inTG = !!(tg && tg.initData);
-                  if (tg) { try { tg.ready(); tg.expand(); } catch(e){} } });
+                  if (tg) { try { tg.ready(); tg.expand(); } catch(e){} try { window.tgNoSwipe && window.tgNoSwipe(); } catch(e){} } });
 }
 
 const S = { subjects: [], posts: [], announcements: [], exams: [], schedule: [], settings: {}, tt: [], ttc: [], hol: [],
@@ -6019,7 +6019,7 @@ drawMsgs = function(stick){
     const a = e.target.closest("[data-link]"); if (a) { e.stopPropagation(); openUrl(a.dataset.link); return; }
     const md = e.target.closest("[data-med]"); if (md && md.dataset.med) { e.stopPropagation(); openUrl(mediaUrl(md.dataset.med)); return; }
     const j = e.target.closest("[data-jump]"); if (j) { const t = box.querySelector(`[data-mid="${j.dataset.jump}"]`); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); } return; }
-    if (+el.dataset.mid > 0) msgMenu(+el.dataset.mid); });
+    });
   const wx = document.getElementById("whox"); if (wx) wx.onclick = () => { S.chat.who = null; haptic(); drawMsgs(true); fetchRoom(true); };
   const o = document.getElementById("older");
   if (o) o.onclick = async () => { const h = document.documentElement.scrollHeight, y = scrollY; o.disabled = true; await fetchRoom(false, list[0].id); scrollTo(0, y + document.documentElement.scrollHeight - h); };
@@ -7148,7 +7148,7 @@ document.addEventListener("click", e => {
   if ((x = g("[data-pwho]"))) { e.stopPropagation(); pollVoters(+x.dataset.pwho); return; }
   if ((x = g("[data-pclose]"))) { e.stopPropagation(); if (confirm("تنهي التصويت؟ ما يكدر أحد يصوّت بعدها")) chatApi("poll_close", { id: +x.dataset.pclose }).then(() => fetchRoom(true)).catch(er => toast(er.message)); return; }
   if (g(".mfail,.mprt,.cpoll,.rxs")) return;
-  if ((x = g("[data-mid]")) && +x.dataset.mid > 0) msgMenu(+x.dataset.mid);
+  if ((x = g("[data-mid]")) && +x.dataset.mid > 0 && window.lpHint) window.lpHint(); // الخيارات بالضغط المطوّل بس
 }, true);
 
 // ---------- رأس المحادثة: المواضيع والمثبتة وحالة الاتصال ----------
@@ -15300,6 +15300,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const rx = e.target.closest("[data-rx]"); if (rx && m.id > 0) return react(m, rx.dataset.rx);
       const j = e.target.closest("[data-jump]"); if (j) { const t = box.querySelector(`[data-id="${j.dataset.jump}"]`); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); } return; }
       if (m.id < 0 || m.deleted) return;
+      if (!e.__lp) { if (window.lpHint) window.lpHint(); return; } // الخيارات بالضغط المطوّل بس
       const canW = DM.open && (DM.open.status === "open" || (DM.home && DM.home.owner)), canEd = m.mine && !dmStkM(m.media);
       sheet("الرسالة", `${canW ? `<div class="dmemo">${EMO.slice(0, 8).map(x => `<button data-e="${x}">${x}</button>`).join("")}</div>` : ""}<div class="card menu">${canW ? `<div class="item" id="mre"><div class="badge">${TI("arrow-back-up")}</div><div class="t"><b>رد</b></div></div>` : ""}${canEd ? `<div class="item" id="med"><div class="badge">${TI("pencil")}</div><div class="t"><b>تعديل</b></div></div>` : ""}${m.body ? `<div class="item" id="mcp"><div class="badge">${TI("copy")}</div><div class="t"><b>نسخ</b></div></div>` : ""}${m.mine ? `<div class="item" id="mdl"><div class="badge">${TI("trash")}</div><div class="t"><b>حذف</b></div></div>` : `<div class="item" id="mrp"><div class="badge">${TI("flag")}</div><div class="t"><b>بلاغ</b><small>توصل للممثل والمالك ويا نص الرسالة بس</small></div></div>`}</div>`, (el2, close) => {
         el2.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { close(); react(m, b.dataset.e); });
@@ -16188,5 +16189,71 @@ html body #msgs .msg.rep .mav{background:linear-gradient(140deg,var(--dg1),var(-
 @media (prefers-reduced-motion:reduce){.msg.rep,.dmmsg.rep,.fire{animation:none}.fire b{display:none}}
 </style>
 <style id="forcedSheet">.sheet-bg.forced{z-index:9900}</style>
+
+<script id="lpAndStable">
+// ===== الضغط المطوّل على الرسالة يفتح الخيارات (الضغطة العادية ما تفتح شي) =====
+(() => {
+  const SEL = '#msgs .msg[data-mid], .dmv[data-k="th"] .dmmsg[data-id]';
+  const SKIP = "a,button,input,textarea,audio,video,[data-link],[data-opt],[data-pvote],[data-retry],[data-cancel],[data-drop],.mfail,.mav";
+  let T = 0, el = null, x0 = 0, y0 = 0, fired = 0, hints = 0;
+  try { hints = +localStorage.getItem("lp_hint") || 0; } catch(e){}
+  window.lpHint = () => { if (hints >= 2 || Date.now() - fired < 700) return; hints++; try { localStorage.setItem("lp_hint", hints); } catch(e){} toast("اضغط مطوّل على الرسالة حتى تطلع الخيارات"); };
+  const cancel = () => { if (T) clearTimeout(T); T = 0; el = null; };
+  const open = t => {
+    fired = Date.now();
+    try { tg.HapticFeedback.impactOccurred("medium"); } catch(e){ try { navigator.vibrate && navigator.vibrate(15); } catch(_){} }
+    t.classList.add("lpk"); setTimeout(() => t.classList.remove("lpk"), 220);
+    if (t.matches(".msg")) { const id = +t.dataset.mid; if (id > 0) msgMenu(id); }
+    else if (typeof t.onclick === "function") t.onclick({ target: t, __lp: true, stopPropagation(){}, preventDefault(){} });
+  };
+  document.addEventListener("pointerdown", e => {
+    if (e.button > 0) return; const t = e.target.closest && e.target.closest(SEL); cancel();
+    if (!t || e.target.closest(SKIP)) return;
+    el = t; x0 = e.clientX; y0 = e.clientY;
+    T = setTimeout(() => { const t2 = el; T = 0; el = null; if (t2 && t2.isConnected) open(t2); }, 430);
+  }, true);
+  document.addEventListener("pointermove", e => { if (el && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); }, true);
+  ["pointerup", "pointercancel", "dragstart"].forEach(ev => document.addEventListener(ev, cancel, true));
+  window.addEventListener("scroll", cancel, true);
+  // كليك يمين بالكمبيوتر، والضغط المطوّل بأندرويد يطلع contextmenu
+  document.addEventListener("contextmenu", e => { const t = e.target.closest && e.target.closest(SEL); if (!t || e.target.closest("a,input,textarea")) return;
+    e.preventDefault(); if (Date.now() - fired > 700) { cancel(); open(t); } }, true);
+  // الكليك اللي يجي بعد الضغط المطوّل ما يسوي شي
+  window.addEventListener("click", e => { if (Date.now() - fired < 700 && e.target.closest && e.target.closest(SEL)) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
+// ===== التطبيق ثابت مثل تطبيقات الموبايل: ما ينسحب ويه إصبعك، وما يقفز لمن تنفتح الكيبورد =====
+window.tgNoSwipe = () => {
+  const W = window.Telegram && window.Telegram.WebApp;
+  try { W && W.disableVerticalSwipes && W.disableVerticalSwipes(); } catch(e){}
+  try { window.Telegram && window.Telegram.WebView && window.Telegram.WebView.postEvent("web_app_setup_swipe_behavior", false, { allow_vertical_swipe: false }); } catch(e){}
+  try { window.TelegramWebviewProxy && window.TelegramWebviewProxy.postEvent("web_app_setup_swipe_behavior", JSON.stringify({ allow_vertical_swipe: false })); } catch(e){}
+};
+window.tgNoSwipe(); setTimeout(window.tgNoSwipe, 1500);
+try { const W = window.Telegram && window.Telegram.WebApp; if (W && W.onEvent) { W.onEvent("activated", window.tgNoSwipe); W.onEvent("viewportChanged", () => window.tgNoSwipe()); } } catch(e){}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) window.tgNoSwipe(); });
+// مكانك بالمحادثة يبقى نفسه لمن تنفتح/تنسد الكيبورد (بدون قفزة)
+(() => {
+  let fromBottom = 0, lastH = 0;
+  const inChat = () => document.body.classList.contains("cxroom") || !!document.querySelector('.dmv[data-k="th"]');
+  const rec = () => { const se = document.scrollingElement || document.documentElement; fromBottom = se.scrollHeight - (se.scrollTop + innerHeight); };
+  addEventListener("scroll", () => { if (inChat()) rec(); }, { passive: true });
+  const keep = () => {
+    const h = window.visualViewport ? visualViewport.height : innerHeight;
+    if (Math.abs(h - lastH) < 40) { lastH = h; return; } lastH = h;
+    if (!document.body.classList.contains("cxroom")) return;
+    const se = document.scrollingElement || document.documentElement, fb = Math.max(0, fromBottom);
+    requestAnimationFrame(() => { se.scrollTop = se.scrollHeight - innerHeight - (fb < 80 ? 0 : fb); rec(); });
+  };
+  addEventListener("resize", keep); if (window.visualViewport) visualViewport.addEventListener("resize", keep);
+})();
+</script>
+<style id="lpStyle">
+#msgs .msg,.dmmsg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#msgs .msg .mb a,.dmmsg a{-webkit-touch-callout:default}
+#msgs .msg.lpk,.dmmsg.lpk{transform:scale(.965)!important;transition:transform .14s ease}
+html,body{overscroll-behavior:none}
+body.cxroom{touch-action:pan-y}
+</style>
 </body>
 </html>
