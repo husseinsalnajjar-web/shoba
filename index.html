@@ -10135,7 +10135,7 @@ document.addEventListener("focusin", e => {
 { const _rd = render; render = function(){ const r = _rd.apply(this, arguments); document.body.classList.toggle("cxroom", S.tab === "chat" && !!S.chatRoom && authed()); return r; }; }
 
 // ===== شكل تيليكرام داخل المحادثة: تجميع رسائل نفس الشخص، صورة المرسل، ذيل الفقاعة =====
-{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && m.role === "rep" && m.kind !== "ann" ? h.replace('class="msg', 'class="msg rep') : h; }; }
+{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && m.role === "rep" && m.kind !== "ann" && !(m.media && /stk|sticker/.test(m.media.t || "")) ? h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><b></b><b></b><b></b><b></b></i>') : h; }; }
 { const _mh2 = msgHTML; msgHTML = function(m){
   const h = _mh2.apply(this, arguments), u = m.mine ? "me" : String(m.uid || m.tg_id || m.name || "");
   return h.replace(/data-mid="(-?\d+)"/, `data-mid="$1" data-u="${esc(u)}" data-n="${esc(m.name || "")}" data-t="${+new Date(m.created_at) || 0}"`); }; }
@@ -15267,7 +15267,8 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const q = m.reply_to ? `<div class="dmq" data-jump="${m.reply_to}"><b>${rp ? (rp.mine ? "إنت" : esc(who)) : ""}</b><span dir="auto">${rp ? esc(dmWhat(rp).slice(0, 80)) : "رسالة سابقة"}</span></div>` : "";
       const R = Object.entries(m.reacts || {}).filter(([, v]) => v && v.length);
       const rc = R.length ? `<div class="dmrx">${R.map(([e, v]) => `<button data-rx="${esc(e)}" class="${v.includes(me) ? "on" : ""}">${e}${v.length > 1 ? ` ${v.length}` : ""}</button>`).join("")}</div>` : "";
-      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
+      const isR = !stk && (m.mine ? S.admin === "rep" : !!(DM.open && DM.open.who && DM.open.who.role === "rep"));
+      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${isR ? " rep" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${isR ? '<i class="fire" aria-hidden="true"><b></b><b></b><b></b><b></b></i>' : ""}${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
     const react = async (m, e) => { const R = m.reacts = m.reacts || {}; const had = (R[e] || []).includes(me);
       for (const k of Object.keys(R)) { R[k] = R[k].filter(x => x !== me); if (!R[k].length) delete R[k]; } if (!had) (R[e] = R[e] || []).push(me); dmPaint(); haptic();
       try { const r = await xApi("dm_react", { id: m.id, emoji: e }); m.reacts = r.reacts; dmPaint(); } catch(er){ toast(er.message); } };
@@ -16136,6 +16137,34 @@ html body #msgs .msg.rep .mav{background:linear-gradient(140deg,var(--dg1),var(-
 .ctc.lux .ctb.tg{background:#fff0;border:1.5px solid var(--dg2);color:var(--text);box-shadow:none}
 .ctc.lux .ctb.tg>span{background:linear-gradient(140deg,var(--dg1),var(--dg3));color:var(--dgold)}
 .ctc.lux .ctb.tg small{color:var(--hint)}
+</style>
+<style id="repFire">
+/* ===== الممثل: دم الغزال + حواف نار وشرار (بالكروب وبالخاص) ===== */
+@property --fa{syntax:"<angle>";inherits:false;initial-value:0deg}
+.dmmsg.rep,html body .dmmsg.me.rep{position:relative;overflow:visible;background:linear-gradient(140deg,#5a0a17,#8c1327 55%,#a91d35)!important;color:#fff!important;border:0!important}
+.dmmsg.rep a,.dmmsg.rep .dmbody,.dmmsg.rep .dmbody *{color:#fff!important}.dmmsg.rep a{color:#ffe0a0!important}
+.dmmsg.rep small{color:rgba(255,236,200,.8)!important;opacity:1}
+.dmmsg.rep .dmq{background:rgba(255,255,255,.12)!important;border-color:#e3c27a!important}.dmmsg.rep .dmq b{color:#e3c27a!important}
+.dmmsg.rep .dmrx button{background:rgba(0,0,0,.25)!important;color:#fff!important}
+.msg.rep,.dmmsg.rep{animation:fireGlow 2.4s ease-in-out infinite}
+@keyframes fireGlow{0%,100%{box-shadow:0 0 8px -2px rgba(255,90,20,.55),0 0 18px -6px rgba(255,40,0,.5),0 8px 22px -10px rgba(140,19,39,.8)}
+  35%{box-shadow:0 0 12px -1px rgba(255,140,30,.7),0 0 26px -6px rgba(255,60,0,.6),0 8px 22px -10px rgba(140,19,39,.8)}
+  60%{box-shadow:0 0 6px -2px rgba(255,70,10,.5),0 0 16px -6px rgba(220,30,0,.45),0 8px 22px -10px rgba(140,19,39,.8)}}
+.fire{position:absolute;inset:-1.5px;border-radius:inherit;pointer-events:none;z-index:2;padding:1.5px;
+  background:conic-gradient(from var(--fa),#ff2a00,#ff9a1f,#ffd36b,#ff5a14,#b3001b,#ff7a00,#ffe08a,#ff2a00);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:fireSpin 3.2s linear infinite;filter:drop-shadow(0 0 3px rgba(255,120,20,.9))}
+@keyframes fireSpin{to{--fa:360deg}}
+/* الشرار يطلع من الحافة الفوكانية */
+.fire b{position:absolute;top:2px;width:3px;height:3px;border-radius:50%;background:#ffd36b;box-shadow:0 0 6px 2px rgba(255,140,30,.9);opacity:0;animation:spark 2.6s ease-out infinite}
+.fire b:nth-child(1){inset-inline-start:18%;animation-delay:0s}
+.fire b:nth-child(2){inset-inline-start:46%;animation-delay:.9s;width:2px;height:2px}
+.fire b:nth-child(3){inset-inline-start:72%;animation-delay:1.6s}
+.fire b:nth-child(4){inset-inline-start:88%;animation-delay:2.1s;width:2px;height:2px;background:#fff1c2}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(1)}10%{opacity:1}60%{opacity:.8}100%{opacity:0;transform:translate(6px,-22px) scale(.3)}}
+.fire b:nth-child(even){animation-name:spark2}
+@keyframes spark2{0%{opacity:0;transform:translate(0,0) scale(1)}10%{opacity:1}100%{opacity:0;transform:translate(-7px,-18px) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.msg.rep,.dmmsg.rep,.fire{animation:none}.fire b{display:none}}
 </style>
 </body>
 </html>
