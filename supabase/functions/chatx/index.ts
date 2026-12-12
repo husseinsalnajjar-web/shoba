@@ -510,6 +510,21 @@ Deno.serve(async (req) => {
         people: vis.map((x) => ({ h: x.h, name: x.name, grp: x.grp, role: x.role })).sort((a, b) => String(a.name).localeCompare(String(b.name), "ar")),
         blocked: (bl || []).map((b: any) => { const o: any = pm.get(Number(b.blocked)) || {}; return { h: o.h, name: o.name || "—" }; }) });
     }
+    case "who_msg": { // الضغط على صورة واحد بالمحادثة: نرجّع شلون نگدر نراسله (بدون رقم حسابه)
+      const { data: mm } = await db.from("chat_messages").select("tg_id, name").eq("id", +P.id || 0).maybeSingle();
+      if (!mm) return json({ error: "الرسالة مو موجودة" }, 404);
+      const oid = Number(mm.tg_id);
+      if (oid === uid) return json({ ok: true, self: true });
+      const [me, PP, { data: st }, { data: ad }, { data: au }] = await Promise.all([dmWho(uid), dmPeople(),
+        db.from("students").select("username").eq("tg_id", oid).maybeSingle(), db.from("admins").select("username").eq("tg_id", oid).maybeSingle(),
+        db.from("app_users").select("username").eq("tg_id", oid).maybeSingle()]);
+      const o: any = PP.find((x) => x.id === oid);
+      const un = String(st?.username || ad?.username || au?.username || "").replace(/^@/, "").trim();
+      const can = o ? await dmCan(me, uid, o) : { ok: false, why: "ما يگدر يستقبل رسائل" };
+      const { data: ex } = o ? await db.from("dm_threads").select("id").eq("a", Math.min(uid, oid)).eq("b", Math.max(uid, oid)).maybeSingle() : { data: null } as any;
+      return json({ ok: true, name: o?.name || mm.name, grp: o?.grp || null, role: o?.role || null, h: o?.h || null,
+        tg: /^[A-Za-z0-9_]{4,32}$/.test(un) ? un : null, dm: !!(ex || can.ok), why: ex || can.ok ? null : (can as any).why || null });
+    }
     case "dm_open": {
       const me = await dmWho(uid), PP = await dmPeople(), o = PP.find((x) => x.h === String(P.to || ""));
       if (!o) return json({ error: "ما لگينا الشخص" }, 404);

@@ -10135,6 +10135,7 @@ document.addEventListener("focusin", e => {
 { const _rd = render; render = function(){ const r = _rd.apply(this, arguments); document.body.classList.toggle("cxroom", S.tab === "chat" && !!S.chatRoom && authed()); return r; }; }
 
 // ===== شكل تيليكرام داخل المحادثة: تجميع رسائل نفس الشخص، صورة المرسل، ذيل الفقاعة =====
+{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && m.role === "rep" && m.kind !== "ann" ? h.replace('class="msg', 'class="msg rep') : h; }; }
 { const _mh2 = msgHTML; msgHTML = function(m){
   const h = _mh2.apply(this, arguments), u = m.mine ? "me" : String(m.uid || m.tg_id || m.name || "");
   return h.replace(/data-mid="(-?\d+)"/, `data-mid="$1" data-u="${esc(u)}" data-n="${esc(m.name || "")}" data-t="${+new Date(m.created_at) || 0}"`); }; }
@@ -10152,7 +10153,7 @@ function tgGroup(){
   ends.forEach(el => el.classList.add("gend"));
   box.querySelectorAll(".msg:not(.me):not(.cann)").forEach(el => {
     const has = el.querySelector(":scope > .mav");
-    if (el.classList.contains("gend")) { if (!has) { const n = el.dataset.n || "؟", a = document.createElement("span"); a.className = "mav"; a.setAttribute("aria-hidden", "true"); a.style.background = nameColor(n); a.textContent = n.trim()[0] || "؟"; el.appendChild(a); } }
+    if (el.classList.contains("gend")) { if (!has) { const n = el.dataset.n || "؟", a = document.createElement("span"); a.className = "mav"; a.setAttribute("aria-hidden", "true"); a.style.background = el.classList.contains("rep") ? "" : nameColor(n); a.textContent = n.trim()[0] || "؟"; a.setAttribute("role", "button"); a.setAttribute("aria-label", "راسل " + n); a.removeAttribute("aria-hidden"); el.appendChild(a); } }
     else if (has) has.remove();
   });
   box.classList.toggle("tgg", !!box.querySelector(".msg:not(.me):not(.cann)"));
@@ -15527,6 +15528,33 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     let file; try { file = typeof vnPrepare === "function" ? (await vnPrepare(blob, dur, type)).file : new File([blob], `voice-${Date.now()}.${/mp4|aac/.test(type) ? "m4a" : "webm"}`, { type }); } catch(e){ return toast("ما كدر يجهّز التسجيل"); }
     if (DM.push) DM.push("", { file, t: "audio", name: file.name, size: file.size, d: dur }, URL.createObjectURL(blob)); }
   window.dmThreadOpen = t => dmThread(t);
+  // ===== الضغط على صورة/اسم واحد بالمحادثة: تراسله بالتطبيق لو على التلي =====
+  window.cxContact = async (mid, el) => {
+    const m = typeof findMsg === "function" ? findMsg(mid) : null; if (!m || m.mine || m.id < 0) return;
+    haptic(); const isRep = m.is_admin && m.role === "rep", nm = m.name || "؟";
+    const close = sheet(`${TI("user")} ${esc(nm)}`, `<div class="ctc${isRep ? " lux" : ""}"><div class="ctav" style="${isRep ? "" : `background:${nameColor(nm)}`}">${esc(nm.trim().charAt(0) || "؟")}</div>
+      <b class="ctn" dir="auto">${esc(nm)}</b><div class="ctr">${isRep ? `<span class="ctbadge">${TI("star")} ممثل الشعبة</span>` : m.is_admin ? `<span class="ctbadge2">${esc(ROLE_CH[m.role] || "مشرف")}</span>` : ""}${m.grp ? `<span class="ctg">كروب ${esc(m.grp)}</span>` : ""}</div>
+      <div class="ctbtns"><button class="ctb" data-ct="app" disabled><span>${TI("messages")}</span><div><b>راسله بالتطبيق</b><small>يحمّل…</small></div></button>
+      <button class="ctb tg" data-ct="tg" disabled><span>${TI("brand-telegram")}</span><div><b>راسله على التلي</b><small>يحمّل…</small></div></button></div></div>`, (box, cl) => {
+        const ba = box.querySelector('[data-ct="app"]'), bt = box.querySelector('[data-ct="tg"]');
+        const set = (b, ok, sub) => { b.disabled = !ok; b.querySelector("small").textContent = sub; };
+        xApi("who_msg", { id: mid }).then(r => {
+          if (!box.isConnected) return; if (r.self) { cl(); return; }
+          set(ba, r.dm && r.h, r.dm && r.h ? (isRep ? "محادثة خاصة داخل البوصلة" : "خاص داخل البوصلة") : (r.why || "ما يستقبل خاص"));
+          set(bt, !!r.tg, r.tg ? "@" + r.tg : "ما عنده يوزر بالتلي");
+          ba.onclick = async () => { haptic(); set(ba, false, "يفتح…"); try { const o = await xApi("dm_open", { to: r.h }); cl();
+              dmThread({ id: o.thread, status: o.status, mine_req: true, who: { h: r.h, name: r.name || nm, grp: r.grp, role: r.role } }); }
+            catch(e){ set(ba, true, e.message); toast(e.message); } };
+          bt.onclick = () => { haptic(); const u = "https://t.me/" + r.tg; try { if (inTG && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, "_blank"); } catch(e){ location.href = u; } cl(); };
+        }).catch(e => { if (box.isConnected) { set(ba, false, e.message || "ما گدرنا نجيب المعلومات"); set(bt, false, "جرّب بعدين"); } });
+      });
+  };
+  window.addEventListener("click", e => {
+    const box = document.getElementById("msgs"); if (!box || !box.contains(e.target)) return;
+    const hit = e.target.closest(".mav, .msg:not(.me) > .mn > span:first-child"); if (!hit) return;
+    const mel = hit.closest("[data-mid]"); if (!mel || +mel.dataset.mid <= 0 || mel.classList.contains("cann")) return;
+    e.stopPropagation(); e.preventDefault(); window.cxContact(+mel.dataset.mid, mel);
+  }, true);
   // المايك ما انفتح بالخاص: نفس بدائل الكروب (مسجّل الموبايل/الكاميرا/ملف جاهز) بس ترسل للخاص
   { const _vsf = vnSendFile, _vst = vnStart;
     const dmOn = () => window.__dmVF && DM.open && String(DM.open.id) === String(window.__dmVF) && DM.push && document.querySelector('.dmv[data-k="th"]');
@@ -16071,6 +16099,43 @@ html.cxa,html.cxa body,html.cxa #msgs,html.cxa #msgs *,.dmlist,.dmlist *{overflo
 #ftPill b{font-variant-numeric:tabular-nums}#ftPill.paused{opacity:.75}
 body.cxroom #ftPill,body.kbopen #ftPill{display:none}
 @media (prefers-reduced-motion:reduce){#ftZen{animation:none}}
+</style>
+<style id="repStyle">
+/* ===== الممثل: فقاعة بلون دم الغزال وإطار ذهبي ===== */
+:root{--dg1:#5a0a17;--dg2:#8c1327;--dg3:#a91d35;--dgold:#e3c27a}
+html[data-theme] body #msgs .msg.msg.rep,html body.cxroom #msgs .msg.msg.rep:not(.x){background:linear-gradient(140deg,var(--dg1),var(--dg2) 55%,var(--dg3))!important;color:#fff!important;border:1px solid rgba(227,194,122,.55)!important;box-shadow:0 8px 22px -10px rgba(140,19,39,.75),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html body #msgs .msg.rep .mn span:first-child{color:var(--dgold)!important;font-weight:800}
+html body #msgs .msg.rep .mn::after{content:"✦";color:var(--dgold);font-size:11px;margin-inline-start:4px}
+html body #msgs .msg.rep .mg.adm{background:linear-gradient(135deg,#f3dc9b,#c9a14e)!important;color:#4a0712!important;border:0!important;font-weight:800}
+html body #msgs .msg.rep .mb,html body.cxroom #msgs .msg.rep .mb *{color:#fff!important}
+html body #msgs .msg.rep .mt,#msgs .msg.rep .mt span,#msgs .msg.rep .mst{color:rgba(255,236,200,.75)!important}
+html body #msgs .msg.rep .mb a,#msgs .msg.rep .mb .ment{color:#ffe0a0!important}
+html body #msgs .msg.rep .rq{background:rgba(255,255,255,.12)!important;border-inline-start-color:var(--dgold)!important;color:#fff!important}
+html body #msgs .msg.rep .rq b{color:var(--dgold)!important}
+html body #msgs .msg.rep .rxc{background:rgba(0,0,0,.22)!important;color:#fff!important}
+html body #msgs .msg.rep .lcard{background:rgba(0,0,0,.18)!important}
+html body #msgs .msg.rep .mav{background:linear-gradient(140deg,var(--dg1),var(--dg3))!important;box-shadow:0 0 0 2px var(--dgold),0 2px 6px rgba(0,0,0,.3)!important;color:var(--dgold)!important}
+#msgs .mav{cursor:pointer}#msgs .msg:not(.me)>.mn>span:first-child{cursor:pointer}
+/* بطاقة التواصل */
+.ctc{display:flex;flex-direction:column;align-items:center;padding:6px 16px 10px;text-align:center}
+.ctav{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:32px;font-weight:800;box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+.ctn{font-size:19px;margin-top:10px;line-height:1.4}.ctr{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ctg,.ctbadge2{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--bg3);color:var(--hint);font-weight:700}
+.ctbadge{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 11px;border-radius:99px;background:linear-gradient(135deg,#f3dc9b,#c9a14e);color:#4a0712;font-weight:800}.ctbadge .ti{width:13px;height:13px}
+.ctbtns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:18px}
+.ctb{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-align:start;cursor:pointer;transition:transform .12s,opacity .2s}
+.ctb:active{transform:scale(.98)}.ctb:disabled{opacity:.55;cursor:default}
+.ctb>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--goldg,var(--gold));color:var(--btn-text,#fff);flex:none}.ctb>span .ti{width:22px;height:22px}
+.ctb.tg>span{background:linear-gradient(135deg,#37aee2,#1e96c8)}
+.ctb b{display:block;font-size:15px}.ctb small{display:block;font-size:12px;color:var(--hint);margin-top:2px}
+/* لمن تراسل الممثل: أزرار فخمة بدم الغزال */
+.ctc.lux .ctav{background:linear-gradient(140deg,var(--dg1),var(--dg2) 55%,var(--dg3));color:var(--dgold);box-shadow:0 0 0 3px var(--dgold),0 10px 26px -10px rgba(140,19,39,.8)}
+.ctc.lux .ctb{background:linear-gradient(140deg,var(--dg1),var(--dg2) 55%,var(--dg3));border:1px solid rgba(227,194,122,.6);color:#fff;box-shadow:0 10px 24px -12px rgba(140,19,39,.85),inset 0 1px 0 rgba(255,255,255,.14)}
+.ctc.lux .ctb>span{background:linear-gradient(135deg,#f3dc9b,#c9a14e);color:#4a0712}
+.ctc.lux .ctb small{color:rgba(255,236,200,.8)}
+.ctc.lux .ctb.tg{background:#fff0;border:1.5px solid var(--dg2);color:var(--text);box-shadow:none}
+.ctc.lux .ctb.tg>span{background:linear-gradient(140deg,var(--dg1),var(--dg3));color:var(--dgold)}
+.ctc.lux .ctb.tg small{color:var(--hint)}
 </style>
 </body>
 </html>
