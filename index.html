@@ -16255,5 +16255,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) wind
 html,body{overscroll-behavior:none}
 body.cxroom{touch-action:pan-y}
 </style>
+<style id="msgSpacing">
+/* مسافات الرسايل: رسايل نفس الشخص ورا بعض 6px، وبين شخص وشخص أوسع */
+#msgs{gap:6px!important}
+body.cxroom #msgs .msg.gcont,#msgs .msg.gcont{margin-top:0!important}
+#msgs .msg.gend{margin-bottom:9px!important}
+#msgs .msg.msg.rep.gcont{margin-top:4px!important}
+</style>
 </body>
 </html>
