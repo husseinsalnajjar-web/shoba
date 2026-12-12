@@ -10162,7 +10162,9 @@ document.addEventListener("focusin", e => {
 { const _rd = render; render = function(){ const r = _rd.apply(this, arguments); document.body.classList.toggle("cxroom", S.tab === "chat" && !!S.chatRoom && authed()); return r; }; }
 
 // ===== شكل تيليكرام داخل المحادثة: تجميع رسائل نفس الشخص، صورة المرسل، ذيل الفقاعة =====
-{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); return m && m.is_admin && (m.role === "rep" || m.role === "owner") && m.kind !== "ann" && !(m.media && /stk|sticker/.test(m.media.t || "")) ? h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>') : h; }; }
+{ const _mhR = msgHTML; msgHTML = function(m){ const h = _mhR.apply(this, arguments); if (!m || !m.is_admin || m.kind === "ann" || (m.media && /stk|sticker/.test(m.media.t || ""))) return h;
+  if (m.role === "owner") return h.replace('class="msg', 'class="msg rep').replace(/(data-mid="-?\d+"[^>]*>)/, '$1<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>');
+  if (m.role === "rep") return h.replace('class="msg', 'class="msg rep2'); return h; }; }
 { const _mh2 = msgHTML; msgHTML = function(m){
   const h = _mh2.apply(this, arguments), u = m.mine ? "me" : String(m.uid || m.tg_id || m.name || "");
   return h.replace(/data-mid="(-?\d+)"/, `data-mid="$1" data-u="${esc(u)}" data-n="${esc(m.name || "")}" data-t="${+new Date(m.created_at) || 0}"`); }; }
@@ -15296,8 +15298,8 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
       const q = m.reply_to ? `<div class="dmq" data-jump="${m.reply_to}"><b>${rp ? (rp.mine ? "إنت" : esc(who)) : ""}</b><span dir="auto">${rp ? esc(dmWhat(rp).slice(0, 80)) : "رسالة سابقة"}</span></div>` : "";
       const R = Object.entries(m.reacts || {}).filter(([, v]) => v && v.length);
       const rc = R.length ? `<div class="dmrx">${R.map(([e, v]) => `<button data-rx="${esc(e)}" class="${v.includes(me) ? "on" : ""}">${e}${v.length > 1 ? ` ${v.length}` : ""}</button>`).join("")}</div>` : "";
-      const isR = !stk && (m.mine ? (S.admin === "rep" || S.admin === "owner") : !!(DM.open && DM.open.who && /^(rep|owner)$/.test(DM.open.who.role || "")));
-      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${isR ? " rep" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${isR ? '<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>' : ""}${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
+      const rl = stk ? "" : m.mine ? (S.admin || "") : (DM.open && DM.open.who && DM.open.who.role) || "", isR = rl === "owner";
+      return sep + `<div class="dmmsg${m.mine ? " me" : ""}${isR ? " rep" : rl === "rep" ? " rep2" : ""}${m.pend ? " pend" : ""}${stk ? " stk" : ""}${img ? " hasimg" : ""}" data-id="${m.id}">${isR ? '<i class="fire" aria-hidden="true"><i class="fr"></i><b></b><b></b><b></b><b></b></i>' : ""}${q}${m.deleted ? "" : dmMedia(m)}${m.deleted ? `<div><i class="dmdel">انحذفت</i></div>` : m.body ? `<div dir="auto" class="dmbody">${bodyHTML(m.body)}</div>` : ""}${rc}<small>${m.edited && !m.deleted ? "معدّلة · " : ""}${dmFmt(m.created_at)}${m.mine && !m.deleted ? ` ${m.fail ? "⚠️" : m.pend ? "🕓" : m.id <= DM.read ? "✓✓" : "✓"}` : ""}</small></div>`; }).join("") : `<p class="dmn">ابدأ المحادثة 👋</p>`;
     const react = async (m, e) => { const R = m.reacts = m.reacts || {}; const had = (R[e] || []).includes(me);
       for (const k of Object.keys(R)) { R[k] = R[k].filter(x => x !== me); if (!R[k].length) delete R[k]; } if (!had) (R[e] = R[e] || []).push(me); dmPaint(); haptic();
       try { const r = await xApi("dm_react", { id: m.id, emoji: e }); m.reacts = r.reacts; dmPaint(); } catch(er){ toast(er.message); } };
@@ -16302,6 +16304,18 @@ window.cxMore = () => {
 .fire b{animation-play-state:paused!important}
 .fon .fire .fr::before,.fon .fire::after,.fon .fire b{animation-play-state:running!important}
 @media (prefers-reduced-motion:reduce){.fire .fr::before,.fire::after{animation:none!important}}
+</style>
+<style id="rep2Style">
+/* الممثل: فقاعة حمرا فاتحة بدون نار — المالك وحده بدم الغزال والنار */
+html body #msgs .msg.msg.rep2,html body.cxroom #msgs .msg.msg.rep2:not(.x),.dmmsg.rep2,html body .dmmsg.me.rep2{background:linear-gradient(140deg,#ffe6e8,#ffd0d4)!important;color:#3d0a12!important;border:1px solid rgba(169,29,53,.22)!important;box-shadow:0 2px 8px -4px rgba(169,29,53,.35)!important}
+html body #msgs .msg.rep2 .mb,html body #msgs .msg.rep2 .mb *,.dmmsg.rep2 .dmbody,.dmmsg.rep2 .dmbody *{color:#3d0a12!important}
+html body #msgs .msg.rep2 .mn span:first-child{color:#a91d35!important;font-weight:800}
+html body #msgs .msg.rep2 .mg.adm{background:#a91d35!important;color:#fff!important;border:0!important}
+html body #msgs .msg.rep2 .mt,html body #msgs .msg.rep2 .mt span,html body #msgs .msg.rep2 .mst,.dmmsg.rep2 small{color:rgba(90,10,23,.6)!important}
+html body #msgs .msg.rep2 .mb a,.dmmsg.rep2 a{color:#a91d35!important}
+html body #msgs .msg.rep2 .rq,.dmmsg.rep2 .dmq{background:rgba(169,29,53,.08)!important;border-inline-start-color:#a91d35!important;color:#3d0a12!important}
+html body #msgs .msg.rep2 .rq b,.dmmsg.rep2 .dmq b{color:#a91d35!important}
+html body #msgs .msg.rep2 .mav{box-shadow:0 0 0 2px #ffb3ba!important}
 </style>
 </body>
 </html>
