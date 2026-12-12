@@ -16519,5 +16519,51 @@ html.pwa body{-webkit-user-select:none;user-select:none}html.pwa input,html.pwa 
 .tpmenu{margin:4px 0 12px}.tpmenu>b{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--hint);margin:0 4px 8px}
 .tpmenu .ctopics{display:flex!important;flex-wrap:wrap;gap:8px;overflow:visible!important;padding:0!important;margin:0!important;position:static!important;background:none!important}
 </style>
+
+<script id="chatSize">
+// ===== حجم الشريط الفوگاني وحجم الرسائل: الطالب يختار (محفوظ بجهازه) =====
+(() => {
+  const D = { hd: "s", fs: "m" }; let C = D; try { C = Object.assign({}, D, JSON.parse(localStorage.getItem("chat_size") || "{}")); } catch(e){}
+  const apply = () => { const h = document.documentElement; h.dataset.hd = C.hd; h.dataset.mfs = C.fs; };
+  apply();
+  const seg = (k, opts) => `<div class="szseg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${C[k] === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const _rm = roomMenu; roomMenu = function(){ const r = _rm.apply(this, arguments);
+    const sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop(); if (!sh) return r;
+    const box = document.createElement("div"); box.className = "szmenu";
+    box.innerHTML = `<b>${TI("adjustments")} حجم العرض</b>
+      <label>الشريط الفوگاني</label>${seg("hd", [["xs", "أصغر"], ["s", "صغير"], ["m", "عادي"]])}
+      <label>حجم كتابة الرسائل</label>${seg("fs", [["s", "صغير"], ["m", "عادي"], ["l", "كبير"], ["xl", "أكبر"]])}`;
+    const tp = sh.querySelector(".tpmenu"), h3 = sh.querySelector("h3"); (tp || h3) ? (tp || h3).after(box) : sh.prepend(box);
+    box.querySelectorAll(".szseg button").forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k; C[k] = b.dataset.v; haptic();
+      try { localStorage.setItem("chat_size", JSON.stringify(C)); } catch(e){} apply(); b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
+    return r; };
+})();
+</script>
+<style id="chatSizeStyle">
+.szmenu{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--bg3)}.szmenu>b{display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:6px}
+.szmenu label{display:block;font-size:12px;color:var(--hint);margin:8px 2px 6px}
+.szseg{display:flex;gap:6px}.szseg button{flex:1;min-height:38px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.szseg button.on{background:var(--goldg,var(--gold));color:var(--btn-text,#fff);border-color:transparent}
+/* الشريط الفوگاني: صغير (الافتراضي) */
+html[data-hd="s"] .ctop .chead{padding:4px 8px;gap:6px}
+html[data-hd="s"] .ctop .chead .badge{width:34px;height:34px}html[data-hd="s"] .ctop .chead .badge .ti,html[data-hd="s"] .ctop .chead .badge svg{width:18px;height:18px}
+html[data-hd="s"] .ctop .chead .t b{font-size:15px}html[data-hd="s"] .ctop .chead .t small{font-size:11px}
+html[data-hd="s"] .ctop .chead .cb,html[data-hd="s"] .ctop #cback{width:36px;height:36px;min-width:36px}
+html[data-hd="s"] .ctop .pinbar{padding:4px 12px;min-height:0}html[data-hd="s"] .ctop .pinbar .t small{display:none}
+html[data-hd="s"] .ctop .pinbar .t span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* أصغر: سطر واحد */
+html[data-hd="xs"] .ctop .chead{padding:2px 6px;gap:4px}
+html[data-hd="xs"] .ctop .chead .badge{display:none}
+html[data-hd="xs"] .ctop .chead .t b{font-size:14px}html[data-hd="xs"] .ctop .chead .t small{display:none}
+html[data-hd="xs"] .ctop .chead .cb,html[data-hd="xs"] .ctop #cback{width:32px;height:32px;min-width:32px}
+html[data-hd="xs"] .ctop .pinbar{padding:2px 10px;min-height:0}html[data-hd="xs"] .ctop .pinbar .t small{display:none}
+html[data-hd="xs"] .ctop .pinbar .t span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* حجم كتابة الرسائل */
+html[data-mfs="s"] #msgs .msg .mb,html[data-mfs="s"] .dmmsg .dmbody{font-size:13.5px!important}
+html[data-mfs="l"] #msgs .msg .mb,html[data-mfs="l"] .dmmsg .dmbody{font-size:18px!important}
+html[data-mfs="xl"] #msgs .msg .mb,html[data-mfs="xl"] .dmmsg .dmbody{font-size:20.5px!important}
+html[data-mfs="s"] #msgs .msg .rq,html[data-mfs="s"] #msgs .msg .mn{font-size:12px!important}
+html[data-mfs="xl"] #msgs .msg .rq,html[data-mfs="l"] #msgs .msg .rq{font-size:15px!important}
+</style>
 </body>
 </html>
