@@ -14949,8 +14949,8 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   function dmMedia(m){ const md = m.media; if (!md) return "";
     const src = m.local || (md.k ? fileUrl(md.k) : ""), ar = md.w && md.h ? `aspect-ratio:${md.w}/${md.h};` : "";
     if (dmStkM(md)) return `<div class="dmstk">${md.t === "video" ? `<video src="${esc(src)}" autoplay loop muted playsinline></video>` : `<img src="${esc(src)}" alt="ملصق">`}</div>`;
-    if (md.t === "image") return `<div class="dmimg" data-img="${esc(src)}" style="${ar}"><img src="${esc(src)}" loading="lazy" alt=""></div>`;
-    if (md.t === "video") return `<div class="dmimg vid" data-vid="${esc(src)}" style="${ar}"><video src="${esc(src)}#t=0.1" preload="metadata" muted playsinline></video><span class="mplay">▶</span></div>`;
+    if (md.t === "image") return `<div class="dmimg" data-rk="${esc(md.k || "")}" data-img="${esc(src)}" style="${ar || (window.imgAR ? imgAR(md) : "")}"><img src="${esc(src)}" loading="lazy" alt=""></div>`;
+    if (md.t === "video") return `<div class="dmimg vid" data-rk="${esc(md.k || "")}" data-vid="${esc(src)}" style="${ar || (window.imgAR ? imgAR(md) : "")}"><video src="${esc(src)}#t=0.1" preload="metadata" muted playsinline></video><span class="mplay">▶</span></div>`;
     if (md.t === "audio") return `<div class="dmaud">${/^voice-/.test(md.name || "") ? "🎤" : "🎵"}<audio controls preload="none" src="${esc(src)}"></audio></div>`;
     const [lab, col] = ftOf(md.name, md.t); return `<div class="dmfile" data-fl="${esc(md.k || "")}"><span style="background:${col}">${esc(lab)}</span><div><b dir="auto">${esc(md.name || "ملف")}</b><small>${m.pend ? "جاري الرفع…" : fmtSize(md.size)}</small></div></div>`; }
   function dmPaint(bottom){ const d = document.querySelector('.dmv[data-k="th"]'); if (!d) return; const box = d.querySelector(".dmlist"); if (!box) return;
@@ -15601,5 +15601,112 @@ body:not(.ux-home) #topDock #wowIsland{display:none!important}
   post();
 })();
 </script>
+<style id="scrollFix">
+/* الصور تحجز مكانها قبل ما تتحمّل — حتى الصفحة ما تنط وإنت تصعد */
+.lcard .limg{aspect-ratio:1.91/1}
+.lcard .limg img{height:100%}
+/* نثبّت مكان القراءة بأنفسنا (سفاري ما يثبّته)، فنطفي التثبيت التلقائي حتى ما يتضاعف */
+html.cxa,html.cxa body,html.cxa #msgs,html.cxa #msgs *,.dmlist,.dmlist *{overflow-anchor:none}
+</style>
+<script>
+(function(){
+  // ===== 1) شكل الصور: نتذكّره بالجهاز، وإذا ما نعرفه نحجز مربع ثابت =====
+  const RK = "imgr_v1"; let RATIO = {};
+  try { RATIO = JSON.parse(localStorage.getItem(RK) || "{}") || {}; } catch(e){}
+  let rT = 0;
+  const saveR = () => { clearTimeout(rT); rT = setTimeout(() => { try {
+    const ks = Object.keys(RATIO); if (ks.length > 1500) ks.slice(0, ks.length - 1500).forEach(k => delete RATIO[k]);
+    localStorage.setItem(RK, JSON.stringify(RATIO)); } catch(e){} }, 800); };
+  const clampR = r => Math.max(0.5, Math.min(2.2, r || 1));
+  window.imgAR = md => { if (!md || (md.w && md.h)) return "";
+    const r = RATIO[md.k] || (md.t === "video" ? 16 / 9 : 4 / 5);
+    return `aspect-ratio:${clampR(r).toFixed(4)};min-height:0;`; };
+  const _mbX = mediaBlock; mediaBlock = function(m){
+    const h = _mbX.apply(this, arguments), md = m && m.media;
+    if (!md || (md.t !== "image" && md.t !== "video") || (md.w && md.h) || !h.startsWith('<div class="mmedia')) return h;
+    return h.replace(/^<div class="mmedia([^"]*)"([^>]*?) style="/, (s, c, mid) => `<div class="mmedia${c}" data-rk="${esc(md.k || "")}"${mid} style="${imgAR(md)}`); };
+
+  const topEdge = sc => { if (sc) return sc.getBoundingClientRect().top; const h = document.querySelector(".ctop"); return h ? h.getBoundingClientRect().bottom : 0; };
+  const learn = (el, w, h) => {
+    const box = el.closest && el.closest("[data-rk]"); if (!box || !w || !h) return;
+    const k = box.dataset.rk, r = w / h; if (!k) return;
+    if (Math.abs((RATIO[k] || 0) - r) > 0.005) { RATIO[k] = r; saveR(); }
+    // ظاهرة أو تحت الشاشة: نعدّل شكلها هسه. فوق الشاشة: تبقى بحجمها المحجوز، والمرة الجاية تطلع بشكلها الصحيح
+    const sc = box.closest(".dmlist");
+    if (box.getBoundingClientRect().top >= topEdge(sc) - 1) { box.style.aspectRatio = clampR(r).toFixed(4); }
+    if (sc) dFix(); };
+  document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG") learn(t, t.naturalWidth, t.naturalHeight); }, true);
+  document.addEventListener("loadedmetadata", e => { const t = e.target; if (t && t.tagName === "VIDEO") learn(t, t.videoWidth, t.videoHeight); }, true);
+
+  // ===== 2) صورة الرابط الخربانة: ما تنشال فجأة من فوق الشاشة، وما نعيد نحاول نجيبها =====
+  const BADK = "limg_bad";
+  const BAD = new Set((() => { try { return JSON.parse(localStorage.getItem(BADK) || "[]"); } catch(e){ return []; } })());
+  window.__limgErr = img => {
+    const u = img.getAttribute("src"); if (u) { BAD.add(u); try { localStorage.setItem(BADK, JSON.stringify([...BAD].slice(-300))); } catch(e){} }
+    const box = img.parentNode; if (!box) return;
+    const sc = box.closest && box.closest(".dmlist");
+    if (box.getBoundingClientRect().bottom < topEdge(sc)) img.style.visibility = "hidden"; else box.remove(); };
+  const _lc = linkCard; linkCard = function(l){
+    if (l && l.img && BAD.has(l.img)) l = Object.assign({}, l, { img: "" });
+    return _lc.call(this, l).replace('onerror="this.parentNode.remove()"', 'onerror="__limgErr(this)"'); };
+
+  // ===== 3) تثبيت مكان القراءة بالكروب: الرسالة اللي تقراها تبقى بمكانها حتى لو كبر شي فوقها =====
+  let A = null, stick = true, hold = 0, box0 = null, praf = 0;
+  const docH = () => document.documentElement.scrollHeight;
+  const atBot = () => innerHeight + scrollY >= docH() - 160;
+  const go = y => { try { scrollTo({ top: y, behavior: "instant" }); } catch(e){ scrollTo(0, y); } };
+  const pick = () => {
+    A = null; const box = document.getElementById("msgs"); if (!box || !S.chatRoom) return;
+    stick = atBot(); if (stick) return;
+    const t = topEdge() + 2;
+    for (const el of box.querySelectorAll(".msg[data-mid]")) { const r = el.getBoundingClientRect(); if (r.bottom > t) { A = { id: el.dataset.mid, doc: r.top + scrollY }; return; } } };
+  const fix = () => {
+    if (Date.now() < hold || !S.chatRoom || !document.getElementById("msgs")) return;
+    if (stick) { if (!atBot()) go(docH()); return; }
+    if (!A) return;
+    const el = document.querySelector(`#msgs .msg[data-mid="${A.id}"]`); if (!el) return pick();
+    const now = el.getBoundingClientRect().top + scrollY, d = now - A.doc;
+    if (Math.abs(d) > 0.5) go(scrollY + d);
+    A.doc = now; };
+  const ro = new ResizeObserver(() => fix());
+  const watch = () => {
+    const b = document.getElementById("msgs");
+    document.documentElement.classList.toggle("cxa", !!b && S.tab === "chat" && !!S.chatRoom);
+    if (b === box0) return;
+    if (box0) ro.unobserve(box0); box0 = b;
+    if (b) { ro.observe(b); hold = Date.now() + 450; setTimeout(pick, 500); } };
+  addEventListener("scroll", () => { if (praf || !S.chatRoom) return; praf = requestAnimationFrame(() => { praf = 0; pick(); }); }, { passive: true });
+  const _dmA = drawMsgs; drawMsgs = function(stick0, olderFrom){
+    const passive = !(stick0 === true || stick0 === "first" || olderFrom || CX.flash);
+    if (passive && Date.now() >= hold) pick();
+    if (stick0 === "first") hold = Date.now() + 450;
+    const out = _dmA.apply(this, arguments);
+    watch();
+    if (passive) fix(); else setTimeout(pick, stick0 === "first" ? 500 : 80);
+    return out; };
+  const _rA = render; render = function(){ const o = _rA.apply(this, arguments); try { watch(); } catch(e){} return o; };
+
+  // ===== 4) نفس التثبيت بالمحادثة الخاصة =====
+  let DA = null, dbox = null, dmo = null, draf = 0;
+  const dList = () => document.querySelector('.dmv[data-k="th"] .dmlist');
+  const dPick = () => {
+    const L = dList(); DA = null; if (!L) return;
+    if (L.scrollHeight - L.scrollTop - L.clientHeight < 120) { DA = { L, bot: true }; return; }
+    const lt = L.getBoundingClientRect().top;
+    for (const el of L.querySelectorAll(".dmmsg[data-id]")) { const r = el.getBoundingClientRect(); if (r.bottom > lt + 2) { DA = { L, id: el.dataset.id, off: r.top - lt + L.scrollTop }; return; } } };
+  function dFix(){
+    if (!DA || !DA.L.isConnected) return; const L = DA.L;
+    if (DA.bot) { if (L.scrollHeight - L.scrollTop - L.clientHeight > 2) L.scrollTop = L.scrollHeight; return; }
+    const el = L.querySelector(`.dmmsg[data-id="${DA.id}"]`); if (!el) return;
+    const now = el.getBoundingClientRect().top - L.getBoundingClientRect().top + L.scrollTop, d = now - DA.off;
+    if (Math.abs(d) > 0.5) L.scrollTop += d;
+    DA.off = now; }
+  document.addEventListener("scroll", e => { const t = e.target; if (!t || !t.classList || !t.classList.contains("dmlist") || draf) return;
+    draf = requestAnimationFrame(() => { draf = 0; dPick(); }); }, true);
+  setInterval(() => { const L = dList(); if (L === dbox) return; if (dmo) dmo.disconnect(); dbox = L;
+    if (L) { dmo = new MutationObserver(() => dFix()); dmo.observe(L, { childList: true }); setTimeout(dPick, 300); } }, 700);
+})();
+</script>
+
 </body>
 </html>
