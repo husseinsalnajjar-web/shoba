@@ -16500,5 +16500,24 @@ html.pwa body{-webkit-user-select:none;user-select:none}html.pwa input,html.pwa 
 .cment i{position:absolute;top:-6px;inset-inline-start:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#ff3b30;color:#fff;font:700 11px/20px inherit;font-style:normal;text-align:center;box-sizing:border-box}
 @keyframes cmIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 </style>
+
+<script id="topicsInMenu">
+// شريط المواضيع (الكل، أسئلة، عام...) صار داخل الثلاث نقاط بدل ما ياخذ مكان فوگ
+{ const _rm = roomMenu; roomMenu = function(){ const r = _rm.apply(this, arguments);
+    const t = document.getElementById("ctopics"), sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop();
+    if (!t || !sh || !t.children.length) return r;
+    const home = t.parentNode, mark = document.createComment("ctopics"); home.insertBefore(mark, t);
+    const box = document.createElement("div"); box.className = "tpmenu"; box.innerHTML = `<b>${TI("hash")} المواضيع</b>`; box.appendChild(t);
+    const h3 = sh.querySelector("h3"); h3 ? h3.after(box) : sh.prepend(box);
+    const back = () => { if (mark.parentNode) { mark.parentNode.insertBefore(t, mark); mark.remove(); } };
+    t.addEventListener("click", e => { if (e.target.closest("button")) setTimeout(() => { const bg = sh.closest(".sheet-bg"); if (bg) bg.remove(); }, 120); });
+    new MutationObserver((ms, o) => { if (!sh.isConnected) { o.disconnect(); back(); } }).observe(document.body, { childList: true });
+    return r; }; }
+</script>
+<style id="topicsInMenuStyle">
+.ctop .ctopics,#chead .ctopics,.chdr .ctopics{display:none!important}
+.tpmenu{margin:4px 0 12px}.tpmenu>b{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--hint);margin:0 4px 8px}
+.tpmenu .ctopics{display:flex!important;flex-wrap:wrap;gap:8px;overflow:visible!important;padding:0!important;margin:0!important;position:static!important;background:none!important}
+</style>
 </body>
 </html>
