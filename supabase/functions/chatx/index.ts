@@ -718,6 +718,41 @@ Deno.serve(async (req) => {
       const { data: own } = await db.from("user_stickers").select("pack").eq("tg_id", uid).eq("pack", p.name).maybeSingle();
       return json({ ok: true, name: p.name, title: p.title, have: !!own, stickers: (p.stickers || []).filter((s: any) => pick(s)).map((s: any) => ({ u: s.u, e: s.e, v: s.fmt === "webm" })) });
     }
+    // يصنع ملصق من صورة الطالب: ينحط بحزمة تيليكرام حقيقية باسمه (تشتغل بالتطبيق وبالتلي)
+    case "sticker_make": try {
+      let owner = uid;
+      if (owner < 0) { const { data: lk } = await db.from("tg_links").select("tg_id").eq("web_id", uid).maybeSingle(); owner = Number(lk?.tg_id || 0); }
+      if (!(owner > 0)) return json({ error: "صناعة الملصقات تحتاج حسابك بالتلي مربوط. افتح البوصلة من البوت مرة وحدة وبعدين جرّب" }, 400);
+      const raw = String(P.img || "").replace(/^data:image\/(png|webp);base64,/, "");
+      if (!raw || raw.length > 700000) return json({ error: "الصورة كبيرة، صغّرها شوية" }, 400);
+      const bin = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+      const isPng = bin[0] === 0x89 && bin[1] === 0x50, isWebp = bin[8] === 0x57 && bin[9] === 0x45;
+      if (!isPng && !isWebp) return json({ error: "صيغة الصورة مو مدعومة" }, 400);
+      const emoji = (String(P.emoji || "😀").match(/\p{Extended_Pictographic}/u) || ["😀"])[0];
+      const BOTU = "IT_AI_AB_bot", name = `u${owner}_by_${BOTU}`;
+      const fd = new FormData(); fd.append("user_id", String(owner)); fd.append("sticker_format", "static");
+      fd.append("sticker", new Blob([bin], { type: isPng ? "image/png" : "image/webp" }), isPng ? "s.png" : "s.webp");
+      const up: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/uploadStickerFile`, { method: "POST", body: fd }).then((r) => r.json()).catch(() => null);
+      if (!up?.ok) { const d = String(up?.description || "");
+        return json({ error: /PEER_ID_INVALID|chat not found|user not found|bot was blocked/i.test(d) ? "افتح بوت البوصلة بالتلي واضغط Start مرة وحدة، وبعدين اصنع الملصق" : "ما گدرنا نرفع الملصق: " + d.slice(0, 120) }, 400); }
+      const st = { sticker: up.result.file_id, format: "static", emoji_list: [emoji] };
+      const have: any = await tgApi("getStickerSet", { name });
+      let r: any;
+      if (have?.ok) {
+        if ((have.result.stickers || []).length >= 120) return json({ error: "حزمتك وصلت 120 ملصق، احذف شي من التلي أول" }, 400);
+        r = await tgApi("addStickerToSet", { user_id: owner, name, sticker: st });
+      } else {
+        const { data: me } = await db.from("students").select("full_name, first_name").eq("tg_id", uid).maybeSingle();
+        const nm = String(me?.full_name || me?.first_name || "طالب").split(" ").slice(0, 2).join(" ");
+        r = await tgApi("createNewStickerSet", { user_id: owner, name, title: `ملصقات ${nm} • البوصلة`.slice(0, 64), stickers: [st] });
+      }
+      if (!r?.ok) return json({ error: "ما انضاف الملصق: " + String(r?.description || "").slice(0, 120) }, 400);
+      await new Promise((x) => setTimeout(x, 700));
+      const p = await fetchPack(name); if (!p) return json({ error: "انصنع الملصق بس ما گدرنا نجيبه، حدّث الملصقات" }, 500);
+      await db.from("user_stickers").upsert({ tg_id: uid, pack: p.name }, { onConflict: "tg_id,pack", ignoreDuplicates: true });
+      const last = (p.stickers || []).slice(-1)[0];
+      return json({ ok: true, name: p.name, title: p.title, u: last?.u || null, link: "https://t.me/addstickers/" + p.name });
+    } catch (e: any) { return json({ error: String(e?.message || e) }, 500); }
     case "sticker_remove": {
       await db.from("user_stickers").delete().eq("tg_id", uid).eq("pack", String(P.pack || ""));
       return json({ ok: true });

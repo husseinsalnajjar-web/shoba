@@ -14854,18 +14854,74 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     if (t.reply_to) { const q = findMsg(t.reply_to); if (q) t.rq = { name: q.name, body: (q.body || "").slice(0, 90), mt: q.media && q.media.t }; }
     L.push(t); CX.reply = null; drawBars(); drawMsgs(true); haptic(); await doSend(t);
   }
+  // ===== صانع الملصقات: صورة ← قص وتكبير ← شكل ← كتابة ← حزمة تيليكرام باسمك =====
+  function makeSticker(g, back){
+    const ST = { img: null, sc: 1, x: 0, y: 0, shape: "round", border: 1, top: "", bot: "", col: "#ffffff", emoji: "😂" };
+    const EM = ["😂", "😍", "😭", "🔥", "👍", "😎", "🤔", "🙏", "❤️", "😡", "🥲", "💀"];
+    g.innerHTML = `<div class="smk">
+      <div class="smcv"><canvas id="smc" width="512" height="512"></canvas><label class="smpick" id="smpick">${TI("photo")}<b>اختار صورة</b><input type="file" accept="image/*" id="smf" hidden></label></div>
+      <div class="smrow"><span>${TI("search")}</span><input type="range" id="smz" min="0.3" max="4" step="0.01" value="1"></div>
+      <div class="smseg" id="smsh"><button data-sh="free">بدون قص</button><button data-sh="round">مربع ناعم</button><button data-sh="circle">دائرة</button></div>
+      <label class="smchk"><input type="checkbox" id="smb" checked> حافة بيضاء (مثل ملصقات التلي)</label>
+      <input class="f" id="smt" maxlength="30" dir="auto" placeholder="كتابة فوق (اختياري)">
+      <input class="f" id="smbt" maxlength="30" dir="auto" placeholder="كتابة جوه (اختياري)">
+      <div class="smcols" id="smcol">${["#ffffff", "#000000", "#ffd400", "#ff3b30", "#34c759", "#0a84ff"].map(c => `<button data-c="${c}" style="background:${c}"></button>`).join("")}</div>
+      <div class="smem" id="smem">${EM.map(e => `<button data-e="${e}">${e}</button>`).join("")}</div>
+      <button class="btn" id="smgo" disabled>${TI("check")} احفظ الملصق</button><button class="btn sec" id="smbk" style="margin-top:8px">رجوع</button>
+      <p class="hint2" style="text-align:center;margin:8px 0 0">ملصقاتك تنحط بحزمة تيليكرام باسمك، تستعملها هنا وتگدر تضيفها للتلي.</p></div>`;
+    const cv = g.querySelector("#smc"), cx = cv.getContext("2d"), go = g.querySelector("#smgo");
+    const path = () => { cx.beginPath(); if (ST.shape === "circle") cx.arc(256, 256, 236, 0, 7); else if (ST.shape === "round") { const r = 70, a = 20, b = 492; cx.moveTo(a + r, a); cx.arcTo(b, a, b, b, r); cx.arcTo(b, b, a, b, r); cx.arcTo(a, b, a, a, r); cx.arcTo(a, a, b, a, r); cx.closePath(); } else cx.rect(0, 0, 512, 512); };
+    const txt = (t, y) => { if (!t) return; let fs = 64; cx.font = `800 ${fs}px "Readex Pro Variable", "Readex Pro", system-ui, sans-serif`; while (cx.measureText(t).width > 460 && fs > 26) { fs -= 4; cx.font = `800 ${fs}px "Readex Pro Variable", "Readex Pro", system-ui, sans-serif`; }
+      cx.textAlign = "center"; cx.textBaseline = "middle"; cx.direction = "rtl"; cx.lineJoin = "round"; cx.lineWidth = fs / 5; cx.strokeStyle = ST.col === "#000000" ? "#fff" : "#000"; cx.strokeText(t, 256, y); cx.fillStyle = ST.col; cx.fillText(t, 256, y); };
+    const paint = () => { cx.clearRect(0, 0, 512, 512); if (!ST.img) return; const i = ST.img, k = Math.max(512 / i.width, 512 / i.height) * ST.sc, w = i.width * k, h = i.height * k;
+      cx.save(); path(); cx.clip(); cx.drawImage(i, 256 - w / 2 + ST.x, 256 - h / 2 + ST.y, w, h); cx.restore();
+      if (ST.border && ST.shape !== "free") { cx.save(); path(); cx.lineWidth = 16; cx.strokeStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.25)"; cx.shadowBlur = 8; cx.stroke(); cx.restore(); }
+      txt(ST.top, 70); txt(ST.bot, 442); };
+    const sync = () => { g.querySelectorAll("[data-sh]").forEach(b => b.classList.toggle("on", b.dataset.sh === ST.shape)); g.querySelectorAll("[data-c]").forEach(b => b.classList.toggle("on", b.dataset.c === ST.col));
+      g.querySelectorAll("[data-e]").forEach(b => b.classList.toggle("on", b.dataset.e === ST.emoji)); paint(); };
+    g.querySelector("#smf").onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+      im.onload = () => { ST.img = im; ST.sc = 1; ST.x = ST.y = 0; g.querySelector("#smz").value = 1; g.querySelector("#smpick").classList.add("has"); go.disabled = false; sync(); }; im.src = u; };
+    g.querySelector("#smz").oninput = e => { ST.sc = +e.target.value; paint(); };
+    g.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => { haptic(); ST.shape = b.dataset.sh; sync(); });
+    g.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { ST.col = b.dataset.c; sync(); });
+    g.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { haptic(); ST.emoji = b.dataset.e; sync(); });
+    g.querySelector("#smb").onchange = e => { ST.border = e.target.checked ? 1 : 0; paint(); };
+    g.querySelector("#smt").oninput = e => { ST.top = e.target.value.trim(); paint(); };
+    g.querySelector("#smbt").oninput = e => { ST.bot = e.target.value.trim(); paint(); };
+    // سحب الصورة بإصبع، وتكبير بإصبعين
+    const pts = new Map(); let d0 = 0, s0 = 1;
+    cv.addEventListener("pointerdown", e => { if (!ST.img) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); s0 = ST.sc; } });
+    cv.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; const p0 = pts.get(e.pointerId), k = 512 / cv.getBoundingClientRect().width;
+      if (pts.size === 1) { ST.x += (e.clientX - p0[0]) * k; ST.y += (e.clientY - p0[1]) * k; }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) { ST.sc = Math.max(.3, Math.min(4, s0 * d / d0)); g.querySelector("#smz").value = ST.sc; } }
+      paint(); });
+    ["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, e => { pts.delete(e.pointerId); d0 = 0; }));
+    cv.addEventListener("wheel", e => { if (!ST.img) return; e.preventDefault(); ST.sc = Math.max(.3, Math.min(4, ST.sc * (e.deltaY < 0 ? 1.08 : .93))); g.querySelector("#smz").value = ST.sc; paint(); }, { passive: false });
+    g.querySelector("#smbk").onclick = back;
+    go.onclick = async () => { if (!ST.img) return; go.disabled = true; go.textContent = "يصنع الملصق…";
+      let img = cv.toDataURL("image/webp", .9); if (!/^data:image\/webp/.test(img) || img.length > 680000) img = cv.toDataURL("image/png");
+      try { const r = await xApi("sticker_make", { img, emoji: ST.emoji }); haptic();
+        STK = (await xApi("stickers")).packs; stkPack = r.name; try { localStorage.setItem("stk_pack", stkPack); } catch(e){}
+        back(); toast("انصنع الملصق ✅");
+        g.insertAdjacentHTML("afterbegin", `<a class="smtg" href="${esc(r.link)}" target="_blank" rel="noopener">${TI("brand-telegram")} أضف حزمتك «${esc(r.title)}» للتلي</a>`);
+        const a = g.querySelector(".smtg"); if (a) a.onclick = e => { e.preventDefault(); try { inTG ? tg.openTelegramLink(r.link) : window.open(r.link, "_blank"); } catch(_){ location.href = r.link; } };
+      } catch(e){ toast(e.message); go.disabled = false; go.innerHTML = `${TI("check")} احفظ الملصق`; } };
+    sync();
+  }
   function stickerSheet(){
     sheet(`${TI("sticker")} الملصقات`, `<div class="stkt" id="stkt"></div><div id="stkg" class="stkg"><div class="sk"><i class="s"></i><i></i></div></div>`, async (el, close) => {
       const draw = () => {
         const P = (STK || []);
         if (!P.find(p => p.name === stkPack)) stkPack = P[0] ? P[0].name : null;
-        el.querySelector("#stkt").innerHTML = P.map(p => `<button data-pk="${esc(p.name)}" class="${p.name === stkPack ? "on" : ""}">${p.stickers[0] ? (p.stickers[0].v ? TI("sticker") : `<img src="${esc(stkUrl(p.name, p.stickers[0].u))}" alt="">`) : ""}<span>${esc(p.title)}</span></button>`).join("") + `<button data-add class="add">${TI("plus")}<span>إضافة</span></button>`;
+        el.querySelector("#stkt").innerHTML = `<button data-make class="stkmk">${TI("sparkles")}<span>اصنع ملصق</span></button>` + P.map(p => `<button data-pk="${esc(p.name)}" class="${p.name === stkPack ? "on" : ""}">${p.stickers[0] ? (p.stickers[0].v ? TI("sticker") : `<img src="${esc(stkUrl(p.name, p.stickers[0].u))}" alt="">`) : ""}<span>${esc(p.title)}</span></button>`).join("") + `<button data-add class="add">${TI("plus")}<span>إضافة</span></button>`;
         const cur = P.find(p => p.name === stkPack), g = el.querySelector("#stkg");
         g.innerHTML = !cur ? `<div class="stke">${TI("sticker")}<b>ماكو ملصقات بعد</b><p>اسحب أي حزمة ملصقات من التلي: افتح ملصق بالتلي ← اضغط على اسم الحزمة ← مشاركة ← نسخ الرابط، والصقه هنا.</p><button class="btn" data-add style="margin:8px 0 0">${TI("plus")} إضافة حزمة من التلي</button></div>`
           : cur.stickers.map(s => `<button class="stki" data-u="${esc(s.u)}" title="${esc(s.e)}">${s.v ? `<video src="${esc(stkUrl(cur.name, s.u))}" autoplay loop muted playsinline></video>` : `<img src="${esc(stkUrl(cur.name, s.u))}" alt="${esc(s.e)}" loading="lazy">`}</button>`).join("")
             + `<button class="stkdel" data-rm="${esc(cur.name)}">${TI("trash")} شيل هالحزمة</button>`;
         el.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { stkPack = b.dataset.pk; try { localStorage.setItem("stk_pack", stkPack); } catch(e){} draw(); });
         el.querySelectorAll("[data-add]").forEach(b => b.onclick = addPack);
+        el.querySelectorAll("[data-make]").forEach(b => b.onclick = () => makeSticker(el.querySelector("#stkg"), draw));
         el.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { const s = cur.stickers.find(x => x.u === b.dataset.u); close(); sendSticker(cur.name, s); });
         const rm = el.querySelector("[data-rm]"); if (rm) rm.onclick = async () => { if (!confirm(`تشيل حزمة «${cur.title}»؟`)) return; try { await xApi("sticker_remove", { pack: cur.name }); STK = STK.filter(p => p.name !== cur.name); stkPack = null; draw(); } catch(e){ toast(e.message); } };
       };
@@ -16393,6 +16449,22 @@ html.pwa body{-webkit-user-select:none;user-select:none}html.pwa input,html.pwa 
 .isgo{width:100%;min-height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,#6c5ce7,#a08cff);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 12px 28px -12px rgba(108,92,231,.9)}
 .iss{text-align:start;line-height:2;background:rgba(255,255,255,.06);border-radius:14px;padding:12px 14px 12px 14px;padding-inline-start:30px;margin:0}
 .isx{margin-top:14px;background:none;border:0;color:#fff;opacity:.6;font:inherit;padding:10px;cursor:pointer}
+</style>
+<style id="stkMake">
+.stkmk{color:var(--gold)!important;font-weight:800}
+.smk{padding:4px 2px 10px}.smcv{position:relative;width:min(280px,78vw);aspect-ratio:1;margin:4px auto 12px;border-radius:18px;
+  background:repeating-conic-gradient(rgba(128,128,128,.18) 0 25%,transparent 0 50%) 0 0/24px 24px;overflow:hidden;touch-action:none}
+.smcv canvas{width:100%;height:100%;display:block;cursor:grab}
+.smpick{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--hint);cursor:pointer;font-size:14px}.smpick .ti{width:34px;height:34px}
+.smpick.has{inset:auto 8px 8px auto;width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff}.smpick.has b{display:none}.smpick.has .ti{width:20px;height:20px}
+.smrow{display:flex;align-items:center;gap:10px;margin:0 4px 10px}.smrow input{flex:1}
+.smseg{display:flex;gap:6px;margin-bottom:10px}.smseg button{flex:1;min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--bg3);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.smseg button.on{background:var(--goldg,var(--gold));color:var(--btn-text,#fff);border-color:transparent}
+.smchk{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 2px 10px}.smchk input{width:20px;height:20px}
+.smk .f{margin:0 0 8px}
+.smcols{display:flex;gap:10px;justify-content:center;margin:4px 0 10px}.smcols button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}.smcols button.on{box-shadow:0 0 0 3px var(--gold)}
+.smem{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}.smem button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);font-size:21px;cursor:pointer}.smem button.on{background:var(--bg3);box-shadow:0 0 0 2px var(--gold)}
+.smtg{grid-column:1/-1;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;padding:10px;border-radius:14px;background:linear-gradient(135deg,#37aee2,#1e96c8);color:#fff;font-weight:700;text-decoration:none}
 </style>
 </body>
 </html>
