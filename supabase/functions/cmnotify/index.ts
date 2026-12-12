@@ -1,6 +1,6 @@
 // Supabase Edge Function: cmnotify — إشعار التعليقات
 // • واحد علّق على إعلانك ← يوصلك إشعار • واحد رد على تعليقك ← يوصلك إشعار
-// إشعار الموبايل أولاً، وإذا ماكو إشعارات مفعّلة يوصل برسالة من البوت
+// إشعار الموبايل بس (ما يوصل شي من البوت)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -23,13 +23,7 @@ async function pushTo(sub: any, text: string) {
 async function deliver(to: number, text: string) {
   const { data: ps } = await db.from("push_subs").select("endpoint, p256dh, auth").eq("tg_id", to);
   let ok = false; for (const p of ps || []) if (await pushTo(p, text)) ok = true;
-  if (ok) return "push";
-  let chat = to; // حساب الموقع: نوصّل لحساب التلي المربوط بيه
-  if (to < -1e13) { const { data: lk } = await db.from("tg_links").select("tg_id").eq("web_id", to).maybeSingle(); if (!lk?.tg_id) return "none"; chat = Number(lk.tg_id); }
-  if (!(chat > 0) || !BOT_TOKEN) return "none";
-  const r: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text, reply_markup: KB }) }).then((x) => x.json()).catch(() => null);
-  return r?.ok ? "bot" : "none";
+  return ok ? "push" : "none"; // إشعار الموبايل بس، ما يوصل شي من البوت
 }
 const short = (s: string, n: number) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
 

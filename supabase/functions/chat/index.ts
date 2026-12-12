@@ -84,15 +84,10 @@ async function pushTo(sub: any, text: string) {
 }
 async function deliver(ids: number[], text: (id: number) => string) {
   if (!ids.length) return;
-  const [{ data: tgs }, { data: ps }] = await Promise.all([db.from("subscribers").select("tg_id").in("tg_id", ids), db.from("push_subs").select("endpoint, p256dh, auth, tg_id").in("tg_id", ids)]);
-  const tgSet = new Set((tgs || []).map((x: any) => String(x.tg_id)));
+  // إشعارات المحادثة (رد، ذكر، إعلان...) على الموبايل بس — ما توصل رسالة من البوت
+  const { data: ps } = await db.from("push_subs").select("endpoint, p256dh, auth, tg_id").in("tg_id", ids);
   for (const id of ids) {
     const t = text(id);
-    if (tgSet.has(String(id))) {
-      const r: any = await tgApi("sendMessage", { chat_id: id, text: t, reply_markup: KB });
-      if (r && r.error_code === 403) await db.from("subscribers").delete().eq("tg_id", id);
-      await new Promise((res) => setTimeout(res, 45));
-    }
     for (const p of (ps || []).filter((x: any) => String(x.tg_id) === String(id))) await pushTo(p, t);
   }
 }
