@@ -2838,7 +2838,7 @@ try { const u = new URL(location.href), t = u.searchParams.get("t");
   if (t) { localStorage.setItem("wt", t); u.searchParams.delete("t"); }
   if (t || window.__wantInstall) history.replaceState(null, "", u.pathname + u.search + u.hash);
   WEBTOK = localStorage.getItem("wt"); } catch(e){}
-const isHigh = () => S.admin === "owner" || S.admin === "rep";
+const isHigh = () => ["owner", "rep", "head", "coord", "doctor"].includes(S.admin); // إدارة القسم والدكاترة نفس صلاحيات المالك (بدون محادثات الشعب)
 const canDelC = () => !!S.admin; // الحذف: المالك والممثلين والمشرفين (المواد بس للمالك والممثلين)
 const ROLE_AR = { owner: "المالك", rep: "ممثل", admin: "مشرف" };
 const authed = () => inTG || !!WEBTOK;

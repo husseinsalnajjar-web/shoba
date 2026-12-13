@@ -1131,7 +1131,9 @@ Deno.serve(async (req) => {
     return json({ ok: true, token: await makeWebToken(tgUser) });
   }
   if (!admin) return json({ error: "غير مصرح" }, 403);
-  const isOwner = admin.role === "owner" || admin.role === "rep"; // الممثل نفس صلاحيات المالك
+  const isTop = admin.role === "owner" || admin.role === "rep"; // إدارة المشرفين والسر: المالك والممثلين بس
+  // الممثل وإدارة القسم والدكاترة: نفس صلاحيات المالك (ما عدا محادثات الشعب، ممنوعة عليهم بدوال المحادثة)
+  const isOwner = isTop || ["head", "coord", "doctor"].includes(admin.role);
   const owner = isOwner;
   const by = user.username || String(user.id);
   const P = body.payload || {};
@@ -1351,7 +1353,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, data: (data || []).map((a: any) => ({ username: a.username, role: a.role, section: a.section, bound: !!a.tg_id, tg_id: owner ? a.tg_id : undefined })) });
     }
     case "admin_add": {
-      if (!owner) return json({ error: "للمالك فقط" }, 403);
+      if (!isTop) return json({ error: "للمالك فقط" }, 403);
       const raw = String(P.username || "").replace(/^@/, "").trim();
       if (/^\d{5,15}$/.test(raw)) {
         const id = Number(raw);
@@ -1372,9 +1374,9 @@ Deno.serve(async (req) => {
       return json({ ok: true, bound: false });
     }
     case "admin_remove": {
-      if (!owner) return json({ error: "للمالك فقط" }, 403);
+      if (!isTop) return json({ error: "للمالك فقط" }, 403);
       let dq = db.from("admins").delete().eq("username", P.username).neq("role", "owner");
-      if (!isOwner) dq = dq.eq("role", "admin");
+      if (!isTop) dq = dq.eq("role", "admin");
       await dq;
       return json({ ok: true });
     }
@@ -1384,7 +1386,7 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     case "sync_secret": {
-      if (!isOwner) return json({ error: "للمالك فقط" }, 403);
+      if (!isTop) return json({ error: "للمالك فقط" }, 403);
       const { data } = await db.from("settings").select("value").eq("key", "sync_secret").single();
       return json({ ok: true, secret: data?.value });
     }
