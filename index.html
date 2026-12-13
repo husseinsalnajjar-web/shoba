@@ -16680,5 +16680,51 @@ html.va-nosec [data-room^="sec:"]{display:none!important}
 #vaBar b{color:#ffd76a;margin-inline-start:4px}
 #vaBar button{border:0;border-radius:99px;background:#ffd76a;color:#111;font:inherit;font-weight:800;padding:6px 12px;cursor:pointer}
 </style>
+
+<script id="mapImages">
+// ===== الخريطة: نفس ملف «الخريطة بعد التعديل» بالضبط (صورتين للطابقين)، تكبير وتصغير، وتشتغل بدون نت =====
+const MAPIMG = { floor: "ground", z: 1 };
+try { MAPIMG.floor = localStorage.getItem("mapimg_floor") || "ground"; } catch(e){}
+function mapImgView(){
+  const app = document.getElementById("app"); if (!app) return;
+  const src = MAPIMG.floor === "first" ? "map-first.jpg" : "map-ground.jpg";
+  app.innerHTML = `<header><h1>${TI("map-pin")}<span class="gt">خريطة الكلية</span></h1><p>كلية تكنولوجيا المعلومات • طابقين</p></header>
+    <div class="mimg">
+      <div class="mimg-seg"><button data-mf="ground" class="${MAPIMG.floor === "ground" ? "on" : ""}">الطابق الأرضي</button><button data-mf="first" class="${MAPIMG.floor === "first" ? "on" : ""}">الطابق الأول</button></div>
+      <div class="mimg-box" id="mimgBox"><img id="mimgI" src="${src}" alt="خريطة ${MAPIMG.floor === "first" ? "الطابق الأول" : "الطابق الأرضي"}" draggable="false" style="width:${MAPIMG.z * 100}%"></div>
+      <div class="mimg-ctl"><button data-mz="-1" aria-label="تصغير">−</button><span id="mimgZ">${Math.round(MAPIMG.z * 100)}%</span><button data-mz="1" aria-label="تكبير">+</button><button data-mz="0">ملء</button></div>
+      <p class="hint2" style="text-align:center;margin:6px 0 0">اضغط مرتين على أي مكان حتى يتكبّر • اسحب حتى تتنقل</p>
+    </div>`;
+  const box = app.querySelector("#mimgBox"), img = app.querySelector("#mimgI");
+  const setZ = (z, cx, cy) => { const r = box.getBoundingClientRect(), old = MAPIMG.z; z = Math.max(1, Math.min(4, z)); if (z === old) return;
+    const px = (cx == null ? r.width / 2 : cx - r.left) + box.scrollLeft, py = (cy == null ? r.height / 2 : cy - r.top) + box.scrollTop;
+    MAPIMG.z = z; img.style.width = z * 100 + "%"; app.querySelector("#mimgZ").textContent = Math.round(z * 100) + "%";
+    requestAnimationFrame(() => { box.scrollLeft = px * z / old - (cx == null ? r.width / 2 : cx - r.left); box.scrollTop = py * z / old - (cy == null ? r.height / 2 : cy - r.top); }); };
+  app.querySelectorAll("[data-mf]").forEach(b => b.onclick = () => { haptic(); MAPIMG.floor = b.dataset.mf; MAPIMG.z = 1; try { localStorage.setItem("mapimg_floor", MAPIMG.floor); } catch(e){} mapImgView(); });
+  app.querySelectorAll("[data-mz]").forEach(b => b.onclick = () => { haptic(); const d = +b.dataset.mz; setZ(d ? MAPIMG.z * (d > 0 ? 1.5 : 1 / 1.5) : 1); });
+  let lastT = 0; img.addEventListener("pointerup", e => { const t = Date.now(); if (t - lastT < 320) { setZ(MAPIMG.z > 1.4 ? 1 : 2.5, e.clientX, e.clientY); lastT = 0; } else lastT = t; });
+  // تكبير بإصبعين
+  const P = new Map(); let d0 = 0, z0 = 1;
+  box.addEventListener("touchstart", e => { if (e.touches.length === 2) { const [a, b] = e.touches; d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); z0 = MAPIMG.z; } }, { passive: true });
+  box.addEventListener("touchmove", e => { if (e.touches.length === 2 && d0) { e.preventDefault(); const [a, b] = e.touches; setZ(z0 * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / d0, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); } }, { passive: false });
+  box.addEventListener("touchend", () => { d0 = 0; }, { passive: true });
+  // سحب بالماوس
+  let drag = null; box.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") drag = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; });
+  addEventListener("pointermove", e => { if (drag) { box.scrollLeft = drag.l - (e.clientX - drag.x); box.scrollTop = drag.t - (e.clientY - drag.y); } });
+  addEventListener("pointerup", () => { drag = null; });
+}
+{ const _r = render; render = function(){ const x = _r.apply(this, arguments); if (S.tab === "map" && !S.subject) { try { mapImgView(); } catch(e){} } return x; }; }
+</script>
+<style id="mapImagesStyle">
+.mimg{padding:0 0 10px}
+.mimg-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bg3);margin-bottom:10px}
+.mimg-seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:none;color:var(--hint);font:inherit;font-weight:800;cursor:pointer}
+.mimg-seg button.on{background:var(--bg);color:var(--text);box-shadow:0 2px 8px -3px rgba(0,0,0,.2)}
+.mimg-box{overflow:auto;border-radius:16px;border:1px solid var(--line2,var(--line));background:#fbf7f3;max-height:calc(100vh - 260px);touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mimg-box img{display:block;max-width:none;height:auto;user-select:none;-webkit-user-select:none;cursor:zoom-in}
+.mimg-ctl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.mimg-ctl button{min-width:44px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:18px;font-weight:800;cursor:pointer;padding:0 12px}
+.mimg-ctl button[data-mz="0"]{font-size:13px}.mimg-ctl span{min-width:52px;text-align:center;font-weight:700;color:var(--hint)}
+</style>
 </body>
 </html>
