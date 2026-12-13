@@ -25,7 +25,11 @@ jobs:
             git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"; }
       - name: tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          # إذا ffmpeg موجود بالسيرفر ما ننزّله، وإذا التنزيل فشل (عطل مؤقت من GitHub) نعيد 3 مرات
+          if ! command -v ffmpeg >/dev/null; then
+            for i in 1 2 3; do sudo apt-get update -qq && sudo NEEDRESTART_MODE=a apt-get install -y -qq ffmpeg >/dev/null && break; echo "retry $i"; sleep 15; done
+            command -v ffmpeg >/dev/null
+          fi
           pip install -q yt-dlp
       - name: transcode
         run: python3 main/.github/scripts/transcode.py main/index.html media
