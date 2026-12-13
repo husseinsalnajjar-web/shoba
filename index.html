@@ -16727,7 +16727,7 @@ function mapImgView(host){
 { const _r = render; render = function(){ const x = _r.apply(this, arguments);
     try { if (S.tab === "map" && !S.subject) { const w = document.querySelector(".map-wrap");
       const st = document.getElementById("mapStage"), anchor = document.getElementById("mpStageHost");
-      if (st && !st.querySelector(".mpcredov")) st.insertAdjacentHTML("beforeend", `<div class="mpcredov" title="إعداد طلبة المرحلة الأولى في قسم الذكاء الاصطناعي 2026–2027"><small>إعداد:</small> رامي محمد إبراهيم • حسين سعد محمد <b>★ المؤسس</b></div>`);
+      if (st && !document.querySelector(".mpcredov")) st.insertAdjacentHTML("afterend", `<div class="mpcredov" title="إعداد طلبة المرحلة الأولى في قسم الذكاء الاصطناعي 2026–2027"><small>إعداد:</small> رامي محمد إبراهيم • حسين سعد محمد <b>★ المؤسس</b></div>`);
       if (w && anchor && !w.querySelector("#mpImgBtn")) anchor.insertAdjacentHTML("afterend", `<button type="button" class="mpimgbtn" id="mpImgBtn">${TI("photo")} الخريطة الأصلية (صورة)</button>`);
       const ib = document.getElementById("mpImgBtn"); if (ib) ib.onclick = () => { haptic(); mapImgSheet(); }; } } catch(e){}
     return x; }; }
@@ -16759,11 +16759,10 @@ function mapImgSheet(){
 #mimgHost .mimg-box{max-height:60vh}
 </style>
 <style id="mapCredOv">
-.mpcredov{position:absolute;z-index:4;inset-inline-start:8px;bottom:60px;padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:800;white-space:nowrap;
-  background:color-mix(in srgb,var(--bg) 85%,transparent);border:1px solid var(--line2,var(--line));pointer-events:none}
-.mpcredov small{font-size:10px;color:var(--hint);font-weight:600}
-.mpcredov b{display:inline-block;margin-inline-start:3px;padding:0 6px;border-radius:99px;background:linear-gradient(120deg,#d4a017,#b8860b);color:#fff;font-size:9.5px}
-.map-stage.is3d .mpcredov{display:none}
+.mpcredov{display:block;margin:6px 0 0;padding:7px 12px;border-radius:12px;font-size:12px;font-weight:800;text-align:center;line-height:1.7;
+  background:var(--bg2,var(--bg));border:1px solid var(--line2,var(--line))}
+.mpcredov small{font-size:11px;color:var(--hint);font-weight:600}
+.mpcredov b{display:inline-block;margin-inline-start:3px;padding:0 7px;border-radius:99px;background:linear-gradient(120deg,#d4a017,#b8860b);color:#fff;font-size:10.5px}
 </style>
 </body>
 </html>
