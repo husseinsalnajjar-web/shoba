@@ -930,6 +930,7 @@ Deno.serve(async (req) => {
     const { data: row } = await db.from("focus_backups").select("tg_file, ch_msg, day, updated_at").eq("tg_id", user.id).maybeSingle();
     if (body.action === "focus_restore") {
       if (!row) return json({ ok: true, none: true });
+      if (body.payload?.since && new Date(row.updated_at).getTime() <= +body.payload.since) return json({ ok: true, same: true, at: row.updated_at });
       const f: any = await tgApi("getFile", { file_id: row.tg_file });
       if (!f?.ok || !f.result?.file_path) return json({ ok: false, error: "النسخة مو متوفرة هسه" }, 502);
       const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
@@ -943,7 +944,8 @@ Deno.serve(async (req) => {
     // اليوم اللي تمثله النسخة: اليوم أو البارحة بس (لمن يفتح الصبح ويكمّل نسخة البارحة)
     const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), yday = new Date(Date.now() + 3 * 3600e3 - 864e5).toISOString().slice(0, 10);
     const day = body.payload?.day === yday ? yday : today;
-    if (row && (row.day > day || (row.day === day && Date.now() - new Date(row.updated_at).getTime() < 6 * 3600e3))) return json({ ok: true, skipped: true, day: row.day });
+    const force = !!body.payload?.force && (!row || Date.now() - new Date(row.updated_at).getTime() > 60e3); // زر «احفظ نسخة هسه» (مرة بالدقيقة كحد أقصى)
+    if (row && !force && (row.day > day || (row.day === day && Date.now() - new Date(row.updated_at).getTime() < 6 * 3600e3))) return json({ ok: true, skipped: true, day: row.day });
     const data = String(body.payload?.data || "");
     if (data.length < 2 || data.length > 700000) return json({ error: "حجم النسخة مو مقبول" }, 400);
     try { JSON.parse(data); } catch { return json({ error: "نسخة غير صالحة" }, 400); }
@@ -960,7 +962,8 @@ Deno.serve(async (req) => {
     const r: any = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, { method: "POST", body: fd }).then((x) => x.json()).catch(() => null);
     const fid = r?.result?.document?.file_id;
     if (!r?.ok || !fid) return json({ ok: false, error: "ما انحفظت النسخة، نحاول بعدين" }, 502);
-    await db.from("focus_backups").upsert({ tg_id: user.id, tg_file: fid, ch_msg: r.result.message_id || null, day, bytes: out.length, updated_at: new Date().toISOString() });
+    const { error: upErr } = await db.from("focus_backups").upsert({ tg_id: user.id, tg_file: fid, ch_msg: r.result.message_id || null, day, bytes: out.length, updated_at: new Date().toISOString() });
+    if (upErr) { console.error("focus_backup upsert", upErr.message); return json({ ok: false, error: "ما انحفظت النسخة: " + upErr.message }, 500); }
     // النسخة القديمة ما نحتاجها، نشيلها حتى القناة تبقى نظيفة
     if (row?.ch_msg) tgApi("deleteMessage", { chat_id: /^(@|-?\d+$)/.test(ch) ? ch : "@" + ch, message_id: row.ch_msg }).catch(() => {});
     return json({ ok: true, day });

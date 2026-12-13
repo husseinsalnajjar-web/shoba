@@ -5081,33 +5081,37 @@ setTimeout(async () => { try { if (localStorage.getItem(FTM.K.log)) { FT_KEEP.fo
 // نسخة بقناة المحادثات: بنهاية اليوم (من الساعة 10 بالليل)، أو أول ما يفتح باليوم الثاني إذا ما لحقت
 let ftBkBusy = false;
 async function ftBackup(manual){
-  if (ftBkBusy || typeof authed !== "function" || !authed() || !navigator.onLine) return;
+  if (ftBkBusy || typeof authed !== "function" || !authed() || !navigator.onLine) { if (manual) toast(!navigator.onLine ? "ماكو نت هسه" : "سجّل دخول أول"); return; }
   const dirty = +localStorage.getItem("focus_dirty") || 0, last = +localStorage.getItem("focus_bk_at") || 0;
   if (!manual && dirty <= last) return;
   const today = dayKey(), yday = dayKey(-1), dd = ftDk(dirty);
   let day = null;
   if (dd < today) day = yday; else if (manual || new Date().getHours() >= 22) day = today;
   if (!day) return;
-  const s = ftSnap(); if (!s.log.length && !Object.keys(s.lec).length && !Object.keys(s.days).length) return;
+  const s = ftSnap(); if (!s.log.length && !Object.keys(s.lec).length && !Object.keys(s.days).length) { if (manual) toast("ماكو شي محفوظ بعد حتى ننسخه"); return; }
   ftBkBusy = true;
-  try { const r = await api("focus_backup", { day, data: JSON.stringify(s) });
-    if (r && r.ok) { localStorage.setItem("focus_bk_at", String(r.skipped ? Math.max(last, dirty) : Date.now())); localStorage.setItem("focus_bk_day", r.day || day);
+  try { const r = await api("focus_backup", { day, data: JSON.stringify(s), force: !!manual });
+    if (r && r.ok) { localStorage.setItem("focus_bk_at", String(r.skipped ? Math.max(last, dirty) : Date.now())); if (!r.skipped) localStorage.setItem("focus_rs_at", String(Date.now())); localStorage.setItem("focus_bk_day", r.day || day);
       if (manual) toast(r.skipped ? "النسخة اليوم محفوظة من قبل ✓" : "انحفظت نسخة بالتلي ✓"); } }
   catch(e){ if (manual) toast(e.message || "ما انحفظت، جرّب بعدين"); }
   ftBkBusy = false;
 }
 async function ftRestore(manual){
   if (typeof authed !== "function" || !authed()) return;
-  try { const r = await api("focus_restore", {});
+  try { const r = await api("focus_restore", manual ? {} : { since: +localStorage.getItem("focus_rs_at") || 0 });
     if (r.none) { localStorage.setItem("focus_restored", "1"); if (manual) toast("بعد ماكو نسخة محفوظة"); return 0; }
-    const n = ftMerge(JSON.parse(r.data || "{}")); localStorage.setItem("focus_restored", "1");
+    if (r.same) { if (manual) toast("سجلك محدّث، ماكو شي جديد ✓"); return 0; }
+    const n = ftMerge(JSON.parse(r.data || "{}")); localStorage.setItem("focus_restored", "1"); try { localStorage.setItem("focus_rs_at", String(new Date(r.at).getTime() || Date.now())); } catch(e){}
     if (n || manual) toast(n ? "رجّعنا سجل مذاكرتك من النسخة ✓" : "سجلك محدّث، ماكو شي ناقص ✓");
     return n;
   } catch(e){ if (manual) toast(e.message || "ما گدرنا نرجّع النسخة"); }
 }
 setTimeout(() => { // جهاز جديد أو انمسح التطبيق: نرجّع النسخة تلقائياً مرة وحدة
   if (!localStorage.getItem("focus_restored") && !ftLog().length && !Object.keys(ftLecP()).length) ftRestore(false);
-  else ftBackup(false);
+  else { // جهاز ثاني رفع نسخة أحدث؟ ندمجها تلقائياً (مرة كل 6 ساعات)
+    const t = +localStorage.getItem("focus_rs_chk") || 0;
+    if (Date.now() - t > 6 * 36e5) { try { localStorage.setItem("focus_rs_chk", String(Date.now())); } catch(e){} ftRestore(false).then(() => ftBackup(false)); }
+    else ftBackup(false); }
 }, 6000);
 setInterval(() => ftBackup(false), 60e3);
 document.addEventListener("visibilitychange", () => { if (document.hidden) ftBackup(false); });
@@ -16722,10 +16726,9 @@ function mapImgView(host){
 }
 { const _r = render; render = function(){ const x = _r.apply(this, arguments);
     try { if (S.tab === "map" && !S.subject) { const w = document.querySelector(".map-wrap");
-      const anchor = document.getElementById("mpStageHost");
-      if (w && !w.querySelector(".mpcred")) (anchor || w).insertAdjacentHTML(anchor ? "afterend" : "beforeend", `<button type="button" class="mpimgbtn" id="mpImgBtn">${TI("photo")} الخريطة الأصلية (صورة)</button>
-        <div class="mpcred"><small>إعداد طلبة المرحلة الأولى في قسم الذكاء الاصطناعي للعام الدراسي 2026–2027</small>
-        <div><span>رامي محمد إبراهيم</span><span>حسين سعد محمد <b>المؤسس</b></span></div></div>`);
+      const st = document.getElementById("mapStage"), anchor = document.getElementById("mpStageHost");
+      if (st && !st.querySelector(".mpcredov")) st.insertAdjacentHTML("beforeend", `<div class="mpcredov" title="إعداد طلبة المرحلة الأولى في قسم الذكاء الاصطناعي 2026–2027"><small>إعداد:</small> رامي محمد إبراهيم • حسين سعد محمد <b>★ المؤسس</b></div>`);
+      if (w && anchor && !w.querySelector("#mpImgBtn")) anchor.insertAdjacentHTML("afterend", `<button type="button" class="mpimgbtn" id="mpImgBtn">${TI("photo")} الخريطة الأصلية (صورة)</button>`);
       const ib = document.getElementById("mpImgBtn"); if (ib) ib.onclick = () => { haptic(); mapImgSheet(); }; } } catch(e){}
     return x; }; }
 // الصورتين الأصليتين بشيت (تكبير وتصغير)
@@ -16754,6 +16757,13 @@ function mapImgSheet(){
 .mpcred div{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-weight:700;font-size:14px}
 .mpcred b{display:inline-block;margin-inline-start:6px;padding:2px 9px;border-radius:99px;background:linear-gradient(120deg,#d4a017,#b8860b);color:#fff;font-size:11.5px;vertical-align:1px}
 #mimgHost .mimg-box{max-height:60vh}
+</style>
+<style id="mapCredOv">
+.mpcredov{position:absolute;z-index:4;inset-inline-start:8px;bottom:60px;padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:800;white-space:nowrap;
+  background:color-mix(in srgb,var(--bg) 85%,transparent);border:1px solid var(--line2,var(--line));pointer-events:none}
+.mpcredov small{font-size:10px;color:var(--hint);font-weight:600}
+.mpcredov b{display:inline-block;margin-inline-start:3px;padding:0 6px;border-radius:99px;background:linear-gradient(120deg,#d4a017,#b8860b);color:#fff;font-size:9.5px}
+.map-stage.is3d .mpcredov{display:none}
 </style>
 </body>
 </html>
