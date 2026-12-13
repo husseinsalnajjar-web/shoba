@@ -240,7 +240,14 @@ Deno.serve(async (req) => {
   }
   if (A === "members") { // أسماء العرض وحالة الربط لفريق الإدارة
     const { data } = await db.from("admins").select("username, display_name, tg_id, notify_tg, role");
-    return json({ ok: true, members: (data || []).map((a: any) => ({ username: a.username, role: a.role, display_name: a.display_name || null, linked: !!tgTarget(a), web: Number(a.tg_id) < 0 })) });
+    // حالة رمز الدعوة: للمالك بس (منو استخدم رمزه ومنو لا)
+    const inv: Record<string, any> = {};
+    if (admin.role === "owner") { const { data: iv } = await db.from("office_invites").select("admin_username, used_at, expires_at, created_at").order("created_at", { ascending: false });
+      for (const r of iv || []) { const k = r.admin_username, cur = inv[k] || (inv[k] = { used_at: null, pending: null });
+        if (r.used_at && (!cur.used_at || r.used_at > cur.used_at)) cur.used_at = r.used_at;
+        if (!r.used_at && !cur.pending && new Date(r.expires_at).getTime() > Date.now()) cur.pending = r.expires_at; } }
+    return json({ ok: true, members: (data || []).map((a: any) => ({ username: a.username, role: a.role, display_name: a.display_name || null, linked: !!tgTarget(a), web: Number(a.tg_id) < 0,
+      inv: inv[a.username] || null })) });
   }
   if (A === "member_remove") { // إزالة عضو دخل برمز (الأعضاء العاديين يتشالون من api)
     if (admin.role !== "owner") return json({ error: "للمالك فقط" }, 403);

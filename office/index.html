@@ -1292,7 +1292,11 @@ async function pTeam(m){
   m.innerHTML = `${head("فريق الإدارة", "مكتب القسم يدخله المالك والإدارة والدكاترة بس. الممثلين والمشرفين يشتغلون من تطبيق الطلاب.", isOwn ? `<button class="btn" id="inv">${I("plus", "sm")} دعوة عضو للمكتب</button>` : "")}
     <div class="card">${list.map(a => { const x = MB[a.username] || {}, web = x.web;
       return `<div class="row"><span class="ki" style="color:var(--gold)">${I(a.role === "owner" ? "bldg" : "shield")}</span>
-      <div class="t"><b ${x.display_name ? 'dir="auto"' : 'dir="ltr" style="text-align:right"'}>${x.display_name ? esc(x.display_name) : "@" + esc(a.username)}</b><small>${esc(ROLE_AR[a.role] || "مشرف")}${a.section ? " • شعبة " + esc(a.section) : ""} • ${web ? "🔑 يدخل برمز" + (x.linked ? " • 🔔 مربوط بالتلي" : " • 🔕 بعده ما ربط التلي") : a.bound ? "🔒 مربوط" : "⏳ يرتبط بأول دخول"}${OFFICE_ROLES.includes(a.role) ? " • يدخل المكتب" : ""}</small></div>
+      <div class="t"><b ${x.display_name ? 'dir="auto"' : 'dir="ltr" style="text-align:right"'}>${x.display_name ? esc(x.display_name) : "@" + esc(a.username)}</b><small>${esc(ROLE_AR[a.role] || "مشرف")}${a.section ? " • شعبة " + esc(a.section) : ""}${isOwn && OFF.includes(a.role) ? (x.inv && x.inv.used_at ? ` • <span style="color:#22a35a;font-weight:700">✅ دخل بالرمز ${fmtDT(x.inv.used_at)}</span>`
+        : x.inv && x.inv.pending ? ` • <span style="color:#d18a00;font-weight:700">⏳ ما استخدم رمزه بعد (ينتهي ${fmtDT(x.inv.pending)})</span>`
+        : x.linked ? ` • <span style="color:#22a35a;font-weight:700">✅ داخل عن طريق التلي</span>`
+        : x.inv ? ` • <span style="color:#d64545;font-weight:700">⌛ رمزه انتهى وما استخدمه، طلّعله رمز جديد</span>`
+        : ` • <span style="color:#d64545;font-weight:700">ما طلعتله رمز بعد</span>`) : ""} • ${web ? "🔑 يدخل برمز" + (x.linked ? " • 🔔 مربوط بالتلي" : " • 🔕 بعده ما ربط التلي") : a.bound ? "🔒 مربوط" : "⏳ يرتبط بأول دخول"}${OFFICE_ROLES.includes(a.role) ? " • يدخل المكتب" : ""}</small></div>
       ${isOwn && OFF.includes(a.role) ? `<button class="btn gh sm" data-nc="${esc(a.username)}" data-nm="${esc(x.display_name || a.username)}">${I("refresh", "sm")} رمز جديد</button>` : ""}
       ${own && a.role !== "owner" ? `<button class="btn gh sm" data-rm="${esc(a.username)}"${OFF.includes(a.role) ? ' data-off="1"' : ""}>${I("trash", "sm")} إزالة</button>` : ""}</div>`; }).join("")}</div>
     ${own ? `<div class="card" style="padding:16px;margin-top:14px;max-width:600px"><label class="l" style="margin-top:0">إضافة مشرف</label>
