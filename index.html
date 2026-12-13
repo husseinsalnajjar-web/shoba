@@ -14518,10 +14518,10 @@ async function eduCall(action, payload){
   if (authed()) {
     api("whoami").then(w => {
       S.subscribed = w.subscribed; S.quiz = !!w.quiz; S.grpSrv = w.grp || null; S.pendingGrp = w.pending_grp || null;
-      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name && (n => n.length >= 8 && n.split(" ").length >= 3)(cleanName(w.full_name)); S.admin = w.admin ? w.role : null;
+      if (w.full_name) saveName(w.full_name); S.nameKnown = !!w.full_name && (n => n.length >= 8 && n.split(" ").length >= 3)(cleanName(w.full_name)); S.admin = w.admin ? w.role : null; if (window.viewAsApply) viewAsApply();
       if (w.grp && w.grp !== S.grp) { S.grp = w.grp; try { localStorage.setItem("grp", w.grp); } catch(e){} }
       else if (!w.grp && S.grp) api("set_group", { grp: S.grp }).catch(() => {});
-      if (w.admin) { S.admin = w.role; safeBgRender(); if (isHigh()) refreshPending(); refreshGrpReq(); }
+      if (w.admin) { S.admin = w.role; if (window.viewAsApply) viewAsApply(); safeBgRender(); if (isHigh()) refreshPending(); refreshGrpReq(); }
       else safeBgRender();
       if (!S.grp) welcomeSheet(!w.admin);
       else if (S.nameKnown === false) { const lf = cleanName(S.fname);
@@ -16644,6 +16644,41 @@ html[data-theme=dark] body #msgs .msg.msg.uc-lime{background:linear-gradient(140
 html[data-theme=dark] body #msgs .msg.msg.uc-amber{background:linear-gradient(140deg,#5a4310,#7a5a14)!important}
 html[data-theme=dark] body #msgs .msg.msg.uc-coral{background:linear-gradient(140deg,#5c2a1b,#7d3a25)!important}
 html[data-theme=dark] body #msgs .msg.msg.uc-slate{background:linear-gradient(140deg,#2b323d,#3a4350)!important}
+</style>
+
+<script id="viewAs">
+// ===== «شوف التطبيق كـ...»: المالك يشوف الواجهة مثل ما يشوفها دكتور أو طالب أو غيره =====
+const VA_ROLES = [["doctor", "دكتور"], ["head", "رئيس القسم"], ["coord", "منسق"], ["rep", "ممثل"], ["admin", "مشرف"], ["student", "طالب"]];
+function viewAsApply(){
+  if (S.admin === "owner" || S.realAdmin === "owner") S.realAdmin = "owner"; else return;
+  let v = ""; try { v = localStorage.getItem("view_as") || ""; } catch(e){}
+  const h = document.documentElement; h.classList.remove("viewas", "va-nosec");
+  document.getElementById("vaBar")?.remove();
+  if (!v) { S.admin = "owner"; return; }
+  S.admin = v === "student" ? null : v;
+  h.classList.add("viewas"); if (["doctor", "head", "coord"].includes(v)) h.classList.add("va-nosec");
+  if (h.classList.contains("va-nosec") && /^sec:/.test(S.chatRoom || "")) { S.chatRoom = null; }
+  const lab = (VA_ROLES.find(x => x[0] === v) || [, v])[1];
+  document.body.insertAdjacentHTML("beforeend", `<div id="vaBar">👁️ إنت شايف التطبيق كـ<b>${lab}</b><button id="vaOff">رجوع لحسابي</button></div>`);
+  document.getElementById("vaOff").onclick = () => { try { localStorage.removeItem("view_as"); } catch(e){} haptic(); location.reload(); };
+  try { setTimeout(() => render(), 0); } catch(e){}
+}
+{ const _as = appearanceSheet; appearanceSheet = function(){ const r = _as.apply(this, arguments);
+    if (S.realAdmin !== "owner" && S.admin !== "owner") return r;
+    const sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop(), w = sh && sh.querySelector(".stwrap"); if (!w) return r;
+    let cur = ""; try { cur = localStorage.getItem("view_as") || ""; } catch(e){}
+    w.insertAdjacentHTML("beforeend", `<div class="stsec"><h4>👁️ شوف التطبيق كـ… <small class="hint2">(للمالك بس)</small></h4>
+      <div class="fqp" style="padding:0;flex-wrap:wrap">${VA_ROLES.map(([k, l]) => `<button data-va="${k}" class="${cur === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <p class="hint2" style="margin:8px 0 0">تشوف الواجهة مثلهم بالضبط (الأزرار والصفحات والمحادثات). أي شي تسويه هنا يتنفذ بحسابك إنت.</p></div>`);
+    w.querySelectorAll("[data-va]").forEach(b => b.onclick = () => { try { localStorage.setItem("view_as", b.dataset.va); } catch(e){} haptic(); location.reload(); });
+    return r; }; }
+</script>
+<style id="viewAsStyle">
+html.va-nosec [data-room^="sec:"]{display:none!important}
+#vaBar{position:fixed;z-index:9950;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;padding-inline-start:14px;border-radius:99px;
+  background:#111;color:#fff;font-size:13px;box-shadow:0 8px 24px -8px rgba(0,0,0,.6);white-space:nowrap}
+#vaBar b{color:#ffd76a;margin-inline-start:4px}
+#vaBar button{border:0;border-radius:99px;background:#ffd76a;color:#111;font:inherit;font-weight:800;padding:6px 12px;cursor:pointer}
 </style>
 </body>
 </html>
