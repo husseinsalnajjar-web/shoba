@@ -241,7 +241,7 @@ function guide(r){
 let WALK = 0;
 function walk(p){
   card.classList.add("mini");
-  const id = ++WALK, SPEED = 38; // وحدة خريطة بالثانية (بطيء مثل المشي)
+  const id = ++WALK, SPEED = 25; // وحدة خريطة بالثانية (بطيء مثل المشي)
   let i = 0, t0 = null;
   const step = () => {
     if (id !== WALK) return;
