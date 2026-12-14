@@ -37,12 +37,13 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;display:flex;f
 .stage svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .hot{fill:transparent;cursor:pointer}
 .hot.sel{fill:rgba(14,159,130,.14);stroke:var(--acc);stroke-width:3;rx:9}
-.hot.dst{fill:rgba(239,68,68,.12);stroke:var(--route);stroke-width:3}
-.route{fill:none;stroke:var(--route);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 10;animation:dash 1s linear infinite}
-.route2{fill:none;stroke:rgba(239,68,68,.25);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.hot.dst{fill:rgba(239,68,68,.35);stroke:#dc2626;stroke-width:5;transform-box:fill-box;transform-origin:center;transform:scale(1.12);animation:pop .5s ease}
+@keyframes pop{from{transform:scale(1)}to{transform:scale(1.12)}}
+.route{fill:none;stroke:#1e3a8a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 10;animation:dash 1s linear infinite}
+.route2{fill:none;stroke:rgba(30,58,138,.22);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 @keyframes dash{to{stroke-dashoffset:-11}}
-.pin{fill:var(--route);stroke:#fff;stroke-width:3}
-.me{fill:#2563eb;stroke:#fff;stroke-width:3}
+.pin{fill:#dc2626;stroke:#fff;stroke-width:3}
+.me{fill:#1e3a8a;stroke:#fff;stroke-width:3}
 .ctl{position:absolute;bottom:12px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
 .ctl button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 4px 12px -6px rgba(0,0,0,.25)}
 .card{margin:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:12px 14px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);display:none}
@@ -53,9 +54,9 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;display:flex;f
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .row button,.row select{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;padding:0 10px}
 .row .go{background:var(--acc);border-color:var(--acc);color:#fff}
-.steps{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:13.5px;line-height:1.8;display:none}
-.steps.on{display:block}.steps b{color:#7f1d1d}
-.steps button{margin-top:6px;border:0;border-radius:10px;background:var(--route);color:#fff;font:inherit;font-weight:800;padding:8px 12px;cursor:pointer}
+.steps{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#eef2ff;color:#1e3a8a;font-size:13.5px;line-height:1.8;display:none}
+.steps.on{display:block}.steps b{color:#172554}
+.steps button{margin-top:6px;border:0;border-radius:10px;background:#1e3a8a;color:#fff;font:inherit;font-weight:800;padding:8px 12px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 </style>
@@ -196,11 +197,12 @@ function select(id, keepView){
   draw(); if (!keepView) focusRoom(r);
   try { history.replaceState(null, "", "#" + id); } catch(e){}
   card.innerHTML = `<h2>${catChip(r.cat)}${esc(r.title)}</h2><p>${F[r.f].name} • ${CAT[r.cat][2]}</p>
-    <div class="row"><select id="from" aria-label="من وين؟">${opts(FROM)}</select><button class="go" id="go">🧭 وجّهني</button></div>
+    <div class="row"><select id="from" aria-label="من وين؟">${opts(FROM)}</select><button class="go" id="go">🧭 وجّهني</button><button class="go" id="walkNow" style="background:#1e3a8a;border-color:#1e3a8a">🚶 امشي وياي</button></div>
     <div class="row"><button id="share">🔗 رابط هاي القاعة</button><button id="close">✕</button></div><div class="steps" id="steps"></div>`;
   card.classList.add("on");
   card.querySelector("#from").onchange = e => { FROM = e.target.value; };
   card.querySelector("#go").onclick = () => guide(r);
+  card.querySelector("#walkNow").onclick = () => { const p = guide(r); if (p) walk(p); };
   card.querySelector("#close").onclick = () => { card.classList.remove("on"); SEL = null; RT = null; draw(); try { history.replaceState(null, "", location.pathname); } catch(e){} };
   card.querySelector("#share").onclick = async () => { const u = location.origin + location.pathname + "#" + id;
     try { if (navigator.share) await navigator.share({ title: r.title, text: "مكان " + r.title + " بخريطة الكلية", url: u }); else { await navigator.clipboard.writeText(u); toast("انسخ الرابط ✓"); } } catch(e){} };
@@ -211,14 +213,15 @@ function guide(r){
   const st = document.getElementById("steps"); const floors = [...new Set(p.map(k => N[k].f))];
   let txt = "";
   if (floors.length > 1) { const sk = p.find(k => /stair(Main|East)$/.test(k) && N[k].f === a.f); const which = sk && /East/.test(sk) ? F[a.f].stairs.east[2] : F[a.f].stairs.main[2];
-    txt = `١. امشي على الخط الأحمر لحد <b>${which}</b><br>٢. ${a.f === "ground" ? "اصعد" : "انزل"} لـ<b>${F[r.f].name}</b><br>٣. كمّل على الخط لحد <b>${esc(r.title)}</b><br><button id="nextF">شوف ${F[r.f].name} ←</button>`; }
-  else txt = `امشي على الخط الأحمر من النقطة الزرقاء لحد <b>${esc(r.title)}</b> (النقطة الحمرا).`;
+    txt = `١. امشي على الخط الأزرق لحد <b>${which}</b><br>٢. ${a.f === "ground" ? "اصعد" : "انزل"} لـ<b>${F[r.f].name}</b><br>٣. كمّل على الخط لحد <b>${esc(r.title)}</b><br><button id="nextF">شوف ${F[r.f].name} ←</button>`; }
+  else txt = `امشي على الخط الأزرق من النقطة الزرقة لحد <b>${esc(r.title)}</b> (المربع الأحمر).`;
   if (r.cat === "cyb" && r.f === "ground") txt += `<br>💡 غرف الأمن السيبراني تحت الدرج الشرقي.`;
   if (r.cat === "cyb" && r.f === "first") txt += `<br>💡 عند بداية النزول من الدرج تكون مختبرات الأمن السيبراني أمامك.`;
   txt += `<br><button id="walk">🚶 امشي وياي</button>`;
   st.innerHTML = txt; st.classList.add("on");
   document.getElementById("walk").onclick = () => walk(p);
   const nb = document.getElementById("nextF"); if (nb) nb.onclick = () => { FL = r.f; VB = null; draw(); focusRoom(r); };
+  return p;
 }
 // ===== امشي وياي: نقطة تمشي على الطريق ببطء =====
 let WALK = 0;
