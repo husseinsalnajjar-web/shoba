@@ -74,7 +74,7 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
     <input id="q" type="search" placeholder="ابحث: قاعة، مختبر، قسم، Lab 3، Room 5…" autocomplete="off"><div class="res" id="res"></div></div>
 </header>
 <div class="stage" id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button></div></div>
+  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة" style="font-size:18px">⬇</button></div></div>
 <div class="card" id="card"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -192,7 +192,7 @@ function focusRoom(r){ const fl = F[r.f], w = Math.min(fl.w, 520), rr = stage.ge
   VB = { f: r.f, x: r.cx - w / 2, y: r.cy - h / 2, w, h }; applyVB(); }
 // سحب وتكبير بإصبعين
 { const P = new Map(); let last = null, d0 = 0, moved = 0, tapT = 0;
-  stage.addEventListener("pointerdown", e => { stage.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+  stage.addEventListener("pointerdown", e => { if (e.target.closest(".ctl")) return; stage.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
     if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } last = [e.clientX, e.clientY]; });
   stage.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; const r = stage.getBoundingClientRect();
     if (P.size === 1) { const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = 1;
@@ -206,6 +206,16 @@ function focusRoom(r){ const fl = F[r.f], w = Math.min(fl.w, 520), rr = stage.ge
   stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
   stage.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false }); }
 document.getElementById("zin").onclick = () => zoom(1.4); document.getElementById("zout").onclick = () => zoom(1 / 1.4); document.getElementById("zfit").onclick = fit;
+// حفظ صورة الطابق المعروض على الجهاز (بالآيفون تطلع قائمة المشاركة ← حفظ الصورة)
+document.getElementById("save").onclick = async () => {
+  const fl = F[FL], name = `خريطة ${fl.name}.jpg`;
+  try {
+    const blob = await (await fetch(fl.img)).blob(), file = new File([blob], name, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("انحفظت خريطة " + fl.name + " ✓");
+  } catch (e) { if (e && e.name !== "AbortError") toast("ما انحفظت، جرّب مرة ثانية"); }
+};
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { FL = b.dataset.f; draw(); });
 // ===== اختيار قاعة + التوجيه =====
 const catChip = c => `<i style="border-color:${CAT[c][0]};background:${CAT[c][1]}"></i>`;
