@@ -169,7 +169,7 @@ function draw(){
     let pts = RT ? RT.map(k => N[k]).filter(n => n.f === FL) : [];
     if (!pts.length && SEL && R[SEL].f === FL) pts = [{ x: R[SEL].cx, y: R[SEL].cy }];
     const fl = F[FL], r = stage.getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
-    if (ar > 1.3) fit(); else {
+    if (ar > 1.3 || !pts.length) fit(); else {
       const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
       const cx = pts.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : fl.w / 2, cy = pts.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : fl.h / 2;
       const w = Math.min(fl.w, Math.max(fl.w / 2.4, pts.length ? Math.max(...xs) - Math.min(...xs) + 120 : 0)), h = w / ar;
@@ -177,8 +177,12 @@ function draw(){
   } else applyVB();
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.f === FL));
 }
-function fit(){ const fl = F[FL], r = stage.getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
-  let w = fl.w, h = fl.h; if (w / h > ar) h = w / ar; else w = h * ar; VB = { f: FL, x: (fl.w - w) / 2, y: (fl.h - h) / 2, w, h }; applyVB(); }
+function fit(){ // الخريطة كاملة، بالمساحة اللي فوق البطاقة
+  const fl = F[FL], r = stage.getBoundingClientRect(), cr = card.classList.contains("on") ? card.getBoundingClientRect() : null;
+  const visH = Math.max(120, cr ? Math.min(r.height, cr.top - r.top - 8) : r.height);
+  let w = fl.w, h = fl.h * r.height / visH; if (w / h > r.width / r.height) h = w * r.height / r.width; else w = h * r.width / r.height;
+  const s = h / r.height, vis = visH * s;
+  VB = { f: FL, x: (fl.w - w) / 2, y: (fl.h - vis) / 2, w, h }; applyVB(); }
 function applyVB(){ svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
 function zoom(k, px, py){ const r = stage.getBoundingClientRect(); const fl = F[FL];
   const mx = VB.x + (px == null ? .5 : (px - r.left) / r.width) * VB.w, my = VB.y + (py == null ? .5 : (py - r.top) / r.height) * VB.h;
@@ -241,7 +245,7 @@ function guide(r){
 let WALK = 0;
 function walk(p){
   card.classList.add("mini");
-  const id = ++WALK, SPEED = 25; // وحدة خريطة بالثانية (بطيء مثل المشي)
+  const id = ++WALK, SPEED = 57; // وحدة خريطة بالثانية (بطيء مثل المشي)
   let i = 0, t0 = null;
   const step = () => {
     if (id !== WALK) return;
@@ -288,7 +292,7 @@ function homeList(){
   const used = new Set(DEPTS.map(d => d[0]).concat("hall"));
   const rest = Object.values(R).filter(r => !used.has(r.cat) && r.cat !== "doc").sort((a, b) => a.title.localeCompare(b.title, "ar", { numeric: true }));
   h += `<div class="grp">🏢 بقية الغرف</div><div class="lst">${rest.map(item).join("")}</div>`;
-  showCard(h); card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => select(b.dataset.id));
+  showCard(h); VB = null; fit(); card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => select(b.dataset.id));
 }
 // ===== البحث =====
 const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[()\s]+/g, " ").trim();
