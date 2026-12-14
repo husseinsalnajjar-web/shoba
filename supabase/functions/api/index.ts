@@ -1135,6 +1135,19 @@ Deno.serve(async (req) => {
     if (!tgUser) return json({ error: "افتح التطبيق من داخل تيليكرام" }, 403);
     return json({ ok: true, token: await makeWebToken(tgUser) });
   }
+  // ===== أجهزتي + تسجيل خروج من كل الأجهزة (لأي مستخدم) =====
+  if (body.action === "my_devices" || body.action === "logout_all") {
+    if (!user) return json({ error: "سجّل دخولك أول" }, 401);
+    if (body.action === "logout_all") {
+      // يلغي كل جلسات الموقع القديمة، ويعطي هذا الجهاز جلسة جديدة حتى ما يطلع منه
+      await db.from("token_revoke").upsert({ uid: user.id, before: new Date(Date.now() - 1000).toISOString() });
+      await db.from("user_devices").delete().eq("uid", user.id).neq("did", String(body.did || ""));
+      const fresh = Number(user.id) < 0 || !body.initData ? await makeWebToken(user) : null;
+      return json({ ok: true, token: fresh });
+    }
+    const { data } = await db.from("user_devices").select("did, ua, first_at, last_at").eq("uid", user.id).order("last_at", { ascending: false }).limit(20);
+    return json({ ok: true, me: String(body.did || ""), data: (data || []).map((d: any) => ({ ...d, did: String(d.did).slice(-6), cur: d.did === body.did })) });
+  }
   if (!admin) return json({ error: "غير مصرح" }, 403);
   const isTop = admin.role === "owner" || admin.role === "rep"; // إدارة المشرفين والسر: المالك والممثلين بس
   // الممثل وإدارة القسم والدكاترة: نفس صلاحيات المالك (ما عدا محادثات الشعب، ممنوعة عليهم بدوال المحادثة)
@@ -1142,6 +1155,15 @@ Deno.serve(async (req) => {
   const owner = isOwner;
   const by = user.username || String(user.id);
   const P = body.payload || {};
+  // ===== السجل الأمني (للمالك بس) =====
+  if (body.action === "sec_log") {
+    if (admin.role !== "owner") return json({ error: "للمالك فقط" }, 403);
+    const { data } = await db.from("security_log").select("id, at, kind, uid, ip, fn, detail").order("at", { ascending: false }).limit(300);
+    const ids = [...new Set((data || []).map((x: any) => x.uid).filter(Boolean))];
+    const { data: st } = ids.length ? await db.from("students").select("tg_id, full_name, first_name").in("tg_id", ids) : { data: [] as any[] };
+    const nm: any = {}; for (const x of st || []) nm[String(x.tg_id)] = x.full_name || x.first_name;
+    return json({ ok: true, data: (data || []).map((x: any) => ({ ...x, name: x.uid ? nm[String(x.uid)] || null : null })) });
+  }
   // ===== المحظورين (للمالك بس): عرض + رفع الحظر =====
   if (body.action === "bans_list" || body.action === "ban_remove" || body.action === "ban_add") {
     if (admin.role !== "owner") return json({ error: "للمالك فقط" }, 403);

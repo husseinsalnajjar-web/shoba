@@ -45,7 +45,9 @@
         if (u.indexOf(SUPABASE_URL + "/functions/v1/") === 0 && init && init.body) {
           if (typeof init.body === "string" && init.body[0] === "{") { const j = JSON.parse(init.body); if (!j.did) { j.did = window.DEVID; init = Object.assign({}, init, { body: JSON.stringify(j) }); } }
           else if (init.body instanceof FormData && !init.body.has("did")) init.body.append("did", window.DEVID);
-          return of(input, init).then(r => { if (r.status === 403) r.clone().json().then(j => { if (j && j.banned) banned(); }).catch(() => {}); return r; });
+          return of(input, init).then(r => { if (r.status === 403) r.clone().json().then(j => { if (j && j.banned) banned(); }).catch(() => {});
+            if (r.status === 401) r.clone().json().then(j => { if (j && j.relogin) { try { localStorage.removeItem("wt"); } catch(e){} if (!sessionStorage.getItem("_rl")) { sessionStorage.setItem("_rl", "1"); location.reload(); } } }).catch(() => {});
+            return r; });
         } } catch(e){}
       return of(input, init);
     };
@@ -16739,7 +16741,46 @@ async function bansSheet(){
     const sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop(), w = sh && sh.querySelector(".stwrap"); if (!w) return r;
     w.insertAdjacentHTML("beforeend", `<div class="stsec"><h4>⛔ المحظورين <small class="hint2">(للمالك بس)</small></h4>
       <button id="bnOpen" style="width:100%;min-height:44px;border:0;border-radius:14px;background:#2b0f12;color:#fff;font:inherit;font-weight:800;cursor:pointer">شوف المحظورين</button></div>`);
+    w.querySelector("#bnOpen").insertAdjacentHTML("afterend", `<button id="slOpen" style="width:100%;min-height:44px;margin-top:8px;border:0;border-radius:14px;background:#0f1b2b;color:#fff;font:inherit;font-weight:800;cursor:pointer">🛡️ السجل الأمني</button>`);
     w.querySelector("#bnOpen").onclick = () => bansSheet();
+    w.querySelector("#slOpen").onclick = () => secLogSheet();
+    return r; }; }
+// ===== السجل الأمني (للمالك) =====
+const SEC_KIND = { device_caught: ["📱", "انمسك جهاز محظور"], blocked_device: ["⛔", "جهاز محظور حاول يدخل"], rate_limit: ["🚦", "طلبات كثيرة"], spam: ["📨", "سبام"],
+  reg_flood: ["🧱", "محاولات تسجيل كثيرة"], reg_rejected: ["🚫", "تسجيل باسم مو بالقوائم"], new_device: ["🆕", "دخول من جهاز جديد"] };
+function secLogSheet(){
+  sheet("🛡️ السجل الأمني", `<div class="fqp" id="slF" style="padding:0 0 8px;flex-wrap:wrap"></div><div id="slL" class="hint2" style="padding:10px 0">يحمّل…</div>`, async sh => {
+    let j; try { j = await api("sec_log", {}); } catch(e){ sh.querySelector("#slL").textContent = e.message; return; }
+    const L = j.data || [], kinds = [...new Set(L.map(x => x.kind))]; let f = "";
+    const draw = () => { const R = L.filter(x => !f || x.kind === f);
+      sh.querySelector("#slF").innerHTML = `<button data-k="" class="${f ? "" : "on"}">الكل (${L.length})</button>` + kinds.map(k => `<button data-k="${k}" class="${f === k ? "on" : ""}">${(SEC_KIND[k] || ["•", k])[0]} ${(SEC_KIND[k] || ["", k])[1]} (${L.filter(x => x.kind === k).length})</button>`).join("");
+      sh.querySelector("#slL").innerHTML = R.length ? R.map(x => `<div style="padding:9px 11px;margin-bottom:6px;border:1px solid var(--line,#e5e7eb);border-radius:12px">
+        <b>${(SEC_KIND[x.kind] || ["•", x.kind])[0]} ${esc((SEC_KIND[x.kind] || ["", x.kind])[1])}</b> <small class="hint2">• ${new Date(x.at).toLocaleString("ar-IQ", { timeZone: "Asia/Baghdad", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" })}</small>
+        <small class="hint2" style="display:block">${x.name ? esc(x.name) + " • " : x.uid ? "حساب " + x.uid + " • " : ""}${x.ip ? "IP " + esc(x.ip) + " • " : ""}${esc(x.fn || "")}</small>
+        ${x.detail ? `<small style="display:block;opacity:.85;word-break:break-word">${esc(x.detail)}</small>` : ""}
+        ${x.uid ? `<button data-ban="${x.uid}" style="margin-top:6px;border:0;border-radius:9px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;background:#fde8e8;color:#a11;cursor:pointer">حظر هذا الحساب</button>` : ""}</div>`).join("")
+        : `<p class="hint2">ماكو أحداث.</p>`;
+      sh.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { f = b.dataset.k; draw(); });
+      sh.querySelectorAll("[data-ban]").forEach(b => b.onclick = async () => { if (!confirm("تحظر هذا الحساب وجهازه للأبد؟")) return;
+        b.disabled = true; try { await api("ban_add", { tg_id: b.dataset.ban, reason: "حظر من السجل الأمني" }); toast("انحظر ✓"); b.textContent = "انحظر ✓"; } catch(e){ b.disabled = false; toast(e.message); } }); };
+    draw();
+  });
+}
+// ===== أجهزتي (لكل المستخدمين) =====
+{ const _as3 = appearanceSheet; appearanceSheet = function(){ const r = _as3.apply(this, arguments);
+    const sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop(), w = sh && sh.querySelector(".stwrap"); if (!w) return r;
+    w.insertAdjacentHTML("beforeend", `<div class="stsec"><h4>🔐 أجهزتي</h4><div id="mdL" class="hint2">يحمّل…</div>
+      <button id="mdOut" style="width:100%;min-height:42px;margin-top:8px;border:1px solid #f3c2c2;border-radius:13px;background:#fff5f5;color:#a11;font:inherit;font-weight:800;cursor:pointer">سجّل خروج من كل الأجهزة الثانية</button>
+      <p class="hint2" style="margin:6px 0 0">إذا تشوف جهاز مو مالك، اضغط الزر وغيّر يوزرك إذا لازم.</p></div>`);
+    const host = w.querySelector("#mdL");
+    api("my_devices", {}).then(j => { const L = j.data || [];
+      const nm = ua => /iPhone|iPad/.test(ua) ? "📱 آيفون" : /Android/.test(ua) ? "📱 أندرويد" : /Windows/.test(ua) ? "💻 ويندوز" : /Mac/.test(ua) ? "💻 ماك" : "🖥️ جهاز";
+      const br = ua => /Telegram/.test(ua) ? " • تيليكرام" : /CriOS|Chrome/.test(ua) ? " • كروم" : /Safari/.test(ua) ? " • سفاري" : "";
+      host.innerHTML = L.length ? L.map(d => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line,#e5e7eb)">
+        <span>${nm(d.ua || "")}${br(d.ua || "")}${d.cur ? ` <b style="color:#0e9f82">(هذا الجهاز)</b>` : ""}</span><small>${new Date(d.last_at).toLocaleDateString("ar-IQ")}</small></div>`).join("") : "هذا الجهاز بس.";
+    }).catch(() => { host.textContent = "ما گدرنا نجيب الأجهزة"; });
+    w.querySelector("#mdOut").onclick = async () => { if (!confirm("يطلع حسابك من كل الأجهزة الثانية (بالموقع). هذا الجهاز يبقى داخل.")) return;
+      try { const j = await api("logout_all", {}); if (j.token) { WEBTOK = j.token; try { localStorage.setItem("wt", j.token); } catch(e){} } toast("طلعنا حسابك من باقي الأجهزة ✓"); } catch(e){ toast(e.message); } };
     return r; }; }
 </script>
 <style id="viewAsStyle">
