@@ -216,8 +216,8 @@ function focusRoom(r){ const fl = F[r.f], w = Math.min(D(fl).w, ROT ? 360 : 520)
   stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
   stage.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false }); }
 document.getElementById("zin").onclick = () => zoom(1.4); document.getElementById("zout").onclick = () => zoom(1 / 1.4); document.getElementById("zfit").onclick = fit;
-let ROT_ON = (() => { try { return localStorage.getItem("map_rot") !== "0"; } catch(e) { return true; } })();
-document.getElementById("rotb").onclick = () => { ROT_ON = !ROT_ON; try { localStorage.setItem("map_rot", ROT_ON ? "1" : "0"); } catch(e){} VB = null; draw(); };
+let ROT_ON = (() => { try { return localStorage.getItem("map_rot2") === "1"; } catch(e) { return false; } })();
+document.getElementById("rotb").onclick = () => { ROT_ON = !ROT_ON; try { localStorage.setItem("map_rot2", ROT_ON ? "1" : "0"); } catch(e){} VB = null; draw(); };
 // حفظ صورة الطابق المعروض على الجهاز (بالآيفون تطلع قائمة المشاركة ← حفظ الصورة)
 document.getElementById("save").onclick = async () => {
   const fl = F[FL], name = `خريطة ${fl.name}.jpg`;
