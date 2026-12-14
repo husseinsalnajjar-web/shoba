@@ -31,6 +31,28 @@ async function lists() {
   return cache;
 }
 
+// ===== اسم الحساب للتنبيهات (بدل الرقم) =====
+const nameCache = new Map<string, string>();
+async function nameOf(uid: string) {
+  if (nameCache.has(uid)) return nameCache.get(uid)!;
+  let n = "";
+  try {
+    const [s, a] = await Promise.all([
+      rest(`students?select=full_name,first_name,username&tg_id=eq.${encodeURIComponent(uid)}`).then((x) => x.json()),
+      rest(`admins?select=role,username&tg_id=eq.${encodeURIComponent(uid)}`).then((x) => x.json()),
+    ]);
+    const st = Array.isArray(s) ? s[0] : null, ad = Array.isArray(a) ? a[0] : null;
+    const RL: Record<string, string> = { owner: "المالك", rep: "ممثل", admin: "مشرف", head: "رئيس قسم", coord: "منسق", doctor: "دكتور" };
+    const un = st?.username || ad?.username;
+    n = (st?.full_name || st?.first_name || "حساب بدون اسم") + (un ? ` (@${un})` : "") + (ad?.role ? ` — ${RL[ad.role] || ad.role}` : "");
+  } catch { n = "حساب " + uid; }
+  nameCache.set(uid, n); return n;
+}
+const UA = (ua: string) => {
+  const os = /iPhone/.test(ua) ? "آيفون" : /iPad/.test(ua) ? "آيباد" : /Android/.test(ua) ? "أندرويد" : /Windows/.test(ua) ? "ويندوز" : /Mac/.test(ua) ? "ماك" : "جهاز";
+  const br = /Telegram/.test(ua) ? "تيليكرام" : /Edg\//.test(ua) ? "إيدج" : /CriOS|Chrome/.test(ua) ? "كروم" : /Firefox|FxiOS/.test(ua) ? "فايرفوكس" : /Safari/.test(ua) ? "سفاري" : "";
+  return os + (br ? " • " + br : "");
+};
 // ===== سجل + تنبيه =====
 const alertAt = new Map<string, number>();
 function log(kind: string, o: { uid?: string | null; did?: string; ip?: string; detail?: string }, alert?: string) {
@@ -39,8 +61,9 @@ function log(kind: string, o: { uid?: string | null; did?: string; ip?: string; 
   if (alert && BOT) {
     const k = kind + ":" + (o.uid || o.did || o.ip || "");
     if (Date.now() - (alertAt.get(k) || 0) < 10 * 60e3) return; alertAt.set(k, Date.now());
-    bg(fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: OWNER, text: "🛡️ تنبيه أمني\n" + alert }) }));
+    bg((async () => { const nm = o.uid ? await nameOf(String(o.uid)) : "";
+      return fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: OWNER, text: "🛡️ تنبيه أمني\n" + alert.split("{name}").join(nm || "مجهول") }) }); })());
   }
 }
 
@@ -71,8 +94,8 @@ async function trackDevice(uid: string, did: string, ua: string, ip: string, L: 
   if (Array.isArray(ins) && ins.length) {
     const c = await rest(`user_devices?select=did&uid=eq.${encodeURIComponent(uid)}`).then((x) => x.json()).catch(() => []);
     const n = Array.isArray(c) ? c.length : 1;
-    if (n > 1) log("new_device", { uid, did, ip, detail: `جهاز رقم ${n} • ${ua.slice(0, 120)}` },
-      L.admins.has(uid) ? `حساب إداري (${uid}) دخل من جهاز جديد (جهازه رقم ${n})\n📱 ${ua.slice(0, 120)}\nإذا مو هو، احذفه من المشرفين.` : undefined);
+    if (n > 1) log("new_device", { uid, did, ip, detail: `جهاز رقم ${n} • ${UA(ua)}` },
+      L.admins.has(uid) ? `{name} دخل من جهاز جديد (جهازه رقم ${n})\n📱 ${UA(ua)}\nإذا مو هو، احذفه من المشرفين.` : undefined);
   } else bg(rest(`user_devices?uid=eq.${encodeURIComponent(uid)}&did=eq.${encodeURIComponent(did)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ last_at: new Date().toISOString(), ip }) }));
 }
 
@@ -95,7 +118,7 @@ const orig = Deno.serve.bind(Deno);
         if (did && L.dids.has(did)) { log("blocked_device", { uid, did, ip, detail: String(b.action || "") }); return deny(); }
         if (uid && L.uids.has(uid)) {
           if (did && !L.dids.has(did)) { L.dids.add(did); bg(rest("device_bans", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ did, tg_id: Number(uid), at: new Date().toISOString() }) }));
-            log("device_caught", { uid, did, ip, detail: ua.slice(0, 150) }, `انمسك جهاز حساب محظور (${uid}) وانحظر الجهاز للأبد`); }
+            log("device_caught", { uid, did, ip, detail: ua.slice(0, 150) }, `انمسك جهاز الحساب المحظور {name} (📱 ${UA(ua)}) وانحظر الجهاز للأبد`); }
           return deny();
         }
         // 2) تسجيل خروج من كل الأجهزة: جلسات الموقع الأقدم من وقت الإلغاء ترفض
@@ -106,7 +129,7 @@ const orig = Deno.serve.bind(Deno);
         if (!isAdm && over(key, 150)) { log("rate_limit", { uid, did, ip, detail: FN + ":" + act }, uid ? undefined : `طلبات كثيرة جداً من ${ip || did || "مجهول"} على ${FN}`);
           return J({ error: "طلبات كثيرة، استنى دقيقة وارجع", rate: true }, 429); }
         if (SEND.test(act) && !isAdm && (over("s" + key, 25) || over("S" + key, 300, 3600e3))) {
-          log("spam", { uid, did, ip, detail: FN + ":" + act }, `سبام محتمل: ${uid ? "الحساب " + uid : ip} يدز هواية (${act})`);
+          log("spam", { uid, did, ip, detail: FN + ":" + act }, `سبام محتمل: ${uid ? "{name}" : "IP " + ip} يدز هواية (${act})`);
           return J({ error: "دزيت هواية بوقت قصير، استنى شوية", rate: true }, 429); }
         if (act === "register" && over("R" + (ip || did), 4, 3600e3)) { log("reg_flood", { did, ip, detail: String(b.username || "") }, `محاولات تسجيل كثيرة من نفس الجهاز/الشبكة (${ip})`);
           return J({ error: "محاولات تسجيل كثيرة، جرّب بعد ساعة" }, 429); }
