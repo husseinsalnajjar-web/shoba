@@ -93,8 +93,8 @@ const F = {
   first:{ img:"first.jpg", w:1280, h:621, name:"الطابق الأول", cy:295, cor:[[35,392],[760,1244]], hall:[576,300], hallL:[392,295], hallR:[760,295],
     stairs:{ main:[576,252,"الدرج الرئيسي"], east:[1115,229,"الدرج الشرقي (الأسفل)"] }, cred:[97,547,54,17],
     rooms:[
-      ["f_doc1","مكتب تدريسي","doc",62,178,115,228,"t"],["f_doc2","مكتب تدريسي","doc",209,178,262,228,"t"],["f_doc3","مكتب تدريسي","doc",273,178,326,228,"t"],["f_doc4","مكتب تدريسي","doc",337,178,390,228,"t"],
-      ["f_doc5","مكتب تدريسي","doc",63,361,116,411,"b"],["f_doc6","مكتب تدريسي","doc",136,361,189,411,"b"],["f_doc7","مكتب تدريسي","doc",209,361,262,411,"b"],["f_doc8","مكتب تدريسي","doc",273,361,326,411,"b"],["f_doc9","مكتب تدريسي","doc",337,361,390,411,"b"],
+      ["f_doc1","مكتب تدريسي 1","doc",62,178,115,228,"t"],["f_doc2","مكتب تدريسي 2","doc",209,178,262,228,"t"],["f_doc3","مكتب تدريسي 3","doc",273,178,326,228,"t"],["f_doc4","مكتب تدريسي 4","doc",337,178,390,228,"t"],
+      ["f_doc5","مكتب تدريسي 5","doc",63,361,116,411,"b"],["f_doc6","مكتب تدريسي 6","doc",136,361,189,411,"b"],["f_doc7","مكتب تدريسي 7","doc",209,361,262,411,"b"],["f_doc8","مكتب تدريسي 8","doc",273,361,326,411,"b"],["f_doc9","مكتب تدريسي 9","doc",337,361,390,411,"b"],
       ["f_dean","عميد تكنولوجيا المعلومات","dean",526,107,624,152,"h",[575,165]],["f_moodle","Moodle room","moodle",662,109,749,161,"h",[686,175]],
       ["f_ai","قسم الذكاء الاصطناعي","ai",620,376,702,422,"h",[661,368]],["f_legal","القانونية","legal",703,376,748,422,"h",[725,368]],
       ["f_cam","غرفة الكاميرات","fac",767,178,838,227,"t"],["f_sw4","Lab 4 SW","sw",849,178,920,227,"t"],["f_room","غرفة","fac",932,178,987,227,"t"],["f_sw3","Lab 3 SW","sw",1183,178,1243,227,"t"],
@@ -189,10 +189,10 @@ document.getElementById("zin").onclick = () => zoom(1.4); document.getElementByI
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { FL = b.dataset.f; draw(); });
 // ===== اختيار قاعة + التوجيه =====
 const catChip = c => `<i style="border-color:${CAT[c][0]};background:${CAT[c][1]}"></i>`;
-const opts = sel => `<option value="ground:start" ${sel === "ground:start" ? "selected" : ""}>🚪 باب الدخول (المدخل)</option>` +
+const opts = sel => `<option value="ground:start" ${sel === "ground:start" ? "selected" : ""}>🚪 باب الدخول (المدخل)</option>` + (sel !== "ground:start" && !Object.values(R).some(r => r.node === sel) ? "" : "") +
   Object.values(R).filter(r => r.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(r => `<option value="${r.node}" ${sel === r.node ? "selected" : ""}>${esc(r.title)} • ${F[r.f].name}</option>`).join("");
 function select(id, keepView){
-  const r = R[id]; if (!r) return; SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
+  const r = R[id]; if (!r) return; WALK++; SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
   draw(); if (!keepView) focusRoom(r);
   try { history.replaceState(null, "", "#" + id); } catch(e){}
   card.innerHTML = `<h2>${catChip(r.cat)}${esc(r.title)}</h2><p>${F[r.f].name} • ${CAT[r.cat][2]}</p>
@@ -215,8 +215,46 @@ function guide(r){
   else txt = `امشي على الخط الأحمر من النقطة الزرقاء لحد <b>${esc(r.title)}</b> (النقطة الحمرا).`;
   if (r.cat === "cyb" && r.f === "ground") txt += `<br>💡 غرف الأمن السيبراني تحت الدرج الشرقي.`;
   if (r.cat === "cyb" && r.f === "first") txt += `<br>💡 عند بداية النزول من الدرج تكون مختبرات الأمن السيبراني أمامك.`;
+  txt += `<br><button id="walk">🚶 امشي وياي</button>`;
   st.innerHTML = txt; st.classList.add("on");
+  document.getElementById("walk").onclick = () => walk(p);
   const nb = document.getElementById("nextF"); if (nb) nb.onclick = () => { FL = r.f; VB = null; draw(); focusRoom(r); };
+}
+// ===== امشي وياي: نقطة تمشي على الطريق ببطء =====
+let WALK = 0;
+function walk(p){
+  const id = ++WALK, SPEED = 38; // وحدة خريطة بالثانية (بطيء مثل المشي)
+  let i = 0, t0 = null;
+  const step = () => {
+    if (id !== WALK) return;
+    if (i >= p.length - 1) { toast("وصلت ✓"); return; }
+    const a = N[p[i]], b = N[p[i + 1]];
+    if (a.f !== b.f) { toast(b.f === "first" ? "اصعد الدرج ⬆" : "انزل الدرج ⬇"); i++; setTimeout(() => { FL = b.f; VB = null; draw(); step(); }, 1600); return; }
+    if (FL !== a.f) { FL = a.f; VB = null; draw(); }
+    const d = Math.hypot(b.x - a.x, b.y - a.y), dur = Math.max(200, d / SPEED * 1000);
+    t0 = performance.now();
+    const fr = now => {
+      if (id !== WALK) return;
+      const k = Math.min(1, (now - t0) / dur), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+      let dot = svg.querySelector("#walker");
+      if (!dot) { dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.id = "walker"; dot.setAttribute("r", 11); dot.setAttribute("class", "me"); svg.appendChild(dot); }
+      dot.setAttribute("cx", x); dot.setAttribute("cy", y);
+      const r = stage.getBoundingClientRect(), w = Math.min(F[FL].w, 420);
+      VB = { f: FL, x: x - w / 2, y: y - w * r.height / r.width / 2, w, h: w * r.height / r.width }; applyVB();
+      if (k < 1) requestAnimationFrame(fr); else { i++; step(); }
+    };
+    requestAnimationFrame(fr);
+  };
+  step();
+}
+// ===== الباركود: ?at=قاعة → «انت هنا» + وين تريد تروح =====
+function hereMode(at){
+  const r = R[at]; if (!r) return; FROM = r.node; FL = r.f; VB = null; draw(); focusRoom(r);
+  card.innerHTML = `<h2>${catChip(r.cat)}انت هسه يم: ${esc(r.title)}</h2><p>${F[r.f].name} • وين تريد تروح؟ اختار أو ابحث فوگ 👆</p>
+    <div class="row"><select id="to"><option value="">— اختار وجهتك —</option>${Object.values(R).filter(x => x.id !== at && x.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(x => `<option value="${x.id}">${esc(x.title)} • ${F[x.f].name}</option>`).join("")}</select></div>`;
+  card.classList.add("on");
+  card.querySelector("#to").onchange = e => { const d = R[e.target.value]; if (!d) return; select(d.id); guide(d); };
+  q.focus({ preventScroll: true });
 }
 // ===== البحث =====
 const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[()\s]+/g, " ").trim();
@@ -229,10 +267,11 @@ document.addEventListener("click", e => { if (!e.target.closest(".srch")) res.cl
 const toast = t => { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1800); };
 addEventListener("resize", () => { if (VB) { const r = stage.getBoundingClientRect(); VB.h = VB.w * r.height / r.width; applyVB(); } });
 // رابط مباشر لقاعة: map/#g_cyb1
-draw(); { const h = decodeURIComponent(location.hash.slice(1)); if (R[h]) setTimeout(() => select(h), 60); }
+draw(); { const at = new URLSearchParams(location.search).get("at"); const h = decodeURIComponent(location.hash.slice(1));
+  if (R[at]) setTimeout(() => hereMode(at), 60); else if (R[h]) setTimeout(() => select(h), 60); }
 addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (R[h] && h !== SEL) select(h); });
 // يشتغل بدون نت بعد أول فتحة
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(() => {});
 </script>
 </body>
 </html>
