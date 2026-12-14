@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خريطة كلية تكنولوجيا المعلومات — البوصلة</title>
+<meta name="description" content="خريطة تفاعلية لكلية تكنولوجيا المعلومات: ابحث عن أي قاعة أو مختبر واعرف الطريق إليها.">
+<meta name="theme-color" content="#f8f4ee">
+<meta property="og:title" content="خريطة كلية تكنولوجيا المعلومات">
+<meta property="og:description" content="ابحث عن أي قاعة أو مختبر واعرف الطريق إليها — من تطبيق البوصلة">
+<meta property="og:image" content="https://husseinsalnajjar-web.github.io/shoba/map/ground.jpg">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css">
+<style>
+:root{--bg:#f8f4ee;--card:#fff;--ink:#1f2328;--hint:#6b7280;--line:#e6ded2;--acc:#0e9f82;--route:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Readex Pro Variable","Readex Pro",system-ui,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column}
+header{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center;gap:10px}
+.top img{width:34px;height:34px;border-radius:9px}
+.top h1{font-size:17px;margin:0;line-height:1.3}.top small{display:block;font-size:11.5px;color:var(--hint);font-weight:500}
+.top a{margin-inline-start:auto;font-size:12px;color:var(--acc);text-decoration:none;font-weight:700;white-space:nowrap}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#ece5da}
+.seg button{flex:1;min-height:40px;border:0;border-radius:11px;background:none;color:var(--hint);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px -3px rgba(0,0,0,.2)}
+.srch{position:relative}
+.srch input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:0 40px 0 14px;font:inherit;font-size:15px;color:var(--ink);outline:none}
+.srch input:focus{border-color:var(--acc)}
+.srch svg{position:absolute;right:13px;top:13px;width:18px;height:18px;color:var(--hint)}
+.res{position:absolute;z-index:20;inset-inline:0;top:48px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 30px -12px rgba(0,0,0,.3);max-height:50vh;overflow:auto;display:none}
+.res.on{display:block}
+.res button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 14px;border:0;border-bottom:1px solid #f1ece4;background:none;font:inherit;text-align:start;cursor:pointer;color:var(--ink)}
+.res button:last-child{border:0}.res i{width:12px;height:12px;border-radius:4px;flex:none;border:2px solid}
+.res small{margin-inline-start:auto;color:var(--hint);font-size:12px}
+.stage{position:relative;flex:1;min-height:0;margin:0 10px;border-radius:18px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none}
+.stage svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.hot{fill:transparent;cursor:pointer}
+.hot.sel{fill:rgba(14,159,130,.14);stroke:var(--acc);stroke-width:3;rx:9}
+.hot.dst{fill:rgba(239,68,68,.12);stroke:var(--route);stroke-width:3}
+.route{fill:none;stroke:var(--route);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 10;animation:dash 1s linear infinite}
+.route2{fill:none;stroke:rgba(239,68,68,.25);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+@keyframes dash{to{stroke-dashoffset:-11}}
+.pin{fill:var(--route);stroke:#fff;stroke-width:3}
+.me{fill:#2563eb;stroke:#fff;stroke-width:3}
+.ctl{position:absolute;bottom:12px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
+.ctl button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 4px 12px -6px rgba(0,0,0,.25)}
+.card{margin:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:12px 14px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);display:none}
+.card.on{display:block;animation:up .2s ease}
+@keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}.card h2 i{width:14px;height:14px;border-radius:5px;border:2px solid;flex:none}
+.card p{margin:4px 0 0;color:var(--hint);font-size:13px;line-height:1.6}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row button,.row select{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;padding:0 10px}
+.row .go{background:var(--acc);border-color:var(--acc);color:#fff}
+.steps{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:13.5px;line-height:1.8;display:none}
+.steps.on{display:block}.steps b{color:#7f1d1d}
+.steps button{margin-top:6px;border:0;border-radius:10px;background:var(--route);color:#fff;font:inherit;font-weight:800;padding:8px 12px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><img src="../icon-192.png" alt=""><div><h1>خريطة كلية تكنولوجيا المعلومات</h1><small>اضغط على أي قاعة، أو ابحث عنها، وخلّيها توجّهك</small></div><a href="../" id="appLink">البوصلة ←</a></div>
+  <div class="seg" id="seg"><button data-f="ground" class="on">الطابق الأرضي</button><button data-f="first">الطابق الأول</button></div>
+  <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="ابحث: قاعة، مختبر، قسم، Lab 3، Room 5…" autocomplete="off"><div class="res" id="res"></div></div>
+</header>
+<div class="stage" id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button></div></div>
+<div class="card" id="card"></div>
+<div class="toast" id="toast"></div>
+<script>
+// ===== بيانات الخريطة: نفس الصورتين بالضبط، والقاعات فوگها كمناطق تنضغط =====
+const CAT = { net:["#14866d","#d6f7ef","قاعات الشبكات"], sw:["#2f6fd6","#dbe9ff","قاعات البرمجيات"], cyb:["#7c4dde","#ece5ff","الأمن السيبراني"], grad:["#c0306a","#ffe3ee","الدراسات العليا"],
+  reg:["#1d8a4a","#dcf7e6","قسم التسجيل"], info:["#c27411","#fff1d6","الاستعلامات"], fac:["#5b6472","#e5e7eb","صحيات ومصلى وغرف أخرى"], doc:["#b0245d","#fde4ef","مكاتب الدكاترة"],
+  ai:["#1d8a4a","#dcf7e6","قسم الذكاء الاصطناعي"], legal:["#c27411","#fff1d6","القانونية"], moodle:["#c2501a","#ffe9d6","Moodle room"], dean:["#0f7d8a","#d9f6fa","العمادة"], hall:["#4b5563","#eef2ee","مداخل وصالات"] };
+const F = {
+  ground:{ img:"ground.jpg", w:1280, h:682, name:"الطابق الأرضي", cy:315, cor:[[33,374],[684,1247]], hall:[529,330], hallL:[374,315], hallR:[684,315],
+    stairs:{ main:[529,292,"الدرج الرئيسي"], east:[1080,256,"الدرج الشرقي (قرب الأمن السيبراني)"] }, cred:[118,636,54,17],
+    rooms:[
+      ["g_net5","Room (Net) 5","net",41,206,104,254,"t"],["g_net2","Room (Net) 2","net",175,206,236,254,"t"],["g_net1","Room (Net) 1","net",243,206,305,254,"t"],["g_grad1","قاعة الدراسات العليا","grad",310,206,372,254,"t"],
+      ["g_net6","Room (Net) 6","net",41,375,104,423,"b"],["g_net4","Room (Net) 4","net",110,375,172,423,"b"],["g_exam","اللجنة الامتحانية (NET)","net",178,375,240,423,"b"],["g_netd","قسم NET","net",246,375,308,423,"b"],["g_net3","Room (Net) 3","net",311,375,373,423,"b"],
+      ["g_conf","قاعة المؤتمرات","sw",484,92,574,152,"h",[529,165]],["g_reg","قسم التسجيل","reg",443,444,529,545,"h",[486,440]],["g_ent","المدخل","hall",588,444,684,528,"h",[636,440]],
+      ["g_info","الاستعلامات","info",682,375,726,460,"b"],
+      ["g_swlounge","مقرية قسم البرمجة (SW)","sw",741,206,807,254,"t"],["g_sw2","Room (sw) 2","sw",818,206,880,254,"t"],["g_sw4","Room (sw) 4","sw",895,206,956,254,"t"],
+      ["g_wc","صحيات","fac",991,197,1029,226,"t",[1010,256]],["g_prayer","مصلى","fac",991,228,1029,256,"t"],
+      ["g_cyb3","room (CYB) 3","cyb",1017,93,1079,139,"c"],["g_cyb2","room (CYB) 2","cyb",1081,93,1144,139,"c"],["g_cyb4","room (CYB) 4","cyb",1017,141,1079,185,"c"],["g_cyb1","room (CYB) 1","cyb",1081,141,1144,185,"c"],
+      ["g_swd","قسم (SW)","sw",741,375,807,423,"b"],["g_sw1","Room (sw) 1","sw",818,375,880,423,"b"],["g_sw3","Room (sw) 3","sw",895,375,956,423,"b"],
+      ["g_grad2","قاعة الدراسات العليا","grad",1034,375,1113,423,"b"],["g_sw5","Room (sw) 5","sw",1118,375,1176,423,"b"],["g_sw6","Room (sw) 6","sw",1182,375,1240,423,"b"] ],
+    cybHub:[1080,190], start:[636,525,"باب الدخول"] },
+  first:{ img:"first.jpg", w:1280, h:621, name:"الطابق الأول", cy:295, cor:[[35,392],[760,1244]], hall:[576,300], hallL:[392,295], hallR:[760,295],
+    stairs:{ main:[576,252,"الدرج الرئيسي"], east:[1115,229,"الدرج الشرقي (الأسفل)"] }, cred:[97,547,54,17],
+    rooms:[
+      ["f_doc1","مكتب تدريسي","doc",62,178,115,228,"t"],["f_doc2","مكتب تدريسي","doc",209,178,262,228,"t"],["f_doc3","مكتب تدريسي","doc",273,178,326,228,"t"],["f_doc4","مكتب تدريسي","doc",337,178,390,228,"t"],
+      ["f_doc5","مكتب تدريسي","doc",63,361,116,411,"b"],["f_doc6","مكتب تدريسي","doc",136,361,189,411,"b"],["f_doc7","مكتب تدريسي","doc",209,361,262,411,"b"],["f_doc8","مكتب تدريسي","doc",273,361,326,411,"b"],["f_doc9","مكتب تدريسي","doc",337,361,390,411,"b"],
+      ["f_dean","عميد تكنولوجيا المعلومات","dean",526,107,624,152,"h",[575,165]],["f_moodle","Moodle room","moodle",662,109,749,161,"h",[686,175]],
+      ["f_ai","قسم الذكاء الاصطناعي","ai",620,376,702,422,"h",[661,368]],["f_legal","القانونية","legal",703,376,748,422,"h",[725,368]],
+      ["f_cam","غرفة الكاميرات","fac",767,178,838,227,"t"],["f_sw4","Lab 4 SW","sw",849,178,920,227,"t"],["f_room","غرفة","fac",932,178,987,227,"t"],["f_sw3","Lab 3 SW","sw",1183,178,1243,227,"t"],
+      ["f_cyb3","lab (CYB) 3","cyb",1014,45,1107,105,"c"],["f_cyb2","lab (CYB) 2","cyb",1114,45,1207,105,"c"],["f_cyb4","lab (CYB) 4","cyb",1014,110,1107,171,"c"],["f_cyb1","lab (CYB) 1","cyb",1114,110,1207,171,"c"],
+      ["f_net1","lab 1 (net)","net",767,361,838,411,"b"],["f_net2","lab 2 (net)","net",849,361,920,411,"b"],["f_net3","lab 3 (net)","net",932,361,1003,411,"b"],["f_net4","lab 4 (net)","net",1052,361,1111,411,"b"],
+      ["f_sw1","Lab 1 SW","sw",1117,361,1177,411,"b"],["f_sw2","Lab 2 SW","sw",1183,361,1243,411,"b"] ],
+    cybHub:[1110,177] }
+};
+// ===== بناء شبكة الممرات للتوجيه =====
+const N = {}, E = {}, R = {};
+const addN = (id, f, x, y) => { N[id] = { f, x, y }; E[id] = E[id] || []; return id; };
+const link = (a, b, extra) => { const A = N[a], B = N[b]; const d = (A.f === B.f ? Math.hypot(A.x - B.x, A.y - B.y) : 0) + (extra || 0); E[a].push([b, d]); E[b].push([a, d]); };
+for (const [fk, fl] of Object.entries(F)) {
+  const hc = addN(fk + ":hall", fk, ...fl.hall), hl = addN(fk + ":hallL", fk, ...fl.hallL), hr = addN(fk + ":hallR", fk, ...fl.hallR);
+  link(hc, hl); link(hc, hr);
+  const corPts = [[], []]; // نقاط على كل ممر
+  const onCor = x => fl.cor[0][0] <= x && x <= fl.cor[0][1] + 2 ? 0 : 1;
+  const st = fl.stairs;
+  const sm = addN(fk + ":stairMain", fk, st.main[0], st.main[1]); link(sm, hc);
+  const se = addN(fk + ":stairEast", fk, st.east[0], st.east[1]); const seC = addN(fk + ":stairEastC", fk, st.east[0], fl.cy); link(se, seC); corPts[1].push(seC);
+  const hub = addN(fk + ":cyb", fk, ...fl.cybHub); link(hub, se);
+  for (const r of fl.rooms) {
+    const [id, title, cat, x1, y1, x2, y2, side, door] = r, cx = (x1 + x2) / 2;
+    R[id] = { id, title, cat, f: fk, x1, y1, x2, y2, cx, cy: (y1 + y2) / 2 };
+    if (side === "c") { R[id].node = hub; continue; }
+    if (side === "h") { const d = addN(id, fk, ...(door || [cx, y2])); link(d, hc); R[id].node = d; continue; }
+    const dx = door ? door[0] : cx, dy = door ? door[1] : (side === "t" ? y2 : y1);
+    const d = addN(id, fk, dx, dy), c = addN(id + ":c", fk, dx, fl.cy); link(d, c); corPts[onCor(dx)].push(c); R[id].node = d;
+  }
+  corPts[0].push(hl); corPts[1].push(hr);
+  for (const L of corPts) { L.sort((a, b) => N[a].x - N[b].x); for (let i = 1; i < L.length; i++) link(L[i - 1], L[i]); }
+  if (fl.start) { const s = addN(fk + ":start", fk, fl.start[0], fl.start[1]); link(s, "g_ent"); }
+}
+link("ground:stairMain", "first:stairMain", 80); link("ground:stairEast", "first:stairEast", 80);
+// الدرج ممرّ بين الطابقين
+function route(a, b){
+  const dist = { [a]: 0 }, prev = {}, Q = new Set(Object.keys(N));
+  while (Q.size) { let u = null, best = Infinity; for (const k of Q) if ((dist[k] ?? Infinity) < best) { best = dist[k]; u = k; }
+    if (u === null || u === b) break; Q.delete(u);
+    for (const [v, w] of E[u]) { const nd = best + w; if (nd < (dist[v] ?? Infinity)) { dist[v] = nd; prev[v] = u; } } }
+  if (!(b in dist)) return null; const p = [b]; while (p[0] !== a) p.unshift(prev[p[0]]); return p;
+}
+// ===== العرض =====
+const svg = document.getElementById("svg"), stage = document.getElementById("stage"), card = document.getElementById("card");
+let FL = "ground", SEL = null, RT = null, FROM = "ground:start", VB = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+function draw(){
+  const fl = F[FL];
+  let h = `<image href="${fl.img}" x="0" y="0" width="${fl.w}" height="${fl.h}"/>`;
+  // «المؤسس» يم اسم حسين سعد محمد
+  const [cx, cy, cw, ch] = fl.cred;
+  h += `<g><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="8.5" fill="url(#gold)"/><text x="${cx + cw / 2}" y="${cy + 12.3}" font-size="10" font-weight="800" fill="#fff" text-anchor="middle" font-family="Readex Pro Variable,system-ui">★ المؤسس</text></g>`;
+  if (RT) { const segs = []; let cur = [];
+    for (const k of RT) { const n = N[k]; if (n.f === FL) cur.push(`${n.x},${n.y}`); else if (cur.length) { segs.push(cur); cur = []; } }
+    if (cur.length) segs.push(cur);
+    for (const s of segs) if (s.length > 1) h += `<polyline class="route2" points="${s.join(" ")}"/><polyline class="route" points="${s.join(" ")}"/>`;
+    const a = N[RT[0]], b = N[RT[RT.length - 1]];
+    if (a.f === FL) h += `<circle class="me" cx="${a.x}" cy="${a.y}" r="9"/>`;
+    if (b.f === FL) h += `<circle class="pin" cx="${b.x}" cy="${b.y}" r="9"/>`; }
+  for (const r of Object.values(R)) if (r.f === FL) {
+    const cls = "hot" + (SEL === r.id ? (RT ? " dst" : " sel") : "");
+    h += `<rect class="${cls}" data-id="${r.id}" x="${r.x1}" y="${r.y1}" width="${r.x2 - r.x1}" height="${r.y2 - r.y1}" rx="9"/>`; }
+  svg.innerHTML = `<defs><linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#d4a017"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>` + h;
+  if (!VB || VB.f !== FL) fit(); else applyVB();
+  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.f === FL));
+}
+function fit(){ const fl = F[FL], r = stage.getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
+  let w = fl.w, h = fl.h; if (w / h > ar) h = w / ar; else w = h * ar; VB = { f: FL, x: (fl.w - w) / 2, y: (fl.h - h) / 2, w, h }; applyVB(); }
+function applyVB(){ svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
+function zoom(k, px, py){ const r = stage.getBoundingClientRect(); const fl = F[FL];
+  const mx = VB.x + (px == null ? .5 : (px - r.left) / r.width) * VB.w, my = VB.y + (py == null ? .5 : (py - r.top) / r.height) * VB.h;
+  const nw = Math.max(fl.w / 6, Math.min(fl.w * 1.6, VB.w / k)), s = nw / VB.w;
+  VB.x = mx - (mx - VB.x) * s; VB.y = my - (my - VB.y) * s; VB.w = nw; VB.h *= s; applyVB(); }
+function focusRoom(r){ const fl = F[r.f], w = Math.min(fl.w, 520), rr = stage.getBoundingClientRect(), h = w * rr.height / rr.width;
+  VB = { f: r.f, x: r.cx - w / 2, y: r.cy - h / 2, w, h }; applyVB(); }
+// سحب وتكبير بإصبعين
+{ const P = new Map(); let last = null, d0 = 0, moved = 0, tapT = 0;
+  stage.addEventListener("pointerdown", e => { stage.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+    if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } last = [e.clientX, e.clientY]; });
+  stage.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; const r = stage.getBoundingClientRect();
+    if (P.size === 1) { const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = 1;
+      VB.x -= dx * VB.w / r.width; VB.y -= dy * VB.h / r.height; applyVB(); last = [e.clientX, e.clientY]; }
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 2) { moved = 1; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) zoom(d / d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); d0 = d; } });
+  const up = e => { P.delete(e.pointerId); d0 = 0; if (P.size === 1) last = [...P.values()][0];
+    if (!moved && e.type === "pointerup") { const t = Date.now(); const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (t - tapT < 300) { zoom(1.8, e.clientX, e.clientY); tapT = 0; return; } tapT = t;
+      const id = hit && hit.dataset && hit.dataset.id; if (id) select(id, true); } };
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  stage.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false }); }
+document.getElementById("zin").onclick = () => zoom(1.4); document.getElementById("zout").onclick = () => zoom(1 / 1.4); document.getElementById("zfit").onclick = fit;
+document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { FL = b.dataset.f; draw(); });
+// ===== اختيار قاعة + التوجيه =====
+const catChip = c => `<i style="border-color:${CAT[c][0]};background:${CAT[c][1]}"></i>`;
+const opts = sel => `<option value="ground:start" ${sel === "ground:start" ? "selected" : ""}>🚪 باب الدخول (المدخل)</option>` +
+  Object.values(R).filter(r => r.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(r => `<option value="${r.node}" ${sel === r.node ? "selected" : ""}>${esc(r.title)} • ${F[r.f].name}</option>`).join("");
+function select(id, keepView){
+  const r = R[id]; if (!r) return; SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
+  draw(); if (!keepView) focusRoom(r);
+  try { history.replaceState(null, "", "#" + id); } catch(e){}
+  card.innerHTML = `<h2>${catChip(r.cat)}${esc(r.title)}</h2><p>${F[r.f].name} • ${CAT[r.cat][2]}</p>
+    <div class="row"><select id="from" aria-label="من وين؟">${opts(FROM)}</select><button class="go" id="go">🧭 وجّهني</button></div>
+    <div class="row"><button id="share">🔗 رابط هاي القاعة</button><button id="close">✕</button></div><div class="steps" id="steps"></div>`;
+  card.classList.add("on");
+  card.querySelector("#from").onchange = e => { FROM = e.target.value; };
+  card.querySelector("#go").onclick = () => guide(r);
+  card.querySelector("#close").onclick = () => { card.classList.remove("on"); SEL = null; RT = null; draw(); try { history.replaceState(null, "", location.pathname); } catch(e){} };
+  card.querySelector("#share").onclick = async () => { const u = location.origin + location.pathname + "#" + id;
+    try { if (navigator.share) await navigator.share({ title: r.title, text: "مكان " + r.title + " بخريطة الكلية", url: u }); else { await navigator.clipboard.writeText(u); toast("انسخ الرابط ✓"); } } catch(e){} };
+}
+function guide(r){
+  const p = route(FROM, r.node); if (!p) return toast("ما لگينا طريق");
+  RT = p; const a = N[p[0]]; FL = a.f; VB = null; draw();
+  const st = document.getElementById("steps"); const floors = [...new Set(p.map(k => N[k].f))];
+  let txt = "";
+  if (floors.length > 1) { const sk = p.find(k => /stair(Main|East)$/.test(k) && N[k].f === a.f); const which = sk && /East/.test(sk) ? F[a.f].stairs.east[2] : F[a.f].stairs.main[2];
+    txt = `١. امشي على الخط الأحمر لحد <b>${which}</b><br>٢. ${a.f === "ground" ? "اصعد" : "انزل"} لـ<b>${F[r.f].name}</b><br>٣. كمّل على الخط لحد <b>${esc(r.title)}</b><br><button id="nextF">شوف ${F[r.f].name} ←</button>`; }
+  else txt = `امشي على الخط الأحمر من النقطة الزرقاء لحد <b>${esc(r.title)}</b> (النقطة الحمرا).`;
+  if (r.cat === "cyb" && r.f === "ground") txt += `<br>💡 غرف الأمن السيبراني تحت الدرج الشرقي.`;
+  if (r.cat === "cyb" && r.f === "first") txt += `<br>💡 عند بداية النزول من الدرج تكون مختبرات الأمن السيبراني أمامك.`;
+  st.innerHTML = txt; st.classList.add("on");
+  const nb = document.getElementById("nextF"); if (nb) nb.onclick = () => { FL = r.f; VB = null; draw(); focusRoom(r); };
+}
+// ===== البحث =====
+const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[()\s]+/g, " ").trim();
+const q = document.getElementById("q"), res = document.getElementById("res");
+q.oninput = () => { const t = norm(q.value); if (!t) { res.classList.remove("on"); return; }
+  const L = Object.values(R).filter(r => norm(r.title + " " + CAT[r.cat][2]).includes(t)).slice(0, 30);
+  res.innerHTML = L.length ? L.map(r => `<button data-id="${r.id}">${catChip(r.cat)}<span>${esc(r.title)}</span><small>${F[r.f].name}</small></button>`).join("") : `<button disabled>ما لگينا شي بهالاسم</button>`;
+  res.classList.add("on"); res.querySelectorAll("[data-id]").forEach(b => b.onclick = () => { res.classList.remove("on"); q.value = ""; q.blur(); select(b.dataset.id); }); };
+document.addEventListener("click", e => { if (!e.target.closest(".srch")) res.classList.remove("on"); });
+const toast = t => { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1800); };
+addEventListener("resize", () => { if (VB) { const r = stage.getBoundingClientRect(); VB.h = VB.w * r.height / r.width; applyVB(); } });
+// رابط مباشر لقاعة: map/#g_cyb1
+draw(); { const h = decodeURIComponent(location.hash.slice(1)); if (R[h]) setTimeout(() => select(h), 60); }
+addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (R[h] && h !== SEL) select(h); });
+// يشتغل بدون نت بعد أول فتحة
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});
+</script>
+</body>
+</html>

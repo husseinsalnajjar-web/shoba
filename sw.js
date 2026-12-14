@@ -1,5 +1,5 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v68";
+const CACHE = "shoba-v69";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
 const MEDIA = "shoba-media-v1", MEDIA_MAX = 2500;
 // المكتبات والخط (Supabase، تيليكرام، خط Readex): تنحفظ بالجهاز وتبقى، وتتحدث بالخلفية
@@ -42,6 +42,14 @@ self.addEventListener("fetch", (e) => {
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("telegram.org")) return;
   // «مكتب القسم» (office/) واجهة منفصلة: من الشبكة دائماً، وما تختلط بكاش تطبيق الطلاب
   if (url.origin === location.origin && url.pathname.includes("/office/")) return;
+  // الخريطة العامة (map/): صفحة منفصلة بكاشها الخاص، تشتغل بدون نت بعد أول فتحة
+  if (url.origin === location.origin && url.pathname.includes("/map/")) {
+    e.respondWith(caches.open("shoba-map-v1").then((c) => c.match(req, { ignoreSearch: true }).then((hit) => {
+      const net = fetch(req).then((r) => { if (r && r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
+      if (hit) { e.waitUntil(net); return hit; } return net;
+    })));
+    return;
+  }
   // الصفحة: Stale-While-Revalidate — تفتح فوراً من الكاش وتجلب التحديث بالخلفية بدون ما يحس المستخدم
   if (req.mode === "navigate" || (url.origin === location.origin && (url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")))) {
     e.respondWith(caches.open(CACHE).then((cache) => cache.match("./index.html").then((cached) => {
