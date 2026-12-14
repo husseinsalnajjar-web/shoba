@@ -16,7 +16,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Readex Pro Variable","Readex Pro",system-ui,sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column}
-header{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;display:flex;flex-direction:column;gap:8px}
+header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;flex-direction:column;gap:6px}
+.top small{display:none!important}.seg button{min-height:34px!important}.srch input{min-height:40px!important}
 .top{display:flex;align-items:center;gap:10px}
 .top img{width:34px;height:34px;border-radius:9px}
 .top h1{font-size:17px;margin:0;line-height:1.3}.top small{display:block;font-size:11.5px;color:var(--hint);font-weight:500}
@@ -33,7 +34,7 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;display:flex;f
 .res button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 14px;border:0;border-bottom:1px solid #f1ece4;background:none;font:inherit;text-align:start;cursor:pointer;color:var(--ink)}
 .res button:last-child{border:0}.res i{width:12px;height:12px;border-radius:4px;flex:none;border:2px solid}
 .res small{margin-inline-start:auto;color:var(--hint);font-size:12px}
-.stage{position:relative;flex:1;min-height:0;margin:0 10px;border-radius:18px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none}
+.stage{position:relative;flex:1;min-height:0;margin:0 6px 6px;border-radius:18px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none}
 .stage svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .hot{fill:transparent;cursor:pointer}
 .hot.sel{fill:rgba(14,159,130,.14);stroke:var(--acc);stroke-width:3;rx:9}
@@ -44,12 +45,16 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;display:flex;f
 @keyframes dash{to{stroke-dashoffset:-11}}
 .pin{fill:#dc2626;stroke:#fff;stroke-width:3}
 .me{fill:#1e3a8a;stroke:#fff;stroke-width:3}
-.ctl{position:absolute;bottom:12px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
+.ctl{position:absolute;top:10px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
 .ctl button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 4px 12px -6px rgba(0,0,0,.25)}
-.card{margin:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:12px 14px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);display:none}
+.card{position:fixed;z-index:30;inset-inline:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:46vh;overflow:auto;padding:10px 14px 12px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);display:none}
 .card.on{display:block;animation:up .2s ease}
 @keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
-.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}.card h2 i{width:14px;height:14px;border-radius:5px;border:2px solid;flex:none}
+.card .grab{width:40px;height:5px;border-radius:9px;background:#d6cfc4;margin:0 auto 8px;cursor:pointer}
+.card.mini{max-height:none}.card.mini>:not(.grab):not(h2){display:none}
+.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}.grp{font-size:13px;font-weight:800;color:var(--hint);margin:12px 2px 6px}
+.lst{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lst button{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 9px;border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--ink);text-align:start;cursor:pointer}.lst i{width:10px;height:10px;border-radius:3px;border:2px solid;flex:none}.lst small{margin-inline-start:auto;color:var(--hint);font-size:10.5px;font-weight:500}
+.card h2 i{width:14px;height:14px;border-radius:5px;border:2px solid;flex:none}
 .card p{margin:4px 0 0;color:var(--hint);font-size:13px;line-height:1.6}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .row button,.row select{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;padding:0 10px}
@@ -121,7 +126,8 @@ for (const [fk, fl] of Object.entries(F)) {
     const [id, title, cat, x1, y1, x2, y2, side, door] = r, cx = (x1 + x2) / 2;
     R[id] = { id, title, cat, f: fk, x1, y1, x2, y2, cx, cy: (y1 + y2) / 2 };
     if (side === "c") { R[id].node = hub; continue; }
-    if (side === "h") { const d = addN(id, fk, ...(door || [cx, y2])); link(d, hc); R[id].node = d; continue; }
+    if (side === "h") { const d = addN(id, fk, ...(door || [cx, y2])), m = addN(id + ":m", fk, N[d].x, fl.cy);
+      link(d, m); link(m, hl); link(m, hr); link(m, hc); R[id].node = d; continue; }
     const dx = door ? door[0] : cx, dy = door ? door[1] : (side === "t" ? y2 : y1);
     const d = addN(id, fk, dx, dy), c = addN(id + ":c", fk, dx, fl.cy); link(d, c); corPts[onCor(dx)].push(c); R[id].node = d;
   }
@@ -159,7 +165,16 @@ function draw(){
     const cls = "hot" + (SEL === r.id ? (RT ? " dst" : " sel") : "");
     h += `<rect class="${cls}" data-id="${r.id}" x="${r.x1}" y="${r.y1}" width="${r.x2 - r.x1}" height="${r.y2 - r.y1}" rx="9"/>`; }
   svg.innerHTML = `<defs><linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#d4a017"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>` + h;
-  if (!VB || VB.f !== FL) fit(); else applyVB();
+  if (!VB || VB.f !== FL) { // أول عرض: مكبّر ومركّز على الطريق/القاعة بدل ما تطلع الخريطة كلها صغيرة
+    let pts = RT ? RT.map(k => N[k]).filter(n => n.f === FL) : [];
+    if (!pts.length && SEL && R[SEL].f === FL) pts = [{ x: R[SEL].cx, y: R[SEL].cy }];
+    const fl = F[FL], r = stage.getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
+    if (ar > 1.3) fit(); else {
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const cx = pts.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : fl.w / 2, cy = pts.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : fl.h / 2;
+      const w = Math.min(fl.w, Math.max(fl.w / 2.4, pts.length ? Math.max(...xs) - Math.min(...xs) + 120 : 0)), h = w / ar;
+      VB = { f: FL, x: Math.max(-40, Math.min(fl.w - w + 40, cx - w / 2)), y: cy - h / 2, w, h }; applyVB(); }
+  } else applyVB();
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.f === FL));
 }
 function fit(){ const fl = F[FL], r = stage.getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
@@ -196,14 +211,13 @@ function select(id, keepView){
   const r = R[id]; if (!r) return; WALK++; SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
   draw(); if (!keepView) focusRoom(r);
   try { history.replaceState(null, "", "#" + id); } catch(e){}
-  card.innerHTML = `<h2>${catChip(r.cat)}${esc(r.title)}</h2><p>${F[r.f].name} • ${CAT[r.cat][2]}</p>
+  showCard(`<h2>${catChip(r.cat)}${esc(r.title)}</h2><p>${F[r.f].name} • ${CAT[r.cat][2]}</p>
     <div class="row"><select id="from" aria-label="من وين؟">${opts(FROM)}</select><button class="go" id="go">🧭 وجّهني</button><button class="go" id="walkNow" style="background:#1e3a8a;border-color:#1e3a8a">🚶 امشي وياي</button></div>
-    <div class="row"><button id="share">🔗 رابط هاي القاعة</button><button id="close">✕</button></div><div class="steps" id="steps"></div>`;
-  card.classList.add("on");
+    <div class="row"><button id="share">🔗 رابط هاي القاعة</button><button id="close">✕</button></div><div class="steps" id="steps"></div>`);
   card.querySelector("#from").onchange = e => { FROM = e.target.value; };
   card.querySelector("#go").onclick = () => guide(r);
   card.querySelector("#walkNow").onclick = () => { const p = guide(r); if (p) walk(p); };
-  card.querySelector("#close").onclick = () => { card.classList.remove("on"); SEL = null; RT = null; draw(); try { history.replaceState(null, "", location.pathname); } catch(e){} };
+  card.querySelector("#close").onclick = () => { homeList(); try { history.replaceState(null, "", location.pathname); } catch(e){} };
   card.querySelector("#share").onclick = async () => { const u = location.origin + location.pathname + "#" + id;
     try { if (navigator.share) await navigator.share({ title: r.title, text: "مكان " + r.title + " بخريطة الكلية", url: u }); else { await navigator.clipboard.writeText(u); toast("انسخ الرابط ✓"); } } catch(e){} };
 }
@@ -226,6 +240,7 @@ function guide(r){
 // ===== امشي وياي: نقطة تمشي على الطريق ببطء =====
 let WALK = 0;
 function walk(p){
+  card.classList.add("mini");
   const id = ++WALK, SPEED = 38; // وحدة خريطة بالثانية (بطيء مثل المشي)
   let i = 0, t0 = null;
   const step = () => {
@@ -253,11 +268,27 @@ function walk(p){
 // ===== الباركود: ?at=قاعة → «انت هنا» + وين تريد تروح =====
 function hereMode(at){
   const r = R[at]; if (!r) return; FROM = r.node; FL = r.f; VB = null; draw(); focusRoom(r);
-  card.innerHTML = `<h2>${catChip(r.cat)}انت هسه يم: ${esc(r.title)}</h2><p>${F[r.f].name} • وين تريد تروح؟ اختار أو ابحث فوگ 👆</p>
-    <div class="row"><select id="to"><option value="">— اختار وجهتك —</option>${Object.values(R).filter(x => x.id !== at && x.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(x => `<option value="${x.id}">${esc(x.title)} • ${F[x.f].name}</option>`).join("")}</select></div>`;
-  card.classList.add("on");
+  showCard(`<h2>${catChip(r.cat)}انت هسه يم: ${esc(r.title)}</h2><p>${F[r.f].name} • وين تريد تروح؟ اختار أو ابحث فوگ 👆</p>
+    <div class="row"><select id="to"><option value="">— اختار وجهتك —</option>${Object.values(R).filter(x => x.id !== at && x.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(x => `<option value="${x.id}">${esc(x.title)} • ${F[x.f].name}</option>`).join("")}</select></div>`);
   card.querySelector("#to").onchange = e => { const d = R[e.target.value]; if (!d) return; select(d.id); guide(d); };
   q.focus({ preventScroll: true });
+}
+// ===== بطاقة تنطوي: سحبة/ضغطة على المقبض تصغّرها حتى تبين الخريطة كاملة =====
+function showCard(html){ card.innerHTML = `<div class="grab" title="صغّر/كبّر"></div>` + html; card.classList.remove("mini"); card.classList.add("on");
+  card.querySelector(".grab").onclick = () => card.classList.toggle("mini");
+  const h2 = card.querySelector("h2"); if (h2) h2.onclick = () => card.classList.toggle("mini"); }
+// ===== القائمة الأولى: روم ومختبر كل قسم سوه، وبعدين بقية الغرف =====
+const DEPTS = [["net","🌐 قسم الشبكات (NET)"],["sw","💻 قسم البرمجيات (SW)"],["cyb","🛡️ قسم الأمن السيبراني"],["ai","🤖 قسم الذكاء الاصطناعي"]];
+function homeList(){
+  SEL = null; RT = null; draw();
+  const by = c => Object.values(R).filter(r => r.cat === c).sort((a, b) => (a.f === b.f ? 0 : a.f === "ground" ? -1 : 1) || a.title.localeCompare(b.title, "en", { numeric: true }));
+  const item = r => `<button data-id="${r.id}">${catChip(r.cat)}<span>${esc(r.title)}</span><small>${F[r.f].name.replace("الطابق ", "")}</small></button>`;
+  let h = `<h2>وين تريد تروح؟</h2>`;
+  for (const [c, t] of DEPTS) { const L = by(c); if (L.length) h += `<div class="grp">${t}</div><div class="lst">${L.map(item).join("")}</div>`; }
+  const used = new Set(DEPTS.map(d => d[0]).concat("hall"));
+  const rest = Object.values(R).filter(r => !used.has(r.cat)).sort((a, b) => a.title.localeCompare(b.title, "ar", { numeric: true }));
+  h += `<div class="grp">🏢 بقية الغرف</div><div class="lst">${rest.map(item).join("")}</div>`;
+  showCard(h); card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => select(b.dataset.id));
 }
 // ===== البحث =====
 const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[()\s]+/g, " ").trim();
@@ -271,7 +302,7 @@ const toast = t => { const el = document.getElementById("toast"); el.textContent
 addEventListener("resize", () => { if (VB) { const r = stage.getBoundingClientRect(); VB.h = VB.w * r.height / r.width; applyVB(); } });
 // رابط مباشر لقاعة: map/#g_cyb1
 draw(); { const at = new URLSearchParams(location.search).get("at"); const h = decodeURIComponent(location.hash.slice(1));
-  if (R[at]) setTimeout(() => hereMode(at), 60); else if (R[h]) setTimeout(() => select(h), 60); }
+  if (R[at]) setTimeout(() => hereMode(at), 60); else if (R[h]) setTimeout(() => select(h), 60); else homeList(); }
 addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (R[h] && h !== SEL) select(h); });
 // يشتغل بدون نت بعد أول فتحة
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(() => {});
