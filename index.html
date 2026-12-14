@@ -22,6 +22,34 @@
   // روابط الصور والملفات (GET) تشتغل بنفس منطقة قاعدة البيانات (سيدني) — طلبات POST يتكفّل بيها «سرعة الطلبات» تحت
   const fnRegion = u => { try { const s = String(u); if (s.indexOf(SUPABASE_URL + "/functions/v1/") !== 0 || s.indexOf("forceFunctionRegion=") > 0) return u;
     return s + (s.indexOf("?") > 0 ? "&" : "?") + "forceFunctionRegion=ap-southeast-2"; } catch(e){ return u; } };
+  // ===== بصمة الجهاز (للحظر الدائمي): رقم عشوائي ينحفظ بأكثر من مكان، ويرجع إذا انمسح من واحد =====
+  (function(){
+    const K = "_bd", rnd = () => "d" + Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(10)), x => x.toString(16).padStart(2, "0")).join("");
+    const ck = () => { const m = document.cookie.match(/(?:^|; )_bd=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; };
+    let d = ""; try { d = localStorage.getItem(K) || ""; } catch(e){} if (!d) d = ck();
+    const save = v => { try { localStorage.setItem(K, v); } catch(e){} try { document.cookie = "_bd=" + v + ";max-age=315360000;path=/;SameSite=Lax"; } catch(e){}
+      try { const o = indexedDB.open("_bd", 1); o.onupgradeneeded = () => o.result.createObjectStore("k"); o.onsuccess = () => { try { o.result.transaction("k", "readwrite").objectStore("k").put(v, "d"); } catch(e){} }; } catch(e){} };
+    window.DEVID = d || rnd(); save(window.DEVID);
+    if (!d) try { const o = indexedDB.open("_bd", 1); o.onupgradeneeded = () => o.result.createObjectStore("k");
+      o.onsuccess = () => { try { const g = o.result.transaction("k").objectStore("k").get("d"); g.onsuccess = () => { if (g.result) { window.DEVID = g.result; save(g.result); } }; } catch(e){} }; } catch(e){}
+    const banned = () => { try { localStorage.setItem("_bn", "1"); } catch(e){}
+      const show = () => { if (document.getElementById("banWall")) return; const w = document.createElement("div"); w.id = "banWall";
+        w.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#0b0d12;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-family:inherit";
+        w.innerHTML = '<div style="font-size:54px">⛔</div><h2 style="margin:14px 0 6px">هذا الجهاز محظور</h2><p style="opacity:.7;line-height:1.8">تم حظر هذا الجهاز من البوصلة بشكل دائمي.</p>';
+        document.body.appendChild(w); };
+      document.body ? show() : addEventListener("DOMContentLoaded", show); };
+    try { if (localStorage.getItem("_bn") === "1") banned(); } catch(e){}
+    const of = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      try { const u = typeof input === "string" ? input : (input && input.url) || "";
+        if (u.indexOf(SUPABASE_URL + "/functions/v1/") === 0 && init && init.body) {
+          if (typeof init.body === "string" && init.body[0] === "{") { const j = JSON.parse(init.body); if (!j.did) { j.did = window.DEVID; init = Object.assign({}, init, { body: JSON.stringify(j) }); } }
+          else if (init.body instanceof FormData && !init.body.has("did")) init.body.append("did", window.DEVID);
+          return of(input, init).then(r => { if (r.status === 403) r.clone().json().then(j => { if (j && j.banned) banned(); }).catch(() => {}); return r; });
+        } } catch(e){}
+      return of(input, init);
+    };
+  })();
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- خط واحد متغيّر (Readex Pro) يغطي كل الأوزان بطلب واحد بدل أربعة -->
