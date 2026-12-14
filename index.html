@@ -16712,6 +16712,36 @@ function viewAsApply(){
     w.querySelectorAll("[data-va]").forEach(b => b.onclick = () => { try { localStorage.setItem("view_as", b.dataset.va); } catch(e){} haptic(); location.reload(); });
     return r; }; }
 </script>
+<script id="bansUI">
+// ===== المحظورين (للمالك بس): زر بإعدادات المظهر يفتح القائمة، ومنها رفع الحظر =====
+async function bansSheet(){
+  sheet("⛔ المحظورين", `<div id="bnL" class="hint2" style="padding:10px 0">يحمّل…</div>`, async (sh, close) => {
+    const host = sh.querySelector("#bnL");
+    const draw = async () => {
+      let j; try { j = await api("bans_list", {}); } catch(e){ host.textContent = e.message; return; }
+      const L = j.data || [];
+      host.innerHTML = L.length ? `<p class="hint2" style="margin:0 0 8px">${L.length} محظور • الجهاز ينحظر وياه أول ما يفتح التطبيق</p>` + L.map(b => `
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px;border:1px solid var(--line,#e5e7eb);border-radius:14px">
+          <div style="flex:1;min-width:0"><b style="display:block">${esc(b.name || "—")}${b.grp ? ` <small class="hint2">• كروب ${esc(b.grp)}</small>` : ""}</b>
+            <small class="hint2" style="display:block">${b.username ? "@" + esc(b.username) + " • " : ""}${b.devices ? "📱 " + b.devices + " جهاز محظور" : "الجهاز بعد ما انمسك"}</small>
+            <small class="hint2" style="display:block;opacity:.8">${esc(b.reason || "")}</small></div>
+          <button data-ub="${b.tg_id}" style="border:0;border-radius:11px;padding:8px 12px;font:inherit;font-weight:800;background:#e8f7f1;color:#0e7a5f;cursor:pointer;white-space:nowrap">رفع الحظر</button></div>`).join("")
+        : `<p class="hint2">ماكو أحد محظور.</p>`;
+      host.querySelectorAll("[data-ub]").forEach(btn => btn.onclick = async () => {
+        if (!confirm("ترفع الحظر عنه وعن جهازه؟")) return;
+        btn.disabled = true; try { await api("ban_remove", { tg_id: btn.dataset.ub }); toast && toast("انرفع الحظر ✓"); draw(); } catch(e){ btn.disabled = false; alert(e.message); } });
+    };
+    draw();
+  });
+}
+{ const _as2 = appearanceSheet; appearanceSheet = function(){ const r = _as2.apply(this, arguments);
+    if (S.realAdmin !== "owner" && S.admin !== "owner") return r;
+    const sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop(), w = sh && sh.querySelector(".stwrap"); if (!w) return r;
+    w.insertAdjacentHTML("beforeend", `<div class="stsec"><h4>⛔ المحظورين <small class="hint2">(للمالك بس)</small></h4>
+      <button id="bnOpen" style="width:100%;min-height:44px;border:0;border-radius:14px;background:#2b0f12;color:#fff;font:inherit;font-weight:800;cursor:pointer">شوف المحظورين</button></div>`);
+    w.querySelector("#bnOpen").onclick = () => bansSheet();
+    return r; }; }
+</script>
 <style id="viewAsStyle">
 html.va-nosec [data-room^="sec:"]{display:none!important}
 #vaBar{position:fixed;z-index:9950;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;padding-inline-start:14px;border-radius:99px;

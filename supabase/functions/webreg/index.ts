@@ -206,6 +206,8 @@ Deno.serve(async (req) => {
   if (synErr) return json({ error: synErr }, 400);
   if (!/^[ء-ي٠-٩\s]+$/.test(name) || name.split(" ").length < 3 || name.length > 60) return json({ error: "اكتب اسمك الثلاثي بالعربي" }, 400);
   if (!SECG[grp]) return json({ error: "اختار كروبك" }, 400);
+  // الاسم لازم يكون من قوائم طلبة الكلية الرسمية
+  { const { data: rm } = await db.rpc("roster_match", { s: name }); if (!rm) return json({ error: "اسمك مو موجود بقوائم طلبة الكلية. اكتبه مثل ما مكتوب بالقوائم الرسمية بالضبط" }, 400); }
 
   // مسجّل قبل ← رمز تأكيد بالبوت بدل الرفض
   const { data: taken } = await db.from("students").select("tg_id, username, first_name").ilike("username", username).order("tg_id", { ascending: false }).limit(1);

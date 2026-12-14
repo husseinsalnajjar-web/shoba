@@ -892,6 +892,8 @@ Deno.serve(async (req) => {
     if (body.payload?.full_name != null) {
       const fn = String(body.payload.full_name).replace(/[<>"'`]/g, "").replace(/\s+/g, " ").trim();
       if (fn.length < 8 || fn.length > 60 || fn.split(" ").length < 3) return json({ error: "اكتب اسمك الثلاثي" }, 400);
+      // الاسم لازم يكون موجود بقوائم الطلبة الرسمية (جدول roster) — إلا الإدارة
+      if (!admin) { const { data: rm } = await db.rpc("roster_match", { s: fn }); if (!rm) return json({ error: "اسمك مو موجود بقوائم طلبة الكلية. اكتبه مثل ما مكتوب بالقوائم الرسمية بالضبط" }, 400); }
       // الاسم الثلاثي المسجّل ما يتبدّل
       const on = String(old?.full_name || "").trim();
       if (!(on.length >= 8 && on.split(/\s+/).length >= 3)) row.full_name = fn;
@@ -1140,6 +1142,28 @@ Deno.serve(async (req) => {
   const owner = isOwner;
   const by = user.username || String(user.id);
   const P = body.payload || {};
+  // ===== المحظورين (للمالك بس): عرض + رفع الحظر =====
+  if (body.action === "bans_list" || body.action === "ban_remove" || body.action === "ban_add") {
+    if (admin.role !== "owner") return json({ error: "للمالك فقط" }, 403);
+    if (body.action === "ban_remove") {
+      const id = Number(P.tg_id); if (!id) return json({ error: "bad id" }, 400);
+      await db.from("site_bans").delete().eq("tg_id", id); await db.from("device_bans").delete().eq("tg_id", id);
+      return json({ ok: true });
+    }
+    if (body.action === "ban_add") {
+      const id = Number(P.tg_id); if (!id) return json({ error: "bad id" }, 400);
+      const { data: st } = await db.from("students").select("username").eq("tg_id", id).maybeSingle();
+      await db.from("site_bans").upsert({ tg_id: id, username: st?.username || null, reason: String(P.reason || "حظر من المالك").slice(0, 200), at: new Date().toISOString() });
+      return json({ ok: true });
+    }
+    const [{ data: b }, { data: d }] = await Promise.all([db.from("site_bans").select("tg_id, username, reason, at").order("at", { ascending: false }).limit(500),
+      db.from("device_bans").select("tg_id, did, at").limit(2000)]);
+    const ids = (b || []).map((x: any) => x.tg_id);
+    const { data: st } = ids.length ? await db.from("students").select("tg_id, full_name, first_name, grp").in("tg_id", ids) : { data: [] as any[] };
+    const nm: any = {}; for (const x of st || []) nm[String(x.tg_id)] = x;
+    const dv: any = {}; for (const x of d || []) dv[String(x.tg_id)] = (dv[String(x.tg_id)] || 0) + 1;
+    return json({ ok: true, data: (b || []).map((x: any) => ({ ...x, name: nm[String(x.tg_id)]?.full_name || nm[String(x.tg_id)]?.first_name || null, grp: nm[String(x.tg_id)]?.grp || null, devices: dv[String(x.tg_id)] || 0 })) });
+  }
   if (body.action === "grp_requests" || body.action === "grp_decide") {
     const canDecide = (r: any) => admin.role !== "rep" || SEC[r.from_grp] === admin.section || SEC[r.to_grp] === admin.section;
     if (body.action === "grp_requests") {
