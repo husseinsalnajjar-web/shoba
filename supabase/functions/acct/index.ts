@@ -33,6 +33,8 @@ const normName = (s: string) => String(s || "").replace(/[ً-ْـ]/g, "").replac
 async function dupFind(uid: number) {
   const { data: me } = await db.from("students").select("tg_id, full_name, username, grp").eq("tg_id", uid).maybeSingle();
   if (!me?.full_name || !me.grp) return { me: null as any, list: [] as any[] };
+  // المالك معفي: يگدر يبقى عنده أكثر من حساب
+  { const { data: ad } = await db.from("admins").select("role").eq("tg_id", uid).maybeSingle(); if (ad?.role === "owner") return { me: null as any, list: [] as any[] }; }
   const k = normName(me.full_name); if (k.split(" ").length < 2) return { me, list: [] };
   const { data: same } = await db.from("students").select("tg_id, full_name, username, grp, updated_at").eq("grp", me.grp).neq("tg_id", uid);
   const C = (same || []).filter((x: any) => normName(x.full_name) === k);

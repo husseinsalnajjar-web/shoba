@@ -15487,17 +15487,19 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const acctApi = async (action, payload) => { const r = await fetch(fnRegion(`${SUPABASE_URL}/functions/v1/acct`), { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
       body: JSON.stringify({ action, payload, initData: tg && inTG ? tg.initData : "", webToken: inTG ? undefined : WEBTOK || undefined }) });
     const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j; };
-  const dupRun = async () => { if (!authed() || dupRun.done) return; if (document.querySelector("#tourLayer,#ngate,.sheet-bg,#qtour")) { setTimeout(dupRun, 3000); return; } try { if (+localStorage.getItem("dup_later") > Date.now()) return; } catch(e){} dupRun.done = 1;
+  const dupRun = async () => { if (!authed() || dupRun.done) return; if (document.querySelector("#tourLayer,#ngate,.sheet-bg,#qtour")) { setTimeout(dupRun, 3000); return; } dupRun.done = 1;
     let r; try { r = await acctApi("dup_check", {}); } catch(e){ return; }
     if (!r.me || !(r.list || []).length) return;
     const how = k => k === "tg" ? "تفتحه من التلي (بوت البوصلة)" : "تفتحه من المتصفح (رابط الموقع)";
     const card = (x, me) => `<div class="dupc${me ? " me" : ""}"><div class="badge">${TI(x.kind === "tg" ? "brand-telegram" : "world")}</div><div><b>${me ? "هذا الحساب (فاتح بيه هسه)" : "الحساب الثاني"}</b><small>${how(x.kind)}${x.username ? ` • @${esc(x.username)}` : ""}${x.at && !me ? ` • آخر مرة انفتح ${agoAr(x.at)}` : ""}</small></div></div>`;
-    sheet(`${TI("users")} عندك حسابين بنفس اسمك`, `<p class="hint2" style="margin:0 16px 10px;line-height:1.8">سجّلت مرتين باسم <b>${esc(r.me.name)}</b>. لازم يبقى حساب واحد بس حتى توصلك الإشعارات والرسائل بمكان واحد.</p>
+    sheet(`${TI("users")} عندك حسابين بنفس اسمك`, `<p class="hint2" style="margin:0 16px 10px;line-height:1.8">سجّلت مرتين باسم <b>${esc(r.me.name)}</b>. لازم تختار حساب واحد يبقى، والثاني ينحذف. ما تگدر تكمّل بالتطبيق قبل ما تختار.</p>
       ${card(r.me, true)}${r.list.map(x => card(x, false)).join("")}
       <p class="hint2" style="margin:10px 16px 0;line-height:1.7">💡 إذا ما تعرف، خلّي الحساب اللي فاتح بيه هسه. هو اللي تستخدمه.</p>
       <button class="btn" id="dupkeep" style="margin-top:10px">${TI("check")} أبقى بهذا الحساب واحذف الثاني</button>
-      ${r.list.length === 1 ? `<button class="btn sec" id="dupother" style="margin-top:8px">أبقى بالحساب الثاني واحذف هذا</button>` : ""}<button class="btn sec" id="duplater" style="margin-top:8px">لاحقاً (ذكّرني باچر)</button>`, (el, close) => {
-      el.querySelector("#duplater").onclick = () => { try { localStorage.setItem("dup_later", String(Date.now() + 864e5)); } catch(e){} close(); };
+      ${r.list.length === 1 ? `<button class="btn sec" id="dupother" style="margin-top:8px">أبقى بالحساب الثاني واحذف هذا</button>` : ""}`, (el, close) => {
+      // إجباري: ما ينسد إلا بعد ما يختار حساب واحد
+      el.querySelector("[data-x]")?.remove();
+      el.parentElement.addEventListener("click", e => { if (e.target === el.parentElement) e.stopImmediatePropagation(); }, true);
       const run = async (me) => { const o = r.list[0];
         const warn = me ? `راح ينحذف الحساب اللي فاتح بيه هسه وتطلع منه.\nبعدها ادخل بحسابك الثاني: ${how(o.kind)}${o.username ? " @" + o.username : ""}.` : `راح ينحذف الحساب الثاني (${how(o.kind)}) وتبقى بهذا الحساب.`;
         if (!confirm(`${warn}\n\nالحذف نهائي. متأكد؟`)) return;
