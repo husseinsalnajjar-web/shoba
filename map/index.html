@@ -34,7 +34,7 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
 .res button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 14px;border:0;border-bottom:1px solid #f1ece4;background:none;font:inherit;text-align:start;cursor:pointer;color:var(--ink)}
 .res button:last-child{border:0}.res i{width:12px;height:12px;border-radius:4px;flex:none;border:2px solid}
 .res small{margin-inline-start:auto;color:var(--hint);font-size:12px}
-.stage{position:relative;flex:1;min-height:0;margin:0 6px 6px;border-radius:18px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none}
+.stage{position:relative;flex:1;min-height:0;margin:0 0 0;border-radius:0!important;border-inline:0!important;border-radius:18px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:none}
 .stage svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .hot{fill:transparent;cursor:pointer}
 .hot.sel{fill:rgba(14,159,130,.14);stroke:var(--acc);stroke-width:3;rx:9}
@@ -78,7 +78,7 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
     <input id="q" type="search" placeholder="ابحث: قاعة، مختبر، قسم، Lab 3، Room 5…" autocomplete="off"><div class="res" id="res"></div></div>
 </header>
 <div class="stage" id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة" style="font-size:18px">⬇</button></div></div>
+  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="rotb" aria-label="لف الخريطة" title="لف الخريطة" style="font-size:19px">⟳</button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة" style="font-size:18px">⬇</button></div></div>
 <div class="card" id="card"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -168,32 +168,38 @@ function draw(){
   for (const r of Object.values(R)) if (r.f === FL) {
     const cls = "hot" + (SEL === r.id ? (RT ? " dst" : " sel") : "");
     h += `<rect class="${cls}" data-id="${r.id}" x="${r.x1}" y="${r.y1}" width="${r.x2 - r.x1}" height="${r.y2 - r.y1}" rx="9"/>`; }
+  { const r0 = stage.getBoundingClientRect(); ROT = ROT_ON && r0.height > r0.width * 1.15; }
+  h = `<g id="rot" transform="${ROT ? `translate(${fl.h},0) rotate(90)` : ""}">${h}</g>`;
   svg.innerHTML = `<defs><linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#d4a017"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>` + h;
   if (!VB || VB.f !== FL) { // أول عرض: مكبّر ومركّز على الطريق/القاعة بدل ما تطلع الخريطة كلها صغيرة
     let pts = RT ? RT.map(k => N[k]).filter(n => n.f === FL) : [];
     if (!pts.length && SEL && R[SEL].f === FL) pts = [{ x: R[SEL].cx, y: R[SEL].cy }];
     const fl = F[FL], r = stage.getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
     if (ar > 1.3 || !pts.length || RT) fit(); else {
-      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      pts = pts.map(p => { const [x, y] = tp(fl, p.x, p.y); return { x, y }; }); const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
       const cx = pts.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : fl.w / 2, cy = pts.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : fl.h / 2;
       const w = Math.min(fl.w, Math.max(fl.w / 2.4, pts.length ? Math.max(...xs) - Math.min(...xs) + 120 : 0)), h = w / ar;
       VB = { f: FL, x: Math.max(-40, Math.min(fl.w - w + 40, cx - w / 2)), y: cy - h / 2, w, h }; applyVB(); }
   } else applyVB();
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.f === FL));
 }
+// بالعمودي (التلفون) نلف الخريطة 90° حتى تاخذ طول الشاشة كله
+let ROT = false;
+const D = fl => ROT ? { w: fl.h, h: fl.w } : { w: fl.w, h: fl.h };
+const tp = (fl, x, y) => ROT ? [fl.h - y, x] : [x, y];
 function fit(){ // الخريطة كاملة، بالمساحة اللي فوق البطاقة
   const fl = F[FL], r = stage.getBoundingClientRect(), cr = card.classList.contains("on") ? card.getBoundingClientRect() : null;
   const visH = Math.max(120, cr ? Math.min(r.height, cr.top - r.top - 8) : r.height);
-  let w = fl.w, h = fl.h * r.height / visH; if (w / h > r.width / r.height) h = w * r.height / r.width; else w = h * r.width / r.height;
+  const dd = D(fl); let w = dd.w, h = dd.h * r.height / visH; if (w / h > r.width / r.height) h = w * r.height / r.width; else w = h * r.width / r.height;
   const s = h / r.height, vis = visH * s;
-  VB = { f: FL, x: (fl.w - w) / 2, y: (fl.h - vis) / 2, w, h }; applyVB(); }
+  VB = { f: FL, x: (dd.w - w) / 2, y: (dd.h - vis) / 2, w, h }; applyVB(); }
 function applyVB(){ svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
 function zoom(k, px, py){ const r = stage.getBoundingClientRect(); const fl = F[FL];
   const mx = VB.x + (px == null ? .5 : (px - r.left) / r.width) * VB.w, my = VB.y + (py == null ? .5 : (py - r.top) / r.height) * VB.h;
-  const nw = Math.max(fl.w / 6, Math.min(fl.w * 1.6, VB.w / k)), s = nw / VB.w;
+  const nw = Math.max(D(fl).w / 6, Math.min(D(fl).w * 1.6, VB.w / k)), s = nw / VB.w;
   VB.x = mx - (mx - VB.x) * s; VB.y = my - (my - VB.y) * s; VB.w = nw; VB.h *= s; applyVB(); }
-function focusRoom(r){ const fl = F[r.f], w = Math.min(fl.w, 520), rr = stage.getBoundingClientRect(), h = w * rr.height / rr.width;
-  VB = { f: r.f, x: r.cx - w / 2, y: r.cy - h / 2, w, h }; applyVB(); }
+function focusRoom(r){ const fl = F[r.f], w = Math.min(D(fl).w, ROT ? 360 : 520), rr = stage.getBoundingClientRect(), h = w * rr.height / rr.width, [cx, cy] = tp(fl, r.cx, r.cy);
+  VB = { f: r.f, x: cx - w / 2, y: cy - h / 2, w, h }; applyVB(); }
 // سحب وتكبير بإصبعين
 { const P = new Map(); let last = null, d0 = 0, moved = 0, tapT = 0;
   stage.addEventListener("pointerdown", e => { if (e.target.closest(".ctl")) return; stage.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
@@ -210,6 +216,8 @@ function focusRoom(r){ const fl = F[r.f], w = Math.min(fl.w, 520), rr = stage.ge
   stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
   stage.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false }); }
 document.getElementById("zin").onclick = () => zoom(1.4); document.getElementById("zout").onclick = () => zoom(1 / 1.4); document.getElementById("zfit").onclick = fit;
+let ROT_ON = (() => { try { return localStorage.getItem("map_rot") !== "0"; } catch(e) { return true; } })();
+document.getElementById("rotb").onclick = () => { ROT_ON = !ROT_ON; try { localStorage.setItem("map_rot", ROT_ON ? "1" : "0"); } catch(e){} VB = null; draw(); };
 // حفظ صورة الطابق المعروض على الجهاز (بالآيفون تطلع قائمة المشاركة ← حفظ الصورة)
 document.getElementById("save").onclick = async () => {
   const fl = F[FL], name = `خريطة ${fl.name}.jpg`;
@@ -271,10 +279,10 @@ function walk(p){
       if (id !== WALK) return;
       const k = Math.min(1, (now - t0) / dur), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
       let dot = svg.querySelector("#walker");
-      if (!dot) { dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.id = "walker"; dot.setAttribute("r", 11); dot.setAttribute("class", "me"); svg.appendChild(dot); }
+      if (!dot) { dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.id = "walker"; dot.setAttribute("r", 11); dot.setAttribute("class", "me"); svg.querySelector("#rot").appendChild(dot); }
       dot.setAttribute("cx", x); dot.setAttribute("cy", y);
-      const r = stage.getBoundingClientRect(), w = Math.min(F[FL].w, 420);
-      VB = { f: FL, x: x - w / 2, y: y - w * r.height / r.width / 2, w, h: w * r.height / r.width }; applyVB();
+      const r = stage.getBoundingClientRect(), w = Math.min(D(F[FL]).w, ROT ? 330 : 420), [X, Y] = tp(F[FL], x, y);
+      VB = { f: FL, x: X - w / 2, y: Y - w * r.height / r.width / 2, w, h: w * r.height / r.width }; applyVB();
       if (k < 1) requestAnimationFrame(fr); else { i++; step(); }
     };
     requestAnimationFrame(fr);
@@ -315,7 +323,7 @@ q.oninput = () => { const t = norm(q.value); if (!t) { res.classList.remove("on"
   res.classList.add("on"); res.querySelectorAll("[data-id]").forEach(b => b.onclick = () => { res.classList.remove("on"); q.value = ""; q.blur(); select(b.dataset.id); }); };
 document.addEventListener("click", e => { if (!e.target.closest(".srch")) res.classList.remove("on"); });
 const toast = t => { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1800); };
-addEventListener("resize", () => { if (VB) { const r = stage.getBoundingClientRect(); VB.h = VB.w * r.height / r.width; applyVB(); } });
+addEventListener("resize", () => { const r1 = stage.getBoundingClientRect(); if ((ROT_ON && r1.height > r1.width * 1.15) !== ROT) { VB = null; draw(); return; } if (VB) { const r = stage.getBoundingClientRect(); VB.h = VB.w * r.height / r.width; applyVB(); } });
 // رابط مباشر لقاعة: map/#g_cyb1
 draw(); { const at = new URLSearchParams(location.search).get("at"); const h = decodeURIComponent(location.hash.slice(1));
   if (R[at]) setTimeout(() => hereMode(at), 60); else if (R[h]) setTimeout(() => select(h), 60); else homeList(); }
