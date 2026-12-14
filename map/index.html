@@ -131,7 +131,7 @@ for (const [fk, fl] of Object.entries(F)) {
     R[id] = { id, title, cat, f: fk, x1, y1, x2, y2, cx, cy: (y1 + y2) / 2 };
     if (side === "c") { R[id].node = hub; continue; }
     if (side === "h") { const d = addN(id, fk, ...(door || [cx, y2])), m = addN(id + ":m", fk, N[d].x, fl.cy);
-      link(d, m); link(m, hl); link(m, hr); link(m, hc); R[id].node = d; continue; }
+      link(d, m); link(m, hl); link(m, hr); link(m, hc); link(d, hl); link(d, hr); R[id].node = d; continue; }
     const dx = door ? door[0] : cx, dy = door ? door[1] : (side === "t" ? y2 : y1);
     const d = addN(id, fk, dx, dy), c = addN(id + ":c", fk, dx, fl.cy); link(d, c); corPts[onCor(dx)].push(c); R[id].node = d;
   }
@@ -152,6 +152,20 @@ function route(a, b){
 const svg = document.getElementById("svg"), stage = document.getElementById("stage"), card = document.getElementById("card");
 let FL = "ground", SEL = null, RT = null, FROM = "ground:start", VB = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+// منحنيات بدل الزوايا الحادة: نشيل النقاط اللي على نفس الخط، ونقوّس كل منعطف
+function smooth(P){
+  const Q = [P[0]];
+  for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [Q[Q.length - 1], P[i], P[i + 1]];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) > 1 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 1) Q.push(b); }
+  Q.push(P[P.length - 1]);
+  let d = `M${Q[0][0]},${Q[0][1]}`;
+  for (let i = 1; i < Q.length - 1; i++) { const [a, b, c] = [Q[i - 1], Q[i], Q[i + 1]];
+    const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), r = Math.min(45, l1 / 2, l2 / 2);
+    const p1 = [b[0] - (b[0] - a[0]) / l1 * r, b[1] - (b[1] - a[1]) / l1 * r], p2 = [b[0] + (c[0] - b[0]) / l2 * r, b[1] + (c[1] - b[1]) / l2 * r];
+    d += ` L${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${b[0]},${b[1]} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  const z = Q[Q.length - 1]; return d + ` L${z[0]},${z[1]}`;
+}
 function draw(){
   const fl = F[FL];
   let h = `<image href="${fl.img}" x="0" y="0" width="${fl.w}" height="${fl.h}"/>`;
@@ -161,7 +175,7 @@ function draw(){
   if (RT) { const segs = []; let cur = [];
     for (const k of RT) { const n = N[k]; if (n.f === FL) cur.push(`${n.x},${n.y}`); else if (cur.length) { segs.push(cur); cur = []; } }
     if (cur.length) segs.push(cur);
-    for (const s of segs) if (s.length > 1) h += `<polyline class="route2" points="${s.join(" ")}"/><polyline class="route" points="${s.join(" ")}"/>`;
+    for (const s of segs) if (s.length > 1) { const d = smooth(s.map(p => p.split(",").map(Number))); h += `<path class="route2" d="${d}"/><path class="route" d="${d}"/>`; }
     const a = N[RT[0]], b = N[RT[RT.length - 1]];
     if (a.f === FL) h += `<circle class="me" cx="${a.x}" cy="${a.y}" r="9"/>`;
     if (b.f === FL) h += `<circle class="pin" cx="${b.x}" cy="${b.y}" r="9"/>`; }
@@ -265,29 +279,31 @@ function guide(r){
 let WALK = 0;
 function walk(p){
   card.classList.add("mini");
-  const id = ++WALK, SPEED = 57; // وحدة خريطة بالثانية (بطيء مثل المشي)
-  let i = 0, t0 = null;
-  const step = () => {
+  const id = ++WALK, SPEED = 57;
+  const legs = []; for (const k of p) { const n = N[k]; if (!legs.length || legs[legs.length - 1].f !== n.f) legs.push({ f: n.f }); }
+  let li = 0;
+  const nextLeg = () => {
     if (id !== WALK) return;
-    if (i >= p.length - 1) { toast("وصلت ✓"); return; }
-    const a = N[p[i]], b = N[p[i + 1]];
-    if (a.f !== b.f) { toast(b.f === "first" ? "اصعد الدرج ⬆" : "انزل الدرج ⬇"); i++; setTimeout(() => { FL = b.f; VB = null; draw(); step(); }, 1600); return; }
-    if (FL !== a.f) { FL = a.f; VB = null; draw(); }
-    const d = Math.hypot(b.x - a.x, b.y - a.y), dur = Math.max(200, d / SPEED * 1000);
-    t0 = performance.now();
+    if (li >= legs.length) { toast("وصلت ✓"); return; }
+    const leg = legs[li++];
+    if (FL !== leg.f || li > 1) { FL = leg.f; VB = null; draw(); }
+    const path = svg.querySelector("path.route"); if (!path) return nextLeg();
+    const L = path.getTotalLength(), dur = Math.max(300, L / SPEED * 1000), t0 = performance.now();
+    let dot = svg.querySelector("#walker");
+    if (!dot) { dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.id = "walker"; dot.setAttribute("r", 11); dot.setAttribute("class", "me"); svg.querySelector("#rot").appendChild(dot); }
     const fr = now => {
       if (id !== WALK) return;
-      const k = Math.min(1, (now - t0) / dur), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
-      let dot = svg.querySelector("#walker");
-      if (!dot) { dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.id = "walker"; dot.setAttribute("r", 11); dot.setAttribute("class", "me"); svg.querySelector("#rot").appendChild(dot); }
-      dot.setAttribute("cx", x); dot.setAttribute("cy", y);
-      const r = stage.getBoundingClientRect(), w = Math.min(D(F[FL]).w, ROT ? 330 : 420), [X, Y] = tp(F[FL], x, y);
+      const k = Math.min(1, (now - t0) / dur), pt = path.getPointAtLength(L * k);
+      dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+      const r = stage.getBoundingClientRect(), w = Math.min(D(F[FL]).w, ROT ? 330 : 420), [X, Y] = tp(F[FL], pt.x, pt.y);
       VB = { f: FL, x: X - w / 2, y: Y - w * r.height / r.width / 2, w, h: w * r.height / r.width }; applyVB();
-      if (k < 1) requestAnimationFrame(fr); else { i++; step(); }
+      if (k < 1) requestAnimationFrame(fr);
+      else if (li < legs.length) { toast(legs[li].f === "first" ? "اصعد الدرج ⬆" : "انزل الدرج ⬇"); setTimeout(nextLeg, 1600); }
+      else toast("وصلت ✓");
     };
     requestAnimationFrame(fr);
   };
-  step();
+  nextLeg();
 }
 // ===== الباركود: ?at=قاعة → «انت هنا» + وين تريد تروح =====
 function hereMode(at){
