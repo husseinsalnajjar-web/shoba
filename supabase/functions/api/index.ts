@@ -158,6 +158,18 @@ function baghdadNow() {
 }
 const toMin = (t: string) => { const [h, m] = (t || "0:0").split(":").map(Number); return h * 60 + m; };
 const fmt12 = (t: string) => { const [h, m] = (t || "0:0").split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")}`; };
+// ===== تنبيه للمالك: طالب صار عنده حسابين بنفس الاسم الثلاثي =====
+async function dupAlert(uid: number) {
+  try {
+    const { data } = await db.rpc("dup_accounts", { uid });
+    if (!data || !data.length) return;
+    const { data: me } = await db.from("students").select("full_name, username, grp").eq("tg_id", uid).maybeSingle();
+    const k = (a: any) => `• ${a.full_name || "—"}${a.username ? " (@" + a.username + ")" : ""}${a.grp ? " — كروب " + a.grp : ""} ${Number(a.tg_id) < 0 ? "[موقع]" : "[تلي]"}`;
+    const txt = `👥 حسابين بنفس الاسم\n${k({ ...me, tg_id: uid })} ← جديد\n${data.map(k).join("\n")}\n\nإذا نفس الطالب ماكو مشكلة، وإذا واحد منتحل اسمه احظره من السجل الأمني.`;
+    await fetch(`https://api.telegram.org/bot${Deno.env.get("BOT_TOKEN")}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: 8967455718, text: txt }) });
+    await db.from("security_log").insert({ kind: "dup_name", uid, fn: "acct", detail: (me?.full_name || "") + " ⇄ " + data.map((a: any) => a.tg_id).join(",") });
+  } catch { /* */ }
+}
 async function tgApi(method: string, payload: any) {
   return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
@@ -909,6 +921,7 @@ Deno.serve(async (req) => {
       try { (globalThis as any).EdgeRuntime?.waitUntil?.(job); } catch { /* */ }
     }
     await db.from("students").upsert(row);
+    if (row.full_name) { const j = dupAlert(Number(user.id)); try { (globalThis as any).EdgeRuntime?.waitUntil?.(j); } catch { /* */ } }
     return json({ ok: true, grp: row.grp, pending });
   }
   if (body.action === "grp_cancel") {

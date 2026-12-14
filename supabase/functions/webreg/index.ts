@@ -54,6 +54,18 @@ async function verifyTelegram(initData: string) {
 }
 // مفتاح رابط التأكيد من التطبيق (ما يكشف الرمز نفسه)
 async function wlKey(code: string) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("wl:" + code + ":" + BOT_TOKEN.slice(-12))))].slice(0, 10).map((x) => x.toString(16).padStart(2, "0")).join(""); }
+// ===== تنبيه للمالك: طالب صار عنده حسابين بنفس الاسم الثلاثي =====
+async function dupAlert(uid: number) {
+  try {
+    const { data } = await db.rpc("dup_accounts", { uid });
+    if (!data || !data.length) return;
+    const { data: me } = await db.from("students").select("full_name, username, grp").eq("tg_id", uid).maybeSingle();
+    const k = (a: any) => `• ${a.full_name || "—"}${a.username ? " (@" + a.username + ")" : ""}${a.grp ? " — كروب " + a.grp : ""} ${Number(a.tg_id) < 0 ? "[موقع]" : "[تلي]"}`;
+    const txt = `👥 حسابين بنفس الاسم\n${k({ ...me, tg_id: uid })} ← جديد\n${data.map(k).join("\n")}\n\nإذا نفس الطالب ماكو مشكلة، وإذا واحد منتحل اسمه احظره من السجل الأمني.`;
+    await fetch(`https://api.telegram.org/bot${Deno.env.get("BOT_TOKEN")}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: 8967455718, text: txt }) });
+    await db.from("security_log").insert({ kind: "dup_name", uid, fn: "acct", detail: (me?.full_name || "") + " ⇄ " + data.map((a: any) => a.tg_id).join(",") });
+  } catch { /* */ }
+}
 async function tgApi(method: string, payload: any) {
   return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: "POST",
@@ -224,6 +236,7 @@ Deno.serve(async (req) => {
   const { error } = await db.from("students").insert({ tg_id: id, grp, username, first_name: first, full_name: name, updated_at: new Date().toISOString() });
   if (error) return json({ error: "ما گدرنا نسجلك، جرّب مرة ثانية" }, 500);
 
+  { const j = dupAlert(id); try { (globalThis as any).EdgeRuntime?.waitUntil?.(j); } catch { /* */ } }
   const token = await makeWebToken({ id, username, first_name: first });
   const { data: ad } = await db.from("admins").select("tg_id, role, section").in("role", ["owner", "rep"]).not("tg_id", "is", null);
   const to = new Set((ad || []).filter((a: any) => a.role === "owner" || a.section === SECG[grp]).map((a: any) => String(a.tg_id)));
