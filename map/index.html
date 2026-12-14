@@ -47,7 +47,7 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
 .me{fill:#1e3a8a;stroke:#fff;stroke-width:3}
 .ctl{position:absolute;top:10px;inset-inline-end:12px;display:flex;flex-direction:column;gap:6px}
 .ctl button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 4px 12px -6px rgba(0,0,0,.25)}
-.card{position:fixed;z-index:30;inset-inline:8px;bottom:0;max-height:38vh;overflow:auto;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 8px);border-radius:18px 18px 0 0;inset-inline:0;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);display:none}
+.card{position:fixed;z-index:30;inset-inline:8px;bottom:0;max-height:30vh;overflow:auto;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 8px);border-radius:18px 18px 0 0;inset-inline:0;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);display:none}
 .card.on{display:block;animation:up .2s ease}
 @keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 .card .grab{width:40px;height:5px;border-radius:9px;background:#d6cfc4;margin:0 auto 8px;cursor:pointer}
@@ -254,10 +254,10 @@ function guide(r){
   let txt = "";
   if (floors.length > 1) { const sk = p.find(k => /stair(Main|East)$/.test(k) && N[k].f === a.f); const which = sk && /East/.test(sk) ? F[a.f].stairs.east[2] : F[a.f].stairs.main[2];
     txt = `١. امشي على الخط الأزرق لحد <b>${which}</b><br>٢. ${a.f === "ground" ? "اصعد" : "انزل"} لـ<b>${F[r.f].name}</b><br>٣. كمّل على الخط لحد <b>${esc(r.title)}</b><br><button id="nextF">شوف ${F[r.f].name} ←</button>`; }
-  else txt = `امشي على الخط الأزرق من النقطة الزرقة لحد <b>${esc(r.title)}</b> (المربع الأحمر).`;
+  else txt = "";
   if (r.cat === "cyb" && r.f === "ground") txt += `<br>💡 غرف الأمن السيبراني تحت الدرج الشرقي.`;
   if (r.cat === "cyb" && r.f === "first") txt += `<br>💡 عند بداية النزول من الدرج تكون مختبرات الأمن السيبراني أمامك.`;
-  st.innerHTML = txt; st.classList.add("on"); requestAnimationFrame(() => { VB = null; fit(); });
+  st.innerHTML = txt; st.classList.toggle("on", !!txt); requestAnimationFrame(() => { VB = null; fit(); });
   const nb = document.getElementById("nextF"); if (nb) nb.onclick = () => { FL = r.f; VB = null; draw(); focusRoom(r); };
   return p;
 }
