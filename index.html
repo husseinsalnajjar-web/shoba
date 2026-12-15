@@ -16928,6 +16928,10 @@ function mapImgSheet(){
 .bk-rnum{width:24px;height:24px;flex:0 0 24px;border-radius:8px;background:var(--bg3,rgba(127,127,127,.14));display:grid;place-items:center;font-size:11px;font-weight:800}
 .bk-rname{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk-rmeta{font-size:11px;color:var(--hint);white-space:nowrap}
+.bk-rbtn{flex:0 0 auto;border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:4px 8px;background:rgba(245,158,11,.13);color:var(--text);font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.bk-rbtn.on{border-color:rgba(16,185,129,.5);background:rgba(16,185,129,.16);color:#059669}
+[data-theme="dark"] .bk-rbtn.on,[data-theme="oled"] .bk-rbtn.on{color:#34d399}
+.bk-rbtn:disabled{opacity:.5;cursor:not-allowed}
 </style>
 <script id="morningBookingScript">
 (() => {
@@ -16940,11 +16944,12 @@ function mapImgSheet(){
   ];
   const BK_BY = Object.fromEntries(BK_LIST.map(b => [b.code, b]));
   const BK_CACHE_KEY = "bk_cache_v1";
-  const BK = { loaded: false, authedLoaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, grp: null, allowed: null, rep: null, cap: BK_CAP };
+  const BK = { loaded: false, authedLoaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, canChange: false, owner: false, grp: null, allowed: null, rep: null, cap: BK_CAP };
   try {
     const saved = JSON.parse(localStorage.getItem(BK_CACHE_KEY) || "null");
     if (saved && typeof saved === "object") {
       if (saved.mine && BK_BY[saved.mine]) BK.mine = saved.mine;
+      if (typeof saved.canChange === "boolean") BK.canChange = saved.canChange;
       if (saved.grp) BK.grp = saved.grp;
       if (Array.isArray(saved.allowed)) BK.allowed = saved.allowed;
       if (saved.counts) BK.counts = saved.counts;
@@ -16952,7 +16957,7 @@ function mapImgSheet(){
   } catch (_) {}
   function bkSaveCache(){
     try {
-      localStorage.setItem(BK_CACHE_KEY, JSON.stringify({ mine: BK.mine, grp: BK.grp, allowed: BK.allowed, counts: BK.counts }));
+      localStorage.setItem(BK_CACHE_KEY, JSON.stringify({ mine: BK.mine, canChange: BK.canChange, grp: BK.grp, allowed: BK.allowed, counts: BK.counts }));
     } catch (_) {}
   }
   const BK_DEF_REPS = [
@@ -17023,6 +17028,7 @@ function mapImgSheet(){
         if (j && j.counts) BK.counts = j.counts;
         if (j.authed) {
           BK.mine = j.mine || null;
+          BK.canChange = !!j.can_change;
           BK.owner = !!j.owner || S.admin === "owner";
           if (j.grp) BK.grp = String(j.grp).trim().toUpperCase();
           if (Array.isArray(j.allowed)) BK.allowed = j.allowed;
@@ -17108,20 +17114,23 @@ function mapImgSheet(){
         const grp = bkCurrentGrp();
         const allowed = bkAllowed();
 
-        if (pendingCode && BK_BY[pendingCode] && !BK.mine) {
+        if (pendingCode && BK_BY[pendingCode] && (!BK.mine || BK.canChange)) {
           const b = BK_BY[pendingCode];
+          const isChg = !!(BK.mine && BK.canChange);
           const left = Math.max(0, BK.cap - (BK.counts[b.code] || 0));
           body.innerHTML = `<div class="bk-confirm">
-            <div class="bk-confirm-ic">⚠️</div>
-            <h4>تنبيه مهم قبل تثبيت الحجز</h4>
+            <div class="bk-confirm-ic">${isChg ? "🔄" : "⚠️"}</div>
+            <h4>${isChg ? "تأكيد تغيير حجزك (لمرة واحدة)" : "تنبيه مهم قبل تثبيت الحجز"}</h4>
             <div class="bk-confirm-box">
               <b>الوجبة <bdi>${esc(b.code)}</bdi> — <bdi>${esc(b.en)}</bdi> (${esc(b.ar)})</b>
               <small>🕙 <bdi>${esc(b.time)}</bdi> • 📍 ${esc(b.room)} • المتبقي حالياً: ${left} من ${BK.cap}</small>
             </div>
-            <p>بعد الضغط على «تأكيد الحجز نهائياً» <u>لا يمكنك تغيير مكان أو وقت حجزك نهائياً</u>. هل أنت متأكد من اختيار هذه الوجبة؟</p>
+            <p>${isChg
+              ? `سيتم نقل حجزك من <b>الوجبة <bdi>${esc(BK.mine)}</bdi></b> إلى <b>الوجبة <bdi>${esc(b.code)}</bdi></b>، وبعد التأكيد <u>يُقفل حجزك نهائياً ولا يمكنك تغييره مرة أخرى</u>.`
+              : `بعد الضغط على «تأكيد الحجز نهائياً» <u>لا يمكنك تغيير مكان أو وقت حجزك نهائياً</u>. هل أنت متأكد من اختيار هذه الوجبة؟`}</p>
             ${errMsg ? `<div class="bk-note err">${esc(errMsg)}${bkRepBtnHTML(errRep)}</div>` : ""}
             <div class="bk-actions">
-              <button type="button" class="bk-btn warn" id="bkDoConfirm" ${submitting ? "disabled" : ""}>${submitting ? "جاري تثبيت حجزك…" : "✅ نعم، تأكيد الحجز نهائياً"}</button>
+              <button type="button" class="bk-btn warn" id="bkDoConfirm" ${submitting ? "disabled" : ""}>${submitting ? "جاري تثبيت حجزك…" : (isChg ? "✅ نعم، تأكيد التغيير نهائياً" : "✅ نعم، تأكيد الحجز نهائياً")}</button>
               <button type="button" class="bk-btn sec" id="bkCancelConfirm" ${submitting ? "disabled" : ""}>← رجوع لاختيار وجبة أخرى</button>
             </div>
           </div>`;
@@ -17134,14 +17143,15 @@ function mapImgSheet(){
               const res = await bkApi("book", { batch: b.code });
               if (res && res.counts) BK.counts = res.counts;
               BK.mine = (res && res.mine) || b.code;
+              BK.canChange = false;
               BK.authedLoaded = true;
               bkSaveCache();
               pendingCode = null;
               updateHomeBtn();
-              toast(`✅ تم تثبيت حجزك في الوجبة ${BK.mine} بنجاح`);
+              toast(res && res.changed ? `🔄 تم تغيير حجزك إلى الوجبة ${BK.mine} بنجاح` : `✅ تم تثبيت حجزك في الوجبة ${BK.mine} بنجاح`);
             } catch (e) {
               if (e && e.data && e.data.counts) BK.counts = e.data.counts;
-              if (e && e.data && e.data.mine) { BK.mine = e.data.mine; BK.authedLoaded = true; bkSaveCache(); pendingCode = null; updateHomeBtn(); }
+              if (e && e.data && e.data.mine) { BK.mine = e.data.mine; BK.canChange = !!e.data.can_change; BK.authedLoaded = true; bkSaveCache(); pendingCode = null; updateHomeBtn(); }
               if (e && e.data && Array.isArray(e.data.allowed)) { BK.allowed = e.data.allowed; pendingCode = null; }
               if (e && e.data && e.data.rep) { BK.rep = e.data.rep; errRep = e.data.rep; }
               errMsg = (e && e.message) || "تعذّر إتمام الحجز";
@@ -17155,7 +17165,9 @@ function mapImgSheet(){
         }
 
         const topNote = mineObj
-          ? `<div class="bk-note ok">✅ تم تثبيت حجزك في <b>الوجبة <bdi>${esc(mineObj.code)}</bdi> — <bdi>${esc(mineObj.en)}</bdi> (${esc(mineObj.ar)})</b> (<bdi>${esc(mineObj.time)}</bdi> • ${esc(mineObj.room)}).<br>🔒 الحجز مقفل نهائياً ولا يمكن تغييره.</div>`
+          ? (BK.canChange
+            ? `<div class="bk-note">🔓 <b>تم فتح التغيير لك لمرة واحدة!</b> حجزك الحالي: <b>الوجبة <bdi>${esc(mineObj.code)}</bdi> — <bdi>${esc(mineObj.en)}</bdi></b>.<br>اختار الوجبة الجديدة من المتاح — بعد التأكيد يُقفل حجزك نهائياً.</div>`
+            : `<div class="bk-note ok">✅ تم تثبيت حجزك في <b>الوجبة <bdi>${esc(mineObj.code)}</bdi> — <bdi>${esc(mineObj.en)}</bdi> (${esc(mineObj.ar)})</b> (<bdi>${esc(mineObj.time)}</bdi> • ${esc(mineObj.room)}).<br>🔒 الحجز مقفل نهائياً ولا يمكن تغييره.</div>`)
           : (allowed.length
             ? `<div class="bk-note">🎯 <b>كروبك (${esc(grp)}):</b> مسموح لك بالحجز في <b>الوجبة <bdi>${esc(allowed[0])}</bdi> أو <bdi>${esc(allowed[1])}</bdi></b> فقط.<br>⚠️ بعد تأكيد الحجز لا يمكنك تغييره نهائياً، وأي وجبة تكتمل (${BK.cap} طالب) تُغلق تلقائياً.</div>`
             : `<div class="bk-note err">⚠️ لم يتم تحديد كروبك (A–F) بعد. حدّد كروبك من التطبيق أولاً حتى تظهر لك وجباتك المسموحة.</div>`);
@@ -17171,11 +17183,13 @@ function mapImgSheet(){
           const isMine = BK.mine === b.code;
           const isFull = cnt >= BK.cap;
           const isAllowed = allowed.includes(b.code);
-          const hasOther = !!BK.mine && !isMine;
-          const cls = `bk-card${isMine ? " mine" : ""}${isFull && !isMine && isAllowed ? " full" : ""}${(hasOther || (!isAllowed && !isMine)) ? " dim" : ""}`;
+          const lockedOther = !!BK.mine && !isMine && !BK.canChange;
+          const canSwitchHere = !!BK.mine && !isMine && BK.canChange && isAllowed && !isFull;
+          const cls = `bk-card${isMine ? " mine" : ""}${isFull && !isMine && isAllowed ? " full" : ""}${(lockedOther || (!isAllowed && !isMine)) ? " dim" : ""}`;
           let btnHTML = `<button type="button" class="bk-btn" data-bk-pick="${esc(b.code)}">احجز مقعدك في الوجبة ${esc(b.code)}</button>`;
-          if (isMine) btnHTML = `<button type="button" class="bk-btn ok" disabled>✅ وجبتك المثبّتة (مقفل)</button>`;
-          else if (hasOther) btnHTML = `<button type="button" class="bk-btn" disabled>🔒 لا يمكن تغيير الحجز</button>`;
+          if (isMine) btnHTML = `<button type="button" class="bk-btn ok" disabled>${BK.canChange ? "✅ وجبتك الحالية" : "✅ وجبتك المثبّتة (مقفل)"}</button>`;
+          else if (canSwitchHere) btnHTML = `<button type="button" class="bk-btn warn" data-bk-pick="${esc(b.code)}">🔄 تغيير حجزي إلى الوجبة ${esc(b.code)}</button>`;
+          else if (lockedOther) btnHTML = `<button type="button" class="bk-btn" disabled>🔒 لا يمكن تغيير الحجز</button>`;
           else if (!isAllowed) btnHTML = `<button type="button" class="bk-btn" disabled>🔒 مخصصة لـ ${esc(b.grpLabel)}</button>`;
           else if (isFull) btnHTML = `<button type="button" class="bk-btn full" disabled>🚫 ممتلئة (${BK.cap}/${BK.cap})</button>`;
           return `<div class="${cls}" style="--bkc:${esc(b.color)}">
@@ -17207,7 +17221,8 @@ function mapImgSheet(){
             <div class="bk-roster">${rows.length ? rows.map((r, idx) => `<div class="bk-rrow">
               <span class="bk-rnum">${idx + 1}</span>
               <span class="bk-rname">${esc(r.full_name || "طالب")}</span>
-              <span class="bk-rmeta">${r.grp ? `شعبة ${esc(r.grp)}` : ""}${r.username ? ` @${esc(r.username)}` : ""}</span>
+              <span class="bk-rmeta">${r.grp ? `كروب ${esc(r.grp)}` : ""}</span>
+              <button type="button" class="bk-rbtn${r.allow_change ? " on" : ""}" data-bk-grant="${esc(String(r.tg_id || ""))}" data-bk-allow="${r.allow_change ? "0" : "1"}" ${ownerBusy ? "disabled" : ""}>${r.allow_change ? "✅ مفتوح له" : "🔓 تغيير مرة"}</button>
             </div>`).join("") : `<div style="padding:12px;text-align:center;font-size:12px;color:var(--hint)">لا يوجد مسجلون في الوجبة ${esc(ownerTab)} بعد</div>`}</div>
             <div class="bk-owner-row">
               <button type="button" class="bk-btn sec" id="bkCopyRoster">📋 نسخ أسماء الوجبة ${esc(ownerTab)}</button>
@@ -17228,11 +17243,27 @@ function mapImgSheet(){
 
         body.querySelectorAll("[data-bk-pick]").forEach(btn => {
           btn.onclick = () => {
-            if (BK.mine) return;
+            if (BK.mine && !BK.canChange) return;
             if (!authed()) { toast("سجّل دخولك أولاً لتثبيت حجزك"); return; }
             pendingCode = btn.dataset.bkPick;
             errMsg = "";
             draw();
+          };
+        });
+        body.querySelectorAll("[data-bk-grant]").forEach(btn => {
+          btn.onclick = async () => {
+            const tid = Number(btn.dataset.bkGrant);
+            const allow = btn.dataset.bkAllow === "1";
+            if (!tid || ownerBusy) return;
+            ownerBusy = true; draw();
+            try {
+              await bkApi("grant_change", { tg_id: tid, allow });
+              const arr = (ownerList && ownerList[ownerTab]) || [];
+              const row = arr.find(x => Number(x.tg_id) === tid);
+              if (row) row.allow_change = allow;
+              toast(allow ? "🔓 تم فتح صلاحية التغيير للطالب لمرة واحدة وإشعاره على تلي" : "🔒 تم إلغاء صلاحية التغيير للطالب");
+            } catch (e) { toast(e.message || "تعذّر تحديث الصلاحية"); }
+            finally { ownerBusy = false; draw(); }
           };
         });
         const bLoad = body.querySelector("#bkLoadRoster");

@@ -197,23 +197,25 @@ Deno.serve(async (req) => {
   if (A === "status") {
     const counts = await getCounts();
     let mine: string | null = null;
+    let can_change = false;
     let owner = false;
     let grp: string | null = null;
     let allowed: string[] = [];
     let rep: { sec: number; name: string; user: string } | null = null;
     if (uid != null) {
       const [{ data: m }, { data: st }, ow] = await Promise.all([
-        db.from("batch_bookings").select("batch").eq("tg_id", uid).maybeSingle(),
+        db.from("batch_bookings").select("batch, allow_change").eq("tg_id", uid).maybeSingle(),
         db.from("students").select("grp").eq("tg_id", uid).maybeSingle(),
         isOwner(uid),
       ]);
       mine = m?.batch || null;
+      can_change = !!m?.allow_change;
       grp = st?.grp ? String(st.grp).trim().toUpperCase() : null;
       allowed = allowedBatchesFor(grp);
       rep = await getRepForGroup(grp);
       owner = ow;
     }
-    return json({ ok: true, authed: uid != null, counts, mine, owner, grp, allowed, rep, cap: 38 });
+    return json({ ok: true, authed: uid != null, counts, mine, can_change, owner, grp, allowed, rep, cap: 38 });
   }
 
   if (!uid) return json({ error: "سجّل دخولك أولاً حتى تحجز مقعدك" }, 401);
@@ -274,6 +276,14 @@ Deno.serve(async (req) => {
         counts: await getCounts(),
       }, 409);
     }
+    if (status === "same_batch") {
+      return json({
+        error: `أنت مسجّل بالفعل في الوجبة ${res.batch}، اختار الوجبة الثانية للتغيير.`,
+        mine: res.batch,
+        can_change: true,
+        counts: await getCounts(),
+      }, 400);
+    }
     if (status === "full") {
       const reason = `انتهت المقاعد بالوجبة ${batch} (38/38).`;
       await notifyRejection({ uid, fullName, username, grp, batch, reason, rep });
@@ -284,6 +294,17 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
+    if (status === "changed") {
+      const { data: owners } = await db.from("admins").select("tg_id").eq("role", "owner").not("tg_id", "is", null);
+      const chgMsg =
+        `🔄 تم تغيير حجز وجبة (بصلاحية مرة واحدة)\n` +
+        `👤 الطالب: ${fullName}${grp ? ` (كروب ${grp})` : ""}${username ? ` — @${username}` : ""}\n` +
+        `🔁 من الوجبة ${res.old_batch} ← إلى الوجبة ${batch}`;
+      for (const o of owners || []) {
+        await tgApi("sendMessage", { chat_id: o.tg_id, text: chgMsg });
+      }
+    }
+
     // إذا اكتملت الوجبة (38/38) — نرسل القائمة الكاملة فوراً للمالك على تيليكرام!
     if (res?.just_filled) {
       await sendBatchRosterToOwners(batch, "🎉 اكتمل حجز الوجبة بالكامل (38/38) — قائمة الأسماء:");
@@ -291,7 +312,10 @@ Deno.serve(async (req) => {
 
     return json({
       ok: true,
+      changed: status === "changed",
+      old_batch: res?.old_batch || null,
       mine: batch,
+      can_change: false,
       count: res?.count,
       just_filled: !!res?.just_filled,
       counts: await getCounts(),
@@ -302,13 +326,38 @@ Deno.serve(async (req) => {
     if (!(await isOwner(uid))) return json({ error: "للمالك فقط" }, 403);
     const { data: rows } = await db
       .from("batch_bookings")
-      .select("batch, full_name, username, grp, created_at")
+      .select("tg_id, batch, full_name, username, grp, allow_change, changed_count, created_at")
       .order("created_at", { ascending: true });
     const byBatch: Record<string, any[]> = { A: [], B: [], C: [], D: [] };
     for (const r of rows || []) {
       if (byBatch[r.batch]) byBatch[r.batch].push(r);
     }
     return json({ ok: true, byBatch, counts: { A: byBatch.A.length, B: byBatch.B.length, C: byBatch.C.length, D: byBatch.D.length } });
+  }
+
+  if (A === "grant_change") {
+    if (!(await isOwner(uid))) return json({ error: "للمالك فقط" }, 403);
+    const targetId = Number(P.tg_id);
+    if (!targetId) return json({ error: "معرّف الطالب غير صحيح" }, 400);
+    const allow = P.allow !== false;
+    const { data: row, error } = await db
+      .from("batch_bookings")
+      .update({ allow_change: allow })
+      .eq("tg_id", targetId)
+      .select("tg_id, batch, full_name, allow_change")
+      .maybeSingle();
+    if (error || !row) return json({ error: "لم يتم العثور على حجز هذا الطالب" }, 404);
+    if (allow) {
+      await tgApi("sendMessage", {
+        chat_id: targetId,
+        text:
+          `🔓 تم فتح صلاحية تغيير حجزك لمرة واحدة فقط من قبل الإدارة!\n\n` +
+          `حجزك الحالي: الوجبة ${row.batch}\n` +
+          `افتح تطبيق البوصلة ← «حجز وجبة الدراسة الصباحية» واختر وجبتك الجديدة.\n` +
+          `⚠️ بعد تأكيد التغيير يُقفل حجزك نهائياً.`,
+      });
+    }
+    return json({ ok: true, tg_id: targetId, allow_change: row.allow_change });
   }
 
   if (A === "send_list") {
