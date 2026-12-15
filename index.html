@@ -16865,5 +16865,336 @@ function mapImgSheet(){
 .mpcredov small{font-size:11px;color:var(--hint);font-weight:600}
 .mpcredov b{display:inline-block;margin-inline-start:3px;padding:0 7px;border-radius:99px;background:linear-gradient(120deg,#d4a017,#b8860b);color:#fff;font-size:10.5px}
 </style>
+<style id="morningBookingStyle">
+.bk-hero{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:10px 14px 14px;padding:13px 15px;border:1px solid rgba(56,189,248,.34);border-radius:18px;background:linear-gradient(135deg,rgba(14,165,233,.16),rgba(99,102,241,.14) 55%,rgba(245,158,11,.13));color:var(--text);font:inherit;text-align:right;cursor:pointer;position:relative;z-index:2;overflow:hidden;box-shadow:0 6px 20px -10px rgba(14,165,233,.45);transition:transform .16s ease,border-color .16s ease}
+.bk-hero:active{transform:scale(.985)}
+.bk-hero.bk-locked{border-color:rgba(16,185,129,.42);background:linear-gradient(135deg,rgba(16,185,129,.16),rgba(14,165,233,.12))}
+.bk-hero-ic{width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;box-shadow:0 4px 12px -4px rgba(14,165,233,.6)}
+.bk-hero.bk-locked .bk-hero-ic{background:linear-gradient(135deg,#10b981,#059669)}
+.bk-hero-txt{flex:1;min-width:0}
+.bk-hero-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bk-hero-txt b{font-size:14.5px;font-weight:800;line-height:1.35}
+.bk-hero-txt small{display:block;margin-top:3px;font-size:12px;color:var(--hint);line-height:1.45}
+.bk-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;background:rgba(14,165,233,.18);color:#0284c7}
+[data-theme="dark"] .bk-pill,[data-theme="oled"] .bk-pill{color:#38bdf8}
+.bk-pill.ok{background:rgba(16,185,129,.18);color:#059669}
+[data-theme="dark"] .bk-pill.ok,[data-theme="oled"] .bk-pill.ok{color:#34d399}
+.bk-hero-arr{font-size:18px;opacity:.65;flex:0 0 auto}
+.bk-wrap{display:flex;flex-direction:column;gap:10px}
+.bk-note{padding:11px 13px;border-radius:14px;font-size:12.5px;line-height:1.6;font-weight:700;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.12);color:var(--text)}
+.bk-note.ok{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.13)}
+.bk-note.err{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.12)}
+.bk-card{padding:13px 14px;border-radius:16px;border:1px solid var(--line2,var(--line));background:var(--bg2,var(--bg));display:flex;flex-direction:column;gap:9px;transition:border-color .15s ease,opacity .15s ease}
+.bk-card.mine{border-color:#10b981;box-shadow:0 0 0 1px rgba(16,185,129,.35) inset}
+.bk-card.dim{opacity:.62}
+.bk-card.full{border-color:rgba(239,68,68,.35)}
+.bk-head{display:flex;align-items:center;gap:10px}
+.bk-code{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#fff;background:var(--bkc,#0ea5e9)}
+.bk-title{flex:1;min-width:0}
+.bk-title b{display:block;font-size:14px;font-weight:800;line-height:1.35}
+.bk-title small{display:block;font-size:12px;color:var(--hint);margin-top:2px}
+.bk-meta{display:flex;flex-wrap:wrap;gap:6px}
+.bk-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:9px;font-size:11.5px;font-weight:700;background:var(--bg3,rgba(127,127,127,.1));color:var(--text)}
+.bk-bar-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--hint)}
+.bk-bar{height:7px;border-radius:99px;background:var(--bg3,rgba(127,127,127,.16));overflow:hidden}
+.bk-bar i{display:block;height:100%;border-radius:99px;background:var(--bkc,#0ea5e9);transition:width .25s ease}
+.bk-card.full .bk-bar i{background:#ef4444}
+.bk-card.mine .bk-bar i{background:#10b981}
+.bk-btn{width:100%;min-height:42px;border:0;border-radius:12px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;transition:opacity .15s ease,transform .12s ease}
+.bk-btn:active{transform:scale(.985)}
+.bk-btn:disabled{cursor:not-allowed;opacity:.75;background:var(--bg3,rgba(127,127,127,.18));color:var(--hint)}
+.bk-btn.ok{background:linear-gradient(135deg,#10b981,#059669);color:#fff;opacity:1}
+.bk-btn.full{background:rgba(239,68,68,.14);color:#ef4444;border:1px solid rgba(239,68,68,.3);opacity:1}
+.bk-btn.sec{background:var(--bg3,rgba(127,127,127,.14));color:var(--text)}
+.bk-btn.warn{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff}
+.bk-confirm{padding:16px 14px;border-radius:16px;border:1.5px solid rgba(245,158,11,.5);background:rgba(245,158,11,.08);display:flex;flex-direction:column;gap:12px;text-align:center}
+.bk-confirm-ic{font-size:34px;line-height:1}
+.bk-confirm h4{margin:0;font-size:16px;font-weight:900}
+.bk-confirm-box{padding:11px 12px;border-radius:13px;background:var(--bg);border:1px solid var(--line);text-align:right}
+.bk-confirm-box b{display:block;font-size:14px;font-weight:800}
+.bk-confirm-box small{display:block;margin-top:4px;font-size:12.5px;color:var(--hint)}
+.bk-confirm p{margin:0;font-size:13px;line-height:1.7;font-weight:700;color:var(--text)}
+.bk-actions{display:flex;flex-direction:column;gap:8px}
+.bk-owner{margin-top:4px;padding:12px;border-radius:15px;border:1px dashed rgba(212,160,23,.55);background:rgba(212,160,23,.07);display:flex;flex-direction:column;gap:8px}
+.bk-owner-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800}
+.bk-owner-row{display:flex;gap:8px;flex-wrap:wrap}
+.bk-owner-row .bk-btn{flex:1;min-width:130px;min-height:38px;font-size:12.5px}
+.bk-tabs{display:flex;gap:5px;margin-top:4px}
+.bk-tabs button{flex:1;min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--hint);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.bk-tabs button.on{background:var(--accent,#0ea5e9);color:#fff;border-color:transparent}
+.bk-roster{max-height:240px;overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+.bk-rrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12.5px}
+.bk-rrow:last-child{border-bottom:0}
+.bk-rnum{width:24px;height:24px;flex:0 0 24px;border-radius:8px;background:var(--bg3,rgba(127,127,127,.14));display:grid;place-items:center;font-size:11px;font-weight:800}
+.bk-rname{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-rmeta{font-size:11px;color:var(--hint);white-space:nowrap}
+</style>
+<script id="morningBookingScript">
+(() => {
+  const BK_CAP = 38;
+  const BK_LIST = [
+    { code: "A", en: "Al-Khwarizmi", ar: "الخوارزمي", time: "10:30–10:45", room: "قاعة 5", color: "#0ea5e9" },
+    { code: "B", en: "Turing", ar: "آلان تورنغ", time: "10:50–11:05", room: "قاعة 5", color: "#6366f1" },
+    { code: "C", en: "von Neumann", ar: "جون فون نيومان", time: "12:30–12:45", room: "قاعة 4", color: "#d97706" },
+    { code: "D", en: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", color: "#10b981" }
+  ];
+  const BK_BY = Object.fromEntries(BK_LIST.map(b => [b.code, b]));
+  const BK = { loaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, cap: BK_CAP };
+
+  function bkUrl(){
+    const u = `${SUPABASE_URL}/functions/v1/booking`;
+    return typeof fnRegion === "function" ? fnRegion(u) : u;
+  }
+  async function bkApi(action, payload){
+    const r = await fetch(bkUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({
+        action,
+        payload: payload || {},
+        initData: tg && inTG ? tg.initData : "",
+        webToken: inTG ? undefined : (WEBTOK || undefined)
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || "تعذّر الاتصال بالخادم"); e.status = r.status; e.data = j; throw e; }
+    return j;
+  }
+  async function bkFetchStatus(force){
+    if (BK.loading && !force) return BK;
+    BK.loading = true;
+    try {
+      const j = await bkApi("status", {});
+      if (j && j.counts) BK.counts = j.counts;
+      BK.mine = j.mine || null;
+      BK.owner = !!j.owner || S.admin === "owner";
+      if (j.cap) BK.cap = j.cap;
+      BK.loaded = true;
+      updateHomeBtn();
+    } catch (_) {}
+    finally { BK.loading = false; }
+    return BK;
+  }
+  function homeBtnHTML(){
+    const mine = BK.mine && BK_BY[BK.mine];
+    const totalLeft = BK_LIST.reduce((acc, b) => acc + Math.max(0, BK.cap - (BK.counts[b.code] || 0)), 0);
+    const pill = mine
+      ? `<span class="bk-pill ok">✅ الوجبة ${esc(mine.code)}</span>`
+      : (BK.loaded ? `<span class="bk-pill">${totalLeft > 0 ? `متبقي ${totalLeft} مقعد` : "ممتلئة"}</span>` : `<span class="bk-pill">الدراسة الصباحية</span>`);
+    const sub = mine
+      ? `حجزك مثبّت: ${esc(mine.en)} (${esc(mine.ar)}) • ${esc(mine.time)} • ${esc(mine.room)}`
+      : `اختر وجبتك (A / B / C / D) — ${BK.cap} مقعد لكل وجبة • الحجز ثابت بدون تغيير`;
+    return `<button type="button" class="bk-hero${mine ? " bk-locked" : ""}" id="bkHomeBtn">
+      <span class="bk-hero-ic">${mine ? "✅" : "🎟️"}</span>
+      <span class="bk-hero-txt">
+        <span class="bk-hero-top"><b>حجز وجبة الدراسة الصباحية</b>${pill}</span>
+        <small>${sub}</small>
+      </span>
+      <span class="bk-hero-arr">‹</span>
+    </button>`;
+  }
+  function updateHomeBtn(){
+    const el = document.getElementById("bkHomeBtn");
+    if (!el) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = homeBtnHTML();
+    const fresh = tmp.firstElementChild;
+    fresh.onclick = () => openBatchBooking();
+    el.replaceWith(fresh);
+  }
+  function injectHomeBtn(){
+    if (S.tab !== "home" || S.subject || (S.query && S.query.trim())) return;
+    const hdr = app && app.querySelector("header");
+    if (!hdr) return;
+    const old = document.getElementById("bkHomeBtn");
+    if (old) old.remove();
+    hdr.insertAdjacentHTML("afterend", homeBtnHTML());
+    const btn = document.getElementById("bkHomeBtn");
+    if (btn) btn.onclick = () => openBatchBooking();
+    if (!BK.loaded && !BK.loading) bkFetchStatus(false);
+  }
+
+  function openBatchBooking(){
+    let pendingCode = null;
+    let submitting = false;
+    let errMsg = "";
+    let ownerList = null;
+    let ownerTab = "A";
+    let ownerBusy = false;
+
+    sheet("🔹 حجز الدراسة الصباحية", `<div id="bkSheetBody" class="bk-wrap"><div class="bk-note">جاري تحميل المقاعد المتاحة…</div></div>`, (sh) => {
+      const bg = sh.closest(".sheet-bg");
+      if (bg) { bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); }
+      const body = sh.querySelector("#bkSheetBody");
+
+      const draw = () => {
+        if (!body || !document.body.contains(body)) return;
+        const mineObj = BK.mine && BK_BY[BK.mine];
+
+        if (pendingCode && BK_BY[pendingCode] && !BK.mine) {
+          const b = BK_BY[pendingCode];
+          const left = Math.max(0, BK.cap - (BK.counts[b.code] || 0));
+          body.innerHTML = `<div class="bk-confirm">
+            <div class="bk-confirm-ic">⚠️</div>
+            <h4>تنبيه مهم قبل تثبيت الحجز</h4>
+            <div class="bk-confirm-box">
+              <b>الوجبة <bdi>${esc(b.code)}</bdi> — <bdi>${esc(b.en)}</bdi> (${esc(b.ar)})</b>
+              <small>🕙 <bdi>${esc(b.time)}</bdi> • 📍 ${esc(b.room)} • المتبقي حالياً: ${left} من ${BK.cap}</small>
+            </div>
+            <p>بعد الضغط على «تأكيد الحجز نهائياً» <u>لا يمكنك تغيير مكان أو وقت حجزك نهائياً</u>. هل أنت متأكد من اختيار هذه الوجبة؟</p>
+            ${errMsg ? `<div class="bk-note err">${esc(errMsg)}</div>` : ""}
+            <div class="bk-actions">
+              <button type="button" class="bk-btn warn" id="bkDoConfirm" ${submitting ? "disabled" : ""}>${submitting ? "جاري تثبيت حجزك…" : "✅ نعم، تأكيد الحجز نهائياً"}</button>
+              <button type="button" class="bk-btn sec" id="bkCancelConfirm" ${submitting ? "disabled" : ""}>← رجوع لاختيار وجبة أخرى</button>
+            </div>
+          </div>`;
+          body.querySelector("#bkCancelConfirm").onclick = () => { pendingCode = null; errMsg = ""; draw(); };
+          body.querySelector("#bkDoConfirm").onclick = async () => {
+            if (submitting) return;
+            submitting = true; errMsg = ""; draw();
+            try {
+              const res = await bkApi("book", { batch: b.code });
+              if (res && res.counts) BK.counts = res.counts;
+              BK.mine = (res && res.batch) || b.code;
+              pendingCode = null;
+              updateHomeBtn();
+              toast(`✅ تم تثبيت حجزك في الوجبة ${BK.mine} بنجاح`);
+            } catch (e) {
+              if (e && e.data && e.data.counts) BK.counts = e.data.counts;
+              if (e && e.data && e.data.mine) { BK.mine = e.data.mine; pendingCode = null; updateHomeBtn(); }
+              errMsg = (e && e.message) || "تعذّر إتمام الحجز";
+              toast(errMsg);
+            } finally {
+              submitting = false;
+              draw();
+            }
+          };
+          return;
+        }
+
+        const topNote = mineObj
+          ? `<div class="bk-note ok">✅ تم تثبيت حجزك في <b>الوجبة <bdi>${esc(mineObj.code)}</bdi> — <bdi>${esc(mineObj.en)}</bdi> (${esc(mineObj.ar)})</b> (<bdi>${esc(mineObj.time)}</bdi> • ${esc(mineObj.room)}).<br>🔒 الحجز مقفل نهائياً ولا يمكن تغييره.</div>`
+          : `<div class="bk-note">⚠️ <b>تنبيه:</b> اختر وجبتك بعناية — بعد تأكيد الحجز لا يمكنك تغيير مكان الحجز نهائياً، وأي وجبة تكتمل (${BK.cap} طالب) تُغلق تلقائياً.</div>`;
+
+        const cards = BK_LIST.map(b => {
+          const cnt = Math.min(BK.cap, Math.max(0, Number(BK.counts[b.code] || 0)));
+          const left = Math.max(0, BK.cap - cnt);
+          const pct = Math.round((cnt / BK.cap) * 100);
+          const isMine = BK.mine === b.code;
+          const isFull = cnt >= BK.cap;
+          const hasOther = !!BK.mine && !isMine;
+          const cls = `bk-card${isMine ? " mine" : ""}${isFull && !isMine ? " full" : ""}${hasOther ? " dim" : ""}`;
+          let btnHTML = `<button type="button" class="bk-btn" data-bk-pick="${esc(b.code)}">احجز مقعدك في الوجبة ${esc(b.code)}</button>`;
+          if (isMine) btnHTML = `<button type="button" class="bk-btn ok" disabled>✅ وجبتك المثبّتة (مقفل)</button>`;
+          else if (hasOther) btnHTML = `<button type="button" class="bk-btn" disabled>🔒 لا يمكن تغيير الحجز</button>`;
+          else if (isFull) btnHTML = `<button type="button" class="bk-btn full" disabled>🚫 ممتلئة (${BK.cap}/${BK.cap})</button>`;
+          return `<div class="${cls}" style="--bkc:${esc(b.color)}">
+            <div class="bk-head">
+              <div class="bk-code">${esc(b.code)}</div>
+              <div class="bk-title">
+                <b>الوجبة <bdi>${esc(b.code)}</bdi> — <bdi>${esc(b.en)}</bdi></b>
+                <small>${esc(b.ar)}</small>
+              </div>
+            </div>
+            <div class="bk-meta">
+              <span class="bk-tag">🕙 <bdi>${esc(b.time)}</bdi></span>
+              <span class="bk-tag">📍 ${esc(b.room)}</span>
+              <span class="bk-tag">👥 ${cnt} / ${BK.cap} طالب</span>
+            </div>
+            <div>
+              <div class="bk-bar-row"><span>${isFull ? "اكتمل العدد بالكامل" : `المقاعد المتبقية: ${left}`}</span><span>${pct}%</span></div>
+              <div class="bk-bar"><i style="width:${pct}%"></i></div>
+            </div>
+            ${btnHTML}
+          </div>`;
+        }).join("");
+
+        let ownerHTML = "";
+        if (BK.owner || S.admin === "owner") {
+          const rows = ownerList && ownerList[ownerTab] ? ownerList[ownerTab] : [];
+          const rosterHTML = ownerList ? `
+            <div class="bk-tabs">${BK_LIST.map(b => `<button type="button" class="${ownerTab === b.code ? "on" : ""}" data-bk-otab="${esc(b.code)}">${esc(b.code)} (${(ownerList[b.code] || []).length})</button>`).join("")}</div>
+            <div class="bk-roster">${rows.length ? rows.map((r, idx) => `<div class="bk-rrow">
+              <span class="bk-rnum">${idx + 1}</span>
+              <span class="bk-rname">${esc(r.full_name || "طالب")}</span>
+              <span class="bk-rmeta">${r.grp ? `شعبة ${esc(r.grp)}` : ""}${r.username ? ` @${esc(r.username)}` : ""}</span>
+            </div>`).join("") : `<div style="padding:12px;text-align:center;font-size:12px;color:var(--hint)">لا يوجد مسجلون في الوجبة ${esc(ownerTab)} بعد</div>`}</div>
+            <div class="bk-owner-row">
+              <button type="button" class="bk-btn sec" id="bkCopyRoster">📋 نسخ أسماء الوجبة ${esc(ownerTab)}</button>
+              <button type="button" class="bk-btn" id="bkSendOne" ${ownerBusy ? "disabled" : ""}>📨 إرسال الوجبة ${esc(ownerTab)} لتلي</button>
+            </div>` : "";
+          ownerHTML = `<div class="bk-owner">
+            <div class="bk-owner-h"><span>👑 لوحة المالك — قوائم الوجبات</span><small style="color:var(--hint)">تُرسل تلقائياً عند اكتمال 38</small></div>
+            <div class="bk-owner-row">
+              <button type="button" class="bk-btn sec" id="bkLoadRoster" ${ownerBusy ? "disabled" : ""}>${ownerList ? "🔄 تحديث القوائم" : "📋 عرض أسماء المسجلين"}</button>
+              <button type="button" class="bk-btn" id="bkSendAll" ${ownerBusy ? "disabled" : ""}>📨 إرسال كل القوائم لتلي</button>
+            </div>
+            ${rosterHTML}
+          </div>`;
+        }
+
+        body.innerHTML = `${topNote}${errMsg ? `<div class="bk-note err">${esc(errMsg)}</div>` : ""}${cards}${ownerHTML}`;
+
+        body.querySelectorAll("[data-bk-pick]").forEach(btn => {
+          btn.onclick = () => {
+            if (BK.mine) return;
+            if (!authed()) { toast("سجّل دخولك أولاً لتثبيت حجزك"); return; }
+            pendingCode = btn.dataset.bkPick;
+            errMsg = "";
+            draw();
+          };
+        });
+        const bLoad = body.querySelector("#bkLoadRoster");
+        if (bLoad) bLoad.onclick = async () => {
+          ownerBusy = true; draw();
+          try {
+            const res = await bkApi("list", {});
+            ownerList = res.byBatch || { A: [], B: [], C: [], D: [] };
+            if (res.counts) BK.counts = res.counts;
+          } catch (e) { toast(e.message || "تعذّر جلب القائمة"); }
+          finally { ownerBusy = false; draw(); }
+        };
+        const bSendAll = body.querySelector("#bkSendAll");
+        if (bSendAll) bSendAll.onclick = async () => {
+          ownerBusy = true; draw();
+          try { await bkApi("send_list", {}); toast("📨 تم إرسال قوائم كل الوجبات إلى تيليكرام"); }
+          catch (e) { toast(e.message || "تعذّر الإرسال"); }
+          finally { ownerBusy = false; draw(); }
+        };
+        body.querySelectorAll("[data-bk-otab]").forEach(t => {
+          t.onclick = () => { ownerTab = t.dataset.bkOtab; draw(); };
+        });
+        const bCopy = body.querySelector("#bkCopyRoster");
+        if (bCopy) bCopy.onclick = async () => {
+          const b = BK_BY[ownerTab];
+          const list = (ownerList && ownerList[ownerTab]) || [];
+          const txt = `الوجبة ${b.code} — ${b.en} (${b.ar})\n${b.time} • ${b.room} (${list.length}/${BK.cap})\n\n` +
+            list.map((r, i) => `${i + 1}. ${r.full_name || "طالب"}${r.grp ? ` (شعبة ${r.grp})` : ""}${r.username ? ` @${r.username}` : ""}`).join("\n");
+          try { await navigator.clipboard.writeText(txt); toast("📋 تم نسخ القائمة"); }
+          catch (_) { toast("تعذّر النسخ"); }
+        };
+        const bSendOne = body.querySelector("#bkSendOne");
+        if (bSendOne) bSendOne.onclick = async () => {
+          ownerBusy = true; draw();
+          try { await bkApi("send_list", { batch: ownerTab }); toast(`📨 تم إرسال قائمة الوجبة ${ownerTab} إلى تيليكرام`); }
+          catch (e) { toast(e.message || "تعذّر الإرسال"); }
+          finally { ownerBusy = false; draw(); }
+        };
+      };
+
+      draw();
+      bkFetchStatus(true).then(() => draw());
+    });
+  }
+
+  window.openBatchBooking = openBatchBooking;
+  const _origPageHome = pageHome;
+  pageHome = function(){
+    _origPageHome();
+    injectHomeBtn();
+  };
+  injectHomeBtn();
+})();
+</script>
 </body>
 </html>
