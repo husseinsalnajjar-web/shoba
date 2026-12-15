@@ -11,12 +11,19 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const enc = new TextEncoder();
 
-const BATCHES: Record<string, { code: string; name: string; ar: string; time: string; room: string; cap: number }> = {
-  A: { code: "A", name: "Al-Khwarizmi", ar: "الخوارزمي", time: "10:30–10:45", room: "قاعة 5", cap: 38 },
-  B: { code: "B", name: "Turing", ar: "آلان تورنغ", time: "10:50–11:05", room: "قاعة 5", cap: 38 },
-  C: { code: "C", name: "von Neumann", ar: "جون فون نيومان", time: "12:30–12:45", room: "قاعة 4", cap: 38 },
-  D: { code: "D", name: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", cap: 38 },
+const BATCHES: Record<string, { code: string; name: string; ar: string; time: string; room: string; cap: number; groups: string[] }> = {
+  A: { code: "A", name: "Al-Khwarizmi", ar: "الخوارزمي", time: "10:30–10:45", room: "قاعة 5", cap: 38, groups: ["A", "B", "C"] },
+  B: { code: "B", name: "Turing", ar: "آلان تورنغ", time: "10:50–11:05", room: "قاعة 5", cap: 38, groups: ["A", "B", "C"] },
+  C: { code: "C", name: "von Neumann", ar: "جون فون نيومان", time: "12:30–12:45", room: "قاعة 4", cap: 38, groups: ["D", "E", "F"] },
+  D: { code: "D", name: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", cap: 38, groups: ["D", "E", "F"] },
 };
+
+function allowedBatchesFor(grp: string | null | undefined): string[] {
+  const g = String(grp || "").trim().toUpperCase();
+  if (g === "A" || g === "B" || g === "C") return ["A", "B"];
+  if (g === "D" || g === "E" || g === "F") return ["C", "D"];
+  return [];
+}
 
 async function hmac(key: ArrayBuffer | Uint8Array, data: string) {
   const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -122,12 +129,20 @@ Deno.serve(async (req) => {
     const counts = await getCounts();
     let mine: string | null = null;
     let owner = false;
+    let grp: string | null = null;
+    let allowed: string[] = [];
     if (uid != null) {
-      const { data: m } = await db.from("batch_bookings").select("batch").eq("tg_id", uid).maybeSingle();
+      const [{ data: m }, { data: st }, ow] = await Promise.all([
+        db.from("batch_bookings").select("batch").eq("tg_id", uid).maybeSingle(),
+        db.from("students").select("grp").eq("tg_id", uid).maybeSingle(),
+        isOwner(uid),
+      ]);
       mine = m?.batch || null;
-      owner = await isOwner(uid);
+      grp = st?.grp ? String(st.grp).trim().toUpperCase() : null;
+      allowed = allowedBatchesFor(grp);
+      owner = ow;
     }
-    return json({ ok: true, counts, mine, owner, cap: 38 });
+    return json({ ok: true, counts, mine, owner, grp, allowed, cap: 38 });
   }
 
   if (!uid) return json({ error: "سجّل دخولك أولاً حتى تحجز مقعدك" }, 401);
@@ -139,7 +154,25 @@ Deno.serve(async (req) => {
     const { data: st } = await db.from("students").select("full_name, first_name, username, grp").eq("tg_id", uid).maybeSingle();
     const fullName = (st?.full_name || st?.first_name || user?.first_name || "طالب").trim();
     const username = st?.username || user?.username || "";
-    const grp = st?.grp || "";
+    const grp = st?.grp ? String(st.grp).trim().toUpperCase() : "";
+    const allowed = allowedBatchesFor(grp);
+
+    if (!allowed.length) {
+      return json({
+        error: "حدّد كروبك (A–F) أولاً من التطبيق حتى تگدر تحجز وجبتك.",
+        grp: null,
+        allowed: [],
+        counts: await getCounts(),
+      }, 403);
+    }
+    if (!allowed.includes(batch)) {
+      return json({
+        error: `كروبك (${grp}) مسموح له بالحجز في الوجبتين ${allowed.join(" و ")} فقط.`,
+        grp,
+        allowed,
+        counts: await getCounts(),
+      }, 403);
+    }
 
     const { data: res, error } = await db.rpc("book_morning_batch", {
       p_tg_id: uid,

@@ -16933,13 +16933,26 @@ function mapImgSheet(){
 (() => {
   const BK_CAP = 38;
   const BK_LIST = [
-    { code: "A", en: "Al-Khwarizmi", ar: "الخوارزمي", time: "10:30–10:45", room: "قاعة 5", color: "#0ea5e9" },
-    { code: "B", en: "Turing", ar: "آلان تورنغ", time: "10:50–11:05", room: "قاعة 5", color: "#6366f1" },
-    { code: "C", en: "von Neumann", ar: "جون فون نيومان", time: "12:30–12:45", room: "قاعة 4", color: "#d97706" },
-    { code: "D", en: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", color: "#10b981" }
+    { code: "A", en: "Al-Khwarizmi", ar: "الخوارزمي", time: "10:30–10:45", room: "قاعة 5", color: "#0ea5e9", grpLabel: "كروبات A / B / C" },
+    { code: "B", en: "Turing", ar: "آلان تورنغ", time: "10:50–11:05", room: "قاعة 5", color: "#6366f1", grpLabel: "كروبات A / B / C" },
+    { code: "C", en: "von Neumann", ar: "جون فون نيومان", time: "12:30–12:45", room: "قاعة 4", color: "#d97706", grpLabel: "كروبات D / E / F" },
+    { code: "D", en: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", color: "#10b981", grpLabel: "كروبات D / E / F" }
   ];
   const BK_BY = Object.fromEntries(BK_LIST.map(b => [b.code, b]));
-  const BK = { loaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, cap: BK_CAP };
+  const BK = { loaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, grp: null, allowed: null, cap: BK_CAP };
+
+  function bkCurrentGrp(){
+    const g = BK.grp || (typeof S !== "undefined" && S.grp) || (() => { try { return localStorage.getItem("grp"); } catch (_) { return ""; } })();
+    const u = String(g || "").trim().toUpperCase();
+    return /^[A-F]$/.test(u) ? u : "";
+  }
+  function bkAllowed(){
+    if (Array.isArray(BK.allowed) && BK.allowed.length) return BK.allowed;
+    const g = bkCurrentGrp();
+    if (g === "A" || g === "B" || g === "C") return ["A", "B"];
+    if (g === "D" || g === "E" || g === "F") return ["C", "D"];
+    return [];
+  }
 
   function bkUrl(){
     const u = `${SUPABASE_URL}/functions/v1/booking`;
@@ -16968,6 +16981,8 @@ function mapImgSheet(){
       if (j && j.counts) BK.counts = j.counts;
       BK.mine = j.mine || null;
       BK.owner = !!j.owner || S.admin === "owner";
+      if (j.grp) BK.grp = String(j.grp).trim().toUpperCase();
+      if (Array.isArray(j.allowed)) BK.allowed = j.allowed;
       if (j.cap) BK.cap = j.cap;
       BK.loaded = true;
       updateHomeBtn();
@@ -16977,13 +16992,18 @@ function mapImgSheet(){
   }
   function homeBtnHTML(){
     const mine = BK.mine && BK_BY[BK.mine];
-    const totalLeft = BK_LIST.reduce((acc, b) => acc + Math.max(0, BK.cap - (BK.counts[b.code] || 0)), 0);
+    const grp = bkCurrentGrp();
+    const allowed = bkAllowed();
+    const pool = allowed.length ? BK_LIST.filter(b => allowed.includes(b.code)) : BK_LIST;
+    const totalLeft = pool.reduce((acc, b) => acc + Math.max(0, BK.cap - (BK.counts[b.code] || 0)), 0);
     const pill = mine
       ? `<span class="bk-pill ok">✅ الوجبة ${esc(mine.code)}</span>`
       : (BK.loaded ? `<span class="bk-pill">${totalLeft > 0 ? `متبقي ${totalLeft} مقعد` : "ممتلئة"}</span>` : `<span class="bk-pill">الدراسة الصباحية</span>`);
     const sub = mine
       ? `حجزك مثبّت: ${esc(mine.en)} (${esc(mine.ar)}) • ${esc(mine.time)} • ${esc(mine.room)}`
-      : `اختر وجبتك (A / B / C / D) — ${BK.cap} مقعد لكل وجبة • الحجز ثابت بدون تغيير`;
+      : (allowed.length
+        ? `كروبك (${esc(grp)}): متاح لك الوجبتان ${esc(allowed.join(" و "))} فقط — الحجز ثابت بدون تغيير`
+        : `اختر وجبتك حسب كروبك (A/B/C ← A و B • D/E/F ← C و D)`);
     return `<button type="button" class="bk-hero${mine ? " bk-locked" : ""}" id="bkHomeBtn">
       <span class="bk-hero-ic">${mine ? "✅" : "🎟️"}</span>
       <span class="bk-hero-txt">
@@ -17030,6 +17050,8 @@ function mapImgSheet(){
       const draw = () => {
         if (!body || !document.body.contains(body)) return;
         const mineObj = BK.mine && BK_BY[BK.mine];
+        const grp = bkCurrentGrp();
+        const allowed = bkAllowed();
 
         if (pendingCode && BK_BY[pendingCode] && !BK.mine) {
           const b = BK_BY[pendingCode];
@@ -17055,13 +17077,14 @@ function mapImgSheet(){
             try {
               const res = await bkApi("book", { batch: b.code });
               if (res && res.counts) BK.counts = res.counts;
-              BK.mine = (res && res.batch) || b.code;
+              BK.mine = (res && res.mine) || b.code;
               pendingCode = null;
               updateHomeBtn();
               toast(`✅ تم تثبيت حجزك في الوجبة ${BK.mine} بنجاح`);
             } catch (e) {
               if (e && e.data && e.data.counts) BK.counts = e.data.counts;
               if (e && e.data && e.data.mine) { BK.mine = e.data.mine; pendingCode = null; updateHomeBtn(); }
+              if (e && e.data && Array.isArray(e.data.allowed)) { BK.allowed = e.data.allowed; pendingCode = null; }
               errMsg = (e && e.message) || "تعذّر إتمام الحجز";
               toast(errMsg);
             } finally {
@@ -17074,26 +17097,34 @@ function mapImgSheet(){
 
         const topNote = mineObj
           ? `<div class="bk-note ok">✅ تم تثبيت حجزك في <b>الوجبة <bdi>${esc(mineObj.code)}</bdi> — <bdi>${esc(mineObj.en)}</bdi> (${esc(mineObj.ar)})</b> (<bdi>${esc(mineObj.time)}</bdi> • ${esc(mineObj.room)}).<br>🔒 الحجز مقفل نهائياً ولا يمكن تغييره.</div>`
-          : `<div class="bk-note">⚠️ <b>تنبيه:</b> اختر وجبتك بعناية — بعد تأكيد الحجز لا يمكنك تغيير مكان الحجز نهائياً، وأي وجبة تكتمل (${BK.cap} طالب) تُغلق تلقائياً.</div>`;
+          : (allowed.length
+            ? `<div class="bk-note">🎯 <b>كروبك (${esc(grp)}):</b> مسموح لك بالحجز في <b>الوجبة <bdi>${esc(allowed[0])}</bdi> أو <bdi>${esc(allowed[1])}</bdi></b> فقط.<br>⚠️ بعد تأكيد الحجز لا يمكنك تغييره نهائياً، وأي وجبة تكتمل (${BK.cap} طالب) تُغلق تلقائياً.</div>`
+            : `<div class="bk-note err">⚠️ لم يتم تحديد كروبك (A–F) بعد. حدّد كروبك من التطبيق أولاً حتى تظهر لك وجباتك المسموحة.</div>`);
 
-        const cards = BK_LIST.map(b => {
+        const ordered = allowed.length
+          ? [...BK_LIST.filter(b => allowed.includes(b.code)), ...BK_LIST.filter(b => !allowed.includes(b.code))]
+          : BK_LIST;
+
+        const cards = ordered.map(b => {
           const cnt = Math.min(BK.cap, Math.max(0, Number(BK.counts[b.code] || 0)));
           const left = Math.max(0, BK.cap - cnt);
           const pct = Math.round((cnt / BK.cap) * 100);
           const isMine = BK.mine === b.code;
           const isFull = cnt >= BK.cap;
+          const isAllowed = allowed.includes(b.code);
           const hasOther = !!BK.mine && !isMine;
-          const cls = `bk-card${isMine ? " mine" : ""}${isFull && !isMine ? " full" : ""}${hasOther ? " dim" : ""}`;
+          const cls = `bk-card${isMine ? " mine" : ""}${isFull && !isMine && isAllowed ? " full" : ""}${(hasOther || (!isAllowed && !isMine)) ? " dim" : ""}`;
           let btnHTML = `<button type="button" class="bk-btn" data-bk-pick="${esc(b.code)}">احجز مقعدك في الوجبة ${esc(b.code)}</button>`;
           if (isMine) btnHTML = `<button type="button" class="bk-btn ok" disabled>✅ وجبتك المثبّتة (مقفل)</button>`;
           else if (hasOther) btnHTML = `<button type="button" class="bk-btn" disabled>🔒 لا يمكن تغيير الحجز</button>`;
+          else if (!isAllowed) btnHTML = `<button type="button" class="bk-btn" disabled>🔒 مخصصة لـ ${esc(b.grpLabel)}</button>`;
           else if (isFull) btnHTML = `<button type="button" class="bk-btn full" disabled>🚫 ممتلئة (${BK.cap}/${BK.cap})</button>`;
           return `<div class="${cls}" style="--bkc:${esc(b.color)}">
             <div class="bk-head">
               <div class="bk-code">${esc(b.code)}</div>
               <div class="bk-title">
                 <b>الوجبة <bdi>${esc(b.code)}</bdi> — <bdi>${esc(b.en)}</bdi></b>
-                <small>${esc(b.ar)}</small>
+                <small>${esc(b.ar)} • ${esc(b.grpLabel)}</small>
               </div>
             </div>
             <div class="bk-meta">
