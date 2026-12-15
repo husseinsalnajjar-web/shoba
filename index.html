@@ -16939,7 +16939,30 @@ function mapImgSheet(){
     { code: "D", en: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", color: "#10b981", grpLabel: "كروبات D / E / F" }
   ];
   const BK_BY = Object.fromEntries(BK_LIST.map(b => [b.code, b]));
-  const BK = { loaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, grp: null, allowed: null, cap: BK_CAP };
+  const BK = { loaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, grp: null, allowed: null, rep: null, cap: BK_CAP };
+  const BK_DEF_REPS = [
+    { sec: 1, name: "حسين سعد", user: "HSM_NA" },
+    { sec: 2, name: "رامي", user: "rami8zaki" },
+    { sec: 3, name: "محمد ماجد", user: "MD2513" }
+  ];
+  function bkRep(){
+    if (BK.rep && BK.rep.name) return BK.rep;
+    const g = bkCurrentGrp();
+    const sec = (g === "A" || g === "B") ? 1 : (g === "C" || g === "D") ? 2 : (g === "E" || g === "F") ? 3 : 1;
+    let list = BK_DEF_REPS;
+    try {
+      const raw = S && S.settings && S.settings.reps;
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (Array.isArray(parsed) && parsed.length) list = parsed;
+    } catch (_) {}
+    const r = list.find(x => Number(x.sec) === sec) || list[0] || BK_DEF_REPS[0];
+    return { sec: Number(r.sec) || sec, name: String(r.name || "ممثل الشعبة"), user: String(r.user || "").replace(/^@/, "") };
+  }
+  function bkRepBtnHTML(rep){
+    const r = rep || bkRep();
+    if (!r || !r.user) return "";
+    return `<button type="button" class="bk-btn sec" style="margin-top:8px" data-bk-rep="https://t.me/${esc(r.user)}">💬 مراسلة ممثل شعبتك: ${esc(r.name)} (@${esc(r.user)})</button>`;
+  }
 
   function bkCurrentGrp(){
     const g = BK.grp || (typeof S !== "undefined" && S.grp) || (() => { try { return localStorage.getItem("grp"); } catch (_) { return ""; } })();
@@ -16983,6 +17006,7 @@ function mapImgSheet(){
       BK.owner = !!j.owner || S.admin === "owner";
       if (j.grp) BK.grp = String(j.grp).trim().toUpperCase();
       if (Array.isArray(j.allowed)) BK.allowed = j.allowed;
+      if (j.rep) BK.rep = j.rep;
       if (j.cap) BK.cap = j.cap;
       BK.loaded = true;
       updateHomeBtn();
@@ -17038,6 +17062,7 @@ function mapImgSheet(){
     let pendingCode = null;
     let submitting = false;
     let errMsg = "";
+    let errRep = null;
     let ownerList = null;
     let ownerTab = "A";
     let ownerBusy = false;
@@ -17064,16 +17089,17 @@ function mapImgSheet(){
               <small>🕙 <bdi>${esc(b.time)}</bdi> • 📍 ${esc(b.room)} • المتبقي حالياً: ${left} من ${BK.cap}</small>
             </div>
             <p>بعد الضغط على «تأكيد الحجز نهائياً» <u>لا يمكنك تغيير مكان أو وقت حجزك نهائياً</u>. هل أنت متأكد من اختيار هذه الوجبة؟</p>
-            ${errMsg ? `<div class="bk-note err">${esc(errMsg)}</div>` : ""}
+            ${errMsg ? `<div class="bk-note err">${esc(errMsg)}${bkRepBtnHTML(errRep)}</div>` : ""}
             <div class="bk-actions">
               <button type="button" class="bk-btn warn" id="bkDoConfirm" ${submitting ? "disabled" : ""}>${submitting ? "جاري تثبيت حجزك…" : "✅ نعم، تأكيد الحجز نهائياً"}</button>
               <button type="button" class="bk-btn sec" id="bkCancelConfirm" ${submitting ? "disabled" : ""}>← رجوع لاختيار وجبة أخرى</button>
             </div>
           </div>`;
-          body.querySelector("#bkCancelConfirm").onclick = () => { pendingCode = null; errMsg = ""; draw(); };
+          body.querySelectorAll("[data-bk-rep]").forEach(x => x.onclick = () => openUrl(x.dataset.bkRep));
+          body.querySelector("#bkCancelConfirm").onclick = () => { pendingCode = null; errMsg = ""; errRep = null; draw(); };
           body.querySelector("#bkDoConfirm").onclick = async () => {
             if (submitting) return;
-            submitting = true; errMsg = ""; draw();
+            submitting = true; errMsg = ""; errRep = null; draw();
             try {
               const res = await bkApi("book", { batch: b.code });
               if (res && res.counts) BK.counts = res.counts;
@@ -17085,6 +17111,7 @@ function mapImgSheet(){
               if (e && e.data && e.data.counts) BK.counts = e.data.counts;
               if (e && e.data && e.data.mine) { BK.mine = e.data.mine; pendingCode = null; updateHomeBtn(); }
               if (e && e.data && Array.isArray(e.data.allowed)) { BK.allowed = e.data.allowed; pendingCode = null; }
+              if (e && e.data && e.data.rep) { BK.rep = e.data.rep; errRep = e.data.rep; }
               errMsg = (e && e.message) || "تعذّر إتمام الحجز";
               toast(errMsg);
             } finally {
@@ -17164,7 +17191,8 @@ function mapImgSheet(){
           </div>`;
         }
 
-        body.innerHTML = `${topNote}${errMsg ? `<div class="bk-note err">${esc(errMsg)}</div>` : ""}${cards}${ownerHTML}`;
+        body.innerHTML = `${topNote}${errMsg ? `<div class="bk-note err">${esc(errMsg)}${bkRepBtnHTML(errRep)}</div>` : ""}${cards}${ownerHTML}`;
+        body.querySelectorAll("[data-bk-rep]").forEach(x => x.onclick = () => openUrl(x.dataset.bkRep));
 
         body.querySelectorAll("[data-bk-pick]").forEach(btn => {
           btn.onclick = () => {

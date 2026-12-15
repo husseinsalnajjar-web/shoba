@@ -25,6 +25,75 @@ function allowedBatchesFor(grp: string | null | undefined): string[] {
   return [];
 }
 
+function sectionForGroup(grp: string | null | undefined): number | null {
+  const g = String(grp || "").trim().toUpperCase();
+  if (g === "A" || g === "B") return 1;
+  if (g === "C" || g === "D") return 2;
+  if (g === "E" || g === "F") return 3;
+  return null;
+}
+
+const DEFAULT_REPS = [
+  { sec: 1, name: "حسين سعد", user: "HSM_NA" },
+  { sec: 2, name: "رامي", user: "rami8zaki" },
+  { sec: 3, name: "محمد ماجد", user: "MD2513" },
+];
+
+async function getRepForGroup(grp: string | null | undefined): Promise<{ sec: number; name: string; user: string }> {
+  const sec = sectionForGroup(grp);
+  let reps = DEFAULT_REPS;
+  try {
+    const { data } = await db.from("settings").select("value").eq("key", "reps").maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      if (Array.isArray(parsed) && parsed.length) reps = parsed;
+    }
+  } catch (_) {}
+  const found = (sec ? reps.find((r: any) => Number(r.sec) === sec) : null) || reps[0] || DEFAULT_REPS[0];
+  return {
+    sec: Number(found.sec) || sec || 1,
+    name: String(found.name || "ممثل الشعبة"),
+    user: String(found.user || "").replace(/^@/, ""),
+  };
+}
+
+async function notifyRejection(opts: {
+  uid: number;
+  fullName: string;
+  username: string;
+  grp: string;
+  batch: string;
+  reason: string;
+  rep: { sec: number; name: string; user: string };
+}) {
+  const { uid, fullName, username, grp, batch, reason, rep } = opts;
+  const repLine = rep.user ? `${rep.name} (@${rep.user})` : rep.name;
+  const studentMsg =
+    `⚠️ تم رفض طلب حجزك في الوجبة ${batch}\n` +
+    `السبب: ${reason}\n\n` +
+    `📩 يرجى مراسلة ممثل شعبتك (شعبة ${rep.sec}): ${repLine}`;
+
+  const ownerMsg =
+    `⚠️ إشعار رفض حجز وجبة\n` +
+    `👤 الطالب: ${fullName}${grp ? ` (كروب ${grp} — شعبة ${rep.sec})` : " (بدون كروب)"}${username ? ` — @${username}` : ""}\n` +
+    `🎯 الوجبة المطلوبة: ${batch}\n` +
+    `❌ السبب: ${reason}\n` +
+    `📣 تم توجيهه لمراسلة ممثله: ${repLine}`;
+
+  const replyMarkup = rep.user
+    ? { inline_keyboard: [[{ text: `💬 مراسلة ممثل شعبتك (${rep.name})`, url: `https://t.me/${rep.user}` }]] }
+    : undefined;
+
+  const { data: owners } = await db.from("admins").select("tg_id").eq("role", "owner").not("tg_id", "is", null);
+  const tasks: Promise<any>[] = [
+    tgApi("sendMessage", { chat_id: uid, text: studentMsg, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) }),
+  ];
+  for (const o of owners || []) {
+    tasks.push(tgApi("sendMessage", { chat_id: o.tg_id, text: ownerMsg }));
+  }
+  await Promise.allSettled(tasks);
+}
+
 async function hmac(key: ArrayBuffer | Uint8Array, data: string) {
   const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return crypto.subtle.sign("HMAC", k, enc.encode(data));
@@ -131,6 +200,7 @@ Deno.serve(async (req) => {
     let owner = false;
     let grp: string | null = null;
     let allowed: string[] = [];
+    let rep: { sec: number; name: string; user: string } | null = null;
     if (uid != null) {
       const [{ data: m }, { data: st }, ow] = await Promise.all([
         db.from("batch_bookings").select("batch").eq("tg_id", uid).maybeSingle(),
@@ -140,9 +210,10 @@ Deno.serve(async (req) => {
       mine = m?.batch || null;
       grp = st?.grp ? String(st.grp).trim().toUpperCase() : null;
       allowed = allowedBatchesFor(grp);
+      rep = await getRepForGroup(grp);
       owner = ow;
     }
-    return json({ ok: true, counts, mine, owner, grp, allowed, cap: 38 });
+    return json({ ok: true, counts, mine, owner, grp, allowed, rep, cap: 38 });
   }
 
   if (!uid) return json({ error: "سجّل دخولك أولاً حتى تحجز مقعدك" }, 401);
@@ -156,18 +227,26 @@ Deno.serve(async (req) => {
     const username = st?.username || user?.username || "";
     const grp = st?.grp ? String(st.grp).trim().toUpperCase() : "";
     const allowed = allowedBatchesFor(grp);
+    const rep = await getRepForGroup(grp);
+    const repHint = rep.user ? `راسل ممثل شعبتك ${rep.name} (@${rep.user}).` : `راسل ممثل شعبتك ${rep.name}.`;
 
     if (!allowed.length) {
+      const reason = "لم يتم تحديد كروبك (A–F) بعد في التطبيق.";
+      await notifyRejection({ uid, fullName, username, grp, batch, reason, rep });
       return json({
-        error: "حدّد كروبك (A–F) أولاً من التطبيق حتى تگدر تحجز وجبتك.",
+        error: `${reason} ${repHint}`,
+        rep,
         grp: null,
         allowed: [],
         counts: await getCounts(),
       }, 403);
     }
     if (!allowed.includes(batch)) {
+      const reason = `كروبك (${grp}) مسموح له بالحجز في الوجبتين ${allowed.join(" و ")} فقط.`;
+      await notifyRejection({ uid, fullName, username, grp, batch, reason, rep });
       return json({
-        error: `كروبك (${grp}) مسموح له بالحجز في الوجبتين ${allowed.join(" و ")} فقط.`,
+        error: `${reason} ${repHint}`,
+        rep,
         grp,
         allowed,
         counts: await getCounts(),
@@ -186,15 +265,21 @@ Deno.serve(async (req) => {
     const status = res?.status;
     if (status === "already_booked") {
       const ex = BATCHES[res.batch];
+      const reason = `حجزك مثبّت مسبقاً بالوجبة ${res.batch} (${ex?.ar || ""}) ولا يمكن تغييره.`;
+      await notifyRejection({ uid, fullName, username, grp, batch, reason, rep });
       return json({
-        error: `حجزك مثبّت مسبقاً بالوجبة ${res.batch} (${ex?.ar || ""}) ولا يمكن تغييره.`,
+        error: `${reason} ${repHint}`,
+        rep,
         mine: res.batch,
         counts: await getCounts(),
       }, 409);
     }
     if (status === "full") {
+      const reason = `انتهت المقاعد بالوجبة ${batch} (38/38).`;
+      await notifyRejection({ uid, fullName, username, grp, batch, reason, rep });
       return json({
-        error: `انتهت المقاعد بالوجبة ${batch} (38/38) — اختار وجبة ثانية متاحة.`,
+        error: `${reason} ${repHint}`,
+        rep,
         counts: await getCounts(),
       }, 409);
     }
