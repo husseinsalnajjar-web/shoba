@@ -16939,7 +16939,22 @@ function mapImgSheet(){
     { code: "D", en: "Ada Lovelace", ar: "آدا لوفلَيس", time: "12:50–1:05", room: "قاعة 4", color: "#10b981", grpLabel: "كروبات D / E / F" }
   ];
   const BK_BY = Object.fromEntries(BK_LIST.map(b => [b.code, b]));
-  const BK = { loaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, grp: null, allowed: null, rep: null, cap: BK_CAP };
+  const BK_CACHE_KEY = "bk_cache_v1";
+  const BK = { loaded: false, authedLoaded: false, loading: false, counts: { A: 0, B: 0, C: 0, D: 0 }, mine: null, owner: false, grp: null, allowed: null, rep: null, cap: BK_CAP };
+  try {
+    const saved = JSON.parse(localStorage.getItem(BK_CACHE_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      if (saved.mine && BK_BY[saved.mine]) BK.mine = saved.mine;
+      if (saved.grp) BK.grp = saved.grp;
+      if (Array.isArray(saved.allowed)) BK.allowed = saved.allowed;
+      if (saved.counts) BK.counts = saved.counts;
+    }
+  } catch (_) {}
+  function bkSaveCache(){
+    try {
+      localStorage.setItem(BK_CACHE_KEY, JSON.stringify({ mine: BK.mine, grp: BK.grp, allowed: BK.allowed, counts: BK.counts }));
+    } catch (_) {}
+  }
   const BK_DEF_REPS = [
     { sec: 1, name: "حسين سعد", user: "HSM_NA" },
     { sec: 2, name: "رامي", user: "rami8zaki" },
@@ -16984,6 +16999,7 @@ function mapImgSheet(){
   async function bkApi(action, payload){
     const r = await fetch(bkUrl(), {
       method: "POST",
+      cache: "no-store",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
       body: JSON.stringify({
         action,
@@ -16996,23 +17012,36 @@ function mapImgSheet(){
     if (!r.ok) { const e = new Error(j.error || "تعذّر الاتصال بالخادم"); e.status = r.status; e.data = j; throw e; }
     return j;
   }
+  let _bkInflight = null;
   async function bkFetchStatus(force){
-    if (BK.loading && !force) return BK;
+    if (_bkInflight && !force) return _bkInflight;
+    const sentAuth = !!(authed && authed());
     BK.loading = true;
-    try {
-      const j = await bkApi("status", {});
-      if (j && j.counts) BK.counts = j.counts;
-      BK.mine = j.mine || null;
-      BK.owner = !!j.owner || S.admin === "owner";
-      if (j.grp) BK.grp = String(j.grp).trim().toUpperCase();
-      if (Array.isArray(j.allowed)) BK.allowed = j.allowed;
-      if (j.rep) BK.rep = j.rep;
-      if (j.cap) BK.cap = j.cap;
-      BK.loaded = true;
-      updateHomeBtn();
-    } catch (_) {}
-    finally { BK.loading = false; }
-    return BK;
+    const p = (async () => {
+      try {
+        const j = await bkApi("status", {});
+        if (j && j.counts) BK.counts = j.counts;
+        if (j.authed) {
+          BK.mine = j.mine || null;
+          BK.owner = !!j.owner || S.admin === "owner";
+          if (j.grp) BK.grp = String(j.grp).trim().toUpperCase();
+          if (Array.isArray(j.allowed)) BK.allowed = j.allowed;
+          if (j.rep) BK.rep = j.rep;
+          BK.authedLoaded = true;
+          bkSaveCache();
+        } else if (!sentAuth) {
+          // لم يكن التوثيق جاهزاً بعد — لا نمسح BK.mine المخزّن ولا نعتبره محمّلاً بتوثيق
+          BK.owner = S.admin === "owner";
+        }
+        if (j.cap) BK.cap = j.cap;
+        BK.loaded = true;
+        updateHomeBtn();
+      } catch (_) {}
+      finally { BK.loading = false; if (_bkInflight === p) _bkInflight = null; }
+      return BK;
+    })();
+    _bkInflight = p;
+    return p;
   }
   function homeBtnHTML(){
     const mine = BK.mine && BK_BY[BK.mine];
@@ -17055,7 +17084,8 @@ function mapImgSheet(){
     hdr.insertAdjacentHTML("afterend", homeBtnHTML());
     const btn = document.getElementById("bkHomeBtn");
     if (btn) btn.onclick = () => openBatchBooking();
-    if (!BK.loaded && !BK.loading) bkFetchStatus(false);
+    const isAuth = !!(typeof authed === "function" && authed());
+    if ((!BK.loaded || (isAuth && !BK.authedLoaded)) && !BK.loading) bkFetchStatus(isAuth && !BK.authedLoaded);
   }
 
   function openBatchBooking(){
@@ -17104,12 +17134,14 @@ function mapImgSheet(){
               const res = await bkApi("book", { batch: b.code });
               if (res && res.counts) BK.counts = res.counts;
               BK.mine = (res && res.mine) || b.code;
+              BK.authedLoaded = true;
+              bkSaveCache();
               pendingCode = null;
               updateHomeBtn();
               toast(`✅ تم تثبيت حجزك في الوجبة ${BK.mine} بنجاح`);
             } catch (e) {
               if (e && e.data && e.data.counts) BK.counts = e.data.counts;
-              if (e && e.data && e.data.mine) { BK.mine = e.data.mine; pendingCode = null; updateHomeBtn(); }
+              if (e && e.data && e.data.mine) { BK.mine = e.data.mine; BK.authedLoaded = true; bkSaveCache(); pendingCode = null; updateHomeBtn(); }
               if (e && e.data && Array.isArray(e.data.allowed)) { BK.allowed = e.data.allowed; pendingCode = null; }
               if (e && e.data && e.data.rep) { BK.rep = e.data.rep; errRep = e.data.rep; }
               errMsg = (e && e.message) || "تعذّر إتمام الحجز";

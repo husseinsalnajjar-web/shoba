@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
       rep = await getRepForGroup(grp);
       owner = ow;
     }
-    return json({ ok: true, counts, mine, owner, grp, allowed, rep, cap: 38 });
+    return json({ ok: true, authed: uid != null, counts, mine, owner, grp, allowed, rep, cap: 38 });
   }
 
   if (!uid) return json({ error: "سجّل دخولك أولاً حتى تحجز مقعدك" }, 401);
