@@ -83,6 +83,23 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
 .inst{position:fixed;z-index:40;inset-inline:10px;top:calc(env(safe-area-inset-top,0px) + 8px);background:#0f1b2b;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);font-size:13.5px;line-height:1.7}
 .inst b{font-size:14.5px}.inst .r{display:flex;gap:8px;margin-top:8px}.inst button{flex:1;min-height:38px;border:0;border-radius:11px;font:inherit;font-weight:800;cursor:pointer}
 .inst .y{background:#0e9f82;color:#fff}.inst .n{background:rgba(255,255,255,.12);color:#fff}
+
+/* ===== داخل تطبيق البوصلة (embed): ألوان التطبيق نفسه، بدون عنوان ===== */
+html.embed body{background:transparent}
+html.embed .top{display:none}
+html.embed header{padding:2px 0 6px}
+html.embed .seg{background:var(--e-bg3,#ece5da)}
+html.embed .seg button{color:var(--e-hint,var(--hint))}
+html.embed .seg button.on{background:var(--e-bg,#fff);color:var(--e-text,var(--ink))}
+html.embed .srch input,html.embed .res,html.embed .res button,html.embed .card,html.embed .ctl button,html.embed .row button,html.embed .row select,html.embed .lst button,html.embed .card h2 .ic{background:var(--e-bg,#fff);color:var(--e-text,var(--ink));border-color:var(--e-line,var(--line))}
+html.embed .card,html.embed .grp,html.embed .card p,html.embed .lst small,html.embed .card h2 .sub{color:var(--e-text,var(--ink))}
+html.embed .grp,html.embed .card p,html.embed .lst small,html.embed .card h2 .sub,html.embed .res small{opacity:.72}
+html.embed .row .go{background:var(--e-acc,var(--acc));border-color:var(--e-acc,var(--acc));color:var(--e-acct,#fff)}
+html.embed .stage{border-radius:18px!important;border:1px solid var(--e-line,var(--line))!important;background:#fbf7f3}
+html.embed .card{position:absolute;inset-inline:0;border-radius:18px 18px 0 0}
+html.embed .inst{display:none}
+html.embed .steps{background:var(--e-bg3,#eef2ff);color:var(--e-text,#1e3a8a)}
+html.embed .steps b{color:inherit}
 </style>
 </head>
 <body>
@@ -360,6 +377,23 @@ draw(); { const at = new URLSearchParams(location.search).get("at"); const h = d
   if (R[at]) setTimeout(() => hereMode(at), 60); else if (R[h]) setTimeout(() => select(h), 60); else homeList(); }
 addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (R[h] && h !== SEL) select(h); });
 
+
+// ===== داخل التطبيق: ?embed=1&t=<ألوان التطبيق> + أوامر من التطبيق (وجّهني لمحاضرتك الجاية) =====
+const EMBED = new URLSearchParams(location.search).get("embed") === "1";
+if (EMBED) {
+  document.documentElement.classList.add("embed");
+  try { const t = JSON.parse(new URLSearchParams(location.search).get("t") || "{}");
+    for (const [k, v] of Object.entries(t)) if (/^[a-z0-9]+$/.test(k) && /^[#a-zA-Z0-9(),.\s%-]{1,60}$/.test(String(v))) document.documentElement.style.setProperty("--e-" + k, v);
+    if (t.dark) document.documentElement.style.colorScheme = "dark"; } catch(e){}
+  const findRoom = q => { const n = norm(q || ""); if (!n) return null; const L = Object.values(R);
+    return L.find(r => norm(r.title) === n) || L.find(r => n.includes(norm(r.title))) || L.find(r => norm(r.title).includes(n)) || null; };
+  addEventListener("message", e => {
+    if (e.origin !== location.origin) return; const m = e.data || {};
+    if (m.type === "go") { const to = findRoom(m.to); if (!to) return toast("ما لگينا «" + (m.to || "") + "» بالخريطة");
+      const fr = findRoom(m.from); FROM = fr ? fr.node : "ground:start"; select(to.id); const p = guide(to); if (m.walk && p) walk(p); }
+  });
+  parent.postMessage({ type: "map-ready" }, location.origin);
+}
 // ===== تنحفظ بالجهاز بشكل دائم =====
 // 1) نطلب من المتصفح تخزين دائم (ما يمسحه إذا امتلت الذاكرة)
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}

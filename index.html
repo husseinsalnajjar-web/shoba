@@ -16832,6 +16832,39 @@ function mapImgView(host){
       if (w && anchor && !w.querySelector("#mpImgBtn")) anchor.insertAdjacentHTML("afterend", `<button type="button" class="mpimgbtn" id="mpImgBtn">${TI("photo")} الخريطة الأصلية (صورة)</button>`);
       const ib = document.getElementById("mpImgBtn"); if (ib) ib.onclick = () => { haptic(); mapImgSheet(); }; } } catch(e){}
     return x; }; }
+// ===== الخريطة الجديدة داخل التطبيق: نفس صفحة map/ (الصور الأصلية + البحث والتوجيه و«امشي وياي») بألوان التطبيق =====
+function mapEmbedSrc(){
+  const cs = getComputedStyle(document.documentElement), g = k => cs.getPropertyValue(k).trim();
+  const t = { bg: g("--bg"), bg3: g("--bg3"), text: g("--text"), hint: g("--hint"), line: g("--line2") || g("--line"), acc: g("--btn") || g("--gold"), acct: g("--btn-text"),
+    dark: document.documentElement.dataset.theme === "dark" ? 1 : 0 };
+  return "./map/?embed=1&t=" + encodeURIComponent(JSON.stringify(t));
+}
+function mapEmbedSend(m){ const f = document.getElementById("mapEmbed"); if (!f) return;
+  const go = () => f.contentWindow && f.contentWindow.postMessage(m, location.origin);
+  if (f.dataset.ready) go(); else f.addEventListener("load", () => setTimeout(go, 400), { once: true }); }
+addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.type === "map-ready") { const f = document.getElementById("mapEmbed"); if (f) f.dataset.ready = "1"; } });
+{ const _r = render; render = function(){ const x = _r.apply(this, arguments);
+    try { if (S.tab === "map" && !S.subject) {
+      const host = document.getElementById("mpStageHost"); if (!host || document.getElementById("mapEmbed")) return x;
+      // نخفي الخريطة القديمة (الكروت والطوابق والفلاتر) ونحط الجديدة مكانها
+      document.querySelectorAll(".map-toprow,#mpWings,#mpImgBtn,.mpcredov").forEach(el => el.style.display = "none");
+      host.innerHTML = `<iframe id="mapEmbed" title="خريطة الكلية" src="${mapEmbedSrc()}" allow="camera" style="display:block;width:100%;height:calc(100dvh - 210px);min-height:460px;border:0;border-radius:18px;background:transparent"></iframe>`;
+      document.getElementById("mpHereBox")?.style.setProperty("display", "none");
+      // أي زر «وجّهني» بقائمة القاعات جوه الخريطة ← يوجّه بالخريطة الجديدة
+      const wrap = document.querySelector(".map-wrap");
+      if (wrap && !wrap.dataset.embGo) { wrap.dataset.embGo = "1";
+        wrap.addEventListener("click", ev => { const bt = ev.target.closest("button"); if (!bt || bt.id === "mpGoNext" || bt.id === "mpHop" || host.contains(bt) || !/وجّهني|وجهني/.test(bt.textContent)) return;
+          const row = bt.parentElement; const t = row && (row.querySelector("b")?.childNodes[0]?.textContent || row.querySelector("b")?.textContent || "").trim(); if (!t) return;
+          ev.stopImmediatePropagation(); ev.preventDefault(); mapEmbedSend({ type: "go", to: t }); host.scrollIntoView({ behavior: "smooth", block: "start" }); }, true); }
+      // «وجّهني» لمحاضرتك الجاية و«وصّلني» بين قاعتين ← يرسم الطريق بالخريطة الجديدة
+      const nb = document.getElementById("mpGoNext");
+      if (nb) nb.onclick = ev => { ev.stopImmediatePropagation(); haptic && haptic();
+        const t = (nb.closest(".map-hero")?.querySelector("b")?.textContent || "").replace(/^.*?:\s*/, ""); mapEmbedSend({ type: "go", to: t }); host.scrollIntoView({ behavior: "smooth", block: "start" }); };
+      const hb = document.getElementById("mpHop");
+      if (hb) hb.onclick = ev => { ev.stopImmediatePropagation(); haptic && haptic();
+        const [fr, to] = (hb.closest(".map-hero")?.querySelector("b")?.textContent || "").split("←").map(z => z.trim()); mapEmbedSend({ type: "go", from: fr, to, walk: true }); host.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    } } catch(e){}
+    return x; }; }
 // الصورتين الأصليتين بشيت (تكبير وتصغير)
 function mapImgSheet(){
   sheet(`${TI("map-pin")} الخريطة الأصلية`, `<div id="mimgHost"></div>`, el => {
