@@ -10,6 +10,12 @@
 <meta property="og:description" content="ابحث عن أي قاعة أو مختبر واعرف الطريق إليها — من تطبيق البوصلة">
 <meta property="og:image" content="https://husseinsalnajjar-web.github.io/shoba/map/ground.jpg">
 <link rel="icon" href="../icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="خريطة الكلية">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css">
 <style>
 :root{--bg:#f8f4ee;--card:#fff;--ink:#1f2328;--hint:#6b7280;--line:#e6ded2;--acc:#0e9f82;--route:#ef4444}
@@ -68,6 +74,15 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
 .steps button{margin-top:6px;border:0;border-radius:10px;background:#1e3a8a;color:#fff;font:inherit;font-weight:800;padding:8px 12px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
+
+.scanv{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.scanv video{width:100%;height:100%;object-fit:cover}
+.scanv .fr{position:absolute;width:min(70vw,300px);aspect-ratio:1;border:3px solid #fff;border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scanv p{position:absolute;top:calc(env(safe-area-inset-top,0px) + 24px);inset-inline:0;text-align:center;color:#fff;font-weight:800;margin:0}
+.scanv button{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);border:0;border-radius:99px;padding:12px 26px;font:inherit;font-weight:800;font-size:15px;background:#fff;color:#111}
+.inst{position:fixed;z-index:40;inset-inline:10px;top:calc(env(safe-area-inset-top,0px) + 8px);background:#0f1b2b;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);font-size:13.5px;line-height:1.7}
+.inst b{font-size:14.5px}.inst .r{display:flex;gap:8px;margin-top:8px}.inst button{flex:1;min-height:38px;border:0;border-radius:11px;font:inherit;font-weight:800;cursor:pointer}
+.inst .y{background:#0e9f82;color:#fff}.inst .n{background:rgba(255,255,255,.12);color:#fff}
 </style>
 </head>
 <body>
@@ -78,7 +93,7 @@ header{padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;display:flex;fl
     <input id="q" type="search" placeholder="ابحث: قاعة، مختبر، قسم، Lab 3، Room 5…" autocomplete="off"><div class="res" id="res"></div></div>
 </header>
 <div class="stage" id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="rotb" aria-label="لف الخريطة" title="لف الخريطة" style="font-size:19px">⟳</button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة" style="font-size:18px">⬇</button></div></div>
+  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="rotb" aria-label="لف الخريطة" title="لف الخريطة" style="font-size:19px">⟳</button><button id="scan" aria-label="امسح باركود" title="امسح باركود القاعة" style="font-size:18px">📷</button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة" style="font-size:18px">⬇</button></div></div>
 <div class="card" id="card"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -344,6 +359,58 @@ addEventListener("resize", () => { const r1 = stage.getBoundingClientRect(); if 
 draw(); { const at = new URLSearchParams(location.search).get("at"); const h = decodeURIComponent(location.hash.slice(1));
   if (R[at]) setTimeout(() => hereMode(at), 60); else if (R[h]) setTimeout(() => select(h), 60); else homeList(); }
 addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (R[h] && h !== SEL) select(h); });
+
+// ===== تنحفظ بالجهاز بشكل دائم =====
+// 1) نطلب من المتصفح تخزين دائم (ما يمسحه إذا امتلت الذاكرة)
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+// 2) الآيفون يمسح بيانات أي موقع ما انفتح 7 أيام — إلا إذا انضاف للشاشة الرئيسية. فنطلب تثبيتها كتطبيق
+const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let deferredPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; showInstall(); });
+function showInstall(){
+  if (STANDALONE || document.querySelector(".inst")) return;
+  try { if (+localStorage.getItem("map_inst_later") > Date.now()) return; } catch(e){}
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (!ios && !deferredPrompt) return;
+  const d = document.createElement("div"); d.className = "inst";
+  d.innerHTML = `<b>📌 ثبّت الخريطة على شاشتك</b><br>حتى تبقى محفوظة للأبد وتشتغل بدون نت، حتى لو ما فتحتها أسابيع.` +
+    (ios ? `<br>من سفاري: اضغط زر المشاركة <b>⬆︎</b> ← <b>إضافة إلى الشاشة الرئيسية</b>.` : "") +
+    `<div class="r">${ios ? "" : `<button class="y">ثبّتها</button>`}<button class="n">${ios ? "تمام" : "بعدين"}</button></div>`;
+  document.body.appendChild(d);
+  const later = () => { try { localStorage.setItem("map_inst_later", String(Date.now() + 3 * 864e5)); } catch(e){} d.remove(); };
+  d.querySelector(".n").onclick = later;
+  const y = d.querySelector(".y"); if (y) y.onclick = async () => { d.remove(); try { deferredPrompt.prompt(); await deferredPrompt.userChoice; } catch(e){} deferredPrompt = null; };
+}
+setTimeout(showInstall, 2500);
+// 3) ماسح باركود داخل الخريطة: يشتغل بدون نت حتى من التطبيق المثبّت (الكاميرا العادية تفتح سفاري، مو التطبيق)
+async function loadQR(){ if (window.jsQR) return; await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "jsqr.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+document.getElementById("scan").onclick = async () => {
+  let stream;
+  try { [stream] = await Promise.all([navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }), loadQR()]); }
+  catch(e){ return toast("ما گدرنا نفتح الكاميرا — اسمح للخريطة تستخدمها"); }
+  const v = document.createElement("div"); v.className = "scanv";
+  v.innerHTML = `<video playsinline muted></video><div class="fr"></div><p>وجّه الكاميرا على باركود باب القاعة</p><button>إلغاء</button>`;
+  document.body.appendChild(v);
+  const vid = v.querySelector("video"); vid.srcObject = stream; await vid.play().catch(() => {});
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }); let live = true;
+  const stop = () => { live = false; stream.getTracks().forEach(t => t.stop()); v.remove(); };
+  v.querySelector("button").onclick = stop;
+  const tick = () => {
+    if (!live) return;
+    if (vid.readyState >= 2) {
+      const w = 480, h = Math.round(480 * vid.videoHeight / Math.max(1, vid.videoWidth)); cv.width = w; cv.height = h;
+      cx.drawImage(vid, 0, 0, w, h);
+      const r = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+      if (r && r.data) {
+        let at = null; try { const u = new URL(r.data, location.href); at = u.searchParams.get("at") || decodeURIComponent(u.hash.slice(1)); } catch(e){}
+        if (at && R[at]) { stop(); try { history.replaceState(null, "", "?at=" + at); } catch(e){} hereMode(at); return; }
+        toast("هذا مو باركود قاعة من الخريطة");
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+};
 // يشتغل بدون نت بعد أول فتحة
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(() => {});
 </script>
