@@ -102,6 +102,16 @@ html.embed .steps{background:var(--e-bg3,#eef2ff);color:var(--e-text,#1e3a8a)}
 html.embed .steps b{color:inherit}
 .ico{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ctl .ico{width:20px;height:20px;vertical-align:middle}
+.card.big{max-height:82vh;max-height:82dvh;padding-top:8px}
+.card.big h2.big{font-size:28px!important;font-weight:800;margin:6px 2px 4px!important;display:block}
+.card.big .bigp{margin:0 2px 6px;font-size:14px}
+.card.big .lst{grid-template-columns:1fr 1fr;gap:8px}
+.card.big .lst button{min-height:56px;font-size:15px;padding:8px 12px;border-radius:14px}
+.card.big .lst i{width:13px;height:13px}
+.card.big .grp{font-size:14.5px;margin:16px 2px 8px}
+.card .here{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:#eef2ff;color:#1e3a8a;font-size:14px;margin:2px 0 4px}
+.card .here small{opacity:.7}
+html.embed .card .here{background:var(--e-bg3,#eef2ff);color:var(--e-text,#1e3a8a)}
 </style>
 </head>
 <body>
@@ -284,7 +294,7 @@ const catChip = c => `<i style="border-color:${CAT[c][0]};background:${CAT[c][1]
 const opts = sel => `<option value="ground:start" ${sel === "ground:start" ? "selected" : ""}>باب الدخول (المدخل)</option>` + (sel !== "ground:start" && !Object.values(R).some(r => r.node === sel) ? "" : "") +
   Object.values(R).filter(r => r.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(r => `<option value="${r.node}" ${sel === r.node ? "selected" : ""}>${esc(r.title)} • ${F[r.f].name}</option>`).join("");
 function select(id, keepView){
-  const r = R[id]; if (!r) return; WALK++; SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
+  const r = R[id]; if (!r) return; WALK++; card.classList.remove("big"); SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
   draw(); if (!keepView) focusRoom(r);
   try { history.replaceState(null, "", "#" + id); } catch(e){}
   showCard(`<h2>${catChip(r.cat)}${esc(r.title)}<small class="sub">${F[r.f].name}</small><button class="ic" id="share" title="رابط القاعة">${I("link")}</button><button class="ic" id="close" title="سكّر">${I("x")}</button></h2>
@@ -343,11 +353,7 @@ function walk(p){
 }
 // ===== الباركود: ?at=قاعة → «انت هنا» + وين تريد تروح =====
 function hereMode(at){
-  const r = R[at]; if (!r) return; FROM = r.node; FL = r.f; VB = null; draw(); focusRoom(r);
-  showCard(`<h2>${I("pin")} انت هسه يم: ${esc(r.title)}</h2><p>${F[r.f].name} • وين تريد تروح؟ اختار أو ابحث فوگ 👆</p>
-    <div class="row"><select id="to"><option value="">— اختار وجهتك —</option>${Object.values(R).filter(x => x.id !== at && x.cat !== "hall" && x.cat !== "doc").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(x => `<option value="${x.id}">${esc(x.title)} • ${F[x.f].name}</option>`).join("")}</select></div>`);
-  card.querySelector("#to").onchange = e => { const d = R[e.target.value]; if (!d) return; select(d.id); guide(d); };
-  q.focus({ preventScroll: true });
+  const r = R[at]; if (!r) return; FROM = r.node; FL = r.f; VB = null; homeList(at);
 }
 // ===== بطاقة تنطوي: سحبة/ضغطة على المقبض تصغّرها حتى تبين الخريطة كاملة =====
 function showCard(html){ card.innerHTML = `<div class="grab" title="صغّر/كبّر"></div>` + html; card.classList.remove("mini"); card.classList.add("on");
@@ -355,16 +361,21 @@ function showCard(html){ card.innerHTML = `<div class="grab" title="صغّر/ك�
   const h2 = card.querySelector("h2"); if (h2) h2.onclick = () => card.classList.toggle("mini"); }
 // ===== القائمة الأولى: روم ومختبر كل قسم سوه، وبعدين بقية الغرف =====
 const DEPTS = [["net","world","قسم الشبكات (NET)"],["sw","laptop","قسم البرمجيات (SW)"],["cyb","shield","قسم الأمن السيبراني"],["ai","robot","قسم الذكاء الاصطناعي"]];
-function homeList(){
+// القائمة الكبيرة «وين تريد تروح؟»: أول ما تفتح الخريطة، وبعد مسح باركود قاعة (at = مكانك)
+function homeList(at){
   SEL = null; RT = null; draw();
-  const by = c => Object.values(R).filter(r => r.cat === c).sort((a, b) => (a.f === b.f ? 0 : a.f === "ground" ? -1 : 1) || a.title.localeCompare(b.title, "en", { numeric: true }));
+  const here = at && R[at];
+  const by = c => Object.values(R).filter(r => r.cat === c && r.id !== at).sort((a, b) => (a.f === b.f ? 0 : a.f === "ground" ? -1 : 1) || a.title.localeCompare(b.title, "en", { numeric: true }));
   const item = r => `<button data-id="${r.id}">${catChip(r.cat)}<span>${esc(r.title)}</span><small>${F[r.f].name.replace("الطابق ", "")}</small></button>`;
-  let h = `<h2>وين تريد تروح؟</h2>`;
+  let h = (here ? `<div class="here">${I("pin")} انت هسه يم <b>${esc(here.title)}</b> <small>${F[here.f].name}</small></div>` : "") +
+    `<h2 class="big">وين تريد تروح؟</h2><p class="bigp">اختار المكان${here ? " وتبدي من مكانك هسه" : ""}، أو اكتب اسمه بالبحث فوگ</p>`;
   for (const [c, ic, t] of DEPTS) { const L = by(c); if (L.length) h += `<div class="grp">${I(ic)} ${t}</div><div class="lst">${L.map(item).join("")}</div>`; }
   const used = new Set(DEPTS.map(d => d[0]).concat("hall"));
-  const rest = Object.values(R).filter(r => !used.has(r.cat) && r.cat !== "doc").sort((a, b) => a.title.localeCompare(b.title, "ar", { numeric: true }));
+  const rest = Object.values(R).filter(r => !used.has(r.cat) && r.cat !== "doc" && r.id !== at).sort((a, b) => a.title.localeCompare(b.title, "ar", { numeric: true }));
   h += `<div class="grp">${I("building")} بقية الغرف</div><div class="lst">${rest.map(item).join("")}</div>`;
-  showCard(h); VB = null; fit(); card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => select(b.dataset.id));
+  showCard(h); card.classList.add("big"); card.scrollTop = 0; VB = null; fit();
+  card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => { card.classList.remove("big"); const d = R[b.dataset.id];
+    if (here) { FROM = here.node; select(d.id); guide(d); } else select(d.id); });
 }
 // ===== البحث =====
 const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[()\s]+/g, " ").trim();
