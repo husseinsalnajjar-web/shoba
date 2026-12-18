@@ -100,6 +100,8 @@ html.embed .card{position:absolute;inset-inline:0;border-radius:18px 18px 0 0}
 html.embed .inst{display:none}
 html.embed .steps{background:var(--e-bg3,#eef2ff);color:var(--e-text,#1e3a8a)}
 html.embed .steps b{color:inherit}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ctl .ico{width:20px;height:20px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -110,10 +112,12 @@ html.embed .steps b{color:inherit}
     <input id="q" type="search" placeholder="ابحث: قاعة، مختبر، قسم، Lab 3، Room 5…" autocomplete="off"><div class="res" id="res"></div></div>
 </header>
 <div class="stage" id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="rotb" aria-label="لف الخريطة" title="لف الخريطة" style="font-size:19px">⟳</button><button id="scan" aria-label="امسح باركود" title="امسح باركود القاعة" style="font-size:18px">📷</button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة" style="font-size:18px">⬇</button></div></div>
+  <div class="ctl"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملء" style="font-size:13px">ملء</button><button id="rotb" aria-label="لف الخريطة" title="لف الخريطة"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5" /></svg></button><button id="scan" aria-label="امسح باركود" title="امسح باركود القاعة"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /> <path d="M3 7v-2a2 2 0 0 1 2 -2h2" /> <path d="M3 17v2a2 2 0 0 0 2 2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M17 21h2a2 2 0 0 0 2 -2v-2" /></svg></button><button id="save" aria-label="حفظ الخريطة" title="حفظ صورة الخريطة"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 11l5 5l5 -5" /> <path d="M12 4l0 12" /></svg></button></div></div>
 <div class="card" id="card"></div>
 <div class="toast" id="toast"></div>
 <script>
+const ICP = {camera:"<path d='M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2' /> <path d='M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0' />",download:"<path d='M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2' /> <path d='M7 11l5 5l5 -5' /> <path d='M12 4l0 12' />",rotate:"<path d='M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5' />",compass:"<path d='M8 16l2 -6l6 -2l-2 6l-6 2' /> <path d='M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0' /> <path d='M12 3l0 2' /> <path d='M12 19l0 2' /> <path d='M3 12l2 0' /> <path d='M19 12l2 0' />",walk:"<path d='M11 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0' /> <path d='M7 21l3 -4' /> <path d='M16 21l-2 -4l-3 -3l1 -6' /> <path d='M6 12l2 -3l4 -1l3 3l3 1' />",link:"<path d='M9 15l6 -6' /> <path d='M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464' /> <path d='M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463' />",x:"<path d='M18 6l-12 12' /> <path d='M6 6l12 12' />",world:"<path d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0' /> <path d='M3.6 9h16.8' /> <path d='M3.6 15h16.8' /> <path d='M11.5 3a17 17 0 0 0 0 18' /> <path d='M12.5 3a17 17 0 0 1 0 18' />",laptop:"<path d='M3 19l18 0' /> <path d='M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8' />",shield:"<path d='M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3' />",robot:"<path d='M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4' /> <path d='M12 2v2' /> <path d='M9 12v9' /> <path d='M15 12v9' /> <path d='M5 16l4 -2' /> <path d='M15 14l4 2' /> <path d='M9 18h6' /> <path d='M10 8v.01' /> <path d='M14 8v.01' />",building:"<path d='M3 21l18 0' /> <path d='M9 8l1 0' /> <path d='M9 12l1 0' /> <path d='M9 16l1 0' /> <path d='M14 8l1 0' /> <path d='M14 12l1 0' /> <path d='M14 16l1 0' /> <path d='M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16' />",pin:"<path d='M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0' /> <path d='M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0' />",scan:"<path d='M5 12h14' /> <path d='M3 7v-2a2 2 0 0 1 2 -2h2' /> <path d='M3 17v2a2 2 0 0 0 2 2h2' /> <path d='M17 3h2a2 2 0 0 1 2 2v2' /> <path d='M17 21h2a2 2 0 0 0 2 -2v-2' />"};
+const I = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICP[n]}</svg>`;
 // ===== بيانات الخريطة: نفس الصورتين بالضبط، والقاعات فوگها كمناطق تنضغط =====
 const CAT = { net:["#14866d","#d6f7ef","قاعات الشبكات"], sw:["#2f6fd6","#dbe9ff","قاعات البرمجيات"], cyb:["#7c4dde","#ece5ff","الأمن السيبراني"], grad:["#c0306a","#ffe3ee","الدراسات العليا"],
   reg:["#1d8a4a","#dcf7e6","قسم التسجيل"], info:["#c27411","#fff1d6","الاستعلامات"], fac:["#5b6472","#e5e7eb","صحيات ومصلى وغرف أخرى"], doc:["#b0245d","#fde4ef","مكاتب الدكاترة"],
@@ -277,15 +281,15 @@ document.getElementById("save").onclick = async () => {
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { FL = b.dataset.f; draw(); });
 // ===== اختيار قاعة + التوجيه =====
 const catChip = c => `<i style="border-color:${CAT[c][0]};background:${CAT[c][1]}"></i>`;
-const opts = sel => `<option value="ground:start" ${sel === "ground:start" ? "selected" : ""}>🚪 باب الدخول (المدخل)</option>` + (sel !== "ground:start" && !Object.values(R).some(r => r.node === sel) ? "" : "") +
+const opts = sel => `<option value="ground:start" ${sel === "ground:start" ? "selected" : ""}>باب الدخول (المدخل)</option>` + (sel !== "ground:start" && !Object.values(R).some(r => r.node === sel) ? "" : "") +
   Object.values(R).filter(r => r.cat !== "hall").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(r => `<option value="${r.node}" ${sel === r.node ? "selected" : ""}>${esc(r.title)} • ${F[r.f].name}</option>`).join("");
 function select(id, keepView){
   const r = R[id]; if (!r) return; WALK++; SEL = id; RT = null; if (FL !== r.f) { FL = r.f; VB = null; }
   draw(); if (!keepView) focusRoom(r);
   try { history.replaceState(null, "", "#" + id); } catch(e){}
-  showCard(`<h2>${catChip(r.cat)}${esc(r.title)}<small class="sub">${F[r.f].name}</small><button class="ic" id="share" title="رابط القاعة">🔗</button><button class="ic" id="close" title="سكّر">✕</button></h2>
+  showCard(`<h2>${catChip(r.cat)}${esc(r.title)}<small class="sub">${F[r.f].name}</small><button class="ic" id="share" title="رابط القاعة">${I("link")}</button><button class="ic" id="close" title="سكّر">${I("x")}</button></h2>
     <div class="row"><select id="from" aria-label="من وين؟">${opts(FROM)}</select></div>
-    <div class="row"><button class="go" id="go">🧭 وجّهني</button><button class="go" id="walkNow" style="background:#1e3a8a;border-color:#1e3a8a">🚶 امشي وياي</button></div><div class="steps" id="steps"></div>`);
+    <div class="row"><button class="go" id="go">${I("compass")} وجّهني</button><button class="go" id="walkNow" style="background:#1e3a8a;border-color:#1e3a8a">${I("walk")} امشي وياي</button></div><div class="steps" id="steps"></div>`);
   card.querySelector("#from").onchange = e => { FROM = e.target.value; };
   card.querySelector("#go").onclick = () => guide(r);
   card.querySelector("#walkNow").onclick = () => { const p = guide(r); if (p) walk(p); };
@@ -340,7 +344,7 @@ function walk(p){
 // ===== الباركود: ?at=قاعة → «انت هنا» + وين تريد تروح =====
 function hereMode(at){
   const r = R[at]; if (!r) return; FROM = r.node; FL = r.f; VB = null; draw(); focusRoom(r);
-  showCard(`<h2>${catChip(r.cat)}انت هسه يم: ${esc(r.title)}</h2><p>${F[r.f].name} • وين تريد تروح؟ اختار أو ابحث فوگ 👆</p>
+  showCard(`<h2>${I("pin")} انت هسه يم: ${esc(r.title)}</h2><p>${F[r.f].name} • وين تريد تروح؟ اختار أو ابحث فوگ 👆</p>
     <div class="row"><select id="to"><option value="">— اختار وجهتك —</option>${Object.values(R).filter(x => x.id !== at && x.cat !== "hall" && x.cat !== "doc").sort((a, b) => a.title.localeCompare(b.title, "ar")).map(x => `<option value="${x.id}">${esc(x.title)} • ${F[x.f].name}</option>`).join("")}</select></div>`);
   card.querySelector("#to").onchange = e => { const d = R[e.target.value]; if (!d) return; select(d.id); guide(d); };
   q.focus({ preventScroll: true });
@@ -350,16 +354,16 @@ function showCard(html){ card.innerHTML = `<div class="grab" title="صغّر/ك�
   card.querySelector(".grab").onclick = () => card.classList.toggle("mini");
   const h2 = card.querySelector("h2"); if (h2) h2.onclick = () => card.classList.toggle("mini"); }
 // ===== القائمة الأولى: روم ومختبر كل قسم سوه، وبعدين بقية الغرف =====
-const DEPTS = [["net","🌐 قسم الشبكات (NET)"],["sw","💻 قسم البرمجيات (SW)"],["cyb","🛡️ قسم الأمن السيبراني"],["ai","🤖 قسم الذكاء الاصطناعي"]];
+const DEPTS = [["net","world","قسم الشبكات (NET)"],["sw","laptop","قسم البرمجيات (SW)"],["cyb","shield","قسم الأمن السيبراني"],["ai","robot","قسم الذكاء الاصطناعي"]];
 function homeList(){
   SEL = null; RT = null; draw();
   const by = c => Object.values(R).filter(r => r.cat === c).sort((a, b) => (a.f === b.f ? 0 : a.f === "ground" ? -1 : 1) || a.title.localeCompare(b.title, "en", { numeric: true }));
   const item = r => `<button data-id="${r.id}">${catChip(r.cat)}<span>${esc(r.title)}</span><small>${F[r.f].name.replace("الطابق ", "")}</small></button>`;
   let h = `<h2>وين تريد تروح؟</h2>`;
-  for (const [c, t] of DEPTS) { const L = by(c); if (L.length) h += `<div class="grp">${t}</div><div class="lst">${L.map(item).join("")}</div>`; }
+  for (const [c, ic, t] of DEPTS) { const L = by(c); if (L.length) h += `<div class="grp">${I(ic)} ${t}</div><div class="lst">${L.map(item).join("")}</div>`; }
   const used = new Set(DEPTS.map(d => d[0]).concat("hall"));
   const rest = Object.values(R).filter(r => !used.has(r.cat) && r.cat !== "doc").sort((a, b) => a.title.localeCompare(b.title, "ar", { numeric: true }));
-  h += `<div class="grp">🏢 بقية الغرف</div><div class="lst">${rest.map(item).join("")}</div>`;
+  h += `<div class="grp">${I("building")} بقية الغرف</div><div class="lst">${rest.map(item).join("")}</div>`;
   showCard(h); VB = null; fit(); card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => select(b.dataset.id));
 }
 // ===== البحث =====
