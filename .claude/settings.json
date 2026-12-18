@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh\"" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check.sh\"", "timeout": 120 }] }
+    ]
+  },
+  "permissions": {
+    "allow": ["Bash(node check.js)", "Bash(git pull --rebase:*)", "Bash(git status)", "Bash(git diff:*)"],
+    "deny": ["Bash(git push --force:*)", "Read(./.env)", "Read(./.env.*)"]
+  }
+}
