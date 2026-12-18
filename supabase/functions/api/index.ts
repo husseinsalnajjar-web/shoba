@@ -1037,6 +1037,10 @@ Deno.serve(async (req) => {
     for (const r of data || []) sum[r.post_id] = (sum[r.post_id] || 0) + r.n;
     return json({ ok: true, top: Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([post_id, n]) => ({ post_id, n })) });
   }
+  if (body.action === "booking_state") { // حالة حجز الدراسة الصباحية: للجميع قراءة فقط
+    const { data: bs } = await db.from("booking_state").select("closed, closed_at").eq("id", 1).maybeSingle();
+    return json({ ok: true, closed: !!bs?.closed, closed_at: bs?.closed_at || null });
+  }
   if (body.action === "polls") {
     const now = new Date().toISOString();
     const { data: ps } = await db.from("polls").select("*").order("created_at", { ascending: false }).limit(15);
@@ -1259,6 +1263,33 @@ Deno.serve(async (req) => {
       if (!owner) return json({ error: "للمالك فقط" }, 403);
       await db.from("polls").delete().eq("id", P.id);
       return json({ ok: true });
+    }
+    case "booking_close": { // إنهاء الحجز: لا أحد يحجز بعد (الحجوزات الموجودة تبقى)
+      if (!owner) return json({ error: "للمالك فقط" }, 403);
+      const { error } = await db.from("booking_state").update({ closed: true, closed_at: new Date().toISOString(), closed_by: user.id }).eq("id", 1);
+      if (error) return json({ error: "تعذّر إنهاء الحجز" }, 500);
+      return json({ ok: true, closed: true });
+    }
+    case "booking_reopen": {
+      if (!owner) return json({ error: "للمالك فقط" }, 403);
+      const { error } = await db.from("booking_state").update({ closed: false, closed_at: null, closed_by: null }).eq("id", 1);
+      if (error) return json({ error: "تعذّر فتح الحجز" }, 500);
+      return json({ ok: true, closed: false });
+    }
+    case "booking_cancel": { // إلغاء حجز طالب واحد
+      if (!owner) return json({ error: "للمالك فقط" }, 403);
+      const tid = Number(P.tg_id);
+      if (!Number.isSafeInteger(tid) || tid <= 0) return json({ error: "رقم الطالب غير صحيح" }, 400);
+      const { data: del, error } = await db.from("batch_bookings").delete().eq("tg_id", tid).select("tg_id");
+      if (error) return json({ error: "تعذّر إلغاء الحجز" }, 500);
+      return json({ ok: true, removed: (del || []).length });
+    }
+    case "booking_delete": { // حذف كل الحجوزات نهائياً: يحتاج تأكيد صريح
+      if (!owner) return json({ error: "للمالك فقط" }, 403);
+      if (P.confirm !== "DELETE_ALL_BOOKINGS") return json({ error: "يحتاج تأكيد صريح" }, 400);
+      const { data: del, error } = await db.from("batch_bookings").delete().gte("tg_id", 0).select("tg_id");
+      if (error) return json({ error: "تعذّر حذف الحجوزات" }, 500);
+      return json({ ok: true, removed: (del || []).length });
     }
     case "users_list": {
       if (!owner) return json({ error: "للمالك فقط" }, 403);
