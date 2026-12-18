@@ -17502,7 +17502,23 @@ html body .sbars b{width:100%;transform:scaleX(0);transform-origin:right center}
 html body .sbars i.done b{width:100%;transform:scaleX(1)}
 html body .sbars i.run b{animation:sbarX 4.8s linear forwards}
 @keyframes sbarX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* web-design-guidelines */
+html body .sheet,html body .sheet-bg{overscroll-behavior:contain}
+@media (pointer:fine){html{overscroll-behavior:none}}
+html body select{background-color:var(--bg3);color:var(--text)}
+html body .toast{pointer-events:none}
 </style>
+<script>
+// web-design-guidelines: التنبيهات تنقرى لقارئ الشاشة + لون شريط المتصفح يطابق خلفية الثيم
+(() => {
+  const _t = window.toast; if (typeof _t === "function") window.toast = toast = function(){ const r = _t.apply(this, arguments);
+    const el = [...document.querySelectorAll(".toast")].pop(); if (el) { el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); } return r; };
+  const syncTheme = () => { const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg2").trim(); let m = document.querySelector('meta[name="theme-color"]');
+    if (bg && m) m.setAttribute("content", bg); };
+  new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent", "data-oled"] });
+  addEventListener("DOMContentLoaded", syncTheme); syncTheme();
+})();
+</script>
 <script>document.addEventListener("visibilitychange",()=>document.documentElement.classList.toggle("bg-hidden",document.hidden));</script>
 </body>
 </html>
