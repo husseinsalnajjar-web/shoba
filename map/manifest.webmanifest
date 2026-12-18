@@ -2,7 +2,8 @@
   "name": "خريطة كلية تكنولوجيا المعلومات",
   "short_name": "خريطة الكلية",
   "description": "خريطة تفاعلية للكلية تشتغل بدون نت: ابحث عن أي قاعة وخليها توجّهك",
-  "lang": "ar", "dir": "rtl",
+  "lang": "ar",
+  "dir": "rtl",
   "id": "/shoba/map/",
   "start_url": "./?src=app",
   "scope": "./",
@@ -10,8 +11,29 @@
   "background_color": "#f8f4ee",
   "theme_color": "#f8f4ee",
   "icons": [
-    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "../icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
+  "capture_links": "existing-client-navigate"
 }

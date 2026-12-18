@@ -17544,5 +17544,14 @@ html body .toast{pointer-events:none}
 html body nav button .ti{width:24px;height:24px;stroke-width:1.65}
 html body nav button.on .ti{fill:none;fill-opacity:1}
 </style>
+<script id="mapOfflineWarm">
+// ===== الخريطة تنحفظ بالجهاز من التطبيق نفسه =====
+// كل طالب يفتح البوصلة، تنزل الخريطة (map/) كاملة بالخلفية وتتجدد. فإذا مسح باركود قاعة بنفس المتصفح، تفتح حتى بدون نت.
+addEventListener("load", () => setTimeout(() => { try {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("./map/sw.js", { scope: "./map/" }).catch(() => {});
+  navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
+} catch(e){} }, 6000));
+</script>
 </body>
 </html>
