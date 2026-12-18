@@ -17369,6 +17369,23 @@ html body .item{border-bottom-color:color-mix(in srgb,var(--text) 7%,transparent
 /* الأزرار الأساسية: ظل خفيف بلون الثيم يحسسك إنها تنضغط */
 html body .btn:not(.sec){box-shadow:0 8px 18px -12px var(--glow)}
 @media (prefers-reduced-motion:reduce){html body nav button .ti{transition:none!important}}
+/* ===== مراجعة UI/UX Pro Max ===== */
+/* قراءة: ماكو نص أصغر من 12px (الملاحظات الصغيرة والتواريخ كانت 10–11px) */
+html body small,html body .hint2,html body .ttk,html body .tt-map-go,html body em,html body .bk-pill{font-size:max(12px,.82em)!important}
+html body nav button{font-size:max(11.5px,10.5px)}
+/* التركيز بالكيبورد يبين على الحقول والقوائم هم، مو بس الأزرار */
+html body input:focus-visible,html body select:focus-visible,html body textarea:focus-visible,html body [tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* مساحة لمس أوسع (44px) للأزرار الصغيرة بدون ما يتغير شكلها أو مكانها */
+html body :is(.tt-map-go,.lnk,.chip-x,.ic-btn,.mpx,.hd-ib){position:relative}
+html body :is(.tt-map-go,.lnk,.chip-x,.ic-btn,.mpx,.hd-ib)::after{content:"";position:absolute;inset:-8px;border-radius:inherit}
+/* اللمس: بدون تأخير الضغطة المزدوجة، وبدون الوميض الرمادي */
+html body button,html body a,html body [role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* حالة الضغط واضحة بدون ما تتحرك العناصر اللي جنبها */
+html body .card:active{filter:brightness(.985)}
+/* الأزرار المعطّلة: باهتة وواضح إنها ما تنضغط */
+html body button:disabled,html body .btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+/* مسافة سفلية حتى آخر عنصر ما يختفي تحت الشريط السفلي */
+html body #app{padding-bottom:max(calc(96px + env(safe-area-inset-bottom)),var(--app-pb,0px))}
 </style>
 </body>
 </html>
