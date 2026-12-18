@@ -3,7 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>البوصلة</title>
+<title>البوصلة — تطبيق طلبة كلية تكنولوجيا المعلومات</title>
+<meta name="description" content="جدولك ومحاضراتك وامتحاناتك وإعلانات شعبتك ومحادثات زملائك وخريطة الكلية، بمكان واحد ومجاناً لطلبة كلية تكنولوجيا المعلومات.">
+<link rel="canonical" href="https://husseinsalnajjar-web.github.io/shoba/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="البوصلة">
+<meta property="og:locale" content="ar_IQ">
+<meta property="og:url" content="https://husseinsalnajjar-web.github.io/shoba/">
+<meta property="og:title" content="البوصلة — تطبيق طلبة كلية تكنولوجيا المعلومات">
+<meta property="og:description" content="جدولك ومحاضراتك وامتحاناتك وإعلانات شعبتك وخريطة الكلية، بمكان واحد ومجاناً.">
+<meta property="og:image" content="https://husseinsalnajjar-web.github.io/shoba/icon-512.png">
+<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090A12">
 <link rel="preconnect" href="https://htkuiwkklrzgopyycary.supabase.co" crossorigin>
@@ -2895,7 +2906,7 @@ const S = { subjects: [], posts: [], announcements: [], exams: [], schedule: [],
             admin: null, tab: "home", semester: 1, query: "", subject: null, section: "doctor" };
 const app = document.getElementById("app");
 const ICON = { pdf: "file-type-pdf", image: "photo", video: "movie", link: "link", audio: "headphones", doc: "file-text", ppt: "presentation" };
-const TI = n => `<svg class="ti"><use href="#i-${n}"/></svg>`;
+const TI = n => `<svg class="ti" aria-hidden="true" focusable="false"><use href="#i-${n}"/></svg>`;
 const EMO2TI = {"🔁":"refresh","🗳️":"checkbox","📣":"speakerphone","📤":"upload","📢":"speakerphone","📅":"calendar-due","⏳":"hourglass","📚":"books","🔄":"refresh","👥":"users","🎉":"confetti","📊":"chart-bar","💻":"device-laptop","🧹":"eraser","🧑‍🎓":"school","⚙️":"settings","📘":"book","📐":"ruler-2","🧮":"calculator","🤖":"robot","🧠":"brain","⚛️":"atom","🧪":"flask","📖":"book-2","🔤":"language","🌐":"world","🗂️":"folders","🔢":"numbers","🧬":"dna","📈":"chart-line","🗓️":"calendar-week","📝":"clipboard-text","📄":"file-text"};
 const ic = e => EMO2TI[e] ? TI(EMO2TI[e]) : esc(e);
 function greet(){
@@ -17447,5 +17458,51 @@ html body time,html body .ttk,html body [class*=time],html body [class*=cnt],htm
 html body .ti-emo{width:1.15em;height:1.15em;vertical-align:-.18em;fill:currentColor;fill-opacity:.14;stroke-width:1.8}
 html body .mr-ic .ti-emo,html body .bk-hero-ic .ti-emo,html body .cv3i .ti-emo,html body .vi .ti-emo,html body .gi .ti-emo{width:58%;height:58%;vertical-align:middle}
 </style>
+<script id="a11yLayer">
+// ===== fixing-accessibility: النوافذ (الشيتات) + الحقول بدون اسم =====
+(() => {
+  const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const stack = [];
+  const setup = bg => {
+    if (bg.dataset.a11y) return; bg.dataset.a11y = "1";
+    const sh = bg.querySelector(".sheet") || bg; const h = sh.querySelector("h3");
+    sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true");
+    if (h) { if (!h.id) h.id = "sh" + Math.random().toString(36).slice(2, 8); sh.setAttribute("aria-labelledby", h.id); }
+    const x = sh.querySelector("[data-x]"); if (x && !x.getAttribute("aria-label")) x.setAttribute("aria-label", "سكّر");
+    stack.push({ bg, from: document.activeElement });
+    // التركيز الأول داخل النافذة بدون ما تتحرك الصفحة (بس للكيبورد، حتى ما يطلع الكيبورد بالتلفون)
+    if (matchMedia("(pointer:fine)").matches) requestAnimationFrame(() => { const f = sh.querySelector(FOCUSABLE); f && f.focus({ preventScroll: true }); });
+  };
+  const fixInputs = root => root.querySelectorAll && root.querySelectorAll("input:not([type=hidden]),select,textarea").forEach(i => {
+    if (!i.getAttribute("aria-label") && !(i.labels && i.labels.length)) { const p = i.getAttribute("placeholder") || i.getAttribute("title"); if (p) i.setAttribute("aria-label", p.replace(/[…\.]+$/, "")); } });
+  new MutationObserver(ms => { for (const m of ms) {
+    for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.classList.contains("sheet-bg")) setup(n); else n.querySelectorAll && n.querySelectorAll(".sheet-bg").forEach(setup); fixInputs(n); }
+    for (const n of m.removedNodes) if (n.nodeType === 1 && n.classList && n.classList.contains("sheet-bg")) {
+      const i = stack.findIndex(s => s.bg === n); if (i >= 0) { const { from } = stack.splice(i, 1)[0]; if (from && from.isConnected && matchMedia("(pointer:fine)").matches) from.focus({ preventScroll: true }); } }
+  } }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("keydown", e => {
+    const top = stack[stack.length - 1]; if (!top || !top.bg.isConnected) return;
+    const sh = top.bg.querySelector(".sheet") || top.bg;
+    if (e.key === "Escape") { const x = sh.querySelector("[data-x]"); if (x) { e.preventDefault(); x.click(); } return; } // النوافذ الإجبارية (بدون ✕) ما تنسد
+    if (e.key === "Tab") { const f = [...sh.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null); if (!f.length) return;
+      const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+  });
+  addEventListener("DOMContentLoaded", () => fixInputs(document));
+})();
+</script>
+<style id="baselineUi">
+/* ===== baseline-ui + fixing-motion-performance ===== */
+html body h1,html body h2,html body h3{text-wrap:balance}
+html body p,html body .hint2{text-wrap:pretty}
+/* الحركات اللانهائية تتوقف إذا الشاشة مو ظاهرة أو الجهاز طالب تقليل الحركة */
+@media (prefers-reduced-motion:reduce){html body .wd,html body [class*=pulse]{animation:none!important}}
+html.bg-hidden *{animation-play-state:paused!important}
+/* شريط تقدّم القصص كان يحرّك العرض (layout) ← صار transform فقط */
+html body .sbars b{width:100%;transform:scaleX(0);transform-origin:right center}
+html body .sbars i.done b{width:100%;transform:scaleX(1)}
+html body .sbars i.run b{animation:sbarX 4.8s linear forwards}
+@keyframes sbarX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+</style>
+<script>document.addEventListener("visibilitychange",()=>document.documentElement.classList.toggle("bg-hidden",document.hidden));</script>
 </body>
 </html>
