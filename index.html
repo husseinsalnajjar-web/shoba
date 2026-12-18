@@ -8515,7 +8515,7 @@ function evFiltered(){
 pageExams = function(){
   const all = evAll(), lateN = all.filter(evOverdue).length, adv = EV.kind || EV.subj || EV.grp || EV.scope !== "all";
   const Q = [["all", "الكل"], ["today", "اليوم"], ["week", "هذا الأسبوع"], ["month", "هذا الشهر"], ["late", `متأخرة${lateN ? " " + lateN : ""}`], ["done", "مكتملة"]];
-  const P = EV.st && EV.st.prefs, rs = EV.st && EV.st.reachable;
+  const P = EV.st && EV.st.prefs, rs = (EV.st && EV.st.reachable) || {};
   const bell = !EV.st ? "" : !(rs.tg || rs.push) ? `${TI("alert-triangle")} التذكيرات ما توصلك: فعّل البوت أو إشعارات الموبايل` : P && !P.exam_on && !P.hw_on ? `${TI("bell-off")} التذكيرات مطفية`
     : `${TI("bell")} ${!P || (P.exam_mode === "digest" && P.hw_mode === "digest") ? "تذكير يومي الساعة 6 المسا" : "تذكير قبل الموعد حسب اختيارك"}`;
   app.innerHTML = `<header><h1>${TI("calendar-due")}<span class="gt">المواعيد</span></h1><p>الامتحانات والواجبات حسب الأقرب</p></header>
