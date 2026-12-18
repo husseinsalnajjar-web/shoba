@@ -102,7 +102,7 @@ html.embed .steps{background:var(--e-bg3,#eef2ff);color:var(--e-text,#1e3a8a)}
 html.embed .steps b{color:inherit}
 .ico{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ctl .ico{width:20px;height:20px;vertical-align:middle}
-.card.big{max-height:82vh;max-height:82dvh;padding-top:8px}
+.card.big{max-height:56vh;max-height:56dvh;padding-top:8px}
 .card.big h2.big{font-size:28px!important;font-weight:800;margin:6px 2px 4px!important;display:block}
 .card.big .bigp{margin:0 2px 6px;font-size:14px}
 .card.big .lst{grid-template-columns:1fr 1fr;gap:8px}
@@ -373,9 +373,9 @@ function homeList(at){
   const used = new Set(DEPTS.map(d => d[0]).concat("hall"));
   const rest = Object.values(R).filter(r => !used.has(r.cat) && r.cat !== "doc" && r.id !== at).sort((a, b) => a.title.localeCompare(b.title, "ar", { numeric: true }));
   h += `<div class="grp">${I("building")} بقية الغرف</div><div class="lst">${rest.map(item).join("")}</div>`;
-  showCard(h); card.classList.add("big"); card.scrollTop = 0; VB = null; fit();
+  showCard(h); card.classList.add("big"); card.scrollTop = 0; VB = null; requestAnimationFrame(() => { VB = null; fit(); });
   card.querySelectorAll(".lst [data-id]").forEach(b => b.onclick = () => { card.classList.remove("big"); const d = R[b.dataset.id];
-    if (here) { FROM = here.node; select(d.id); guide(d); } else select(d.id); });
+    if (here) { FROM = here.node; select(d.id); guide(d); } else { select(d.id); requestAnimationFrame(() => { VB = null; fit(); }); } });
 }
 // ===== البحث =====
 const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[()\s]+/g, " ").trim();
