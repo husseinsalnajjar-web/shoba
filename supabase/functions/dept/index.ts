@@ -176,7 +176,7 @@ async function healthReport() {
     db.from("suggestions").select("id", { count: "exact", head: true }).is("reply", null), tgApi("getMe", {})]);
   if (!me?.ok) issues.push("البوت ما يجاوب");
   if (!(await chan())) issues.push("قناة المحادثات مو محددة (النسخ الاحتياطي ما يشتغل)");
-  const text = `${issues.length ? "⚠️ فحص البوصلة اليومي — أكو شي يحتاج انتباه" : "✅ فحص البوصلة اليومي — كلشي شغال"}\n\n` +
+  const text = `${issues.length ? "⚠️ فحص البوصلة اليومي — هناك ما يحتاج إلى انتباه" : "✅ فحص البوصلة اليومي — كل شيء يعمل"}\n\n` +
     (issues.length ? issues.map((x) => "• " + x).join("\n") + "\n\n" : "") +
     `👥 ${st || 0} طالب • 🔔 ${subs || 0} مفعّل إشعارات البوت\n📚 محاضرات اليوم: ${lec || 0}${chg ? ` (${chg} متغيّرة)` : ""}\n⏳ ملفات تنتظر موافقة: ${pend || 0}\n📮 مقترحات بدون رد: ${sug || 0}\n⚡ سرعة السيرفر: ${(ms / 1000).toFixed(1)} ث`;
   const { data: own } = await db.from("admins").select("tg_id").eq("role", "owner").not("tg_id", "is", null);
@@ -220,7 +220,7 @@ Deno.serve(async (req) => {
     const { error } = await db.from("suggestions").insert({ body: text, cat, sender });
     if (error) return json({ error: error.message }, 400);
     const { data: hs } = await db.from("admins").select("tg_id").in("role", ["owner", "head"]).not("tg_id", "is", null);
-    await tell((hs || []).map((h: any) => h.tg_id), `📮 مقترح جديد (${cat}) — بدون اسم:\n\n${text.slice(0, 700)}\n\nترد عليه من «مكتب القسم» ← المقترحات`);
+    await tell((hs || []).map((h: any) => h.tg_id), `📮 مقترح جديد (${cat}) — بدون اسم:\n\n${text.slice(0, 700)}\n\nيمكنك الرد عليه من «مكتب القسم» ← المقترحات`);
     return json({ ok: true });
   }
 
@@ -233,7 +233,7 @@ Deno.serve(async (req) => {
     const grps = [...new Set((Array.isArray(P.grps) ? P.grps : []).map((g: any) => String(g).toUpperCase()).filter((g: string) => /^[A-F]$/.test(g) && SEC[g] !== n))].sort();
     const { error } = await db.from("chat_cfg").upsert({ room, grps, updated_at: new Date().toISOString() }, { onConflict: "room" });
     if (error) return json({ error: error.message }, 400);
-    await log(ad.username || String(user.id), ad.role, "chat", grps.length ? `سمح لكروب ${grps.join("+")} بمحادثة شعبة ${n}` : `شال كل الكروبات الإضافية من محادثة شعبة ${n}`);
+    await log(ad.username || String(user.id), ad.role, "chat", grps.length ? `سمح لمجموعة ${grps.join("+")} في محادثة شعبة ${n}` : `شال كل الكروبات الإضافية من محادثة شعبة ${n}`);
     return json({ ok: true, grps });
   }
 
@@ -286,7 +286,7 @@ Deno.serve(async (req) => {
       if (!c) return json({ error: "التغيير مو موجود" }, 404);
       const { data: l } = await db.from("timetable").select("*").eq("id", c.lecture_id).maybeSingle();
       await db.from("timetable_changes").delete().eq("id", c.id);
-      if (l) await sendMany((await targets()).filter((p) => p.grp && (l.groups || []).includes(p.grp)), { text: `✅ تحديث من القسم — ${DAY_AR[new Date(c.date + "T12:00:00Z").getUTCDay()]} ${c.date}\n${l.course}\n🕐 ${fmt12(l.start_time)}–${fmt12(l.end_time)}\nالمحاضرة رجعت بموعدها وقاعتها الأصلية`, reply_markup: KB });
+      if (l) await sendMany((await targets()).filter((p) => p.grp && (l.groups || []).includes(p.grp)), { text: `✅ تحديث من القسم — ${DAY_AR[new Date(c.date + "T12:00:00Z").getUTCDay()]} ${c.date}\n${l.course}\n🕐 ${fmt12(l.start_time)}–${fmt12(l.end_time)}\nعادت المحاضرة إلى موعدها وقاعتها الأصليين`, reply_markup: KB });
       await log(by, role, "tt", `رجّع ${lecName(l)} بتاريخ ${c.date} لجدولها`);
       return json({ ok: true });
     }
@@ -298,16 +298,16 @@ Deno.serve(async (req) => {
       const room = String(P.room || "").trim().slice(0, 60) || "أونلاين";
       const { data, error } = await db.from("makeups").insert({ date, start_time: s, end_time: e, course, groups: g, room, teacher: String(P.teacher || "").trim().slice(0, 80) || null, note: String(P.note || "").trim().slice(0, 300) || null, created_by: by }).select().single();
       if (error) return json({ error: error.message }, 400);
-      const text = `🔁 محاضرة تعويضية — كروب ${g.join("+")}\n${DAY_AR[new Date(date + "T12:00:00Z").getUTCDay()]} ${date}\n${course}\n🕐 ${fmt12(s)}–${fmt12(e)}\n📍 ${room}${data.note ? "\n📝 " + data.note : ""}`;
+      const text = `🔁 محاضرة تعويضية — مجموعة ${g.join("+")}\n${DAY_AR[new Date(date + "T12:00:00Z").getUTCDay()]} ${date}\n${course}\n🕐 ${fmt12(s)}–${fmt12(e)}\n📍 ${room}${data.note ? "\n📝 " + data.note : ""}`;
       const notified = await sendMany((await targets()).filter((p) => p.grp && g.includes(p.grp)), { text, reply_markup: KB });
-      await log(by, role, "tt", `حجز محاضرة تعويضية: ${course} • كروب ${g.join("+")} • ${date} ${fmt12(s)} • ${room}`);
+      await log(by, role, "tt", `حجز محاضرة تعويضية: ${course} • مجموعة ${g.join("+")} • ${date} ${fmt12(s)} • ${room}`);
       return json({ ok: true, data, notified });
     }
     case "makeup_delete": {
       const { data: m } = await db.from("makeups").select("*").eq("id", +P.id || 0).maybeSingle();
       if (!m) return json({ error: "مو موجودة" }, 404);
       await db.from("makeups").delete().eq("id", m.id);
-      if (P.notify !== false) await sendMany((await targets()).filter((p) => p.grp && (m.groups || []).includes(p.grp)), { text: `❌ انلغت المحاضرة التعويضية — ${m.course}\n${DAY_AR[new Date(m.date + "T12:00:00Z").getUTCDay()]} ${m.date} • ${fmt12(m.start_time)}`, reply_markup: KB });
+      if (P.notify !== false) await sendMany((await targets()).filter((p) => p.grp && (m.groups || []).includes(p.grp)), { text: `❌ أُلغيت المحاضرة التعويضية — ${m.course}\n${DAY_AR[new Date(m.date + "T12:00:00Z").getUTCDay()]} ${m.date} • ${fmt12(m.start_time)}`, reply_markup: KB });
       await log(by, role, "tt", `ألغى التعويضية: ${m.course} • ${m.date}`);
       return json({ ok: true });
     }
@@ -318,7 +318,7 @@ Deno.serve(async (req) => {
       if (text.length > 3500) return json({ error: "النص طويل جداً" }, 400);
       const groups: string[] = Array.isArray(P.groups) ? P.groups.filter((g: string) => /^[A-F]$/.test(g)) : [];
       let t = await targets(); if (groups.length) t = t.filter((x) => x.grp && groups.includes(x.grp));
-      const head = groups.length ? `📣 تبليغ من القسم — كروب ${groups.join("+")}` : "📣 تبليغ من القسم";
+      const head = groups.length ? `📣 تبليغ من القسم — مجموعة ${groups.join("+")}` : "📣 تبليغ من القسم";
       const sent = await sendMany(t, { text: `${head}\n\n${text}`, ...(P.button === false ? {} : { reply_markup: KB }) });
       await log(by, role, "bc", `تبليغ ${groups.length ? "لكروب " + groups.join("+") : "لكل الطلاب"}: ${text.slice(0, 90)}`);
       const { count: allSt } = await db.from("students").select("tg_id", { count: "exact", head: true });
@@ -352,7 +352,7 @@ Deno.serve(async (req) => {
         await db.from("students").update({ grp: r.to_grp, updated_at: new Date().toISOString() }).eq("tg_id", r.tg_id);
         if (SEC[r.from_grp] !== SEC[r.to_grp]) await db.from("chat_subs").delete().eq("tg_id", r.tg_id).eq("room", "sec:" + SEC[r.from_grp]);
       }
-      await tgApi("sendMessage", { chat_id: r.tg_id, text: P.ok ? `✅ انقبل طلبك، صرت بكروب ${r.to_grp} (شعبة ${SEC[r.to_grp]})` : `❌ ما انقبل طلب نقلك لكروب ${r.to_grp}`, reply_markup: KB });
+      await tgApi("sendMessage", { chat_id: r.tg_id, text: P.ok ? `✅ قُبل طلبك، وأصبحت في مجموعة ${r.to_grp} (شعبة ${SEC[r.to_grp]})` : `❌ لم يُقبل طلب نقلك إلى مجموعة ${r.to_grp}`, reply_markup: KB });
       await log(by, role, "ap", `${P.ok ? "قبل" : "رفض"} نقل طالب من ${r.from_grp} إلى ${r.to_grp}`);
       return json({ ok: true });
     }

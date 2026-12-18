@@ -1,5 +1,5 @@
 // Supabase Edge Function: cmnotify — إشعار التعليقات
-// • واحد علّق على إعلانك ← يوصلك إشعار • واحد رد على تعليقك ← يوصلك إشعار
+// • واحد علّق على إعلانك ← يوصلك إشعار • واحد ردّ على تعليقك ← يوصلك إشعار
 // إشعار الموبايل بس (ما يوصل شي من البوت)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   if (c.reply_to) {
     const { data: p } = await db.from("comments").select("tg_id").eq("id", c.reply_to).maybeSingle();
     const to = Number(p?.tg_id || 0);
-    if (to && !sent.has(to)) { sent.add(to); out.reply = await deliver(to, `↩️ ${c.name} رد على تعليقك\nعلى ${what}: ${short(item?.title || "", 60)}\n${short(c.body, 160)}`); }
+    if (to && !sent.has(to)) { sent.add(to); out.reply = await deliver(to, `↩️ ${c.name} ردّ على تعليقك\nعلى ${what}: ${short(item?.title || "", 60)}\n${short(c.body, 160)}`); }
   }
   // تعليق جديد على إعلان: الناشر (مرة وحدة، مو ويا الرد)
   if (b.ev === "new" && c.kind === "ann" && item?.created_by) {

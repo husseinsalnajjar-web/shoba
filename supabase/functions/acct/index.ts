@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, deleted: "other" }); }
     // اليوزرين مختلفين: ممكن يكون شخص ثاني بنفس الاسم، فالمالك يتأكد قبل الحذف
     const { data: own } = await db.from("admins").select("tg_id").eq("role", "owner").not("tg_id", "is", null);
-    const text = `👥 طلب حذف حساب مكرر\n${me.full_name} (كروب ${me.grp}) ${me.username ? "@" + me.username : ""} يريد يبقى بهذا الحساب ويحذف:\n${o.name} ${o.username ? "@" + o.username : "(بدون يوزر)"} — ${o.kind === "tg" ? "حساب تلي" : "حساب موقع"}\nاليوزرين مختلفين، تأكد إنه نفس الشخص قبل الحذف.`;
+    const text = `👥 طلب حذف حساب مكرر\n${me.full_name} (مجموعة ${me.grp}) ${me.username ? "@" + me.username : ""} يريد البقاء في هذا الحساب وحذف:\n${o.name} ${o.username ? "@" + o.username : "(بدون يوزر)"} — ${o.kind === "tg" ? "حساب تلي" : "حساب موقع"}\nاسما المستخدم مختلفان، تأكد أنه الشخص نفسه قبل الحذف.`;
     for (const a of own || []) await tgApi("sendMessage", { chat_id: a.tg_id, text });
     return json({ ok: true, deleted: null, pending: true });
   }

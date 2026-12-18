@@ -123,7 +123,7 @@ async function notifyDefault(id: number) {
   const { data: ps } = await db.from("push_subs").select("endpoint, p256dh, auth, tg_id").in("tg_id", ids);
   const what = m.body ? (m.body.length > 140 ? m.body.slice(0, 140) + "…" : m.body)
     : m.media ? (/^sticker\./.test(m.media.name || "") ? "🎨 ملصق" : ({ image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي" } as any)[m.media.t] || "📎 " + (m.media.name || "ملف")) : m.kind === "poll" ? "📊 تصويت" : "";
-  const text = `💬 ${m.name} بمحادثة «شعبة ${n}»\n${what}`;
+  const text = `💬 ${m.name} في محادثة «شعبة ${n}»\n${what}`;
   let sent = 0; const now = new Date().toISOString(), done: any[] = [];
   for (const id2 of ids) {
     let ok = false;
@@ -152,7 +152,7 @@ async function notifyReact(msgId: number, who: number, emoji: string) {
   const s = String(m.room).match(/^sec:(\d)$/), j = String(m.room).match(/^s:(.+)$/);
   let rn = s ? "شعبة " + s[1] : "محادثة"; if (j) { const { data } = await db.from("subjects").select("name").eq("id", j[1]).maybeSingle(); rn = data?.name || "مادة"; }
   const what = m.body ? (m.body.length > 80 ? m.body.slice(0, 80) + "…" : m.body) : m.media ? (/^sticker\./.test(m.media.name || "") ? "ملصقك" : "ملفك") : "رسالتك";
-  const text = `${emoji} ${st?.full_name || st?.first_name || "واحد"} تفاعل على رسالتك بـ«${rn}»\n${what}`;
+  const text = `${emoji} ${st?.full_name || st?.first_name || "واحد"} تفاعل مع رسالتك في«${rn}»\n${what}`;
   let sent = 0; for (const p of ps) if (await pushTo(p, text)) sent++;
   return { sent };
 }
@@ -623,7 +623,7 @@ Deno.serve(async (req) => {
       const [{ data: s1 }, { data: s2 }, { data: ads }] = await Promise.all([db.from("students").select("full_name, grp").eq("tg_id", m.sender).maybeSingle(), db.from("students").select("full_name").eq("tg_id", uid).maybeSingle(), db.from("admins").select("tg_id, role, section").in("role", ["owner", "rep"]).not("tg_id", "is", null)]);
       const sec = s1?.grp ? SEC[s1.grp] : 0;
       const to = (ads || []).filter((a: any) => a.role === "owner" || (sec && +a.section === sec)).map((a: any) => a.tg_id);
-      const text = `🚩 بلاغ على رسالة خاصة\nمن: ${s1?.full_name || "—"}${s1?.grp ? ` (كروب ${s1.grp})` : ""}\nالمبلِّغ: ${s2?.full_name || "—"}\nالسبب: ${P.reason || "—"}\n\n«${String(m.body || "").slice(0, 600)}»`;
+      const text = `🚩 بلاغ على رسالة خاصة\nمن: ${s1?.full_name || "—"}${s1?.grp ? ` (مجموعة ${s1.grp})` : ""}\nالمبلِّغ: ${s2?.full_name || "—"}\nالسبب: ${P.reason || "—"}\n\n«${String(m.body || "").slice(0, 600)}»`;
       for (const t2 of to) await tgApi("sendMessage", { chat_id: t2, text });
       return json({ ok: true });
     }

@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
     await db.from("admins").update({ notify_tg: tgUser.id }).eq("username", row.link_admin);
     await db.from("office_login").delete().eq("code", code);
     const { data: ad } = await db.from("admins").select("display_name").eq("username", row.link_admin).maybeSingle();
-    await tgApi("sendMessage", { chat_id: tgUser.id, text: `✅ انربط حسابك بمكتب القسم${ad?.display_name ? ` (${ad.display_name})` : ""}.\nهسه توصلك هنا رسائل المكتب: الطلبات الجديدة، التحويلات، وملخص الخميس إذا مفعّله.`, reply_markup: OFFICE_KB() });
+    await tgApi("sendMessage", { chat_id: tgUser.id, text: `✅ رُبط حسابك بمكتب القسم${ad?.display_name ? ` (${ad.display_name})` : ""}.\nهسه توصلك هنا رسائل المكتب: الطلبات الجديدة، التحويلات، وملخص الخميس إذا مفعّله.`, reply_markup: OFFICE_KB() });
     return json({ ok: true, name: ad?.display_name || null });
   }
 
@@ -286,7 +286,7 @@ Deno.serve(async (req) => {
     if (!who) return json({ error: "هذا مو من الإدارة" }, 400);
     const { data: r } = await db.from("office_requests").update({ assigned_to: who.username, updated_at: new Date().toISOString() }).eq("id", Number(P.id)).select("type, body").maybeSingle();
     if (!r) return json({ error: "الطلب ما موجود" }, 404);
-    if (tgTarget(who) && String(who.tg_id) !== String(user.id)) await tgApi("sendMessage", { chat_id: tgTarget(who), text: `📌 @${by} حوّل لك طلب\n${REQ_TYPES[r.type] || ""}\n\n${String(r.body).slice(0, 500)}`, reply_markup: OFFICE_KB("#requests") });
+    if (tgTarget(who) && String(who.tg_id) !== String(user.id)) await tgApi("sendMessage", { chat_id: tgTarget(who), text: `📌 @${by} حوّل إليك طلباً\n${REQ_TYPES[r.type] || ""}\n\n${String(r.body).slice(0, 500)}`, reply_markup: OFFICE_KB("#requests") });
     return json({ ok: true, assigned_to: who.username });
   }
   if (A === "faq_save") {

@@ -53,8 +53,8 @@ async function deliver(to: number, text: string, url = SITE) {
 }
 const short = (s: string, n: number) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
 const HEAD: Record<string, (a: string, w: string) => string> = {
-  comment: (a, w) => `💬 ${a} علّق على ${w}`, owner: (a, w) => `💬 ${a} علّق على ${w} اللي نشرته`, reply: (a) => `↩️ ${a} رد على تعليقك`,
-  like: (a) => `❤️ ${a} عجبه تعليقك`, mention: (a) => `@ ${a} ذكرك بتعليق` };
+  comment: (a, w) => `💬 ${a} علّق على ${w}`, owner: (a, w) => `💬 ${a} علّق على ${w} الذي نشرته`, reply: (a) => `↩️ ${a} ردّ على تعليقك`,
+  like: (a) => `❤️ ${a} أعجبه تعليقك`, mention: (a) => `@ ${a} أشار إليك في تعليق` };
 // إشعار واحد لكل شخص: ينحفظ بالجرس دائماً، وإشعار الموبايل ما يتكرر لنفس البوست أكثر من مرة كل دقيقتين
 async function notify(to: number, kind: string, actor: { id: number; name: string }, c: any, item: any) {
   if (!to || to === actor.id) return null;

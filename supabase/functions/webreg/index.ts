@@ -61,7 +61,7 @@ async function dupAlert(uid: number) {
     if (!data || !data.length) return;
     const { data: me } = await db.from("students").select("full_name, username, grp").eq("tg_id", uid).maybeSingle();
     const k = (a: any) => `• ${a.full_name || "—"}${a.username ? " (@" + a.username + ")" : ""}${a.grp ? " — كروب " + a.grp : ""} ${Number(a.tg_id) < 0 ? "[موقع]" : "[تلي]"}`;
-    const txt = `👥 حسابين بنفس الاسم\n${k({ ...me, tg_id: uid })} ← جديد\n${data.map(k).join("\n")}\n\nإذا نفس الطالب ماكو مشكلة، وإذا واحد منتحل اسمه احظره من السجل الأمني.`;
+    const txt = `👥 حسابان بالاسم نفسه\n${k({ ...me, tg_id: uid })} ← جديد\n${data.map(k).join("\n")}\n\nإذا كان الطالب نفسه فلا مشكلة، وإذا انتحل أحدٌ اسمه فاحظره من السجل الأمني.`;
     await fetch(`https://api.telegram.org/bot${Deno.env.get("BOT_TOKEN")}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: 8967455718, text: txt }) });
     await db.from("security_log").insert({ kind: "dup_name", uid, fn: "acct", detail: (me?.full_name || "") + " ⇄ " + data.map((a: any) => a.tg_id).join(",") });
   } catch { /* */ }
@@ -142,7 +142,7 @@ async function confirmExisting(acct: any) {
       last_name: null, expires_at: new Date(now + 10 * 60e3).toISOString() });
     if (error) continue;
     const k = await wlKey(code);
-    const r: any = chat ? await tgApi("sendMessage", { chat_id: chat, text: `🔐 رمز تأكيد الدخول للبوصلة من المتصفح:\n\n${code}\n\nاكتبه بالموقع حتى تدخل لحسابك. صالح 10 دقايق.\nإذا مو إنت اللي طلبته، تجاهل هالرسالة.` }) : null;
+    const r: any = chat ? await tgApi("sendMessage", { chat_id: chat, text: `🔐 رمز تأكيد الدخول للبوصلة من المتصفح:\n\n${code}\n\nاكتبه في الموقع للدخول إلى حسابك. صالح لمدة 10 دقائق.\nإذا لم تطلبه أنت، فتجاهل هذه الرسالة.` }) : null;
     // البوت ما يگدر يراسله (ما ضاغط Start): الرمز يطلعله من تطبيق البوصلة داخل التلي
     if (!r?.ok) return json({ ok: true, need_code: true, via: "app", k, to: acct.username, resent: true });
     return json({ ok: true, need_code: true, k, to: acct.username, resent: true });
@@ -200,7 +200,7 @@ Deno.serve(async (req) => {
     for (const t of to) {
       await tgApi("sendMessage", {
         chat_id: t,
-        text: `✏️ تعديل يوزر حساب موقع\n👤 ${me.full_name || me.first_name || "طالب"}${me.grp ? ` (كروب ${me.grp})` : ""}\n@${me.username || "—"} ← @${username}${tgCheck.verified ? " ✅ (موجود بتيليكرام)" : ""}`,
+        text: `✏️ تعديل يوزر حساب موقع\n👤 ${me.full_name || me.first_name || "طالب"}${me.grp ? ` (مجموعة ${me.grp})` : ""}\n@${me.username || "—"} ← @${username}${tgCheck.verified ? " ✅ (موجود بتيليكرام)" : ""}`,
         disable_notification: true,
       });
     }
@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
   for (const t of to) {
     await tgApi("sendMessage", {
       chat_id: t,
-      text: `🌐 تسجيل جديد من الموقع (بدون تيليكرام)\n👤 ${name}\n👥 كروب ${grp}\n✍️ اليوزر: @${username}${tgCheck.verified ? " ✅ (تم التحقق من وجوده بتيليكرام)" : ""}`,
+      text: `🌐 تسجيل جديد من الموقع (بدون تيليكرام)\n👤 ${name}\n👥 مجموعة ${grp}\n✍️ اليوزر: @${username}${tgCheck.verified ? " ✅ (تم التحقق من وجوده بتيليكرام)" : ""}`,
       disable_notification: true,
     });
   }

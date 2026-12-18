@@ -309,10 +309,10 @@ async function notify(m: any, mentioned: number[], replyTo: number | null) {
   const rn = await roomName(room), tn = topic ? (await topicsOf(room)).find((t) => t.slug === topic)?.name : "";
   const where = `«${rn}${tn ? " • " + tn : ""}»`;
   const what = m.body ? (m.body.length > 140 ? m.body.slice(0, 140) + "…" : m.body) : m.media ? ({ image: "🖼️ صورة", video: "🎬 فيديو", audio: "🎵 ملف صوتي" } as any)[m.media.t] || "📎 " + (m.media.name || "ملف") : "";
-  await deliver(targets, (id) => m.kind === "ann" ? `📣 إعلان من الإدارة بمحادثة ${where}\n${what}`
-    : id === replyUser ? `↩️ ${m.name} ردّ عليك بمحادثة ${where}\n${what}`
-    : mentioned.includes(id) ? `📌 ${m.name} ذكرك بمحادثة ${where}\n${what}`
-    : `💬 ${m.name} بمحادثة ${where}\n${what}`);
+  await deliver(targets, (id) => m.kind === "ann" ? `📣 إعلان من الإدارة في محادثة ${where}\n${what}`
+    : id === replyUser ? `↩️ ${m.name} ردّ عليك في محادثة ${where}\n${what}`
+    : mentioned.includes(id) ? `📌 ${m.name} أشار إليك في محادثة ${where}\n${what}`
+    : `💬 ${m.name} في محادثة ${where}\n${what}`);
 }
 
 // ===== رفع الملفات (صور، فيديو، PDF، صوت جاهز، أي ملف) لقناة المحادثات =====
@@ -725,7 +725,7 @@ async function handle(action: string, ctx: Ctx, P: any) {
     await chatLog({ ...lg, action: kind === "ban" ? "ban" : "mute", extra: (mins > 0 ? String(mins) : "forever") + (reason ? " | " + reason : "") });
     if (P.flag) await db.from("chat_flags").update({ status: "done", handled_by: uid, handled_at: new Date().toISOString() }).eq("id", +P.flag);
     const rn = await roomName(room);
-    bg(deliver([target], () => `${kind === "ban" ? "⛔ انحظرت من" : "🔇 انقيّدت عن الكتابة بـ"} محادثة «${rn}»${mins > 0 ? " لمدة " + (mins >= 1440 ? Math.round(mins / 1440) + " يوم" : mins >= 60 ? Math.round(mins / 60) + " ساعة" : mins + " دقيقة") : ""}${reason ? "\nالسبب: " + reason : ""}`));
+    bg(deliver([target], () => `${kind === "ban" ? "⛔ حُظرت من" : "🔇 قُيّدت عن الكتابة في"} محادثة «${rn}»${mins > 0 ? " لمدة " + (mins >= 1440 ? Math.round(mins / 1440) + " يوم" : mins >= 60 ? Math.round(mins / 60) + " ساعة" : mins + " دقيقة") : ""}${reason ? "\nالسبب: " + reason : ""}`));
     return { ok: true };
   }
   if (action === "mod_set") {
@@ -757,7 +757,7 @@ async function handle(action: string, ctx: Ctx, P: any) {
       const { data: md } = await db.from("chat_mods").select("tg_id").eq("room", m.room);
       const ids = [...new Set([...(ad || []).filter((a: any) => a.role === "owner" || !sec || a.role !== "rep" || +a.section === +sec[1]).map((a: any) => a.tg_id), ...(md || []).map((x: any) => x.tg_id)])].filter((x) => x !== uid);
       const rn = await roomName(m.room);
-      bg(deliver(ids, () => `🚩 بلاغ ${kind === "user" ? "عن عضو" : "عن رسالة"} بمحادثة «${rn}»\nالسبب: ${reason || "—"}\n${m.name}: ${String(m.body || "").slice(0, 120)}\n\nراجعه من التطبيق: المحادثات ← البلاغات`));
+      bg(deliver(ids, () => `🚩 بلاغ ${kind === "user" ? "عن عضو" : "عن رسالة"} في محادثة «${rn}»\nالسبب: ${reason || "—"}\n${m.name}: ${String(m.body || "").slice(0, 120)}\n\nراجعه من التطبيق: المحادثات ← البلاغات`));
     }
     return { ok: true };
   }

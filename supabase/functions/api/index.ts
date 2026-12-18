@@ -165,7 +165,7 @@ async function dupAlert(uid: number) {
     if (!data || !data.length) return;
     const { data: me } = await db.from("students").select("full_name, username, grp").eq("tg_id", uid).maybeSingle();
     const k = (a: any) => `• ${a.full_name || "—"}${a.username ? " (@" + a.username + ")" : ""}${a.grp ? " — كروب " + a.grp : ""} ${Number(a.tg_id) < 0 ? "[موقع]" : "[تلي]"}`;
-    const txt = `👥 حسابين بنفس الاسم\n${k({ ...me, tg_id: uid })} ← جديد\n${data.map(k).join("\n")}\n\nإذا نفس الطالب ماكو مشكلة، وإذا واحد منتحل اسمه احظره من السجل الأمني.`;
+    const txt = `👥 حسابان بالاسم نفسه\n${k({ ...me, tg_id: uid })} ← جديد\n${data.map(k).join("\n")}\n\nإذا كان الطالب نفسه فلا مشكلة، وإذا انتحل أحدٌ اسمه فاحظره من السجل الأمني.`;
     await fetch(`https://api.telegram.org/bot${Deno.env.get("BOT_TOKEN")}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: 8967455718, text: txt }) });
     await db.from("security_log").insert({ kind: "dup_name", uid, fn: "acct", detail: (me?.full_name || "") + " ⇄ " + data.map((a: any) => a.tg_id).join(",") });
   } catch { /* */ }
@@ -243,8 +243,8 @@ async function morningDigest(body: any) {
   const sent = await sendMany(targets, (p) => {
     if (!p.grp) return null;
     const mine = lects.filter((l: any) => (l.groups || []).includes(p.grp));
-    if (!mine.length) return { text: `☀️ صباح الخير!\nكروب ${p.grp}: لا توجد محاضرات اليوم ☕`, reply_markup: KB };
-    return { text: `☀️ صباح الخير! محاضرات اليوم — كروب ${p.grp}:\n\n${mine.map((l: any) => lectLine(l, chOf(l.id))).join("\n\n")}`, reply_markup: KB };
+    if (!mine.length) return { text: `☀️ صباح الخير!\nمجموعة ${p.grp}: لا توجد محاضرات اليوم ☕`, reply_markup: KB };
+    return { text: `☀️ صباح الخير! محاضرات اليوم — مجموعة ${p.grp}:\n\n${mine.map((l: any) => lectLine(l, chOf(l.id))).join("\n\n")}`, reply_markup: KB };
   });
   return json({ ok: true, sent });
 }
@@ -257,13 +257,13 @@ async function eveningDigest(body: any) {
   const targets = await reminderTargets();
   if (!targets.length) return json({ ok: true, sent: 0 });
   const hol = await holidayOn(date);
-  if (hol) return json({ ok: true, holiday: true, sent: await sendMany(targets, () => ({ text: `🎉 باجر عطلة${hol.title ? ": " + hol.title : ""}\nلا توجد محاضرات. ارتاح 🌷` })) });
+  if (hol) return json({ ok: true, holiday: true, sent: await sendMany(targets, () => ({ text: `🎉 غداً عطلة${hol.title ? ": " + hol.title : ""}\nلا توجد محاضرات. استرح 🌷` })) });
   const online = (await setting("online_days") || "2").split(",").map(Number);
   if (online.includes(day)) {
     const img = await setting("online_image");
     return json({ ok: true, online: true, sent: await sendMany(targets, () => img
-      ? { photo: img, caption: `💻 باجر (${DAY_AR[day]}) دوام إلكتروني\nهذا الجدول 👆`, reply_markup: KB }
-      : { text: `💻 باجر (${DAY_AR[day]}) دوام إلكتروني`, reply_markup: KB }) });
+      ? { photo: img, caption: `💻 غداً (${DAY_AR[day]}) دوام إلكتروني\nهذا الجدول 👆`, reply_markup: KB }
+      : { text: `💻 غداً (${DAY_AR[day]}) دوام إلكتروني`, reply_markup: KB }) });
   }
   const { data: lects } = await db.from("timetable").select("*").eq("status", "approved").eq("day", day).order("period");
   if (!lects?.length) return json({ ok: true, sent: 0 });
@@ -272,8 +272,8 @@ async function eveningDigest(body: any) {
   const sent = await sendMany(targets, (p) => {
     if (!p.grp) return null;
     const mine = lects.filter((l: any) => (l.groups || []).includes(p.grp));
-    if (!mine.length) return { text: `🌙 باجر (${DAY_AR[day]}) — كروب ${p.grp}:\nلا توجد محاضرات ☕`, reply_markup: KB };
-    return { text: `🌙 محاضرات باجر (${DAY_AR[day]}) — كروب ${p.grp}:\n\n${mine.map((l: any) => lectLine(l, chOf(l.id)).replace("ملغاة اليوم", "ملغاة")).join("\n\n")}`, reply_markup: KB };
+    if (!mine.length) return { text: `🌙 غداً (${DAY_AR[day]}) — مجموعة ${p.grp}:\nلا توجد محاضرات ☕`, reply_markup: KB };
+    return { text: `🌙 محاضرات الغد (${DAY_AR[day]}) — مجموعة ${p.grp}:\n\n${mine.map((l: any) => lectLine(l, chOf(l.id)).replace("ملغاة اليوم", "ملغاة")).join("\n\n")}`, reply_markup: KB };
   });
   return json({ ok: true, sent });
 }
@@ -340,13 +340,13 @@ async function weeklyDigest(body: any) {
   if (!total && !nStudy && !ex.length) return json({ ok: true, skipped: "empty" });
   const day = (d: string) => new Date(d).toLocaleDateString("ar-IQ", { timeZone: "Asia/Baghdad", weekday: "long", day: "numeric", month: "numeric" });
   let text = "📚 ملخص الأسبوع";
-  if (total) text += `\n\nنزل ${total} ${total === 1 ? "ملف جديد" : total <= 10 ? "ملفات جديدة" : "ملف جديد"}:\n` + Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${nm[k] || "مادة"} (${v})`).join("\n");
-  if (nStudy) text += `\n\n🧠 جهزت ملخصات واختبارات لـ ${nStudy} ${nStudy === 1 ? "محاضرة" : nStudy <= 10 ? "محاضرات" : "محاضرة"} — افتح المادة واضغط ✨ على المحاضرة`;
+  if (total) text += `\n\nنُشر ${total} ${total === 1 ? "ملف جديد" : total <= 10 ? "ملفات جديدة" : "ملف جديد"}:\n` + Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${nm[k] || "مادة"} (${v})`).join("\n");
+  if (nStudy) text += `\n\n🧠 جُهّزت ملخصات واختبارات لـ ${nStudy} ${nStudy === 1 ? "محاضرة" : nStudy <= 10 ? "محاضرات" : "محاضرة"} — افتح المادة واضغط ✨ على المحاضرة`;
   const sent = await sendMany(await reminderTargets(), (p: any) => {
     const mex = ex.filter((e: any) => forGrp(e, p.grp));
     if (!total && !nStudy && !mex.length) return null;
     let t = text;
-    if (mex.length) t += `\n\n📅 الأسبوع الجاي:\n` + mex.slice(0, 8).map((e: any) => `• ${e.kind === "homework" ? "واجب" : "امتحان"}: ${e.title}${nm[e.subject_id] ? " — " + nm[e.subject_id] : ""} (${day(e.exam_at)})`).join("\n");
+    if (mex.length) t += `\n\n📅 الأسبوع القادم:\n` + mex.slice(0, 8).map((e: any) => `• ${e.kind === "homework" ? "واجب" : "امتحان"}: ${e.title}${nm[e.subject_id] ? " — " + nm[e.subject_id] : ""} (${day(e.exam_at)})`).join("\n");
     return { text: t, reply_markup: KB };
   });
   return json({ ok: true, sent, files: total, exams: ex.length });
@@ -432,7 +432,7 @@ async function chatNotify(room: string, fromId: number, name: string, text: stri
   const tgSet = new Set((tgs || []).map((x: any) => String(x.tg_id)));
   const list = arr.map((k) => ({ tg_id: +k, tg: tgSet.has(k), push: (ps || []).filter((x: any) => String(x.tg_id) === k) })).filter((x) => x.tg || x.push.length);
   const body = text.length > 140 ? text.slice(0, 140) + "…" : text;
-  await sendMany(list, (p: any) => ({ text: reply.has(String(p.tg_id)) ? `↩️ ${name} ردّ عليك بمحادثة «${roomName}»\n${body}` : `💬 ${name} بمحادثة «${roomName}»\n${body}`, reply_markup: KB }));
+  await sendMany(list, (p: any) => ({ text: reply.has(String(p.tg_id)) ? `↩️ ${name} ردّ عليك في محادثة «${roomName}»\n${body}` : `💬 ${name} في محادثة «${roomName}»\n${body}`, reply_markup: KB }));
 }
 
 // ===== صور وفيديوات المحادثات: تنحفظ بقناة التلي، وتنخدم من الكاش مثل الملفات =====
@@ -584,7 +584,7 @@ async function chatBackup(body: any) {
 async function grpNotify(name: string, uname: string | null, from: string, to: string) {
   const { data: ad } = await db.from("admins").select("tg_id, role, section").not("tg_id", "is", null);
   const list = (ad || []).filter((a: any) => a.role !== "rep" || SEC[from] === a.section || SEC[to] === a.section).map((a: any) => ({ tg_id: a.tg_id, tg: true, push: [] }));
-  await sendMany(list, () => ({ text: `🔁 طلب تغيير كروب\n${name}${uname ? " (@" + uname + ")" : ""}\nيريد ينتقل من كروب ${from} (شعبة ${SEC[from]}) إلى كروب ${to} (شعبة ${SEC[to]})\n\nوافق أو ارفض من التطبيق: التحكم ← طلبات تغيير الكروب`, reply_markup: KB }));
+  await sendMany(list, () => ({ text: `🔁 طلب تغيير كروب\n${name}${uname ? " (@" + uname + ")" : ""}\nيريد الانتقال من مجموعة ${from} (شعبة ${SEC[from]}) إلى مجموعة ${to} (شعبة ${SEC[to]})\n\nوافق أو ارفض من التطبيق: التحكم ← طلبات تغيير المجموعة`, reply_markup: KB }));
 }
 async function chat(action: string, user: any, admin: any, P: any) {
   if (!user) return json({ error: "سجّل دخول حتى تستخدم المحادثات" }, 403);
@@ -933,7 +933,7 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: "افتح التطبيق من داخل تيليكرام" }, 403);
     if (!body.payload?.on) { await db.from("quiz_subs").delete().eq("tg_id", user.id); return json({ ok: true, on: false }); }
     // نتأكد إن البوت يكدر يراسله (إذا ما ضاغط Start بالبوت، تيليكرام يرفض)
-    const r: any = await tgApi("sendMessage", { chat_id: user.id, text: "✅ فعّلت «سؤال اليوم» 🧠\nكل يوم الساعة 8 بالليل يوصلك سؤال من محاضراتك، بدون صوت إشعار.\nتكدر توقفه من داخل أي مادة بالتطبيق." });
+    const r: any = await tgApi("sendMessage", { chat_id: user.id, text: "✅ فعّلت «سؤال اليوم» 🧠\nكل يوم الساعة 8 مساءً يصلك سؤال من محاضراتك، دون صوت إشعار.\nيمكنك إيقافه من داخل أي مادة في التطبيق." });
     if (!r?.ok) return json({ ok: false, on: false, reachable: false });
     await db.from("quiz_subs").upsert({ tg_id: user.id }, { onConflict: "tg_id", ignoreDuplicates: true });
     return json({ ok: true, on: true });
@@ -1017,7 +1017,7 @@ Deno.serve(async (req) => {
     if (body.action === "push_unsubscribe") { await db.from("push_subs").delete().eq("endpoint", String(sub.endpoint || "")).eq("tg_id", user.id); return json({ ok: true }); }
     if (body.action === "push_test") {
       const { data: mine } = await db.from("push_subs").select("*").eq("tg_id", user.id);
-      const rs = await Promise.all((mine || []).map((x: any) => pushTo(x, { text: "🔔 الإشعارات شغالة\nراح توصلك تذكيرات المحاضرات والامتحانات هنا" })));
+      const rs = await Promise.all((mine || []).map((x: any) => pushTo(x, { text: "🔔 الإشعارات مفعّلة\nستصلك تذكيرات المحاضرات والامتحانات هنا" })));
       return json({ ok: true, sent: rs.filter(Boolean).length });
     }
     const ep = String(sub.endpoint || ""), k = sub.keys || {};
@@ -1216,7 +1216,7 @@ Deno.serve(async (req) => {
       await db.from("students").update({ grp: r.to_grp, updated_at: new Date().toISOString() }).eq("tg_id", r.tg_id);
       if (SEC[r.from_grp] !== SEC[r.to_grp]) await db.from("chat_subs").delete().eq("tg_id", r.tg_id).eq("room", "sec:" + SEC[r.from_grp]);
     }
-    await tgApi("sendMessage", { chat_id: r.tg_id, text: P.ok ? `✅ انقبل طلبك، صرت بكروب ${r.to_grp} (شعبة ${SEC[r.to_grp]})` : `❌ ما انقبل طلب نقلك لكروب ${r.to_grp}، بقيت بكروب ${r.from_grp}.\nإذا عندك سؤال راسل ممثل شعبتك.`, reply_markup: KB });
+    await tgApi("sendMessage", { chat_id: r.tg_id, text: P.ok ? `✅ قُبل طلبك، وأصبحت في مجموعة ${r.to_grp} (شعبة ${SEC[r.to_grp]})` : `❌ لم يُقبل طلب نقلك إلى مجموعة ${r.to_grp}، وبقيت في مجموعة ${r.from_grp}.\nإذا كان لديك سؤال فراسل ممثل شعبتك.`, reply_markup: KB });
     return json({ ok: true });
   }
 
@@ -1317,7 +1317,7 @@ Deno.serve(async (req) => {
       const text = `⚠️ تنبيه — ${dname} ${P.date}\n${l.course} (${kindAr(l.kind)} • ${l.label || ""})\n🕐 ${fmt12(l.start_time)}–${fmt12(l.end_time)}\n${what}${P.note ? "\n📝 " + P.note : ""}`;
       const targets = (await reminderTargets()).filter((p) => p.grp && (l.groups || []).includes(p.grp));
       const notified = await sendMany(targets, () => ({ text, reply_markup: KB }));
-      if (!owner) await notifyOwner(`ℹ️ @${by} عدّل محاضرة:\n${text}\n\nتقدر تلغي التغيير من تبويب الجدول ↩️`);
+      if (!owner) await notifyOwner(`ℹ️ @${by} عدّل محاضرة:\n${text}\n\nيمكنك إلغاء التغيير من تبويب الجدول ↩️`);
       return json({ ok: true, data, notified });
     }
     case "lecture_change_undo": {
@@ -1351,9 +1351,9 @@ Deno.serve(async (req) => {
       const groups: string[] = Array.isArray(P.groups) ? P.groups.filter((g: string) => /^[A-F]$/.test(g)) : [];
       let targets = await reminderTargets();
       if (groups.length) targets = targets.filter((t: any) => t.grp && groups.includes(t.grp));
-      const head = groups.length ? `📣 تبليغ — كروب ${groups.join("+")}` : "📣 تبليغ";
+      const head = groups.length ? `📣 تبليغ — مجموعة ${groups.join("+")}` : "📣 تبليغ";
       const sent = await sendMany(targets, () => ({ text: `${head}\n\n${text}`, ...(P.button === false ? {} : { reply_markup: KB }) }));
-      if (!owner) await notifyOwner(`✅ @${by} سوّى تبليغ مباشر (موافقة تلقائية) وصل ${sent} طالب:\n\n${text.slice(0, 500)}`);
+      if (!owner) await notifyOwner(`✅ @${by} أرسل تبليغاً مباشراً (موافقة تلقائية) وصل إلى ${sent} طالباً:\n\n${text.slice(0, 500)}`);
       return json({ ok: true, sent, total: targets.length });
     }
     case "clear_timetable": {
