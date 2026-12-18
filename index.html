@@ -11433,6 +11433,7 @@ function openGlobalSearch(){
       <div class="card">
         <div class="item" id="stShare"><div class="badge">${TI("share-3")}</div><div class="t"><b>شارك التطبيق</b><small>دز رابط البوصلة لزملائك بالكروب</small></div><div class="chev">${TI("chevron-left")}</div></div>
         ${S.settings.channel ? `<div class="item" id="stCh"><div class="badge">${TI("brand-telegram")}</div><div class="t"><b>قناة الشعبة</b><small>افتح القناة الرسمية على تيليكرام</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
+        ${typeof window.bkIsClosed === "function" && window.bkIsClosed() ? `<div class="item" id="stBkHist"><div class="badge">${TI("history")}</div><div class="t"><b>سجل الحجز</b><small>حجز الدراسة الصباحية المنتهي وتفاصيله</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
         ${typeof whatsNew === "function" ? `<div class="item" id="stNew"><div class="badge">${TI("sparkles")}</div><div class="t"><b>شنو الجديد بالتطبيق</b><small>إضافات البوصلة 3.0 وشلون تستخدمها</small></div><div class="chev">${TI("chevron-left")}</div></div>` : ""}
       </div>`;
     const $ = id => document.getElementById(id);
@@ -11460,6 +11461,8 @@ function openGlobalSearch(){
     if ($("stShare")) $("stShare").onclick = shareApp;
     if ($("stCh")) $("stCh").onclick = () => openUrl(S.settings.channel);
     if ($("stNew")) $("stNew").onclick = () => whatsNew();
+    if ($("stBkHist")) $("stBkHist").onclick = () => { haptic(); window.openBatchBooking && window.openBatchBooking(); };
+    if (window.bkRefresh && !window.__bkSetRef) { window.__bkSetRef = 1; window.bkRefresh().then(() => { if (S.tab === "settings" && !$("stBkHist") && window.bkIsClosed()) pageSettings(); }).catch(() => {}); }
     if ($("remind")) $("remind").onclick = enableReminders;
     if ($("inst")) $("inst").onclick = installAction;
     if ($("pushbtn")) $("pushbtn").onclick = enablePush;
@@ -17000,11 +17003,12 @@ function mapImgSheet(){
       if (saved.grp) BK.grp = saved.grp;
       if (Array.isArray(saved.allowed)) BK.allowed = saved.allowed;
       if (saved.counts) BK.counts = saved.counts;
+      if (typeof saved.closed === "boolean") BK.closed = saved.closed;
     }
   } catch (_) {}
   function bkSaveCache(){
     try {
-      localStorage.setItem(BK_CACHE_KEY, JSON.stringify({ mine: BK.mine, canChange: BK.canChange, grp: BK.grp, allowed: BK.allowed, counts: BK.counts }));
+      localStorage.setItem(BK_CACHE_KEY, JSON.stringify({ mine: BK.mine, canChange: BK.canChange, grp: BK.grp, allowed: BK.allowed, counts: BK.counts, closed: BK.closed }));
     } catch (_) {}
   }
   const BK_DEF_REPS = [
@@ -17072,7 +17076,7 @@ function mapImgSheet(){
     const p = (async () => {
       try {
         const j = await bkApi("status", {});
-        try { const bs = await api("booking_state", {}); BK.closed = !!(bs && bs.closed); } catch (_) {}
+        try { const bs = await api("booking_state", {}); BK.closed = !!(bs && bs.closed); bkSaveCache(); } catch (_) {}
         if (j && j.counts) BK.counts = j.counts;
         if (j.authed) {
           BK.mine = j.mine || null;
@@ -17123,6 +17127,7 @@ function mapImgSheet(){
   function updateHomeBtn(){
     const el = document.getElementById("bkHomeBtn");
     if (!el) return;
+    if (BK.closed) { el.remove(); return; }
     const tmp = document.createElement("div");
     tmp.innerHTML = homeBtnHTML();
     const fresh = tmp.firstElementChild;
@@ -17135,6 +17140,7 @@ function mapImgSheet(){
     if (!hdr) return;
     const old = document.getElementById("bkHomeBtn");
     if (old) old.remove();
+    if (BK.closed) { if (!BK.loaded && !BK.loading) bkFetchStatus(false); return; }
     hdr.insertAdjacentHTML("afterend", homeBtnHTML());
     const btn = document.getElementById("bkHomeBtn");
     if (btn) btn.onclick = () => openBatchBooking();
@@ -17403,6 +17409,8 @@ function mapImgSheet(){
   }
 
   window.openBatchBooking = openBatchBooking;
+  window.bkIsClosed = () => !!BK.closed;
+  window.bkRefresh = () => bkFetchStatus(true);
   const _origPageHome = pageHome;
   pageHome = function(){
     _origPageHome();
