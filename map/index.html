@@ -368,7 +368,7 @@ const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator
 let deferredPrompt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; showInstall(); });
 function showInstall(){
-  if (STANDALONE || document.querySelector(".inst")) return;
+  if (STANDALONE || document.querySelector(".inst") || new URLSearchParams(location.search).get("at")) return; // اللي ماسح باركود ما نزعجه
   try { if (+localStorage.getItem("map_inst_later") > Date.now()) return; } catch(e){}
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
   if (!ios && !deferredPrompt) return;
