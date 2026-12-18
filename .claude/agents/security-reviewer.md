@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-model: sonnet
+model: opus
 description: Reviews changes to Al-Bousla's auth, bans, rate limits, tokens and admin permissions (supabase/functions/_shared, webreg, acct, api permission checks, chat/chatx access). Use proactively after any edit to those areas, before /ship.
 tools: Read, Grep, Glob, Bash
 ---
