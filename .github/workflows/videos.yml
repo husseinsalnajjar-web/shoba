@@ -40,4 +40,9 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git commit -qm "videos: new qualities"
-          git push -q origin media
+          # شبكة GitHub أحياناً تنقطع ثواني: نعيد المحاولة بدل ما يضيع شغل 6 دقائق
+          for i in 1 2 3 4; do
+            git push -q origin media && exit 0
+            echo "push failed ($i/4), retrying"; sleep $((i * 20))
+          done
+          exit 1
