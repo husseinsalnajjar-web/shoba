@@ -72,7 +72,7 @@ try {
   const fns = fs.readdirSync("supabase/functions").map((d) => `supabase/functions/${d}/index.ts`).filter((f) => fs.existsSync(f));
   for (const f of fns) {
     try { execSync(`npx --no-install esbuild "${f}"`, { stdio: "pipe" }); }
-    catch (e) { const msg = String(e.stderr || e.message); if (/could not determine executable|not found|ENOENT/i.test(msg)) throw new Error("noesbuild"); bad++; console.log(`❌ خطأ صياغة بـ ${f}:\n${msg.split("\n").slice(0, 4).join("\n")}`); }
+    catch (e) { const msg = String(e.stderr || e.message); if (/could not determine executable|not found|missing packages|ENOENT/i.test(msg)) throw new Error("noesbuild"); bad++; console.log(`❌ خطأ صياغة بـ ${f}:\n${msg.split("\n").slice(0, 4).join("\n")}`); }
   }
   console.log(`✔ انفحصت ${fns.length} دالة Supabase`);
 } catch (e) { if (e.message === "noesbuild") console.log("ℹ️ esbuild مو منصّب، تخطّيت فحص الدوال (npm i -D esbuild)"); else throw e; }
