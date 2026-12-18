@@ -36,3 +36,8 @@
 
 ## الفحص
 - `node check.js` يجب أن يطبع «✅ كلشي سليم، تگدر ترفع.» ويفحص: سكربتات HTML، ملفات JS، sw.js و map/sw.js، دوال Supabase (esbuild)، والأسرار.
+
+## تقليل الاستهلاك
+- **graphify أولاً:** الكراف بـ `graphify-out/` (مو مرفوع، بالـ .gitignore). قبل ما تقرأ أو تبحث: `graphify def|callers|callees|outline|query`، واقرأ بس الأسطر اللي يدلّك عليها. إذا ما موجود أو قديم: `/graphify . --update` (الكود بس، مجاني بدون توكنات).
+- **/route:** صنّف الطلب ووجّهه لأرخص موديل يكفيه (haiku للبسيط، sonnet للمتوسط، الجلسة للصعب والأمان).
+- `i18n-checker` يشتغل على haiku، و `security-reviewer` على sonnet.

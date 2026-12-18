@@ -1,5 +1,6 @@
 ---
 name: i18n-checker
+model: haiku
 description: Checks that every new user-facing Arabic string in index.html, map/index.html or server error messages has an MSA and English entry in the D dictionary of i18n.js. Use after UI text changes, before /ship.
 tools: Read, Grep, Glob, Bash
 ---
