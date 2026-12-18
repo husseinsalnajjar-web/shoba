@@ -5526,7 +5526,7 @@ function reviewSheet(){
     if (!q.all) { body.innerHTML = `<div class="empty">بعد ما تجهز ملخصات المحاضرات، تطلع بطاقاتها هنا للمراجعة</div>`; return; }
     const finish = () => { const t = SP.srsLog[dayKey()] || 0;
       body.innerHTML = `<div class="qdone"><div class="big">${TI("confetti")}</div><b>${done ? "خلصت مراجعة اليوم! 🎉" : "ماكو شي للمراجعة اليوم ✓"}</b><p>${done ? `راجعت ${t} بطاقة اليوم.` : ""} ارجع باجر، التطبيق يحسبلك شنو قرب تنساه</p>
-        <small class="hint2" style="display:block;margin-top:8px">البطاقة اللي تعرفها تتباعد (باجر، بعد 3 أيام، أسبوع...) واللي تنساها ترجعلك</small></div>`;
+        <small class="hint2" style="display:block;margin-top:8px">البطاقة اللي تعرفها تتباعد (باجر، بعد 3 أيام، أسبوع…) واللي تنساها ترجعلك</small></div>`;
       if (done) confetti(innerWidth / 2, 160); };
     if (!list.length) return finish();
     const draw = () => {
@@ -16560,7 +16560,7 @@ html.pwa body{-webkit-user-select:none;user-select:none}html.pwa input,html.pwa 
 </style>
 
 <script id="topicsInMenu">
-// شريط المواضيع (الكل، أسئلة، عام...) صار داخل الثلاث نقاط بدل ما ياخذ مكان فوگ
+// شريط المواضيع (الكل، أسئلة، عام…) صار داخل الثلاث نقاط بدل ما ياخذ مكان فوگ
 { const _rm = roomMenu; roomMenu = function(){ const r = _rm.apply(this, arguments);
     const t = document.getElementById("ctopics"), sh = [...document.querySelectorAll(".sheet-bg .sheet")].pop();
     if (!t || !sh || !t.children.length) return r;
@@ -16702,7 +16702,7 @@ html[data-theme=dark] body #msgs .msg.msg.uc-slate{background:linear-gradient(14
 </style>
 
 <script id="viewAs">
-// ===== «شوف التطبيق كـ...»: المالك يشوف الواجهة مثل ما يشوفها دكتور أو طالب أو غيره =====
+// ===== «شوف التطبيق كـ…»: المالك يشوف الواجهة مثل ما يشوفها دكتور أو طالب أو غيره =====
 const VA_ROLES = [["doctor", "دكتور"], ["head", "رئيس القسم"], ["coord", "منسق"], ["rep", "ممثل"], ["admin", "مشرف"], ["student", "طالب"]];
 function viewAsApply(){
   if (S.admin === "owner" || S.realAdmin === "owner") S.realAdmin = "owner"; else return;
@@ -17487,7 +17487,15 @@ html body .mr-ic .ti-emo,html body .bk-hero-ic .ti-emo,html body .cv3i .ti-emo,h
     if (e.key === "Tab") { const f = [...sh.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null); if (!f.length) return;
       const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
   });
-  addEventListener("DOMContentLoaded", () => fixInputs(document));
+  // web-design-guidelines: حقول اليوزر والرموز بدون تصحيح إملائي/حروف كبيرة، والرموز الرقمية بكيبورد أرقام، والصور تتحمل لما تقترب
+  const tuneInputs = root => root.querySelectorAll && root.querySelectorAll("input:not([type=hidden])").forEach(i => {
+    if (i.dataset.wdg) return; i.dataset.wdg = "1"; const k = (i.id + " " + (i.name || "") + " " + (i.placeholder || "")).toLowerCase();
+    if (/user|يوزر|@|email|ايميل|code|رمز|كود|otp/.test(k)) { i.spellcheck = false; i.setAttribute("autocapitalize", "off"); i.setAttribute("autocorrect", "off"); }
+    if (/رمز|code|otp/.test(k) && /^\d|6 أرقام|ارقام|أرقام/.test(i.placeholder || "")) { i.setAttribute("inputmode", "numeric"); i.setAttribute("autocomplete", "one-time-code"); }
+    if (i.type === "search" && !i.getAttribute("autocomplete")) i.setAttribute("autocomplete", "off"); });
+  const lazyImgs = root => root.querySelectorAll && root.querySelectorAll("img:not([loading])").forEach(im => { if (!im.closest("#splash")) { im.loading = "lazy"; im.decoding = "async"; } });
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { tuneInputs(n); lazyImgs(n); } }).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener("DOMContentLoaded", () => { fixInputs(document); tuneInputs(document); lazyImgs(document); });
 })();
 </script>
 <style id="baselineUi">
