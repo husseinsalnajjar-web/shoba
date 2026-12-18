@@ -17387,6 +17387,28 @@ html body .card:active{filter:brightness(.985)}
 html body button:disabled,html body .btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
 /* مسافة سفلية حتى آخر عنصر ما يختفي تحت الشريط السفلي */
 html body #app{padding-bottom:max(calc(96px + env(safe-area-inset-bottom)),var(--app-pb,0px))}
+/* ===== Impeccable polish (تحسين، مو إعادة تصميم: نفس هوية البوصلة) ===== */
+/* العناوين: بدون نص متدرّج — الوزن والحجم يحملون العنوان */
+html body header h1 .gt,html body .hmhd h1 .gt{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--text)!important;-webkit-text-fill-color:currentColor!important}
+html body header h1,html body .hmhd h1{font-weight:800;text-wrap:balance}
+/* عناوين الأقسام: بدون الشريط الجانبي، الأيقونة تكفي */
+html body .hmh > span::before,html body h2 > span::before{display:none!important}
+html body h2{font-size:14.5px;color:var(--text);font-weight:800;margin-top:26px}
+html body h2 > span > .ti,html body .hmh > span > .ti{color:var(--gold)}
+/* كروت بشريط على جنب واحد ← إطار كامل وخلفية خفيفة بنفس اللون */
+html body .lec.mine{border-inline-start:0;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 7%,transparent);border-radius:12px;padding-inline-start:10px}
+html body .evc{border-inline-start:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kc,var(--gold)) 28%,transparent);background:color-mix(in srgb,var(--kc,var(--gold)) 5%,transparent)}
+html body .anc.off,html body .lcard,html body .mprev{border-inline-start:0;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+html body .ttc{border-inline-start-width:1px;border-color:color-mix(in srgb,var(--sc) 45%,var(--line))}
+html body .ttc.oth{border-inline-start-style:dashed}
+/* أسطح المتصفح بلون التطبيق بدل الافتراضي */
+html ::selection{background:color-mix(in srgb,var(--gold) 30%,transparent);color:var(--text)}
+html body{caret-color:var(--gold);accent-color:var(--gold)}
+html{scrollbar-color:color-mix(in srgb,var(--text) 22%,transparent) transparent}
+html body ::-webkit-scrollbar{width:8px;height:8px}html body ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 20%,transparent);border-radius:8px}
+html body a{text-underline-offset:3px}
+/* الأرقام والأوقات بعرض ثابت حتى ما ترقص */
+html body time,html body .ttk,html body [class*=time],html body [class*=cnt],html body .nbg,html body .sbig{font-variant-numeric:tabular-nums}
 </style>
 <script id="emojiIcons">
 // ===== إيموجي ← أيقونات SVG (مراجعة UI/UX Pro Max: «ماكو إيموجي كأيقونات») =====
