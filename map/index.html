@@ -246,6 +246,7 @@ function draw(){
 }
 // بالعمودي (التلفون) نلف الخريطة 90° حتى تاخذ طول الشاشة كله
 let ROT = false;
+const IS_EMBED = new URLSearchParams(location.search).get("embed") === "1";
 const D = fl => ROT ? { w: fl.h, h: fl.w } : { w: fl.w, h: fl.h };
 const tp = (fl, x, y) => ROT ? [fl.h - y, x] : [x, y];
 function fit(){ // الخريطة كاملة، بالمساحة اللي فوق البطاقة
@@ -254,7 +255,9 @@ function fit(){ // الخريطة كاملة، بالمساحة اللي فوق 
   const dd = D(fl); let w = dd.w, h = dd.h * r.height / visH; if (w / h > r.width / r.height) h = w * r.height / r.width; else w = h * r.width / r.height;
   const s = h / r.height, vis = visH * s;
   VB = { f: FL, x: (dd.w - w) / 2, y: (dd.h - vis) / 2, w, h }; applyVB(); }
-function applyVB(){ svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
+function applyVB(){ svg.setAttribute("viewBox", `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  // داخل التطبيق: الخريطة كاملة (غير مكبّرة) ما تمسك اللمس العمودي، فالصفحة تنسحب بإصبع وحدة. إذا كبّرتها تمسك السحب لتحريكها
+  if (IS_EMBED) stage.style.touchAction = VB.w < D(F[FL]).w * 0.97 ? "none" : "pan-y"; }
 function zoom(k, px, py){ const r = stage.getBoundingClientRect(); const fl = F[FL];
   const mx = VB.x + (px == null ? .5 : (px - r.left) / r.width) * VB.w, my = VB.y + (py == null ? .5 : (py - r.top) / r.height) * VB.h;
   const nw = Math.max(D(fl).w / 6, Math.min(D(fl).w * 1.6, VB.w / k)), s = nw / VB.w;
@@ -262,15 +265,15 @@ function zoom(k, px, py){ const r = stage.getBoundingClientRect(); const fl = F[
 function focusRoom(r){ const fl = F[r.f], w = Math.min(D(fl).w, ROT ? 360 : 520), rr = stage.getBoundingClientRect(), h = w * rr.height / rr.width, [cx, cy] = tp(fl, r.cx, r.cy);
   VB = { f: r.f, x: cx - w / 2, y: cy - h / 2, w, h }; applyVB(); }
 // سحب وتكبير بإصبعين
-{ const P = new Map(); let last = null, d0 = 0, moved = 0, tapT = 0;
+{ const P = new Map(); let last = null, d0 = 0, moved = 0, tapT = 0, mid0 = null;
   stage.addEventListener("pointerdown", e => { if (e.target.closest(".ctl")) return; stage.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
     if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } last = [e.clientX, e.clientY]; });
   stage.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; const r = stage.getBoundingClientRect();
     if (P.size === 1) { const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = 1;
       VB.x -= dx * VB.w / r.width; VB.y -= dy * VB.h / r.height; applyVB(); last = [e.clientX, e.clientY]; }
     P.set(e.pointerId, [e.clientX, e.clientY]);
-    if (P.size === 2) { moved = 1; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) zoom(d / d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); d0 = d; } });
-  const up = e => { P.delete(e.pointerId); d0 = 0; if (P.size === 1) last = [...P.values()][0];
+    if (P.size === 2) { moved = 1; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (d0) zoom(d / d0, mx, my); if (mid0) { VB.x -= (mx - mid0[0]) * VB.w / r.width; VB.y -= (my - mid0[1]) * VB.h / r.height; applyVB(); } mid0 = [mx, my]; d0 = d; } });
+  const up = e => { P.delete(e.pointerId); d0 = 0; mid0 = null; if (P.size === 1) last = [...P.values()][0];
     if (!moved && e.type === "pointerup") { const t = Date.now(); const hit = document.elementFromPoint(e.clientX, e.clientY);
       if (t - tapT < 300) { zoom(1.8, e.clientX, e.clientY); tapT = 0; return; } tapT = t;
       const id = hit && hit.dataset && hit.dataset.id; if (id) select(id, true); } };
@@ -363,7 +366,6 @@ function showCard(html){ card.innerHTML = `<div class="grab" title="صغّر/ك�
 // ===== القائمة الأولى: روم ومختبر كل قسم سوه، وبعدين بقية الغرف =====
 const DEPTS = [["net","world","قسم الشبكات (NET)"],["sw","laptop","قسم البرمجيات (SW)"],["cyb","shield","قسم الأمن السيبراني"],["ai","robot","قسم الذكاء الاصطناعي"]];
 // القائمة الكبيرة «وين تريد تروح؟»: أول ما تفتح الخريطة، وبعد مسح باركود قاعة (at = مكانك)
-const IS_EMBED = new URLSearchParams(location.search).get("embed") === "1";
 function homeList(at){
   SEL = null; RT = null; draw();
   // داخل التطبيق: قائمة الغرف والبحث عند التطبيق نفسه، فما نعرض القائمة الكبيرة هنا حتى ما تتكرر
