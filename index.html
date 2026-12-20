@@ -16867,8 +16867,7 @@ addEventListener("message", e => { if (e.origin === location.origin && e.data &&
     try { if (S.tab === "map" && !S.subject) {
       const host = document.getElementById("mpStageHost"); if (!host || document.getElementById("mapEmbed")) return x;
       // نخفي الخريطة القديمة (الكروت والطوابق والفلاتر) ونحط الجديدة مكانها
-      document.querySelectorAll(".map-toprow,#mpWings,#mpImgBtn,.mpcredov,#mapRooms").forEach(el => el.style.display = "none");
-      { const qs = document.getElementById("mapQ"); const qw = qs && qs.closest(".search"); if (qw) qw.style.display = "none"; }
+      document.querySelectorAll(".map-toprow,#mpWings,#mpImgBtn,.mpcredov").forEach(el => el.style.display = "none");
       host.innerHTML = `<iframe id="mapEmbed" title="خريطة الكلية" src="${mapEmbedSrc()}" allow="camera" style="display:block;width:100%;height:calc(100dvh - 210px);min-height:460px;border:0;border-radius:18px;background:transparent"></iframe>`;
       document.getElementById("mpHereBox")?.style.setProperty("display", "none");
       // أي زر «وجّهني» بقائمة القاعات جوه الخريطة ← يوجّه بالخريطة الجديدة

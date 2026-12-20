@@ -363,8 +363,11 @@ function showCard(html){ card.innerHTML = `<div class="grab" title="صغّر/ك�
 // ===== القائمة الأولى: روم ومختبر كل قسم سوه، وبعدين بقية الغرف =====
 const DEPTS = [["net","world","قسم الشبكات (NET)"],["sw","laptop","قسم البرمجيات (SW)"],["cyb","shield","قسم الأمن السيبراني"],["ai","robot","قسم الذكاء الاصطناعي"]];
 // القائمة الكبيرة «وين تريد تروح؟»: أول ما تفتح الخريطة، وبعد مسح باركود قاعة (at = مكانك)
+const IS_EMBED = new URLSearchParams(location.search).get("embed") === "1";
 function homeList(at){
   SEL = null; RT = null; draw();
+  // داخل التطبيق: قائمة الغرف والبحث عند التطبيق نفسه، فما نعرض القائمة الكبيرة هنا حتى ما تتكرر
+  if (IS_EMBED) { card.classList.remove("on", "big", "mini"); card.innerHTML = ""; VB = null; requestAnimationFrame(() => { VB = null; fit(); }); return; }
   const here = at && R[at];
   const by = c => Object.values(R).filter(r => r.cat === c && r.id !== at).sort((a, b) => (a.f === b.f ? 0 : a.f === "ground" ? -1 : 1) || a.title.localeCompare(b.title, "en", { numeric: true }));
   const item = r => `<button data-id="${r.id}">${catChip(r.cat)}<span>${esc(r.title)}</span><small>${F[r.f].name.replace("الطابق ", "")}</small></button>`;
