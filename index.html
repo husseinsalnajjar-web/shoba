@@ -51,6 +51,9 @@
       document.body ? show() : addEventListener("DOMContentLoaded", show); };
     try { if (localStorage.getItem("_bn") === "1") banned(); } catch(e){}
     const of = window.fetch.bind(window);
+    // الحظر المخزّن بالجهاز ما ينشال لحاله: نسأل الخادم، وإذا الجهاز مو محظور فعلاً ننزّل الشاشة
+    try { if (localStorage.getItem("_bn") === "1") of(SUPABASE_URL + "/functions/v1/api", { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }, body: JSON.stringify({ action: "booking_state", did: window.DEVID }) })
+      .then(r => { if (r.ok) { try { localStorage.removeItem("_bn"); } catch(e){} const w = document.getElementById("banWall"); if (w) w.remove(); } }).catch(() => {}); } catch(e){}
     window.fetch = function(input, init){
       try { const u = typeof input === "string" ? input : (input && input.url) || "";
         if (u.indexOf(SUPABASE_URL + "/functions/v1/") === 0 && init && init.body) {
