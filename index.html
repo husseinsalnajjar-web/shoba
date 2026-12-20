@@ -15524,7 +15524,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
         const warn = me ? `راح ينحذف الحساب اللي فاتح بيه هسه وتطلع منه.\nبعدها ادخل بحسابك الثاني: ${how(o.kind)}${o.username ? " @" + o.username : ""}.` : `راح ينحذف الحساب الثاني (${how(o.kind)}) وتبقى بهذا الحساب.`;
         if (!confirm(`${warn}\n\nالحذف نهائي. متأكد؟`)) return;
         try { if (me) { await acctApi("dup_delete", { which: "me", keep: o.h }); close(); toast("انحذف هذا الحساب ✅ ادخل بحسابك الثاني"); try { localStorage.removeItem("wt"); } catch(e){} setTimeout(() => location.reload(), 1500); return; }
-          for (const x of r.list) await acctApi("dup_delete", { which: x.h }); close(); toast("تمام ✅ بقى عندك حساب واحد"); }
+          let pend = false; for (const x of r.list) { const q = await acctApi("dup_delete", { which: x.h }); if (q.pending) pend = true; } close(); toast(pend ? "انرسل طلب حذف الحساب الثاني للمالك، وراح يتأكد منه ✅" : "تمام ✅ بقى عندك حساب واحد"); }
         catch(e){ toast(e.message); } };
       el.querySelector("#dupkeep").onclick = () => run(false);
       const ot = el.querySelector("#dupother"); if (ot) ot.onclick = () => run(true); }); };

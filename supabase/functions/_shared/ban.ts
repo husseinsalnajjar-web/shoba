@@ -74,13 +74,30 @@ function over(key: string, max: number, win = 60e3) {
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > win) hits.delete(k);
   return a.length > max;
 }
-const SEND = /^(send|poll_create|dm_send|chat_send|sticker_make|comment|suggest|report|upload)/;
+const SEND = /^(dup_|send|poll_create|dm_send|chat_send|sticker_make|comment|suggest|report|upload)/;
 
 function who(b: any): { uid: string | null; web: boolean; iat: number } {
   try { const id = new URLSearchParams(String(b.initData || "")).get("user"); if (id) return { uid: String(JSON.parse(id).id), web: false, iat: 0 }; } catch { /* */ }
   try { const p = String(b.webToken || "").split(".")[0]; if (p) { const j = JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((p.length + 3) % 4)));
     if (j?.id) return { uid: String(j.id), web: true, iat: j.exp ? (j.exp - 180 * 86400) * 1000 : 0 }; } } catch { /* */ }
   return { uid: null, web: false, iat: 0 };
+}
+// نتحقق من توقيع الهوية (تيليكرام أو توكن الموقع) قبل ما نعتمدها للإعفاء أو الحظر: الهوية غير الموقّعة ممكن تتزوّر
+const _enc = new TextEncoder();
+const _hm = async (key: Uint8Array, data: string) => new Uint8Array(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), _enc.encode(data)));
+const _b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function verified(b: any): Promise<string | null> {
+  if (!BOT) return null;
+  try {
+    if (b.initData) { const p = new URLSearchParams(String(b.initData)); const hash = p.get("hash"); p.delete("hash");
+      const dcs = [...p.entries()].sort(([a], [c]) => (a < c ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join("\n");
+      const hex = [...(await _hm(await _hm(_enc.encode("WebAppData"), BOT), dcs))].map((x) => x.toString(16).padStart(2, "0")).join("");
+      if (!hash || hex !== hash || Date.now() / 1000 - Number(p.get("auth_date") || 0) > 7 * 86400) return null; const u = JSON.parse(p.get("user") || "null"); return u?.id ? String(u.id) : null; }
+    if (b.webToken) { const [pl, sig] = String(b.webToken).split("."); if (!pl || !sig) return null;
+      if (_b64u(await _hm(_enc.encode("web:" + BOT), pl)) !== sig) return null;
+      const j = JSON.parse(atob(pl.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((pl.length + 3) % 4))); return j?.id && j.exp > Date.now() / 1000 ? String(j.id) : null; }
+  } catch { /* */ }
+  return null;
 }
 const J = (o: any, s: number) => new Response(JSON.stringify(o), { status: s, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
 const deny = () => J({ error: "هذا الجهاز محظور من البوصلة", banned: true }, 403);
@@ -111,30 +128,32 @@ const orig = Deno.serve.bind(Deno);
         const c = req.clone();
         if (ct.includes("json") || ct.includes("text/plain")) b = await c.json().catch(() => ({}));
         else if (ct.includes("form")) { const f = await c.formData(); b = { did: f.get("did"), initData: f.get("initData"), webToken: f.get("webToken"), action: "upload" }; }
-        const did = String(b.did || "").slice(0, 80), w = who(b), uid = w.uid, L = await lists();
-        const ip = (req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "").split(",")[0].trim().slice(0, 45);
+        const did = String(b.did || "").slice(0, 80), w = who(b), uid = w.uid, L = await lists(); const vf = uid ? (await verified(b)) === uid : false; const vuid = vf ? uid : null;
+        const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim().slice(0, 45);
         const ua = req.headers.get("user-agent") || "";
         // 1) الحظر
-        if (did && L.dids.has(did)) { log("blocked_device", { uid, did, ip, detail: String(b.action || "") }); return deny(); }
+        if (did && L.dids.has(did)) { log("blocked_device", { uid: vuid, did, ip, detail: String(b.action || "") }); return deny(); }
         if (uid && L.uids.has(uid)) {
-          if (did && !L.dids.has(did)) { L.dids.add(did); bg(rest("device_bans", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ did, tg_id: Number(uid), at: new Date().toISOString() }) }));
-            log("device_caught", { uid, did, ip, detail: ua.slice(0, 150) }, `انمسك جهاز الحساب المحظور {name} (📱 ${UA(ua)}) وانحظر الجهاز للأبد`); }
+          if (vf && did && !L.dids.has(did)) { L.dids.add(did); bg(rest("device_bans", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ did, tg_id: Number(uid), at: new Date().toISOString() }) }));
+            log("device_caught", { uid: vuid, did, ip, detail: ua.slice(0, 150) }, `انمسك جهاز الحساب المحظور {name} (📱 ${UA(ua)}) وانحظر الجهاز للأبد`); }
           return deny();
         }
         // 2) تسجيل خروج من كل الأجهزة: جلسات الموقع الأقدم من وقت الإلغاء ترفض
         if (uid && w.web && L.rev.has(uid) && w.iat < (L.rev.get(uid) || 0)) return J({ error: "انتهت الجلسة، سجّل دخولك مرة ثانية", relogin: true }, 401);
         // 3) حد الطلبات (المشرفين معفيين)
-        const key = uid ? "u" + uid : did ? "d" + did : "i" + ip, act = String(b.action || "");
-        const isAdm = !!uid && L.admins.has(uid);
-        if (!isAdm && over(key, 150)) { log("rate_limit", { uid, did, ip, detail: FN + ":" + act }, uid ? undefined : `طلبات كثيرة جداً من ${ip || did || "مجهول"} على ${FN}`);
+        const key = vf ? "u" + uid : "i" + (ip || "noip") + "|" + did, act = String(b.action || "");
+        const isAdm = vf && !!uid && L.admins.has(uid);
+        if (act === "code_login" && (over("C" + (ip || "noip") + "|" + did, 8, 600e3) || over("CI" + (ip || "noip"), 60, 600e3))) { log("code_brute", { did, ip, detail: "code_login" }, `محاولات كثيرة لتخمين رمز الدخول من ${ip || did || "مجهول"}`);
+          return J({ error: "محاولات كثيرة، جرّب بعد شوية", rate: true }, 429); }
+        if (!isAdm && (over(key, 150) || (!vf && over("I" + (ip || "noip"), 1500)))) { log("rate_limit", { uid: vuid, did, ip, detail: FN + ":" + act }, vuid ? undefined : `طلبات كثيرة جداً من ${ip || did || "مجهول"} على ${FN}`);
           return J({ error: "طلبات كثيرة، استنى دقيقة وارجع", rate: true }, 429); }
         if (SEND.test(act) && !isAdm && (over("s" + key, 25) || over("S" + key, 300, 3600e3))) {
-          log("spam", { uid, did, ip, detail: FN + ":" + act }, `سبام محتمل: ${uid ? "{name}" : "IP " + ip} يدز هواية (${act})`);
+          log("spam", { uid: vuid, did, ip, detail: FN + ":" + act }, `سبام محتمل: ${vuid ? "{name}" : "IP " + ip} يدز هواية (${act})`);
           return J({ error: "دزيت هواية بوقت قصير، استنى شوية", rate: true }, 429); }
         if (act === "register" && over("R" + (ip || did), 4, 3600e3)) { log("reg_flood", { did, ip, detail: String(b.username || "") }, `محاولات تسجيل كثيرة من نفس الجهاز/الشبكة (${ip})`);
           return J({ error: "محاولات تسجيل كثيرة، جرّب بعد ساعة" }, 429); }
         // 4) تتبّع الأجهزة
-        if (uid && did) bg(trackDevice(uid, did, ua, ip, L));
+        if (vf && uid && did) bg(trackDevice(uid, did, ua, ip, L));
         // رفض التسجيل بسبب الاسم ينسجل وينبّه المالك
         if (act === "register") {
           const res: Response = await h(req, info);
