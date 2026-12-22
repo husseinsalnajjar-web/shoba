@@ -400,8 +400,11 @@
   #splash.full .sp-epin{animation:fade .5s 9.2s forwards}
   #splash.full .splg{display:block;animation:fade .8s 6.4s forwards}
   #splash.full .spent{display:block;animation:fade .6s 9.2s forwards,spOut .4s 10.0s forwards}
-  #splash.full .spfac{display:block;animation:facIn 1.5s 10.2s cubic-bezier(.2,.7,.2,1) forwards;transform-origin:50% 60%}
-  #splash.full #spmap{animation:fade .9s 1s forwards,droneTilt 2.2s 9.1s cubic-bezier(.5,0,.7,1) forwards,spOut .7s 10.7s forwards;transform-origin:50% 55%}
+  #splash.full .spfac{display:block;animation:facIn .9s 11.4s ease-out forwards}
+  #splash .spobl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 57%;opacity:0;z-index:1;display:none;transform-origin:62% 57.5%}
+  #splash.full .spobl{display:block;animation:oblIn 1s 9.4s forwards,oblGo 2.6s 9.4s cubic-bezier(.5,0,.9,.7) forwards,oblOut .7s 11.5s forwards}
+  @keyframes oblIn{to{opacity:1}} @keyframes oblOut{to{opacity:0}} @keyframes oblGo{from{transform:scale(1)}to{transform:scale(1.9)}}
+  #splash.full #spmap{animation:fade .9s 1s forwards,spOut .6s 10.5s forwards}
   @keyframes spOut{to{opacity:0}}
 
   /* الكلية مجسّمة داخل خريطة المقدمة */
@@ -415,9 +418,9 @@
   #splash .spfac{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;display:none}
   #splash .spfac{overflow:hidden;background:#000}
   #splash .spfac .fb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(20px) brightness(.65);transform:scale(1.15)}
-  #splash .spfac .ff{position:absolute;top:50%;left:0;height:620px;width:auto;max-width:none;transform:translate(-150px,-50%);transform-origin:344px 378px;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);animation:facGo 3.6s 10.9s cubic-bezier(.45,0,.6,1) forwards}
+  #splash .spfac .ff{position:absolute;top:50%;left:0;height:620px;width:auto;max-width:none;transform:translate(-150px,-50%);transform-origin:344px 378px;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);}
   @keyframes facGo{from{transform:translate(-150px,-50%) scale(1)}to{transform:translate(-150px,-50%) scale(2.5)}}
-  @keyframes facIn{0%{opacity:0;transform:translateY(16%) scale(1.35);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+  @keyframes facIn{from{opacity:0}to{opacity:1}}
   @keyframes droneTilt{from{transform:perspective(520px) rotateX(0) translateY(0) scale(1)}to{transform:perspective(520px) rotateX(68deg) translateY(10%) scale(1.5)}}
   /* ===== القصيرة (وتقليل الحركة): الشعار والكلية بس، وكلشي ظاهر حتى بدون حركة ===== */
   #splash.short .logo{margin-top:-90px}
@@ -3006,7 +3009,7 @@
 <div class="spsteps" aria-hidden="true"><span class="s1"><i></i>العراق</span><em class="l1"></em><span class="s2"><i></i>محافظة بابل</span><em class="l2"></em><span class="s3"><i></i>الكلية</span></div>
 <div class="spcard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 9L12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4"/></svg></span><span class="t"><b>كلية تكنولوجيا المعلومات</b><small>جامعة بابل • قسم الذكاء الاصطناعي</small></span></div>
 <img class="splg l1" src="./intro/it.webp" alt=""><img class="splg l2" src="./intro/uob.webp" alt=""><div class="spent">المدخل عند السقائف</div>
-<div class="spfac"><img class="fb" src="./intro/facade.jpg" alt=""><img class="ff" src="./intro/facade.jpg" alt=""></div>
+<img class="spobl" src="./intro/oblique.jpg" alt=""><div class="spfac"><img class="fb" src="./intro/facade.jpg" alt=""><img class="ff" src="./intro/facade.jpg" alt=""></div>
 
 <div class="spwait"><i></i>نجهّز التطبيق…</div>
 <div class="spneed">🔊 المس الشاشة حتى يشتغل الصوت</div>
@@ -3132,7 +3135,7 @@ const INTRO = (() => {
   try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){}
   return m;
 })();
-const INTRO_MS = { full: 14400, short: 950, off: 0 }[INTRO] ?? 0;
+const INTRO_MS = { full: 13800, short: 950, off: 0 }[INTRO] ?? 0;
 let SPLASH_READY = false;
 // الأصوات: شغالة افتراضياً، والطالب يطفيها من «شكل التطبيق». تحترم وضع الصامت بالموبايل (ما تطلع إذا الموبايل صامت).
 const SND_ON = (() => { try { return localStorage.getItem("snd") !== "off"; } catch(e){ return true; } })();
