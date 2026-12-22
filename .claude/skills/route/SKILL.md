@@ -22,6 +22,10 @@ description: يحلل الطلب ويوديه لأرخص موديل يكفيه (
 6. لا تفتح وكيل لشغلة تخلص بأمر واحد (grep أو graphify): سوّيها مباشرة.
 
 ملاحظة: الجلسة الرئيسية ثابتة على Sonnet (`.claude/settings.json`). هي توجّه بس، والصعب تصعّده لـ Opus.
-6. Advisor: on any task longer than a few steps, call the `advisor` tool BEFORE starting (to check the plan) and BEFORE declaring done
-   (after saving/committing the work). Also call it when stuck or changing approach. The advisor reviews; Sonnet executes.
-7. Opus never implements unless the owner explicitly asks for it in that task. Say so in the reply if he did.
+6. Roles. Executor: Sonnet 5.6 (the main session). Consultant: Opus 5.5 via the `advisor-opus55` agent (read-only).
+   Escalation: Opus 5.6 via the `advisor-opus56` agent (read-only), ONLY when the Opus 5.5 consult did not solve it
+   (same failure repeats, answer does not cover the problem, or no clear way forward). Give it: the goal, what was tried, why it did not work.
+7. Consult before starting any task longer than a few steps, when stuck or changing approach, and before declaring done (after saving/committing).
+   Advisors advise; Sonnet executes.
+8. Opus never implements unless the owner explicitly asks for it in that task. Say so in the reply if he did.
+9. The session's own model is the owner's choice (Sonnet 5.6 expected). If it differs, mention it in one line and carry on.
