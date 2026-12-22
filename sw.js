@@ -1,11 +1,11 @@
 // Service worker: يحفظ واجهة التطبيق حتى يفتح فوراً وبدون انتظار، ويحدّث بالخلفية بصمت
-const CACHE = "shoba-v116";
+const CACHE = "shoba-v117";
 // صور المحادثة (الصور والملصقات وصور الأعضاء) تنحفظ بذاكرة الجهاز وتبقى حتى لو تحدّث التطبيق
 const MEDIA = "shoba-media-v1", MEDIA_MAX = 2500;
 // المكتبات والخط (Supabase، تيليكرام، خط Readex): تنحفظ بالجهاز وتبقى، وتتحدث بالخلفية
 const LIB = "shoba-lib-v1";
 const LIBS = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js", "https://telegram.org/js/telegram-web-app.js", "https://cdn.jsdelivr.net/npm/@fontsource-variable/readex-pro@5/index.css"];
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./map-ground.jpg", "./map-first.jpg", "./i18n.js", "./sounds/ok.mp3", "./intro/it.webp", "./intro/uob.webp"];
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./map-ground.jpg", "./map-first.jpg", "./i18n.js", "./sounds/ok.mp3", "./intro/it.webp", "./intro/uob.webp", "./intro/facade.jpg"];
 // ملفات Claude v3 المنفصلة تنحفظ ويه الواجهة (سطر منفصل حتى الدمج ويه أي فرع يغيّر رقم الكاش يمشي بدون تعارض)
 SHELL.push("./claude-v3.css", "./claude-v3.js");
 self.addEventListener("install", (e) => {
