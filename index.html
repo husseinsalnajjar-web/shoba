@@ -399,9 +399,9 @@
   #splash.full .sp-camp{animation:fade .9s 4.4s forwards}
   #splash.full .sp-epin{animation:fade .5s 9.2s forwards}
   #splash.full .splg{display:block;animation:fade .8s 6.4s forwards}
-  #splash.full .spent{display:block;animation:fade .6s 9.4s forwards,spOut .4s 10.3s forwards}
-  #splash.full .spfac{display:block;animation:facIn 3.4s 10s ease-out forwards;transform-origin:50% 45%}
-  #splash.full #spmap{animation:fade .9s 1s forwards,spOut .8s 10.2s forwards}
+  #splash.full .spent{display:block;animation:fade .6s 9.2s forwards,spOut .4s 10.0s forwards}
+  #splash.full .spfac{display:block;animation:facIn 1.5s 10.2s cubic-bezier(.2,.7,.2,1) forwards;transform-origin:50% 60%}
+  #splash.full #spmap{animation:fade .9s 1s forwards,droneTilt 2.2s 9.1s cubic-bezier(.5,0,.7,1) forwards,spOut .7s 10.7s forwards;transform-origin:50% 55%}
   @keyframes spOut{to{opacity:0}}
 
   /* الكلية مجسّمة داخل خريطة المقدمة */
@@ -415,9 +415,10 @@
   #splash .spfac{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;display:none}
   #splash .spfac{overflow:hidden;background:#000}
   #splash .spfac .fb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(20px) brightness(.65);transform:scale(1.15)}
-  #splash .spfac .ff{position:absolute;top:50%;left:0;height:620px;width:auto;max-width:none;transform:translate(-150px,-50%);transform-origin:344px 378px;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);animation:facGo 3.8s 10.1s cubic-bezier(.45,0,.6,1) forwards}
+  #splash .spfac .ff{position:absolute;top:50%;left:0;height:620px;width:auto;max-width:none;transform:translate(-150px,-50%);transform-origin:344px 378px;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);animation:facGo 3.6s 10.9s cubic-bezier(.45,0,.6,1) forwards}
   @keyframes facGo{from{transform:translate(-150px,-50%) scale(1)}to{transform:translate(-150px,-50%) scale(2.5)}}
-  @keyframes facIn{0%{opacity:0}18%{opacity:1}to{opacity:1}}
+  @keyframes facIn{0%{opacity:0;transform:translateY(16%) scale(1.35);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+  @keyframes droneTilt{from{transform:perspective(520px) rotateX(0) translateY(0) scale(1)}to{transform:perspective(520px) rotateX(68deg) translateY(10%) scale(1.5)}}
   /* ===== القصيرة (وتقليل الحركة): الشعار والكلية بس، وكلشي ظاهر حتى بدون حركة ===== */
   #splash.short .logo{margin-top:-90px}
   #splash.short .spcard{display:flex;opacity:1;transform:translateX(-50%);top:calc(50% + 70px);animation:cardIn .55s .8s cubic-bezier(.2,.8,.2,1) both}
@@ -3131,7 +3132,7 @@ const INTRO = (() => {
   try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){}
   return m;
 })();
-const INTRO_MS = { full: 13600, short: 950, off: 0 }[INTRO] ?? 0;
+const INTRO_MS = { full: 14400, short: 950, off: 0 }[INTRO] ?? 0;
 let SPLASH_READY = false;
 // الأصوات: شغالة افتراضياً، والطالب يطفيها من «شكل التطبيق». تحترم وضع الصامت بالموبايل (ما تطلع إذا الموبايل صامت).
 const SND_ON = (() => { try { return localStorage.getItem("snd") !== "off"; } catch(e){ return true; } })();
