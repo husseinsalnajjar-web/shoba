@@ -17553,6 +17553,40 @@ function mapImgSheet(){
   };
   injectHomeBtn();
 })();
+// اسم ثلاثي مسجّل ← زر صغير يكمّله رباعي (الاسم لازم يبدأ بنفس الثلاثي وموجود بالقوائم)
+(function(){
+  const words = n => String(n || "").trim().split(/\s+/).filter(Boolean).length;
+  function nameExtendCard(){
+    return `<div class="card pad" id="nxCard" style="display:flex;gap:12px;align-items:center;margin:10px 16px"><div class="badge">${TI("user")}</div>
+      <div class="t" style="flex:1"><b>كمّل اسمك الرباعي</b><small>اسمك مسجّل ثلاثي، أضف اسم الجد حتى ما يتشابه مع غيرك</small></div>
+      <button class="btn" id="nxGo" style="width:auto;margin:0;padding:9px 14px">إكمال</button></div>`;
+  }
+  function openNameExtend(){
+    sheet("كمّل اسمك الرباعي", `<label>اسمك الرباعي</label><input class="f" id="nxIn" dir="auto" maxlength="60" autocomplete="name" value="${esc(S.fname || "")} ">
+      <p class="hint2" style="margin:6px 16px 0">اكتبه مثل ما بقوائم الجامعة. لازم يبدأ بنفس اسمك الثلاثي الحالي.</p>
+      <button class="btn" id="nxSave">حفظ</button><button class="btn sec" data-x>إلغاء</button>`, (el, close) => {
+      const i = el.querySelector("#nxIn"), sv = el.querySelector("#nxSave"); i.focus();
+      sv.onclick = async () => {
+        const n = cleanName(i.value);
+        if (words(n) < 4) return toast("اكتب اسمك الرباعي كاملاً");
+        sv.disabled = true;
+        try { await api("name_extend", { full_name: n }); saveName(n); haptic(); toast("تم حفظ اسمك ✅"); close(); render(); }
+        catch(e){ toast(e.message); sv.disabled = false; }
+      };
+    });
+  }
+  const _pg = pageHome;
+  pageHome = function(){
+    _pg();
+    try {
+      if (S.tab !== "home" || S.subject || (S.query && S.query.trim()) || document.getElementById("nxCard")) return;
+      if (words(S.fname) !== 3 || S.fname.length < 8) return;
+      const hdr = app && app.querySelector("header"); if (!hdr) return;
+      hdr.insertAdjacentHTML("afterend", nameExtendCard());
+      const b = document.getElementById("nxGo"); if (b) b.onclick = openNameExtend;
+    } catch(e){}
+  };
+})();
 </script>
 <style id="design3">
 /* ===== تصميم البوصلة 3: هوية البوصلة — أيقونات ثنائية اللون، بلاطات بلون القسم، وسطوح أنعم =====

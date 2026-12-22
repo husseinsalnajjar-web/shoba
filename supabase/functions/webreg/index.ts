@@ -225,6 +225,9 @@ Deno.serve(async (req) => {
   const { data: taken } = await db.from("students").select("tg_id, username, first_name").ilike("username", username).order("tg_id", { ascending: false }).limit(1);
   if (taken && taken.length) return confirmExisting(taken[0]);
 
+  // الاسم مسجّل بحساب ثاني (يوزر مختلف وما مربوط) ← ما ننشئ حساب ثاني، يدخل بحسابه الأول
+  { const { data: dp } = await db.rpc("name_dup", { p_name: name, p_uid: 0, p_user: username }); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول (من التلي أو برمز الدخول) بدل ما تسوي حساب جديد" }, 409); }
+
   const tgCheck = await verifyTelegramExists(username);
   if (!tgCheck.ok) return json({ error: tgCheck.error }, 400);
 

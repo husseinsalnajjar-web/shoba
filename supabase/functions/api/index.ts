@@ -895,12 +895,28 @@ Deno.serve(async (req) => {
     }
     return json({ admin: !!admin, role: admin?.role ?? null, subscribed, grp, full_name: fullName, quiz, pending_grp: pendingGrp });
   }
+  if (body.action === "name_extend") {
+    if (!user) return json({ error: "سجّل دخول أول" }, 403);
+    const fn = String(body.payload?.full_name || "").replace(/[<>"'`]/g, "").replace(/\s+/g, " ").trim();
+    const { data: old } = await db.from("students").select("full_name, username").eq("tg_id", user.id).maybeSingle();
+    if (String(old?.full_name || "").trim().split(/\s+/).length !== 3) return json({ error: "اسمك مو ثلاثي حتى تكمله" }, 400);
+    if (fn.length > 60 || fn.split(" ").length < 4 || fn.split(" ").length > 6 || !/^[ء-ي\s]+$/.test(fn)) return json({ error: "اكتب اسمك الرباعي بالعربي" }, 400);
+    const { data: ext } = await db.rpc("name_extends", { old_name: old!.full_name, new_name: fn });
+    if (!ext) return json({ error: "الاسم لازم يبدأ بنفس اسمك الثلاثي المسجّل" }, 400);
+    if (!admin) { const { data: rm } = await db.rpc("roster_match", { s: fn }); if (!rm) return json({ error: "اسمك مو موجود بقوائم طلبة الكلية. اكتبه مثل ما مكتوب بالقوائم الرسمية بالضبط" }, 400); }
+    { const { data: dp } = await db.rpc("name_dup", { p_name: fn, p_uid: Number(user.id), p_user: old?.username || user.username || null }); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول" }, 409); }
+    const { error } = await db.from("students").update({ full_name: fn, updated_at: new Date().toISOString() }).eq("tg_id", user.id);
+    if (error) return json({ error: "ما انحفظ، جرّب مرة ثانية" }, 500);
+    return json({ ok: true, full_name: fn });
+  }
   if (body.action === "set_group") {
     if (!user) return json({ error: "افتح التطبيق من داخل تيليكرام" }, 403);
     const g = String(body.payload?.grp || "").toUpperCase();
     if (!/^[A-F]$/.test(g)) return json({ error: "كروب غير صالح" }, 400);
     const row: any = { tg_id: user.id, grp: g, username: user.username || null, first_name: user.first_name || null, updated_at: new Date().toISOString() };
     const { data: old } = await db.from("students").select("grp, full_name").eq("tg_id", user.id).maybeSingle();
+    // بدون اسم مسجّل وبدون اسم بالطلب ← ما نسجّل كروب (حتى ما يتخطى فحص القائمة المسموحة)
+    if (!admin && body.payload?.full_name == null && !(String(old?.full_name || "").trim().split(/\s+/).length >= 3)) return json({ error: "اكتب اسمك الثلاثي أول" }, 400);
     if (body.payload?.full_name != null) {
       const fn = String(body.payload.full_name).replace(/[<>"'`]/g, "").replace(/\s+/g, " ").trim();
       if (fn.length < 8 || fn.length > 60 || fn.split(" ").length < 3) return json({ error: "اكتب اسمك الثلاثي" }, 400);
@@ -908,7 +924,11 @@ Deno.serve(async (req) => {
       if (!admin) { const { data: rm } = await db.rpc("roster_match", { s: fn }); if (!rm) return json({ error: "اسمك مو موجود بقوائم طلبة الكلية. اكتبه مثل ما مكتوب بالقوائم الرسمية بالضبط" }, 400); }
       // الاسم الثلاثي المسجّل ما يتبدّل
       const on = String(old?.full_name || "").trim();
-      if (!(on.length >= 8 && on.split(/\s+/).length >= 3)) row.full_name = fn;
+      if (!(on.length >= 8 && on.split(/\s+/).length >= 3)) {
+        // الاسم مسجّل بحساب ثاني (يوزر مختلف وما مربوط) ← يدخل بحسابه الأول، مو حساب جديد
+        if (!admin) { const { data: dp } = await db.rpc("name_dup", { p_name: fn, p_uid: Number(user.id), p_user: user.username || null }); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول بدل ما تسوي حساب جديد" }, 409); }
+        row.full_name = fn;
+      }
     }
     // تغيير الكروب بعد التسجيل يحتاج موافقة مشرف أو ممثل
     let pending: string | null = null;
