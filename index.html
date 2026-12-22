@@ -83,7 +83,7 @@
     if (dark === undefined) dark = !window.matchMedia || window.matchMedia("(prefers-color-scheme: dark)").matches;
     try { var pf = localStorage.getItem("theme"); if (pf === "light" || pf === "dark") dark = pf === "dark"; } catch(e){}
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    var ac = "aurora"; try { ac = localStorage.getItem("accent") || "aurora"; if (ac === "nebula" && !localStorage.getItem("theme_v2")) { ac = "aurora"; localStorage.setItem("accent", ac); } localStorage.setItem("theme_v2", "1"); } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac;
+    var ac = "mono"; try { ac = localStorage.getItem("accent") || "mono"; if (!localStorage.getItem("look3")) { ac = "mono"; localStorage.setItem("accent", ac); localStorage.setItem("look3", "1"); } if (ac === "nebula" && !localStorage.getItem("theme_v2")) { ac = "aurora"; localStorage.setItem("accent", ac); } localStorage.setItem("theme_v2", "1"); } catch(e){} if (ac !== "gold") document.documentElement.dataset.accent = ac;
     // الأجهزة الضعيفة أو توفير البيانات: نطفي الزجاج الضبابي والخلفية المتحركة حتى يبقى التطبيق سلس
     try { var nv = navigator, cn = nv.connection || {}; if ((nv.deviceMemory && nv.deviceMemory <= 2) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 2) || cn.saveData) document.documentElement.classList.add("lite"); } catch(e){} })();
 </script>
@@ -2837,6 +2837,87 @@
     font-size:10.5px;font-weight:800;background:color-mix(in srgb,var(--gold) 18%,var(--sf2));color:var(--gold);
     border:1px solid color-mix(in srgb,var(--gold) 42%,var(--hair));cursor:pointer;vertical-align:middle}
   .tt-map-go:active{transform:scale(.94)}
+
+  /* ═════ تصميم «محايد» — على روح Astryx (ميتا): رمادي هادئ، حدود شعرية، بلا توهّج ولا زجاج ولا تدرّجات ═════ */
+  @font-face{font-family:"Figtree";font-style:normal;font-weight:400;font-display:swap;src:url("./fonts/figtree-latin-400-normal.woff2") format("woff2")}
+  @font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url("./fonts/figtree-latin-500-normal.woff2") format("woff2")}
+  @font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url("./fonts/figtree-latin-600-normal.woff2") format("woff2")}
+  @font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url("./fonts/figtree-latin-700-normal.woff2") format("woff2")}
+  html[data-theme=dark]{--bg2:#141414;--bg:#1b1b1b;--bg3:#262626;--text:#f4f4f4;--hint:#9e9e9e;--silver:#b9b9b9;
+    --sf:#1b1b1b;--sf2:#262626;--sf-card:#1b1b1b;--sf-card2:#262626;--hair:rgba(255,255,255,.10);--line:rgba(255,255,255,.10);--line2:rgba(255,255,255,.07);
+    --e1:none;--shadow:0 8px 24px rgba(0,0,0,.45);--navbg:#1b1b1b;--glow:transparent;--r:12px}
+  html[data-theme=light]{--bg2:#f1f1f1;--bg:#ffffff;--bg3:#f1f1f1;--text:#111111;--hint:#5e5e5e;--silver:#6a6a6a;
+    --sf:#ffffff;--sf2:#f1f1f1;--sf-card:#ffffff;--sf-card2:#f1f1f1;--hair:rgba(0,0,0,.08);--line:rgba(0,0,0,.10);--line2:rgba(0,0,0,.06);
+    --e1:none;--shadow:0 8px 24px rgba(0,0,0,.10);--navbg:#ffffff;--glow:transparent;--r:12px}
+  html[data-theme=dark][data-accent=mono]{--gold:#f1f1f1;--goldg:#f1f1f1;--link:#c6c6c6;--btn:#f1f1f1;--btn-text:#111111;--a2:#f1f1f1}
+  html[data-theme=light][data-accent=mono]{--gold:#1b1b1b;--goldg:#1b1b1b;--link:#1b1b1b;--btn:#1b1b1b;--btn-text:#ffffff;--a2:#1b1b1b}
+  html[data-theme][data-accent]:root{--goldg:var(--gold);--glow:transparent;--a2:var(--gold)}
+  html[data-theme][data-accent]:root #splash{--goldg:linear-gradient(135deg,color-mix(in srgb,var(--gold) 50%,#fff),var(--gold),color-mix(in srgb,var(--gold) 62%,#000))}
+  html[data-theme]:root:not([data-accent]) #splash{--gold:#D9B66A;--btn-text:#120E07;--goldg:linear-gradient(135deg,#F8E6B5 0%,#D9B66A 48%,#A87D32 100%)}
+  html[data-theme=light]:root:not([data-accent]) #splash{--gold:#A67C2E;--btn-text:#fff;--goldg:linear-gradient(135deg,#DFBD70 0%,#B08433 50%,#85621F 100%)}
+  html[data-theme]:root:not([data-accent]){--goldg:var(--gold)}
+  body,button,input,select,textarea{font-family:"Figtree","IBM Plex Sans Arabic","Noto Sans Arabic",-apple-system,"Segoe UI",Tahoma,sans-serif!important}
+  body::before,body::after{display:none!important;content:none!important;animation:none!important}
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .sheet-bg{background:rgba(0,0,0,.5)!important}
+  /* عناوين: بسيطة، بلا نص متدرّج وبلا شريط ملوّن */
+  header h1 .gt,.hmhd h1 .gt,.hero h3,.sbig,.wnhero b{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--text)!important}
+  header h1,.hmhd h1{font-weight:700!important;letter-spacing:-.3px}
+  header h1 .ti{color:var(--text)!important}
+  h2,.hmh{font-size:15px!important;font-weight:600!important}
+  h2 .ti,.hmh .ti{color:var(--hint)!important}
+  .hmh > span::before,h2 > span::before{display:none!important}
+  .hmhd .hmtop small{background:transparent!important;border-radius:8px!important}
+  /* أسطح: بطاقات مسطّحة بحدّ شعري */
+  .card,.subj,.hmday,.sk,.blitz-ban,.st-hero,.hmsetup,.cxr,.adt,.adst,.hmsec{background:var(--bg)!important;border:1px solid var(--hair)!important;box-shadow:none!important;border-radius:12px!important}
+  .card.glow,.hmday{background:var(--bg)!important;border-color:var(--hair)!important;box-shadow:none!important}
+  .subj::before,.subj::after{display:none!important}
+  .ic{border-radius:10px!important;background:var(--bg3)!important;border:1px solid var(--hair)!important;color:var(--text)!important}
+  .sic2,#livePush .lpi,#splash .spcard .ic{border-radius:12px!important}
+  .sic2{box-shadow:none!important}
+  /* أزرار */
+  .btn{border-radius:10px!important;box-shadow:none!important;background:var(--btn)!important;color:var(--btn-text)!important;font-weight:600}
+  .btn.sec,.btn.ghost,.btn.out{background:transparent!important;color:var(--text)!important;border:1px solid var(--hair)!important}
+  .search input,.seg,.item,input[type=text],input[type=search],input[type=password],input[type=email],textarea,select{border-radius:10px!important}
+  .search input:focus,input:focus,textarea:focus,select:focus{border-color:var(--text)!important;outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 12%,transparent)!important}
+  .seg{background:var(--bg3)!important;border:none!important;border-radius:10px!important}
+  .seg button{border-radius:8px!important}
+  .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  html[data-theme=dark] .seg button.on{background:var(--bg)!important;color:var(--text)!important}
+  html[data-theme=light] .seg button.on{background:#fff!important;color:var(--text)!important}
+  .chipsg button,.fchips button,.ctopics button,.peek button,.ugrp button{border-radius:8px!important}
+  .chipsg button.on,.fchips button.on,.ctopics button.on,.peek button.on,.ugrp button.on{background:var(--btn)!important;color:var(--btn-text)!important}
+  /* شريط التنقل: شريط مسطّح بحدّ، التبويب المفتوح بخلفية رمادية ناعمة */
+  nav{border-radius:16px!important;background:var(--bg)!important;border:1px solid var(--hair)!important;box-shadow:0 4px 16px rgba(0,0,0,.10)!important}
+  html[data-theme=dark] nav{box-shadow:0 4px 20px rgba(0,0,0,.5)!important}
+  nav button,nav.n7 button,nav.n8 button{border-radius:12px!important}
+  nav button.on,nav.n7 button.on,nav.n8 button.on{color:var(--text)!important}
+  #navInd{border-radius:12px!important;background:var(--bg3)!important;box-shadow:none!important}
+  /* شارات وتقدّم */
+  .new,.newb,.aof,.nsep span,.cmt{border-radius:6px!important;box-shadow:none!important}
+  .ubar i,.qbar i,.mbar>i,.dlp i,.mprog i,.lvgoal .fl,.ugh i::after{background:var(--text)!important}
+  .ubar.soon i{background:#f2994a!important}.ubar.urgent i{background:#e5484d!important}
+  .tt-map-go{border-radius:6px!important;background:var(--bg3)!important;color:var(--text)!important;border-color:var(--hair)!important}
+  /* قوائم الجداول */
+  .ttdays .on,.ttgrid .hd.td{background:var(--btn)!important;color:var(--btn-text)!important}
+  html[data-theme=dark] .ttgrid .hd.td small,html[data-theme=dark] .ttdays .on small{color:var(--btn-text)!important}
+  #wgate::before{display:none!important}
+  #wgate .wg-box{border-radius:20px!important;box-shadow:none!important;background:var(--bg)!important}
+  #wgate .wg-h>:first-child{border-radius:14px!important;background:var(--btn)!important;color:var(--btn-text)!important}
+  /* تسطيح كل الأسطح المتدرّجة القديمة */
+  .stcard,.fc-b,.invite,.xhero,.lvban,.ttnext,.sbcont,.sbs,.hmday,.shact,.hmsec,.hmev,.hmcont,.adst,.adt,.adg,.annc,.evc,.sbwh,.adok,.hmlec,.hmtools button,.hmsubs button,.anc,.sbpath,.hero,.gsearch-btn,#wowIsland,.gs-acts button,.blitz-ban,#livePush,.st-hero,.st-qa button,#tourBox,.fc-face,.fc-back,.sbs .sbi,.story-chip,.bk-hero,.map-hero,.hmc.g,.cxsk,.sbskel{background:var(--bg)!important;background-image:none!important;box-shadow:none!important;border-color:var(--hair)!important}
+  .blitz-ban .bi,.blitz-ban .bb,.msg.me,.avt,.bdg>div.on,.pulse-c,.bk-hero-ic{background:var(--btn)!important;background-image:none!important;color:var(--btn-text)!important;box-shadow:none!important}
+  .bk-hero-ic{background:var(--bg3)!important;color:var(--text)!important}
+  .hmday::after{display:none!important}
+  .bk-pill{background:var(--bg3)!important;color:var(--text)!important;border-radius:6px!important;border:1px solid var(--hair)!important}
+  .bk-pill.ok{background:var(--bg3)!important}
+  body.cxroom{background:var(--bg2)!important;background-image:none!important}
+  nav button.on,nav.n7 button.on,nav.n8 button.on{background:transparent!important;box-shadow:none!important;color:var(--text)!important}
+  .gsearch-btn{border-radius:12px!important}
+  .gsearch-btn,.gsearch-btn *{color:var(--text)!important}
+  #wgate input,#wgate select,.search input,.sheet input,.sheet textarea,.sheet select{border-radius:10px!important}
+  #wgate .chipsg button{border-radius:10px!important}
+  #wgate .chipsg button.on{background:var(--btn)!important;color:var(--btn-text)!important}
 </style>
 </head>
 <body>
@@ -5768,8 +5849,8 @@ whatsNew = function(){
 
 
 // ===== تحديث 5: لون التطبيق، قصة أسبوعك، عدّاد الامتحان =====
-const ACCENTS = [["aurora", "شفق", "#2FD8B4"], ["nebula", "سديمي", "#9B8CFF"], ["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["sage", "نعناعي", "#8FCB9B"], ["coral", "مرجاني", "#F4A27F"], ["blue", "أزرق", "#7DB2FF"], ["violet", "بنفسجي", "#A98BFF"], ["rose", "وردي", "#F59AB8"], ["slate", "رصاصي", "#A9B8CC"]];
-const accentPref = () => { try { return localStorage.getItem("accent") || "aurora"; } catch(e){ return "aurora"; } }; // اللون التلقائي: سديمي (البوصلة 2.0)
+const ACCENTS = [["mono", "محايد", "#9e9e9e"], ["aurora", "شفق", "#2FD8B4"], ["nebula", "سديمي", "#9B8CFF"], ["teal", "فيروزي", "#5FD3C8"], ["gold", "ذهبي", "#D9B66A"], ["sage", "نعناعي", "#8FCB9B"], ["coral", "مرجاني", "#F4A27F"], ["blue", "أزرق", "#7DB2FF"], ["violet", "بنفسجي", "#A98BFF"], ["rose", "وردي", "#F59AB8"], ["slate", "رصاصي", "#A9B8CC"]];
+const accentPref = () => { try { return localStorage.getItem("accent") || "mono"; } catch(e){ return "mono"; } }; // اللون التلقائي: سديمي (البوصلة 2.0)
 function applyAccent(){ const a = accentPref(); if (a === "gold") delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a; }
 applyAccent();
 function appearanceSheet(){
