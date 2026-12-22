@@ -17588,6 +17588,35 @@ function mapImgSheet(){
   };
 })();
 </script>
+<style id="jnycss">
+/* ===== رحلة الدخول ===== */
+#jny{position:fixed;inset:0;z-index:99999;background:#070d18;overflow:hidden;color:#fff;font-family:inherit;transition:opacity .7s ease}
+#jny.out{opacity:0;pointer-events:none}
+#jny .jm{position:absolute;inset:0;width:100%;height:100%}
+#jny .jn path{fill:#0f1a2d;stroke:#1d2d49;stroke-width:1;vector-effect:non-scaling-stroke}
+#jny .ji{fill:#15294a;stroke:#5fd4ee;stroke-width:1.6;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 6px rgba(95,212,238,.35))}
+#jny .jd{fill:#e9fbff}
+#jny .jr{fill:none;stroke:#7fe3f5;stroke-width:1.2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:jpulse 1.8s ease-out infinite}
+#jny .jr2{animation-delay:.9s}
+@keyframes jpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(7);opacity:0}}
+#jny .jp{position:absolute;inset:0;overflow:hidden}
+#jny .jpi{position:absolute;left:0;top:0;width:1290px;height:1277px;transform-origin:0 0;will-change:transform}
+#jny .jpi img{display:block;width:1290px;height:1277px;filter:saturate(.9) contrast(1.02)}
+#jny .jpin{position:absolute;width:0;height:0;opacity:0;transition:opacity .6s}
+#jny.pin .jpin{opacity:1}
+#jny .jpin b{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#7fe3f5;box-shadow:0 0 0 4px rgba(7,13,24,.7)}
+#jny .jpin i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:1.5px solid #7fe3f5;animation:jpulse2 1.8s ease-out infinite}
+#jny .jpin i+i{animation-delay:.9s}
+@keyframes jpulse2{0%{transform:scale(.5);opacity:1}100%{transform:scale(3.4);opacity:0}}
+#jny::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(5,9,16,.65) 100%)}
+#jny .jl{position:absolute;top:max(18px,env(safe-area-inset-top));width:58px;height:58px;object-fit:contain;border-radius:14px;background:#fff;opacity:0;transition:opacity .8s;z-index:2;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+#jny .jl1{left:18px}#jny .jl2{right:18px}
+#jny.pic .jl{opacity:1}
+#jny .jc{position:absolute;left:0;right:0;bottom:max(70px,env(safe-area-inset-bottom));text-align:center;font-size:22px;font-weight:700;letter-spacing:.2px;z-index:2;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;text-shadow:0 2px 14px rgba(0,0,0,.8);padding:0 24px}
+#jny .jc.on{opacity:1;transform:none}
+#jny .jx{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:9px 22px;font:600 14px inherit;font-family:inherit}
+</style>
+<script src="./intro/journey.js" defer></script>
 <style id="design3">
 /* ===== تصميم البوصلة 3: هوية البوصلة — أيقونات ثنائية اللون، بلاطات بلون القسم، وسطوح أنعم =====
    (طبقة أخيرة فوق كل الأنماط، ما تغيّر مكان أي شي ولا طريقة الاستخدام) */
