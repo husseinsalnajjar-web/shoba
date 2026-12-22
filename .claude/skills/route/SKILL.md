@@ -22,3 +22,6 @@ description: يحلل الطلب ويوديه لأرخص موديل يكفيه (
 6. لا تفتح وكيل لشغلة تخلص بأمر واحد (grep أو graphify): سوّيها مباشرة.
 
 ملاحظة: الجلسة الرئيسية ثابتة على Sonnet (`.claude/settings.json`). هي توجّه بس، والصعب تصعّده لـ Opus.
+6. Advisor: on any task longer than a few steps, call the `advisor` tool BEFORE starting (to check the plan) and BEFORE declaring done
+   (after saving/committing the work). Also call it when stuck or changing approach. The advisor reviews; Sonnet executes.
+7. Opus never implements unless the owner explicitly asks for it in that task. Say so in the reply if he did.
