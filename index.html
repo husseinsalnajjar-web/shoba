@@ -2933,7 +2933,8 @@
   .seg button.on .ti,.chipsg button.on .ti{color:inherit}
   .dk-btn .ti{color:var(--text)}.dk-btn.pri .ti{color:var(--btn-text)}
   input:focus,textarea:focus,select:focus,.search input:focus{border-color:var(--pop)!important;box-shadow:0 0 0 3px var(--pop-bg)!important}
-  .ti .ac{stroke:url(#icg);stroke-width:1.7;fill:none;overflow:visible;filter:drop-shadow(0 0 1.5px rgba(255,205,90,.75));pointer-events:none}
+  html[data-theme=dark]{--gh:#f2feff;--gm:#7ff0ff;--gl:#19b6d6}html[data-theme=light]{--gh:#12c4e8;--gm:#1fb5d8;--gl:#0a8aa8}
+  .ti .ac{stroke:url(#icg);stroke-width:1.7;fill:none;overflow:visible;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--gm) 80%,transparent));pointer-events:none}
   svg.ti{position:relative}
   #splash .ti .ac{display:none}
   #wgate input,#wgate select,.search input,.sheet input,.sheet textarea,.sheet select{border-radius:10px!important}
@@ -3015,7 +3016,7 @@ const app = document.getElementById("app");
 const ICON = { pdf: "file-type-pdf", image: "photo", video: "movie", link: "link", audio: "headphones", doc: "file-text", ppt: "presentation" };
 // أيقونات بخطّين لامعين: نسخة من الأيقونة بتدرّج فيه شريطين ذهبيين يلمعون مثل الضوء على الخط، والباقي شفاف
 const __icm = () => { if (document.getElementById("icmDefs")) return; const d = document.createElement("div"); d.id = "icmDefs"; d.setAttribute("aria-hidden", "true"); d.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
-  d.innerHTML = '<svg width="0" height="0"><defs><linearGradient id="icg" gradientUnits="userSpaceOnUse" x1="2" y1="22" x2="22" y2="2"><stop offset="0" stop-color="#ffd978" stop-opacity="0"/><stop offset=".2" stop-color="#ffd978" stop-opacity="0"/><stop offset=".27" stop-color="#ffe9a8"/><stop offset=".33" stop-color="#e0a93a"/><stop offset=".4" stop-color="#ffd978" stop-opacity="0"/><stop offset=".56" stop-color="#ffd978" stop-opacity="0"/><stop offset=".63" stop-color="#e0a93a"/><stop offset=".69" stop-color="#fff3c4"/><stop offset=".76" stop-color="#ffd978" stop-opacity="0"/><stop offset="1" stop-color="#ffd978" stop-opacity="0"/></linearGradient></defs></svg>'; (document.body || document.documentElement).appendChild(d); };
+  d.innerHTML = '<svg width="0" height="0"><defs><linearGradient id="icg" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop offset="0" style="stop-color:var(--gm)" stop-opacity="0"/><stop offset="0.14" style="stop-color:var(--gm)" stop-opacity="0"/><stop offset="0.24" style="stop-color:var(--gm)" stop-opacity="0.35"/><stop offset="0.3" style="stop-color:var(--gh)" stop-opacity="0.5"/><stop offset="0.36" style="stop-color:var(--gm)" stop-opacity="0.2"/><stop offset="0.46" style="stop-color:var(--gm)" stop-opacity="0"/><stop offset="0.52" style="stop-color:var(--gm)" stop-opacity="0.18"/><stop offset="0.6" style="stop-color:var(--gh)" stop-opacity="0.95"/><stop offset="0.68" style="stop-color:var(--gh)" stop-opacity="1"/><stop offset="0.75" style="stop-color:var(--gm)" stop-opacity="0.55"/><stop offset="0.84" style="stop-color:var(--gl)" stop-opacity="0.18"/><stop offset="0.95" style="stop-color:var(--gl)" stop-opacity="0"/><stop offset="1" style="stop-color:var(--gl)" stop-opacity="0"/></linearGradient></defs></svg>'; (document.body || document.documentElement).appendChild(d); };
 const accUse = n => { if (!n || !document.getElementById("i-" + n)) return ""; __icm(); return `<svg class="ac" viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><use href="#i-${n}" width="24" height="24"/></svg>`; };
 const TI = n => `<svg class="ti" aria-hidden="true" focusable="false"><use href="#i-${n}"/>${accUse(n)}</svg>`;
 (function(){ // الأيقونات الجاهزة بالـ HTML وما تمر على TI
