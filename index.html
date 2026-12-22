@@ -2915,6 +2915,24 @@
   nav button.on,nav.n7 button.on,nav.n8 button.on{background:transparent!important;box-shadow:none!important;color:var(--text)!important}
   .gsearch-btn{border-radius:12px!important}
   .gsearch-btn,.gsearch-btn *{color:var(--text)!important}
+  /* لمسات لون قليلة على التفاصيل (أزرق Astryx) والباقي محايد */
+  html[data-theme=dark]{--pop:#6d9cfe;--pop-bg:rgba(109,156,254,.14)}
+  html[data-theme=light]{--pop:#0074e2;--pop-bg:rgba(0,116,226,.09)}
+  nav button.on,nav.n7 button.on,nav.n8 button.on{color:var(--pop)!important}
+  nav button.on .ti{stroke:var(--pop)}
+  .ic,.badge,html body .ic,html body .badge{background:color-mix(in srgb,var(--c,var(--pop)) 13%,var(--bg))!important;border-color:color-mix(in srgb,var(--c,var(--pop)) 22%,transparent)!important;color:var(--c,var(--pop))!important}
+  .subj::after{display:block!important;width:7px;height:7px;box-shadow:none!important;background:var(--c,var(--pop))!important}
+  h2 .ti,.hmh .ti,header h1 .ti{color:var(--pop)!important}
+  .ubar i,.qbar i,.mbar>i,.dlp i,.mprog i,.lvgoal .fl,.ugh i::after,.prog i{background:var(--pop)!important}
+  .ubar.soon i{background:#f2994a!important}.ubar.urgent i{background:#e5484d!important}
+  a,.link,.hint a{color:var(--pop)}
+  .new,.newb,.aof,.cmt,.bk-pill.ok{background:var(--pop-bg)!important;color:var(--pop)!important}
+  .bk-pill{background:var(--pop-bg)!important;color:var(--pop)!important;border-color:transparent!important}
+  .tt-map-go{background:var(--pop-bg)!important;color:var(--pop)!important;border-color:transparent!important}
+  header .kicker{color:var(--pop)!important}
+  .seg button.on .ti,.chipsg button.on .ti{color:inherit}
+  .dk-btn .ti{color:var(--pop)}.dk-btn.pri .ti{color:var(--btn-text)}
+  input:focus,textarea:focus,select:focus,.search input:focus{border-color:var(--pop)!important;box-shadow:0 0 0 3px var(--pop-bg)!important}
   #wgate input,#wgate select,.search input,.sheet input,.sheet textarea,.sheet select{border-radius:10px!important}
   #wgate .chipsg button{border-radius:10px!important}
   #wgate .chipsg button.on{background:var(--btn)!important;color:var(--btn-text)!important}
