@@ -225,15 +225,14 @@ Deno.serve(async (req) => {
   const { data: taken } = await db.from("students").select("tg_id, username, first_name").ilike("username", username).order("tg_id", { ascending: false }).limit(1);
   if (taken && taken.length) return confirmExisting(taken[0]);
 
-  // الاسم مسجّل بحساب ثاني (يوزر مختلف وما مربوط) ← ما ننشئ حساب ثاني، يدخل بحسابه الأول
-  { const { data: dp } = await db.rpc("name_dup", { p_name: name, p_uid: 0, p_user: username }); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول (من التلي أو برمز الدخول) بدل ما تسوي حساب جديد" }, 409); }
-
   const tgCheck = await verifyTelegramExists(username);
   if (!tgCheck.ok) return json({ error: tgCheck.error }, 400);
 
   const { count } = await db.from("students").select("tg_id", { count: "exact", head: true }).lt("tg_id", 0).gte("updated_at", new Date(Date.now() - 36e5).toISOString());
   if ((count || 0) >= 30) return json({ error: "التسجيلات كثيرة هسه، جرّب بعد شوية" }, 429);
 
+  // الاسم مسجّل بحساب ثاني (يوزر مختلف وما مربوط) ← ما ننشئ حساب ثاني، يدخل بحسابه الأول
+  { const { data: dp, error: de } = await db.rpc("name_dup", { p_name: name, p_uid: 0, p_user: username }); if (de) return json({ error: "ما گدرنا نتحقق من الاسم، جرّب بعد شوية" }, 500); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول (من التلي أو برمز الدخول) بدل ما تسوي حساب جديد" }, 409); }
   const id = -(Date.now() * 100 + Math.floor(Math.random() * 100));
   const first = name.split(" ")[0];
   const { error } = await db.from("students").insert({ tg_id: id, grp, username, first_name: first, full_name: name, updated_at: new Date().toISOString() });

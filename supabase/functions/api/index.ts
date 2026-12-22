@@ -103,7 +103,7 @@ async function getAdmin(user: any) {
   // الصلاحية مربوطة بآيدي تيليكرام. اليوزر يُستخدم مرة وحدة بس لربط مشرف جديد ما عنده آيدي بعد.
   const { data } = await db.from("admins").select("*").eq("tg_id", user.id).maybeSingle();
   if (data) return data;
-  if (!uname) return null;
+  if (!uname || !(Number(user.id) > 0)) return null; // الربط باليوزر لحسابات تلي الحقيقية فقط (يوزر الموقع يكتبه الشخص)
   const { data: byName } = await db.from("admins").select("*").eq("username", uname).is("tg_id", null).maybeSingle();
   if (!byName) return null;
   await db.from("admins").update({ tg_id: user.id }).eq("username", uname).is("tg_id", null);
@@ -904,8 +904,8 @@ Deno.serve(async (req) => {
     const { data: ext } = await db.rpc("name_extends", { old_name: old!.full_name, new_name: fn });
     if (!ext) return json({ error: "الاسم لازم يبدأ بنفس اسمك الثلاثي المسجّل" }, 400);
     if (!admin) { const { data: rm } = await db.rpc("roster_match", { s: fn }); if (!rm) return json({ error: "اسمك مو موجود بقوائم طلبة الكلية. اكتبه مثل ما مكتوب بالقوائم الرسمية بالضبط" }, 400); }
-    { const { data: dp } = await db.rpc("name_dup", { p_name: fn, p_uid: Number(user.id), p_user: old?.username || user.username || null }); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول" }, 409); }
-    const { error } = await db.from("students").update({ full_name: fn, updated_at: new Date().toISOString() }).eq("tg_id", user.id);
+    { const { data: dp, error: de } = await db.rpc("name_dup", { p_name: fn, p_uid: Number(user.id), p_user: old?.username || user.username || null, p_ext: true }); if (de) return json({ error: "ما گدرنا نتحقق من الاسم، جرّب بعد شوية" }, 500); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول" }, 409); }
+    const { error } = await db.from("students").update({ full_name: fn }).eq("tg_id", user.id);
     if (error) return json({ error: "ما انحفظ، جرّب مرة ثانية" }, 500);
     return json({ ok: true, full_name: fn });
   }
@@ -926,7 +926,7 @@ Deno.serve(async (req) => {
       const on = String(old?.full_name || "").trim();
       if (!(on.length >= 8 && on.split(/\s+/).length >= 3)) {
         // الاسم مسجّل بحساب ثاني (يوزر مختلف وما مربوط) ← يدخل بحسابه الأول، مو حساب جديد
-        if (!admin) { const { data: dp } = await db.rpc("name_dup", { p_name: fn, p_uid: Number(user.id), p_user: user.username || null }); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول بدل ما تسوي حساب جديد" }, 409); }
+        if (!admin) { const { data: dp, error: de } = await db.rpc("name_dup", { p_name: fn, p_uid: Number(user.id), p_user: user.username || null }); if (de) return json({ error: "ما گدرنا نتحقق من الاسم، جرّب بعد شوية" }, 500); if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول بدل ما تسوي حساب جديد" }, 409); }
         row.full_name = fn;
       }
     }
@@ -1115,11 +1115,20 @@ Deno.serve(async (req) => {
     const upd: Record<string, unknown> = {};
     if (!okName(st.full_name)) { const n = okName(body.payload?.full_name); if (n) { st.full_name = n; upd.full_name = n; } }
     if (!GR.includes(st.grp)) { const g = String(body.payload?.grp || ""); if (GR.includes(g)) { st.grp = g; upd.grp = g; } }
+    if (upd.full_name && !admin) { // نفس فحوصات set_group: قائمة الطلبة + عدم تكرار الاسم
+      const { data: rm, error: re } = await db.rpc("roster_match", { s: upd.full_name });
+      if (re) return json({ error: "ما گدرنا نتحقق من الاسم، جرّب بعد شوية" }, 500);
+      if (!rm) return json({ error: "اسمك مو موجود بقوائم طلبة الكلية. اكتبه مثل ما مكتوب بالقوائم الرسمية بالضبط" }, 400);
+      const { data: dp, error: de } = await db.rpc("name_dup", { p_name: upd.full_name, p_uid: Number(user.id), p_user: user.username || null });
+      if (de) return json({ error: "ما گدرنا نتحقق من الاسم، جرّب بعد شوية" }, 500);
+      if (dp) return json({ error: "اسمك مسجّل قبل بحساب ثاني، ادخل بحسابك الأول بدل ما تسوي حساب جديد" }, 409);
+    }
     if (!okName(st.full_name) || !GR.includes(st.grp)) return json({ error: "اكتب اسمك الثلاثي واختر كروبك حتى تصوّت", need_profile: true, full_name: okName(st.full_name), grp: GR.includes(st.grp) ? st.grp : null }, 400);
     if (Object.keys(upd).length) {
       if (st0) await db.from("students").update({ ...upd, updated_at: new Date().toISOString() }).eq("tg_id", user.id);
       else await db.from("students").insert({ tg_id: user.id, grp: st.grp, full_name: st.full_name, username: user.username || null, first_name: user.first_name || null });
     }
+    if (upd.full_name) { const j = dupAlert(Number(user.id)); try { (globalThis as any).EdgeRuntime?.waitUntil?.(j); } catch { /* */ } }
     if (p.groups?.length && !p.groups.includes(st.grp)) return json({ error: "هذا التصويت لكروبات ثانية" }, 403);
     const { error: ve } = await db.from("poll_votes").insert({ poll_id: p.id, tg_id: user.id, choice: c, grp: st.grp });
     if (ve) return json({ error: ve.code === "23505" ? "صوّتت مسبقاً، الصوت ما يتغيّر" : ve.message }, 400);
