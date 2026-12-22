@@ -9891,8 +9891,14 @@ function uiSndUnlock(){
   } catch(e){} return null;
 }
 const UI_TONES = { tick: [[1650, 1150, .026, .028]], pop: [[540, 820, .05, .05]], tab: [[980, 760, .03, .032]], ok: [[880, 880, .08, .035], [1320, 1320, .12, .03, .075]] };
+let __okBuf = null, __okLoading = false;
+function uiOkLoad(c){ if (__okBuf || __okLoading) return; __okLoading = true;
+  fetch("./sounds/ok.mp3").then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => c.decodeAudioData(a, res, rej))).then(b => { __okBuf = b; }).catch(() => { __okLoading = false; }); }
 function uiTone(kind){
   if (!UIS.on) return; const c = UIS.ctx; if (!c) return;
+  if (kind !== "ok") return;
+  uiOkLoad(c);
+  if (__okBuf && c.state === "running") { const s = c.createBufferSource(), g = c.createGain(); s.buffer = __okBuf; g.gain.value = .8; s.connect(g); g.connect(c.destination); s.start(); return; }
   if (c.state !== "running") { const p = uiSndUnlock(); if (p && p.then) p.then(() => uiTone(kind)); return; }
   const now = c.currentTime; if (now - UIS.t < .035) return; UIS.t = now;
   (UI_TONES[kind] || UI_TONES.tick).forEach(([f0, f1, dur, vol, delay = 0]) => {
@@ -9907,7 +9913,7 @@ document.addEventListener("click", e => {
   if (!UIS.on || !e.isTrusted) return;
   const b = e.target.closest && e.target.closest("button, .btn, .item, .subj, .sbs, .hmlec, .hmcont, .hmf, .ttc, .evc, .anc, [data-tab], [role=button], label.tgl, .chipsg > *");
   if (!b || b.disabled || b.closest("#splash")) return;
-  uiTone(b.closest("#nav") ? "tab" : b.matches(".btn:not(.sec)") ? "pop" : "tick");
+  /* مثل التطبيقات الحقيقية (تليگرام، واتساب، آيفون): ضغط الأزرار بدون صوت، بس اهتزاز. الصوت للنجاح فقط */
 }, true);
 // رسالة نجاح = نغمتين ناعمات
 { const _t2 = toast; toast = function(m, ...a){ try { if (typeof m === "string" && /✅|^تم|انحفظ|انشر|انقبل|عاشت/.test(m)) setTimeout(() => uiTone("ok"), 30); } catch(e){} return _t2(m, ...a); }; }
@@ -9917,7 +9923,7 @@ document.addEventListener("click", e => {
   const el = [...document.querySelectorAll(".sheet")].pop(); if (!el) return;
   const at = el.querySelector("[data-intro]")?.closest(".stsec");
   const html = `<div class="stsec"><h4>أصوات التطبيق</h4><div class="seg" style="margin:0"><button data-snd="on" class="${UIS.on ? "on" : ""}">🔊 شغّالة</button><button data-snd="off" class="${UIS.on ? "" : "on"}">🔇 مطفية</button></div>
-    <p class="hint2" style="text-align:start;margin:6px 2px 0">صوت المقدمة، وصوت خفيف عند الضغط والحفظ. إذا الموبايل على الصامت ما يطلع صوت.</p></div>`;
+    <p class="hint2" style="text-align:start;margin:6px 2px 0">صوت المقدمة، وصوت خفيف عند الحفظ والنجاح. إذا الموبايل على الصامت ما يطلع صوت.</p></div>`;
   if (at) at.insertAdjacentHTML("beforebegin", html); else (el.querySelector(".hint2") || el.lastElementChild).insertAdjacentHTML("beforebegin", html);
   el.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => { UIS.on = b.dataset.snd === "on"; try { localStorage.setItem("snd", UIS.on ? "on" : "off"); } catch(e){}
     el.querySelectorAll("[data-snd]").forEach(x => x.classList.toggle("on", x === b)); if (UIS.on) { uiSndUnlock(); setTimeout(() => uiTone("ok"), 60); } haptic(); });
