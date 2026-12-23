@@ -122,6 +122,27 @@ async function syncAuthorized(body: any) {
   return !!s && !!body.secret && body.secret === s.value;
 }
 
+
+// ===== إشعار الطلاب بكل منشور جديد (تلي + Push) =====
+const bgRun = (p: Promise<unknown>) => { const j = p.catch((e) => console.error(e)); try { (globalThis as any).EdgeRuntime?.waitUntil?.(j); } catch { /* */ } };
+async function notifyPublished(kind: "post" | "ann", rows: any[]) {
+  rows = (rows || []).filter((r) => r && r.status === "approved");
+  if (!rows.length) return 0;
+  const subIds = [...new Set(rows.map((r) => r.subject_id).filter(Boolean))];
+  const { data: subs } = subIds.length ? await db.from("subjects").select("id, name").in("id", subIds) : { data: [] as any[] };
+  const sn = new Map((subs || []).map((x: any) => [x.id, x.name]));
+  const one = (r: any) => {
+    const sub = r.subject_id && sn.get(r.subject_id) ? " — " + sn.get(r.subject_id) : "";
+    const body = r.body || r.note ? "\n" + String(r.body || r.note).slice(0, 300) : "";
+    return kind === "ann" ? `📢 إعلان${sub}\n${r.title}${body}` : `📚 مادة جديدة${sub}\n${r.title}`;
+  };
+  const text = rows.length === 1 ? one(rows[0]) : `${kind === "ann" ? "📢 إعلانات جديدة" : "📚 ملفات جديدة"} (${rows.length})\n` + rows.slice(0, 8).map((r) => "• " + r.title).join("\n") + (rows.length > 8 ? "\n…" : "");
+  const groups = rows.length === 1 ? rows[0].groups : null;
+  let targets = await reminderTargets();
+  if (groups?.length) targets = targets.filter((t: any) => t.grp && groups.includes(t.grp));
+  return await sendMany(targets, () => ({ text: text.slice(0, 3500), reply_markup: KB }));
+}
+
 async function classroomSync(body: any) {
   if (!(await syncAuthorized(body))) return json({ error: "unauthorized" }, 401);
 
@@ -131,14 +152,26 @@ async function classroomSync(body: any) {
   }
   const { data: map } = await db.from("classroom_courses").select("id, subject_id");
   const m = Object.fromEntries((map || []).map((r: any) => [r.id, r.subject_id]));
-  let added = 0;
+  let added = 0, anns = 0;
+  const freshPosts: any[] = [], freshAnns: any[] = [];
+  const recent = (d: any) => !d || Date.now() - new Date(d).getTime() < 36 * 3600e3; // ما نبلّغ عن مواد قديمة تنسحب لأول مرة
   for (const it of body.items || []) {
-    const { error, count } = await db.from("posts").upsert({
+    const hasFile = !!(it.url && String(it.url).trim());
+    if (!hasFile) {
+      // رسالة بدون ملف = إعلان (مو محاضرة)
+      const { data: r } = await db.from("announcements").upsert({
+        external_id: it.external_id, source: "classroom", subject_id: m[it.course_id] ?? null, title: String(it.title || "").slice(0, 200) || "إعلان من الدكتور",
+        body: it.note ? String(it.note).slice(0, 8000) : null, created_by: "classroom", status: "approved", created_at: it.created_at || undefined,
+      }, { onConflict: "external_id", ignoreDuplicates: true }).select();
+      if (r && r.length) { anns += r.length; if (recent(it.created_at)) freshAnns.push(...r); await db.from("ann_meta").upsert({ ann_id: r[0].id, notify: true, notified_at: new Date().toISOString() }); }
+      continue;
+    }
+    const { data: r } = await db.from("posts").upsert({
       external_id: it.external_id, course_id: it.course_id, subject_id: m[it.course_id] ?? null,
       section: "doctor", title: it.title, note: it.note ?? null, url: it.url, type: it.type || "link",
       source: "classroom", created_at: it.created_at,
-    }, { onConflict: "external_id", ignoreDuplicates: true, count: "exact" });
-    if (!error && count) added += count;
+    }, { onConflict: "external_id", ignoreDuplicates: true }).select();
+    if (r && r.length) { added += r.length; if (recent(it.created_at)) freshPosts.push(...r.map((x: any) => ({ ...x, status: x.status || "approved" }))); }
   }
   for (const it of body.deadlines || []) {
     await db.from("exams").upsert({
@@ -146,7 +179,8 @@ async function classroomSync(body: any) {
       title: it.title, exam_at: it.due_at, kind: "homework", source: "classroom", url: it.url, note: it.note ?? null, status: "approved",
     }, { onConflict: "external_id" });
   }
-  return json({ ok: true, added, deadlines: (body.deadlines || []).length });
+  bgRun((async () => { if (freshAnns.length) await notifyPublished("ann", freshAnns); if (freshPosts.length) await notifyPublished("post", freshPosts); })());
+  return json({ ok: true, added, announcements: anns, deadlines: (body.deadlines || []).length });
 }
 
 // ===== Timetable helpers =====
@@ -1358,6 +1392,7 @@ Deno.serve(async (req) => {
         const kind = P.table === "posts" ? "ملف" : P.table === "announcements" ? "إعلان" : "موعد";
         await notifyOwner(`✅ @${by} نشر ${kind} (موافقة تلقائية):\n«${row.title || ""}»`);
       }
+      if (P.table === "posts" && !P.row.id && data?.status === "approved") bgRun(notifyPublished("post", [data]));
       if (P.table === "holidays" && !P.row.id) {
         const range = row.start_date === row.end_date ? row.start_date : `من ${row.start_date} إلى ${row.end_date}`;
         await sendMany(await reminderTargets(), () => ({ text: `🎉 عطلة${row.title ? ": " + row.title : ""}\n📅 ${range}\nلا توجد محاضرات في هذه الأيام.` }));
@@ -1457,6 +1492,7 @@ Deno.serve(async (req) => {
       const r = body.action === "approve"
         ? await db.from(P.table).update({ status: "approved" }).eq("id", P.id)
         : await db.from(P.table).delete().eq("id", P.id).eq("status", "pending");
+      if (!r.error && body.action === "approve" && P.table === "posts") { const { data: pr } = await db.from("posts").select("*").eq("id", P.id).maybeSingle(); if (pr) bgRun(notifyPublished("post", [pr])); }
       return r.error ? json({ error: r.error.message }, 400) : json({ ok: true });
     }
     case "courses": {
