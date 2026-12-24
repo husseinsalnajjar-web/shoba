@@ -3406,7 +3406,7 @@ async function refresh(tries = 0){
 }
 window.addEventListener("online", () => { if (S.offline) refresh(); });
 
-function nameFail(e){ const m = String((e && e.message) || ""); if (/من داخل تيليكرام|افتح التطبيق من داخل/.test(m)) { if (confirm("اسمك ما ينحفظ لأنك فاتح التطبيق من خارج تيليگرام. نفتح البوت هسه حتى تكمل منه؟")) openUrl("https://t.me/IT_AI_AB_bot/app"); return; } toast(m); }
+function nameFail(e){ const m = String((e && e.message) || ""); if (/من داخل تيليكرام|افتح التطبيق من داخل/.test(m) && !inTG) { try { localStorage.removeItem("wt"); } catch(x){} WEBTOK = null; toast("انتهت جلستك، سجّل دخولك برمز من البوت وكمّل اسمك"); try { codeLoginSheet(); } catch(x){} return; } toast(m); }
 function openUrl(url){
   haptic();
   if (!url) return;
