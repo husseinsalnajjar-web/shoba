@@ -3406,6 +3406,7 @@ async function refresh(tries = 0){
 }
 window.addEventListener("online", () => { if (S.offline) refresh(); });
 
+function nameFail(e){ const m = String((e && e.message) || ""); if (/من داخل تيليكرام|افتح التطبيق من داخل/.test(m)) { if (confirm("اسمك ما ينحفظ لأنك فاتح التطبيق من خارج تيليگرام. نفتح البوت هسه حتى تكمل منه؟")) openUrl("https://t.me/IT_AI_AB_bot/app"); return; } toast(m); }
 function openUrl(url){
   haptic();
   if (!url) return;
@@ -3832,7 +3833,7 @@ function nameSheet(force){
     el.querySelector("#wsave").onclick = async () => {
       if (!readName(el)) return;
       const b = el.querySelector("#wsave"); b.disabled = true;
-      try { await api("set_group", { grp: S.grp, full_name: S.fname }); S.nameKnown = true; close(); haptic(); toast("تم حفظ اسمك ✅"); } catch(e){ toast(e.message); }
+      try { await api("set_group", { grp: S.grp, full_name: S.fname }); S.nameKnown = true; close(); haptic(); toast("تم حفظ اسمك ✅"); } catch(e){ nameFail(e); }
       b.disabled = false;
     };
   });
@@ -17571,7 +17572,7 @@ function mapImgSheet(){
         if (words(n) < 4) return toast("اكتب اسمك الرباعي كاملاً");
         sv.disabled = true;
         try { await api("name_extend", { full_name: n }); saveName(n); haptic(); toast("تم حفظ اسمك ✅"); close(); render(); }
-        catch(e){ toast(e.message); sv.disabled = false; }
+        catch(e){ nameFail(e); sv.disabled = false; }
       };
     });
   }
