@@ -154,8 +154,9 @@ async function classroomSync(body: any) {
   const m = Object.fromEntries((map || []).map((r: any) => [r.id, r.subject_id]));
   let added = 0, anns = 0;
   const freshPosts: any[] = [], freshAnns: any[] = [];
-  const recent = (d: any) => !d || Date.now() - new Date(d).getTime() < 36 * 3600e3; // ما نبلّغ عن مواد قديمة تنسحب لأول مرة
+  const recent = (d: any) => !!d && Date.now() - new Date(d).getTime() < 36 * 3600e3; // ما نبلّغ عن مواد قديمة تنسحب لأول مرة
   for (const it of body.items || []) {
+    if (!it.external_id) continue;
     const hasFile = !!(it.url && String(it.url).trim());
     if (!hasFile) {
       // رسالة بدون ملف = إعلان (مو محاضرة)
@@ -1489,10 +1490,10 @@ Deno.serve(async (req) => {
         const { data: row } = await db.from("timetable").select("replaces").eq("id", P.id).single();
         if (row?.replaces) await db.from("timetable").delete().eq("id", row.replaces);
       }
-      const r = body.action === "approve"
-        ? await db.from(P.table).update({ status: "approved" }).eq("id", P.id)
+      const r: any = body.action === "approve"
+        ? await db.from(P.table).update({ status: "approved" }).eq("id", P.id).eq("status", "pending").select()
         : await db.from(P.table).delete().eq("id", P.id).eq("status", "pending");
-      if (!r.error && body.action === "approve" && P.table === "posts") { const { data: pr } = await db.from("posts").select("*").eq("id", P.id).maybeSingle(); if (pr) bgRun(notifyPublished("post", [pr])); }
+      if (!r.error && body.action === "approve" && P.table === "posts" && r.data?.length) bgRun(notifyPublished("post", r.data));
       return r.error ? json({ error: r.error.message }, 400) : json({ ok: true });
     }
     case "courses": {
