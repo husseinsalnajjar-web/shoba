@@ -3566,10 +3566,10 @@ function openOutsideSheet(){
 }
 function codeLoginSheet(){
   sheet("🔑 تسجيل الدخول", `<ol style="margin:0 16px 8px;padding-inline-start:20px;line-height:1.9;font-size:13.5px">
-      <li>افتح التطبيق داخل تيليكرام (يحتاج VPN مرة وحدة)</li><li>اضغط «افتحه بدون تيليكرام» ← «رمز دخول للأيقونة»</li><li>اكتب الرمز هنا</li></ol>
+      <li>اضغط «فتح البوت» تحت</li><li>بالبوت اضغط Start، يوصلك رمز من 6 أرقام (زر «نسخ الرمز»)</li><li>ارجع هنا واكتب الرمز</li></ol>
     <input class="f" id="lc6" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="text-align:center;font-size:26px;letter-spacing:10px;direction:ltr">
     <button class="btn" id="lgo">دخول</button>
-    <button class="btn sec" id="lbot">${TI("brand-telegram")} فتح البوت</button>`, (el, close) => {
+    <button class="btn" id="lbot">${TI("brand-telegram")} فتح البوت (Start)</button>`, (el, close) => {
     const i = el.querySelector("#lc6"); i.focus();
     const go = async () => {
       const code = i.value.replace(/\D/g, ""); if (code.length !== 6) return toast("الرمز 6 أرقام");
@@ -3578,7 +3578,7 @@ function codeLoginSheet(){
     };
     i.oninput = () => { i.value = i.value.replace(/\D/g, "").slice(0, 6); if (i.value.length === 6) go(); };
     el.querySelector("#lgo").onclick = go;
-    el.querySelector("#lbot").onclick = () => openUrl("https://t.me/IT_AI_AB_bot/app");
+    el.querySelector("#lbot").onclick = () => openUrl("https://t.me/IT_AI_AB_bot?start=code");
   });
 }
 async function installAction(){
