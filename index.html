@@ -3566,19 +3566,28 @@ function openOutsideSheet(){
 }
 function codeLoginSheet(){
   sheet("🔑 تسجيل الدخول", `<ol style="margin:0 16px 8px;padding-inline-start:20px;line-height:1.9;font-size:13.5px">
-      <li>اضغط «فتح البوت» تحت</li><li>بالبوت اضغط Start، يوصلك رمز من 6 أرقام (زر «نسخ الرمز»)</li><li>ارجع هنا واكتب الرمز</li></ol>
+      <li>إذا مفعّل البوت: اكتب يوزرك واضغط «أرسل الرمز» ويوصلك بتلكرام</li><li>إذا لا: اضغط «فتح البوت» ثم Start لياخذ الرمز (زر «نسخ الرمز»)</li><li>ارجع هنا واكتب الرمز</li></ol>
+    <input class="f" id="lun" dir="ltr" autocomplete="username" placeholder="@username" style="text-align:center;margin-bottom:8px">
+    <button class="btn sec" id="lsend">أرسل الرمز لتلكرام</button>
     <input class="f" id="lc6" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="text-align:center;font-size:26px;letter-spacing:10px;direction:ltr">
     <button class="btn" id="lgo">دخول</button>
     <button class="btn" id="lbot">${TI("brand-telegram")} فتح البوت (Start)</button>`, (el, close) => {
     const i = el.querySelector("#lc6"); i.focus();
     const go = async () => {
       const code = i.value.replace(/\D/g, ""); if (code.length !== 6) return toast("الرمز 6 أرقام");
-      try { const r = await api("code_login", { code }); localStorage.setItem("wt", r.token); toast("تم تسجيل الدخول ✅"); setTimeout(() => location.reload(), 600); }
+      try { const r = await api("code_login", { code, username: (el.querySelector("#lun").value || "").trim() }); localStorage.setItem("wt", r.token); toast("تم تسجيل الدخول ✅"); setTimeout(() => location.reload(), 600); }
       catch(e){ toast(e.message); }
     };
     i.oninput = () => { i.value = i.value.replace(/\D/g, "").slice(0, 6); if (i.value.length === 6) go(); };
     el.querySelector("#lgo").onclick = go;
     el.querySelector("#lbot").onclick = () => openUrl("https://t.me/IT_AI_AB_bot?start=code");
+    el.querySelector("#lsend").onclick = async () => {
+      const u = el.querySelector("#lun").value.trim().replace(/^@/, ""); if (!u) return toast("اكتب يوزرك");
+      try { const r = await api("login_send", { username: u });
+        if (r.sent) { toast(r.again ? "الرمز وصلك قبل شوية بتلكرام" : "وصلك الرمز بتلكرام ✅"); i.focus(); }
+        else toast("ما گدرنا نرسل الرمز. اضغط «فتح البوت» وStart ياخذه"); }
+      catch(e){ toast(e.message); }
+    };
   });
 }
 async function installAction(){
