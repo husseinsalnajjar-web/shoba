@@ -9619,8 +9619,8 @@ pageHome = function(){
     // رئيسية نظيفة تماماً ومركّزة على يومك الدراسي فقط — كل الإعدادات والأقسام الإضافية في تبويب «الإعدادات» وحده بدون تكرار
     const dl = hmDeadlines(), cont = hmContinue(), pol = hmPolls();
     const main = `${hmToday(dl)}${cont.html}${hmStudy()}`;
-    const side = `${pol.act}${hmFeed()}`;
-    body = `<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
+    const side = `${hmFeed()}`;
+    body = `${pol.act}<div class="hmgrid"><div class="hmcol">${main}</div><div class="hmcol">${side}</div></div>`;
   }
   app.innerHTML = header + search + `<div class="hm">${body}</div>`;
   // الربط
