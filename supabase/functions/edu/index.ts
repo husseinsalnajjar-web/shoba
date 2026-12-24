@@ -304,7 +304,7 @@ async function sendLoginCode(from: any) {
     }
   }
   if (!code) return tgApi("sendMessage", { chat_id: from.id, text: "صار خطأ، جرّب مرة ثانية بعد شوية." });
-  return tgApi("sendMessage", { chat_id: from.id, parse_mode: "HTML", protect_content: true, reply_markup: APP_KB,
+  return tgApi("sendMessage", { chat_id: from.id, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "📋 نسخ الرمز", copy_text: { text: code } }], [{ text: "📱 فتح الموقع", url: APP_URL }]] },
     text: `🔐 رمز دخولك للبوصلة:\n\n<code>${code}</code>\n\nاضغط على الرمز حتى ينتسخ، واكتبه بالموقع. صالح 10 دقائق. لا تنطيه لأحد.` });
 }
 async function onMsg0(m: any) {
@@ -333,14 +333,6 @@ async function onMsg(m: any) {
   const t = String(m?.text || "").trim();
   if (m?.chat?.type !== "private" || !m.from?.id) return;
   const isStart = /^\/start\b/.test(t), arg = t.split(/\s+/)[1] || "";
-  // دخول الموقع بضغطة Start: الرابط يحمل جلسة عشوائية، نربطها بآيدي مرسل الرسالة (تلكرام يوقّع الـ webhook)
-  if (isStart && /^lg_[0-9a-f]{32}$/.test(arg)) {
-    const nonce = arg.slice(3);
-    const { data: bound } = await db.from("login_pending").update({ tg_id: m.from.id, username: m.from.username || null, first_name: m.from.first_name || null, last_name: m.from.last_name || null })
-      .eq("nonce", nonce).is("tg_id", null).gt("expires_at", new Date().toISOString()).select("nonce");
-    await tgApi("sendMessage", { chat_id: m.from.id, reply_markup: APP_KB, text: bound && bound.length ? "✅ تم تسجيل دخولك. ارجع للموقع، راح يفتح لك تلقائياً." : "⚠️ انتهت محاولة الدخول. ارجع للموقع واضغط «دخول» من جديد." });
-    return;
-  }
   if (isStart) await onMsg0(m);
   // رمز الدخول: /start أو /code أو كلمة «رمز/كود» — إلا رابط ربط الحساب (L...)
   if ((isStart && !arg.startsWith("L")) || /^\/?(code|login)$/i.test(t) || /^(كود|رمز|الرمز|الكود)$/.test(t)) await sendLoginCode(m.from);

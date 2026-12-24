@@ -1044,26 +1044,6 @@ Deno.serve(async (req) => {
     else await db.from("subscribers").delete().eq("tg_id", user.id);
     return json({ ok: true });
   }
-  // دخول بدون كتابة رمز: الموقع يطلب جلسة، يفتح البوت برابط start، والبوت يربط الجلسة بحساب التلي، والموقع ياخذ التوكن
-  if (body.action === "login_start") {
-    await db.from("login_pending").delete().lt("expires_at", new Date().toISOString());
-    const { count } = await db.from("login_pending").select("nonce", { count: "exact", head: true });
-    if ((count || 0) > 3000) return json({ error: "ضغط عالي، جرّب بعد شوية" }, 429);
-    const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const { error } = await db.from("login_pending").insert({ nonce, expires_at: new Date(Date.now() + 10 * 60e3).toISOString() });
-    if (error) return json({ error: "حاول مرة ثانية" }, 500);
-    return json({ ok: true, nonce, url: "https://t.me/IT_AI_AB_bot?start=lg_" + nonce });
-  }
-  if (body.action === "login_poll") {
-    const nonce = String(body.payload?.nonce || "");
-    if (!/^[0-9a-f]{32}$/.test(nonce)) return json({ error: "جلسة غير صالحة" }, 400);
-    const { data: row } = await db.from("login_pending").select("*").eq("nonce", nonce).gt("expires_at", new Date().toISOString()).maybeSingle();
-    if (!row) return json({ error: "انتهت المحاولة، ابدأ من جديد" }, 410);
-    if (!row.tg_id) return json({ ok: true, pending: true });
-    const { data: gone } = await db.from("login_pending").delete().eq("nonce", nonce).select("nonce");
-    if (!gone || !gone.length) return json({ error: "انتهت المحاولة، ابدأ من جديد" }, 410);
-    return json({ ok: true, token: await makeWebToken({ id: row.tg_id, username: row.username, first_name: row.first_name, last_name: row.last_name }) });
-  }
   if (body.action === "login_code") {
     const tgUser = await verifyTelegram(body.initData);
     if (!tgUser) return json({ error: "افتح التطبيق من داخل تيليكرام" }, 403);
