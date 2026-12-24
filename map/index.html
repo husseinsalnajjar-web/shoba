@@ -243,9 +243,6 @@ function smooth(P){
 function draw(){
   const fl = F[FL];
   let h = `<image href="${fl.img}" x="0" y="0" width="${fl.w}" height="${fl.h}"/>`;
-  // «المؤسس» يم اسم حسين سعد محمد
-  const [cx, cy, cw, ch] = fl.cred;
-  h += `<g><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="8.5" fill="url(#gold)"/><text x="${cx + cw / 2}" y="${cy + 12.3}" font-size="10" font-weight="800" fill="#fff" text-anchor="middle" font-family="Readex Pro Variable,system-ui">★ المؤسس</text></g>`;
   if (RT) { const segs = []; let cur = [];
     for (const k of RT) { const n = N[k]; if (n.f === FL) cur.push(`${n.x},${n.y}`); else if (cur.length) { segs.push(cur); cur = []; } }
     if (cur.length) segs.push(cur);

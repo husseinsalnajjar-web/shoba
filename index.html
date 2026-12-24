@@ -16980,7 +16980,7 @@ function mapImgView(host){
 { const _r = render; render = function(){ const x = _r.apply(this, arguments);
     try { if (S.tab === "map" && !S.subject) { const w = document.querySelector(".map-wrap");
       const st = document.getElementById("mapStage"), anchor = document.getElementById("mpStageHost");
-      if (st && !document.querySelector(".mpcredov")) st.insertAdjacentHTML("afterend", `<div class="mpcredov" title="إعداد طلبة المرحلة الأولى في قسم الذكاء الاصطناعي 2026–2027"><small>إعداد:</small> رامي محمد إبراهيم • حسين سعد محمد <b>★ المؤسس</b></div>`);
+      if (st && !document.querySelector(".mpcredov")) st.insertAdjacentHTML("afterend", `<div class="mpcredov" title="إعداد طلبة المرحلة الأولى في قسم الذكاء الاصطناعي 2026–2027"><small>إعداد:</small> رامي محمد إبراهيم • حسين سعد محمد</div>`);
       if (w && anchor && !w.querySelector("#mpImgBtn")) anchor.insertAdjacentHTML("afterend", `<button type="button" class="mpimgbtn" id="mpImgBtn">${TI("photo")} الخريطة الأصلية (صورة)</button>`);
       const ib = document.getElementById("mpImgBtn"); if (ib) ib.onclick = () => { haptic(); mapImgSheet(); }; } } catch(e){}
     return x; }; }
