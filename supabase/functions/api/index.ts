@@ -1044,6 +1044,34 @@ Deno.serve(async (req) => {
     else await db.from("subscribers").delete().eq("tg_id", user.id);
     return json({ ok: true });
   }
+  // طالب مفعّل البوت: يكتب يوزره بالموقع فيوصله رمز الدخول بالتلي مباشرة (بدون ما يضغط Start)
+  if (body.action === "login_send") {
+    const un = String(body.payload?.username || "").trim().replace(/^@/, "");
+    if (!/^[A-Za-z0-9_]{4,32}$/.test(un)) return json({ error: "اكتب يوزر تلكرام صحيح" }, 400);
+    const esc = un.replace(/[\\%_]/g, "\\$&");
+    const { data: st } = await db.from("students").select("tg_id, username, first_name").gt("tg_id", 0).ilike("username", esc).limit(2);
+    if (!st || st.length !== 1) return json({ ok: true, sent: false });
+    const t = st[0];
+    const { data: sub } = await db.from("subscribers").select("tg_id").eq("tg_id", t.tg_id).maybeSingle();
+    if (!sub) return json({ ok: true, sent: false });
+    const now = Date.now();
+    await db.from("login_codes").delete().lt("expires_at", new Date(now).toISOString());
+    const { data: cur } = await db.from("login_codes").select("code, expires_at, created_at").eq("tg_id", t.tg_id).maybeSingle();
+    // ما نرسل أكثر من مرة كل دقيقة لنفس الحساب (منع الإزعاج)
+    if (cur && new Date(cur.expires_at).getTime() > now + 9 * 60e3) return json({ ok: true, sent: true, again: true });
+    await db.from("login_codes").delete().eq("tg_id", t.tg_id);
+    let code: string | null = null;
+    for (let i = 0; i < 5 && !code; i++) {
+      const c = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+      const { error } = await db.from("login_codes").insert({ code: c, tg_id: t.tg_id, username: t.username || null, first_name: t.first_name || null, last_name: null, expires_at: new Date(now + 10 * 60e3).toISOString() });
+      if (!error) code = c;
+    }
+    if (!code) return json({ error: "حاول مرة ثانية" }, 500);
+    const r: any = await tgApi("sendMessage", { chat_id: t.tg_id, parse_mode: "HTML", text: `🔐 رمز دخولك للبوصلة:\n\n<code>${code}</code>\n\nاكتبه بالموقع. صالح 10 دقائق. إذا ما طلبته أنت تجاهل الرسالة ولا تنطيه لأحد.`,
+      reply_markup: { inline_keyboard: [[{ text: "📋 نسخ الرمز", copy_text: { text: code } }]] } });
+    if (!r?.ok) { await db.from("login_codes").delete().eq("code", code); return json({ ok: true, sent: false }); }
+    return json({ ok: true, sent: true });
+  }
   if (body.action === "login_code") {
     const tgUser = await verifyTelegram(body.initData);
     if (!tgUser) return json({ error: "افتح التطبيق من داخل تيليكرام" }, 403);
