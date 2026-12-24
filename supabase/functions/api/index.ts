@@ -1056,14 +1056,14 @@ Deno.serve(async (req) => {
     if (!sub) return json({ ok: true, sent: false });
     const now = Date.now();
     await db.from("login_codes").delete().lt("expires_at", new Date(now).toISOString());
-    const { data: cur } = await db.from("login_codes").select("code, expires_at, created_at").eq("tg_id", t.tg_id).maybeSingle();
+    const { data: cur } = await db.from("login_codes").select("expires_at").eq("tg_id", t.tg_id).maybeSingle();
     // ما نرسل أكثر من مرة كل دقيقة لنفس الحساب (منع الإزعاج)
-    if (cur && new Date(cur.expires_at).getTime() > now + 9 * 60e3) return json({ ok: true, sent: true, again: true });
+    if (cur && new Date(cur.expires_at).getTime() > now + 60e3) return json({ ok: true, sent: true, again: true });
     await db.from("login_codes").delete().eq("tg_id", t.tg_id);
     let code: string | null = null;
     for (let i = 0; i < 5 && !code; i++) {
       const c = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-      const { error } = await db.from("login_codes").insert({ code: c, tg_id: t.tg_id, username: t.username || null, first_name: t.first_name || null, last_name: null, expires_at: new Date(now + 10 * 60e3).toISOString() });
+      const { error } = await db.from("login_codes").insert({ code: c, tg_id: t.tg_id, username: t.username || null, first_name: t.first_name || null, last_name: null, bound_user: String(t.username || un).toLowerCase(), expires_at: new Date(now + 10 * 60e3).toISOString() });
       if (!error) code = c;
     }
     if (!code) return json({ error: "حاول مرة ثانية" }, 500);
@@ -1091,6 +1091,8 @@ Deno.serve(async (req) => {
     if (code.length !== 6) return json({ error: "الرمز 6 أرقام" }, 400);
     const { data: row } = await db.from("login_codes").select("*").eq("code", code).gt("expires_at", new Date().toISOString()).maybeSingle();
     if (!row) return json({ error: "الرمز غلط أو منتهي، خذ رمز جديد" }, 400);
+    // الرمز المرسل بطلب من الموقع مربوط بيوزر صاحبه: لازم يكتب يوزره وياه
+    if (row.bound_user && String(body.payload?.username || "").trim().replace(/^@/, "").toLowerCase() !== row.bound_user) return json({ error: "اكتب يوزرك ويا الرمز" }, 400);
     await db.from("login_codes").delete().eq("code", code);
     return json({ ok: true, token: await makeWebToken({ id: row.tg_id, username: row.username, first_name: row.first_name, last_name: row.last_name }) });
   }
