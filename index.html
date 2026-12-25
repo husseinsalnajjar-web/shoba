@@ -298,6 +298,8 @@
   #splash::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 60% at 50% 50%,transparent 55%,color-mix(in srgb,var(--halo) 70%,transparent) 100%);z-index:1;will-change:transform;transform:translateZ(0)}
   #splash .logo{display:flex;flex-direction:column;align-items:center;gap:14px;position:relative;z-index:3}
   #splash .logo svg{width:112px;height:112px;overflow:visible}
+  #splash .lgimg{opacity:0;animation:fade .7s .1s forwards;border-radius:24%;box-shadow:0 8px 28px rgba(8,30,40,.28);display:block}
+  #splash .sptop .lgimg{width:26px;height:26px;box-shadow:none}
   #splash .logo::before{content:"";position:absolute;width:220px;height:220px;left:50%;top:56px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sg) 30%,transparent) 0%,transparent 62%);z-index:-1;pointer-events:none}
   #splash .hx{stroke-dasharray:330;stroke-dashoffset:330;animation:draw 1s cubic-bezier(.6,.1,.2,1) forwards}
   #splash .hx2{opacity:0;animation:fade .6s .45s forwards}
@@ -2996,12 +2998,9 @@
   <text x="208.7" y="204.3" text-anchor="middle" class="sp-lbl sp-hl">الحلة</text>
   <g class="sp-pin"><circle cx="180" cy="320" r="6" class="sp-ring"/><circle cx="180" cy="320" r="6" class="sp-ring r2"/><circle cx="180" cy="320" r="4.5" class="sp-dot"/></g>
 </svg>
-<div class="logo"><svg viewBox="0 0 120 120"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5E2A8"/><stop offset=".5" stop-color="#D9B66A"/><stop offset="1" stop-color="#A97F35"/></linearGradient></defs>
-  <polygon class="hx" points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="3" stroke-linejoin="round"/>
-  <polygon class="hx2" points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="url(#sg)" stroke-width="1" opacity=".5"/>
-  <text class="ai" x="60" y="74" text-anchor="middle" font-family="IBM Plex Sans Arabic,Segoe UI,sans-serif" font-weight="700" font-size="40" fill="url(#sg)" letter-spacing="1">AI</text></svg>
+<div class="logo"><img src="./icon-512.png" alt="" width="112" height="112" class="lgimg">
   <div class="brand"><b>البوصلة</b><small>AI TECHNOLOGY</small></div></div>
-<div class="sptop"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon points="60,5 107,32 107,88 60,115 13,88 13,32" fill="none" stroke="url(#sg)" stroke-width="7" stroke-linejoin="round"/><text x="60" y="76" text-anchor="middle" font-family="IBM Plex Sans Arabic,sans-serif" font-weight="700" font-size="44" fill="url(#sg)">AI</text></svg><b>البوصلة</b></div>
+<div class="sptop"><img src="./icon-192.png" alt="" width="26" height="26" class="lgimg"><b>البوصلة</b></div>
 <button class="spskip" type="button" aria-label="تخطي المقدمة">تخطي<svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button>
 <button class="spsnd" type="button" aria-label="تشغيل صوت المقدمة"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 10l4 4m0-4l-4 4"/></svg></button>
 <div class="spsteps" aria-hidden="true"><span class="s1"><i></i>العراق</span><em class="l1"></em><span class="s2"><i></i>محافظة بابل</span><em class="l2"></em><span class="s3"><i></i>الكلية</span></div>
