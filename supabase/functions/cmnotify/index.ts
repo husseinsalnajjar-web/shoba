@@ -6,8 +6,8 @@ import webpush from "npm:web-push@3.6.7";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
-const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
-const KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: "https://husseinsalnajjar-web.github.io/shoba/" }]] };
+const SITE = "https://ai-babylon.github.io/albawsala/";
+const KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: "https://ai-babylon.github.io/albawsala/" }]] };
 const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE") ?? "";
 if (VAPID_PRIVATE) { try { webpush.setVapidDetails(SITE, VAPID_PUBLIC, VAPID_PRIVATE); } catch { /* */ } }

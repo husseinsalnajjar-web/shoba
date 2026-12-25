@@ -31,8 +31,8 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 const TABLES = ["subjects", "posts", "announcements", "exams", "schedule", "timetable", "holidays"];
 const OWNER_ONLY = ["subjects", "schedule", "holidays"];
-const APP_LINK = "https://husseinsalnajjar-web.github.io/shoba/";
-const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+const APP_LINK = "https://ai-babylon.github.io/albawsala/";
+const SITE = "https://ai-babylon.github.io/albawsala/";
 // ===== إشعارات الموبايل (Web Push) =====
 const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE") ?? "";
@@ -885,7 +885,7 @@ Deno.serve(async (req) => {
     const { data: src } = await db.from("posts").select("id, subject_id, title").eq("id", P.from).maybeSingle();
     if (!src) return json({ error: "no source post" }, 404);
     let bytes = Uint8Array.from(atob(String(P.b64 || "")), (c) => c.charCodeAt(0));
-    if (!bytes.length && /^https:\/\/raw\.githubusercontent\.com\/husseinsalnajjar-web\/shoba\//.test(String(P.src_url || ""))) {
+    if (!bytes.length && /^https:\/\/raw\.githubusercontent\.com\/(?:ai-babylon\/albawsala|husseinsalnajjar-web\/shoba)\//.test(String(P.src_url || ""))) {
       const g = await fetch(P.src_url); if (g.ok) bytes = new Uint8Array(await g.arrayBuffer());
     }
     if (!bytes.length) return json({ error: "empty file" }, 400);

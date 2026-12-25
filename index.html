@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>البوصلة — تطبيق طلبة كلية تكنولوجيا المعلومات</title>
 <meta name="description" content="جدولك ومحاضراتك وامتحاناتك وإعلانات شعبتك ومحادثات زملائك وخريطة الكلية، بمكان واحد ومجاناً لطلبة كلية تكنولوجيا المعلومات.">
-<link rel="canonical" href="https://husseinsalnajjar-web.github.io/shoba/">
+<link rel="canonical" href="https://ai-babylon.github.io/albawsala/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="البوصلة">
 <meta property="og:locale" content="ar_IQ">
-<meta property="og:url" content="https://husseinsalnajjar-web.github.io/shoba/">
+<meta property="og:url" content="https://ai-babylon.github.io/albawsala/">
 <meta property="og:title" content="البوصلة — تطبيق طلبة كلية تكنولوجيا المعلومات">
 <meta property="og:description" content="جدولك ومحاضراتك وامتحاناتك وإعلانات شعبتك وخريطة الكلية، بمكان واحد ومجاناً.">
-<meta property="og:image" content="https://husseinsalnajjar-web.github.io/shoba/icon-512.png">
+<meta property="og:image" content="https://ai-babylon.github.io/albawsala/icon-512.png">
 <meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
 <meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest">
@@ -3534,7 +3534,7 @@ function remindCard(){
     <div class="t"><b>فعّل التذكيرات</b><small>محاضرات باجر كل مساء، وقبل كل محاضرة، والامتحانات والواجبات</small></div>
     <button class="btn" id="remind" style="width:auto;margin:0;padding:9px 14px">تفعيل</button></div>`;
 }
-const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+const SITE = "https://ai-babylon.github.io/albawsala/";
 // ===== إشعارات الموبايل =====
 const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";
 const pushSupported = () => !inTG && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -8068,7 +8068,7 @@ async function invitesSheet(){
     draw();
   });
 }
-const APP_TG_LINK = "https://husseinsalnajjar-web.github.io/shoba/"; // روابط المشاركة تفتح بالويب (التطبيق المثبّت أو المتصفح)
+const APP_TG_LINK = "https://ai-babylon.github.io/albawsala/"; // روابط المشاركة تفتح بالويب (التطبيق المثبّت أو المتصفح)
 async function flagsSheet(){
   let st = "open", L = [];
   const load = async () => { try { L = (await chatApi("flags", { status: st })).list; if (st === "open") S.chat.flags = L.length; } catch(e){ toast(e.message); } };
@@ -15332,7 +15332,7 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
   const netFast = () => { const c = navigator.connection || {}; if (c.saveData) return 0; const e = c.effectiveType || "4g", d = +c.downlink || 5; return /2g/.test(e) ? 0 : e === "3g" || d < 1.5 ? 1 : d < 5 ? 2 : 3; };
   const qLab = x => x.h ? `${x.h >= 1000 ? (x.h >= 2000 ? "4K" : x.h + "p") : x.h + "p"}` : "الأصلية";
   // الجودات الجاهزة (240/360/480/720 بصوت) تتسوّى تلقائياً بـ GitHub وتنخدم من jsDelivr
-  const VREPO = "husseinsalnajjar-web/shoba", VIDX = { at: 0, j: null, p: null };
+  const VREPO = "ai-babylon/albawsala", VIDX = { at: 0, j: null, p: null };
   const vIndex = () => { if (VIDX.j && Date.now() - VIDX.at < 120e3) return Promise.resolve(VIDX.j);
     return VIDX.p || (VIDX.p = fetch(`https://raw.githubusercontent.com/${VREPO}/media/v/index.json?t=${Math.floor(Date.now() / 120e3)}`).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { VIDX.j = j || {}; VIDX.at = Date.now(); VIDX.p = null; return VIDX.j; })); };
   const vUrl = (key, f, size) => size && size > 19e6 ? `https://raw.githubusercontent.com/${VREPO}/media/v/${key}/${f}` : `https://cdn.jsdelivr.net/gh/${VREPO}@media/v/${key}/${f}`;

@@ -12,8 +12,8 @@ const json = (b: unknown, s = 200) =>
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
-const APP_LINK = "https://husseinsalnajjar-web.github.io/shoba/";
-const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+const APP_LINK = "https://ai-babylon.github.io/albawsala/";
+const SITE = "https://ai-babylon.github.io/albawsala/";
 const KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: APP_LINK }]] };
 const VAPID_PUBLIC = "BJdgQnnDMsea8hY2z7eZ68BMBo8XthomESO7Cb0fTiuWR65c7272pbX5eEldK1qeFg3BUzzBlnCoTK1TDTSrRIg";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE") ?? "";

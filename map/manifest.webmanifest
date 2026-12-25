@@ -4,7 +4,7 @@
   "description": "خريطة تفاعلية للكلية تشتغل بدون نت: ابحث عن أي قاعة وخليها توجّهك",
   "lang": "ar",
   "dir": "rtl",
-  "id": "/shoba/map/",
+  "id": "/albawsala/map/",
   "start_url": "./?src=app",
   "scope": "./",
   "display": "standalone",

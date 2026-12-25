@@ -12,7 +12,7 @@
 - التفاصيل بمهارة `/route` (`.claude/skills/route/SKILL.md`). اقرأها وطبّقها حتى لو المالك ما ذكرها.
 
 ## المشروع
-- تطبيق طلابي: Telegram Mini App + PWA على GitHub Pages: https://husseinsalnajjar-web.github.io/shoba/
+- تطبيق طلابي: Telegram Mini App + PWA على GitHub Pages: https://ai-babylon.github.io/albawsala/
 - الخريطة المستقلة: `map/` (لها Service Worker خاص `map/sw.js`).
 - الواجهة: `index.html` (ملف واحد ضخم، لا تقرأه كله، ابحث ثم اقرأ الأسطر القريبة) + `i18n.js` (محرك اللغة: قاموس `D` من العامية إلى [الفصحى، الإنكليزية]).
 - الخادم: Supabase S1 `htkuiwkklrzgopyycary` (و S2 `eclvkilksriermlcabwo`). الدوال في `supabase/functions/*`، والحماية المشتركة في `_shared/ban.ts` و `_shared/route.ts`.

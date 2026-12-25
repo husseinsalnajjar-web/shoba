@@ -35,8 +35,8 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
 // البث المباشر للمحادثات صار بالسيرفر 2؟ (يتفعّل وي سر S2_SERVICE_KEY)
 const RT2 = !!Deno.env.get("S2_SERVICE_KEY");
-const APP_LINK = "https://husseinsalnajjar-web.github.io/shoba/";
-const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
+const APP_LINK = "https://ai-babylon.github.io/albawsala/";
+const SITE = "https://ai-babylon.github.io/albawsala/";
 const KB = { inline_keyboard: [[{ text: "💬 فتح المحادثة", url: APP_LINK }]] };
 const SEC: Record<string, number> = { A: 1, B: 1, C: 2, D: 2, E: 3, F: 3 };
 const SECG: Record<number, string[]> = { 1: ["A", "B"], 2: ["C", "D"], 3: ["E", "F"] };

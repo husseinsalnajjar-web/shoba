@@ -133,7 +133,7 @@ async function sendAll(dry: boolean, allow: string[] = [], quiet = false) {
   return rep;
 }
 
-const APP_URL = "https://husseinsalnajjar-web.github.io/shoba/";
+const APP_URL = "https://ai-babylon.github.io/albawsala/";
 const ANS: Record<string, string> = { yes: "✅ نعم، اسمي صحيح وسجلت دخول", notyet: "⏳ اسمي صحيح، بس بعد ما سجلت دخول", wrong: "❌ هذا مو اسمي" };
 const SECG: Record<string, number> = { A: 1, B: 1, C: 2, D: 2, E: 3, F: 3 };
 async function repsAll() { return ((await db.from("admins").select("tg_id, section").eq("role", "rep").not("tg_id", "is", null)).data || []) as any[]; }

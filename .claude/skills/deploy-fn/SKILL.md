@@ -9,9 +9,9 @@ disable-model-invocation: true
 Functions live in `supabase/functions/<name>/index.ts`. Deployed code is a tiny shim that imports files from a pinned commit:
 
 ```ts
-import "https://cdn.jsdelivr.net/gh/husseinsalnajjar-web/shoba@<SHA>/supabase/functions/_shared/ban.ts";   // gated functions only
-import "https://cdn.jsdelivr.net/gh/husseinsalnajjar-web/shoba@<SHA>/supabase/functions/_shared/route.ts"; // if the live shim has it
-import "https://cdn.jsdelivr.net/gh/husseinsalnajjar-web/shoba@<SHA>/supabase/functions/<name>/index.ts";
+import "https://cdn.jsdelivr.net/gh/ai-babylon/albawsala@<SHA>/supabase/functions/_shared/ban.ts";   // gated functions only
+import "https://cdn.jsdelivr.net/gh/ai-babylon/albawsala@<SHA>/supabase/functions/_shared/route.ts"; // if the live shim has it
+import "https://cdn.jsdelivr.net/gh/ai-babylon/albawsala@<SHA>/supabase/functions/<name>/index.ts";
 ```
 
 Steps:

@@ -10,8 +10,8 @@ const cors = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
-const SITE = "https://husseinsalnajjar-web.github.io/shoba/";
-const APP_KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: "https://husseinsalnajjar-web.github.io/shoba/" }]] };
+const SITE = "https://ai-babylon.github.io/albawsala/";
+const APP_KB = { inline_keyboard: [[{ text: "📱 فتح التطبيق", url: "https://ai-babylon.github.io/albawsala/" }]] };
 const OFFICE_KB = (hash = "") => ({ inline_keyboard: [[{ text: "🏛️ فتح مكتب القسم", url: SITE + "office/" + hash }]] });
 
 // منو يدخل المكتب (نفس OFFICE_ROLES بالواجهة)
