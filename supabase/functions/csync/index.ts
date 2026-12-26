@@ -207,13 +207,18 @@ Deno.serve(async (req) => {
     const ch = await channelId(), me = await tgApi("getMe", {}), c = await tgApi("getChat", { chat_id: ch }), m = await tgApi("getChatMember", { chat_id: ch, user_id: me?.result?.id });
     return json({ bot: me?.result?.username, channel: ch, title: c?.result?.title, type: c?.result?.type, chat_error: c?.description, status: m?.result?.status, can_post: m?.result?.can_post_messages, member_error: m?.description });
   }
+  if (body.action === "channel_delete") { // مسح رسائل محددة نزلها البوت بقناة النشر (بالمفتاح السري بس)
+    if (!(await secretOk(body))) return json({ error: "unauthorized" }, 401);
+    const ids = (Array.isArray(body.ids) ? body.ids : []).filter((n: any) => Number.isInteger(n) && n > 0).slice(0, 20), ch = await channelId(), out: any = {};
+    for (const id of ids) { const d = await tgApi("deleteMessage", { chat_id: ch, message_id: id }); out[id] = d?.ok ? "deleted" : d?.description || "failed"; }
+    return json({ channel: ch, result: out });
+  }
   if (body.action !== "classroom_sync") return json({ error: "unknown action" }, 400);
   if (!(await syncAuthorized(body))) return json({ error: "unauthorized" }, 401);
   const started = Date.now();
 
-  for (const c of body.courses || []) {
-    await db.from("classroom_courses").upsert({ id: c.id, name: c.name, updated_at: new Date().toISOString() }, { onConflict: "id", ignoreDuplicates: false });
-  }
+  const courses = [...new Map((body.courses || []).filter((c: any) => c?.id).map((c: any) => [String(c.id), { id: c.id, name: c.name, updated_at: new Date().toISOString() }])).values()];
+  if (courses.length) await db.from("classroom_courses").upsert(courses, { onConflict: "id" }); // طلب واحد: وقت السكربت محدود من كوكل
   const { data: map } = await db.from("classroom_courses").select("id, subject_id");
   const m = Object.fromEntries((map || []).map((r: any) => [r.id, r.subject_id]));
   const items = (body.items || []).filter((i: any) => i && i.external_id), dls = (body.deadlines || []).filter((i: any) => i && i.external_id);
