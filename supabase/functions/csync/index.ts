@@ -138,7 +138,8 @@ points: رتّب الإعلان للطالب بنقاط قصيرة وواضحة 
 - اكتب اسم اليوم أو التاريخ بدل كلمات مثل اليوم وغداً، واكتب الأوقات والتواريخ كما وردت بالأرقام نفسها.
 - t نص النقطة بدون رموز تعبيرية وبدون روابط، و b أهم جزء فيها منسوخاً منها حرفياً (مثل الوقت أو الفعل المطلوب).
 - إذا كان الإعلان جملة قصيرة واضحة فاترك points فارغة.
-links: نوع كل رابط حسب رقمه.
+- إذا كان هناك رابط ينزل لاحقاً (مثل رابط الامتحان) فاذكر متى وأين ينزل.
+links: نوع كل رابط حسب رقمه، أي ماذا يفتح الرابط المرفق نفسه الآن وليس موضوع الإعلان. مثال: إعلان امتحان مرفق معه فورم التسجيل ورابط الامتحان ينزل لاحقاً، فالرابط المرفق register وليس exam. وإذا لم تكن متأكداً فاختر other.
 image: إذا أُرفقت صورة فاكتب موضوعها بالفصحى بحد 8 كلمات، بدون أسماء أشخاص وبدون أرقام. وإلا اتركه فارغاً.
 private: true إذا كانت الصورة تحتوي أسماء طلاب أو درجات أو حضور.`;
 const AI_SCHEMA = { type: "OBJECT", required: ["kind", "headline", "points", "links", "image", "private"], properties: { image: { type: "STRING" }, private: { type: "BOOLEAN" },
@@ -152,7 +153,7 @@ function checkAi(j: any, r: any, links: Mat[]) {
   const nums = (t: string) => t.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+(?:[:\/.]\d+)*/g) || [], ok = new Set(nums(raw + " " + day));
   const points = (Array.isArray(j?.points) ? j.points : []).map((x: any) => ({ k: String(x?.k), t: String(x?.t || "").replace(/\s+/g, " ").replace(/^[\p{Extended_Pictographic}\uFE0F\s•*\-]+/u, "").trim(), b: String(x?.b || "").trim() }))
     .filter((x: any) => ICONS[x.k] && x.t.length > 3 && x.t.length <= 180 && !/https?:|@/.test(x.t) && nums(x.t).every((n) => ok.has(n))).slice(0, 7)
-    .map((x: any) => ({ ...x, b: x.b.length > 1 && x.b.length < x.t.length && x.t.includes(x.b) ? x.b : "" }));
+    .map((x: any) => ({ ...x, b: x.b.length > 1 && x.b.length < x.t.length && x.t.includes(x.b) ? x.b : (x.t.match(/(?:الساعة\s+)?\d{1,2}:\d{2}(?:\s*(?:مساءً|صباحاً|ظهراً))?/) || [])[0] || "" }));
   const h = String(j?.headline || "").replace(/\s+/g, " ").trim(), ht = toks(h), known = ht.filter((w) => has.has(w) || has.has(w.replace(/^(?:ال|و|ب|ل)/, "")) || has.has("ال" + w));
   const headline = ht.length > 1 && h.length <= 90 && !/https?:|@/.test(h) && ht.every((w) => !/\d/.test(w) || has.has(w)) && known.length >= ht.length * .7 && ht.join(" ") !== toks(r.title).join(" ") ? h : "";
   const lk = Object.fromEntries((Array.isArray(j?.links) ? j.links : []).filter((x: any) => links[x?.n - 1] && AI_LINKS[x.k]).map((x: any) => [linkKey(links[x.n - 1].url), x.k]));
@@ -281,10 +282,13 @@ function buttons(r: any) {
   const used = new Set<string>(), rows: any[] = [];
   const body = String(r.body || "");
   const hint = (body.match(/(?:فورم|استمارة|نموذج|رابط)\s+(?:ال)?(?:تسجيل|اعتراض|حضور|امتحان|اختبار)/) || [])[0] || ""; // «فورم التسجيل المرفق»
-  for (const m of linkMats(r)) {
+  const lm = linkMats(r), one = lm.filter((m) => m.url.search(FORM_RE) === 0).length === 1;
+  for (const m of lm) {
     const at = body.indexOf(linkKey(m.url)), near = at < 0 ? "" : body.slice(0, at).split(/https?:\S+/).pop()!.slice(-80); // الكلام اللي قبل الرابط مباشرة
-    const ai = AI_LINKS[r.ai?.links?.[linkKey(m.url)]] || "";
     const form = m.url.search(FORM_RE) === 0, find = (t: string) => LINK_NAMES.find(([re]) => re.test(t))?.[1];
+    let ai = AI_LINKS[r.ai?.links?.[linkKey(m.url)]] || "";
+    // فورم واحد والذكاء يخالف كلام الدكتور: «فورم التسجيل المرفق» يمشي كلام الدكتور، وغيرها اسم محايد حتى ما يلخبط الطالب
+    const said = one && form && ai && find(hint); if (said && said !== ai) ai = new RegExp(hint + "\\s+(?:المرفق|أدناه|ادناه|التالي|الآتي)").test(body) ? said : "📋 فتح النموذج";
     let name = (form && (find(m.t) || find(near) || ai || find(hint) || find(r.title))) || !m.t && ai || "🔗 " + cut(m.t || "فتح الرابط", 45);
     if (used.has(name)) name = "🔗 " + cut(m.t || "رابط " + (rows.length + 1), 45);
     used.add(name); rows.push([{ text: name, url: m.url }]);
