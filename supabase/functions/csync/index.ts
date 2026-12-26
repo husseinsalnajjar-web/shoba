@@ -73,7 +73,8 @@ async function channelId() {
 }
 
 // ===== إشعار الطلاب: رسالة البوت + Push، ونحترم الكتم والمواد المتابَعة =====
-async function notifyStudents(rows: any[], names: Map<string, string>) {
+type Sub = { name: string; teacher: string };
+async function notifyStudents(rows: any[], names: Map<string, Sub>) {
   const [{ data: st }, { data: prefs }, { data: subs }, { data: push }, { data: links }] = await Promise.all([
     db.from("students").select("tg_id"), db.from("ann_prefs").select("tg_id, muted, subjects"), db.from("subscribers").select("tg_id"),
     db.from("push_subs").select("endpoint, p256dh, auth, tg_id"), db.from("tg_links").select("web_id, tg_id")]);
@@ -86,8 +87,8 @@ async function notifyStudents(rows: any[], names: Map<string, string>) {
     const mine = p && Array.isArray(p.subjects) && p.subjects.length ? rows.filter((r) => p.subjects.includes(r.subject_id)) : rows;
     if (!mine.length) continue;
     const text = mine.length === 1
-      ? `${icon(mine[0])} ${names.get(mine[0].subject_id) || "إعلان"}\n${mine[0].title}${mine[0].body ? "\n" + cut(mine[0].body, 300) : ""}\n${dates(mine[0])}`
-      : `📢 جديد الكلاس روم (${mine.length})\n` + mine.slice(0, 8).map((r) => `• ${names.get(r.subject_id) || ""}: ${cut(r.title, 90)}`).join("\n") + (mine.length > 8 ? "\n…" : "");
+      ? `${icon(mine[0])} ${names.get(mine[0].subject_id)?.name || "إعلان"}${names.get(mine[0].subject_id)?.teacher ? "\n🧑‍🏫 " + names.get(mine[0].subject_id)!.teacher : ""}\n${mine[0].title}${mine[0].body ? "\n" + cut(mine[0].body, 300) : ""}\n${dates(mine[0])}`
+      : `📢 جديد الكلاس روم (${mine.length})\n` + mine.slice(0, 8).map((r) => `• ${names.get(r.subject_id)?.name || ""}${names.get(r.subject_id)?.teacher ? ` (${names.get(r.subject_id)!.teacher})` : ""}: ${cut(r.title, 90)}`).join("\n") + (mine.length > 8 ? "\n…" : "");
     const chat = Number(id) < -1e13 ? real.get(id) : id; // حساب الموقع: نوصل للتلي المربوط بيه
     if (bot.has(id) && chat && !sent.has(String(chat))) { sent.add(String(chat)); jobs.push(() => tgApi("sendMessage", { chat_id: chat, text, reply_markup: KB, link_preview_options: { is_disabled: true } })); }
     if (VAPID_PRIVATE) for (const w of (push || []).filter((x: any) => String(x.tg_id) === id)) {
@@ -116,11 +117,11 @@ async function driveFile(id: string, oauth: string): Promise<Blob | string> {
 }
 // منشور أقدم من يوم (أو عليه عبارة label مثل «تجربة رفع»): تاريخه فوق قبل النص، وينزل بدون صوت
 const isOld = (r: any) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
-function channelText(r: any, name: string) {
+function channelText(r: any, s?: Sub) {
   const old = isOld(r);
   const L = r.mats.map((m: Mat) => `${m.k === "file" ? "📎" : "🔗"} <a href="${esc(m.url)}">${esc(cut(m.t || (m.k === "file" ? "ملف" : m.url), 80))}</a>`);
   if (r.course_url) L.push(`🏫 <a href="${esc(r.course_url)}">فتح بالكلاس روم</a>`);
-  return [old ? dates(r) + (r.label ? `\n🧪 <b>${esc(r.label)}</b>` : "") + "\n" : "", `${icon(r)} <b>${esc(name || "إعلان")}</b>`, `<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", old ? "" : "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
+  return [old ? dates(r) + (r.label ? `\n🧪 <b>${esc(r.label)}</b>` : "") + "\n" : "", `${icon(r)} ${s ? "المادة: " : ""}<b>${esc(s?.name || "إعلان")}</b>`, s?.teacher ? `🧑‍🏫 الدكتور: <b>${esc(s.teacher)}</b>` : "", `\n<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", old ? "" : "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
 }
 const UNTITLED = /^(ال)?إعلان بلا عنوان$/;
 // المنشورات القديمة محفوظة بدون اسم الملف: نجيبه من الدرايف حتى ينرفع باسمه وصيغته
@@ -136,7 +137,7 @@ async function fillNames(r: any, oauth: string) {
   if (f && UNTITLED.test(r.title)) r.title = f.t.replace(/\.\w{2,5}$/, "");
   return hit;
 }
-async function publishChannel(oauth: string, names: Map<string, string>, until: number) {
+async function publishChannel(oauth: string, names: Map<string, Sub>, until: number) {
   const ch = await channelId(); if (!ch) return;
   const { data: open } = await db.from("classroom_feed").select("*").is("done_at", null).order("published_at").limit(15);
   for (const r of open || []) {
@@ -145,7 +146,7 @@ async function publishChannel(oauth: string, names: Map<string, string>, until: 
     const fail = async (e: string) => { console.error("csync channel", r.external_id, e); await save({ err: cut(e, 300), tries: r.tries + 1, ...(r.tries + 1 >= 5 && r.tg_msg ? { done_at: new Date().toISOString() } : {}) }); };
     if (!r.tg_msg) {
       if (await fillNames(r, oauth)) await save({ title: r.title, mats: r.mats });
-      const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id) || ""), parse_mode: "HTML", disable_notification: isOld(r), reply_markup: KB, link_preview_options: { is_disabled: true } });
+      const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id)), parse_mode: "HTML", disable_notification: isOld(r), reply_markup: KB, link_preview_options: { is_disabled: true } });
       if (!m?.ok) { await fail("message: " + (m?.description || "no response")); if (m?.error_code === 400 && !/chat not found|rights|member/i.test(m.description || "")) continue; return; }
       r.tg_msg = m.result.message_id; r.tries = 0; await save({ tg_msg: r.tg_msg, err: null, tries: 0 }); // محاولات ما قبل صلاحية القناة ما تنحسب على الملفات
     }
@@ -251,6 +252,8 @@ Deno.serve(async (req) => {
 
   // إعلان للمادة بالتطبيق + طابور القناة. الصف غير المربوط بمادة ما ينشر، ومنشور أقدم من يومين (صف انربط جديد) ينحفظ بالملفات بس
   const show: any[] = [];
+  const { data: subs } = await db.from("subjects").select("id, name, teacher");
+  const names = new Map<string, Sub>((subs || []).map((s: any) => [s.id, { name: String(s.name || ""), teacher: String(s.teacher || "").trim() }]));
   for (const f of fresh) {
     const live = !!f.subject_id && Date.now() - new Date(f.published_at).getTime() < 48 * 3600e3;
     const { course_id: _c, ...row } = f;
@@ -259,7 +262,7 @@ Deno.serve(async (req) => {
     if (!live || !claimed?.length) continue;
     const files = [...f.mats.map((x: Mat) => ({ k: x.k === "file" ? "file" : "link", url: x.url, t: x.t || null })), ...(f.course_url ? [{ k: "link", url: f.course_url, t: "فتح بالكلاس روم" }] : [])];
     const { data: a, error: ae } = await db.from("announcements").insert({
-      external_id: f.external_id, source: "classroom", subject_id: f.subject_id, title: f.title, body: [f.body ? cut(f.body, 7500) : "", dates(f)].filter(Boolean).join("\n\n"),
+      external_id: f.external_id, source: "classroom", subject_id: f.subject_id, title: f.title, body: [f.body ? cut(f.body, 7500) : "", [names.get(f.subject_id)?.teacher ? "🧑‍🏫 الدكتور: " + names.get(f.subject_id)!.teacher : "", dates(f)].filter(Boolean).join("\n")].filter(Boolean).join("\n\n"),
       files: files.length ? files : null, created_by: "classroom", status: "approved", created_at: f.published_at,
     }).select("id").single();
     if (ae) console.error("csync ann", f.external_id, ae.message);
@@ -268,7 +271,6 @@ Deno.serve(async (req) => {
   }
 
   bg((async () => {
-    const { data: subs } = await db.from("subjects").select("id, name"), names = new Map<string, string>((subs || []).map((s: any) => [s.id, s.name]));
     if (show.length) await notifyStudents(show, names).catch((e) => console.error("csync notify", e)); // قبل الملفات: رفع ملف كبير ما يأخر الإشعار
     await publishChannel(String(body.oauth || ""), names, started + 90e3);
   })());
