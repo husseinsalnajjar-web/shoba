@@ -3769,6 +3769,9 @@ const PERIODS = () => {
   const a = Object.values(m).sort((x, y) => toMin(x.start) - toMin(y.start) || x.period - y.period);
   return a.length ? a : [{ period: 0, start: "08:30", end: "10:30" }, { period: 1, start: "10:30", end: "12:30" }, { period: 2, start: "12:30", end: "14:30" }];
 };
+// فترات يوم واحد: يوم بيه أوقات خاصة (مثل محاضرات الساعة) يعرض أوقاته هو، وبقية الأيام ما تطلع بيها هذي الأوقات
+const dayPeriods = day => { const P = PERIODS(), on = P.filter(p => S.tt.some(l => l.day === day && l.period === p.period));
+  return P.filter(p => on.includes(p) || (p.period >= 0 && p.period < 9 && !on.some(o => toMin(o.start) < toMin(p.end) && toMin(p.start) < toMin(o.end)))); };
 function lectureCard(l, date, mine){
   const ch = changeOf(l.id, date);
   const badge = !ch ? "" : ch.type === "cancelled" ? `<span class="tag" style="background:#e5484d22;color:#e5484d">❌ ملغاة</span>`
@@ -3789,7 +3792,7 @@ function dayHTML(day, grp, others){
   if (onlineDays().includes(day)) return `<div class="card pad" style="margin-bottom:8px">${TI("device-laptop")} <b>يوم إلكتروني</b> — الجدول كما هو (اضغط للتكبير) 👇</div>
     <div style="margin:0 16px"><img data-zoom src="${esc(S.settings.online_image || "")}" style="width:100%;border-radius:12px;display:block;cursor:zoom-in"></div>`;
   const isToday = date === isoDate(0), nd = new Date(), nowM = nd.getHours() * 60 + nd.getMinutes();
-  return `<div class="card tl">${PERIODS().map(p => {
+  return `<div class="card tl">${dayPeriods(day).map(p => {
     const all = S.tt.filter(l => l.day === day && l.period === p.period);
     const mine = grp ? all.filter(l => (l.groups || []).includes(grp)) : [];
     const rest = grp ? all.filter(l => !(l.groups || []).includes(grp)) : all;
@@ -9157,7 +9160,7 @@ function ttDayHTML(grp){
   const { mine, rest } = ttDayList(day, grp, S.showOthers);
   const anyAll = S.tt.some(l => l.day === day && !l.replaces && (!grp || (l.groups || []).includes(grp)));
   if (!mine.length && !rest.length) return head + (anyAll && (S.ttF.subj || S.ttF.kind) ? `<div class="ttempty">${TI("filter")}<b>ماكو محاضرات تطابق الفلتر</b><button class="btn sec" id="ttclr" style="margin:8px 0 0;width:auto">مسح الفلاتر</button></div>` : `<div class="ttempty">☕<b>ماكو محاضرات${grp ? " لكروب " + grp : ""} هذا اليوم</b></div>`);
-  const P = PERIODS(), nd = new Date(), nowM = nd.getHours() * 60 + nd.getMinutes();
+  const P = dayPeriods(day), nd = new Date(), nowM = nd.getHours() * 60 + nd.getMinutes();
   const rows = P.map(p => {
     const m = mine.filter(l => l.period === p.period), r = rest.filter(l => l.period === p.period);
     if (!m.length && !r.length && grp) return { p, html: `<div class="ttfree">فراغ ☕</div>`, empty: true };
