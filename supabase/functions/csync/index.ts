@@ -539,6 +539,16 @@ Deno.serve(async (req) => {
       if (d?.ok && r?.grp_tg && g && (await tgApi("deleteMessage", { chat_id: g, message_id: r.grp_tg }))?.ok) await db.from("classroom_feed").update({ grp_tg: null }).eq("external_id", r.external_id); }
     return json({ channel: ch, result: out });
   }
+  if (body.action === "photo_post") { // صورة من موقعنا (مثل الجدول الأسبوعي) للقناة ونسخة لكروب الطلاب، بالمفتاح السري بس
+    if (!(await secretOk(body))) return json({ error: "unauthorized" }, 401);
+    const url = String(body.url || ""), caption = String(body.caption || "").slice(0, 1000);
+    if (!url.startsWith(SITE) || !/\.(png|jpe?g)$/.test(url)) return json({ error: "bad url" }, 400);
+    const g = (await setting("private_group")).match(/^-\d+$/)?.[0], extra = { caption, parse_mode: "HTML", reply_markup: KB };
+    const c = await tgApi("sendPhoto", { chat_id: await channelId(), photo: url, ...extra }), fid = c?.result?.photo?.at(-1)?.file_id;
+    if (!c?.ok) return json({ error: c?.description || "channel failed" }, 502); // ما نزلت بالقناة: ما ندز للكروب حتى ما تختلف النسختين
+    const m = g ? await tgApi("sendPhoto", { chat_id: g, photo: fid || url, ...extra }) : null;
+    return json({ channel: c.result?.message_id, group: m?.ok ? m.result?.message_id : null, group_error: m && !m.ok ? m.description : undefined });
+  }
   if (body.action === "group_copy") { // نسخ منشورات نازلة بالقناة (قبل الربط) لكروب الطلاب، بالمفتاح السري بس
     if (!(await secretOk(body))) return json({ error: "unauthorized" }, 401);
     const g = (await setting("private_group")).match(/^-\d+$/)?.[0], out: any = {}; if (!g) return json({ error: "no group" }, 400);
