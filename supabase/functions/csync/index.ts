@@ -114,13 +114,27 @@ async function driveFile(id: string, oauth: string): Promise<Blob | string> {
   }
   return err;
 }
-// منشور أقدم من يوم: تاريخه فوق قبل النص، وينزل بدون صوت
-const isOld = (r: any) => !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
+// منشور أقدم من يوم (أو عليه عبارة label مثل «تجربة رفع»): تاريخه فوق قبل النص، وينزل بدون صوت
+const isOld = (r: any) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
 function channelText(r: any, name: string) {
   const old = isOld(r);
   const L = r.mats.map((m: Mat) => `${m.k === "file" ? "📎" : "🔗"} <a href="${esc(m.url)}">${esc(cut(m.t || (m.k === "file" ? "ملف" : m.url), 80))}</a>`);
   if (r.course_url) L.push(`🏫 <a href="${esc(r.course_url)}">فتح بالكلاس روم</a>`);
-  return [old ? dates(r) + "\n" : "", `${icon(r)} <b>${esc(name || "إعلان")}</b>`, `<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", old ? "" : "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
+  return [old ? dates(r) + (r.label ? `\n🧪 <b>${esc(r.label)}</b>` : "") + "\n" : "", `${icon(r)} <b>${esc(name || "إعلان")}</b>`, `<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", old ? "" : "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
+}
+const UNTITLED = /^(ال)?إعلان بلا عنوان$/;
+// المنشورات القديمة محفوظة بدون اسم الملف: نجيبه من الدرايف حتى ينرفع باسمه وصيغته
+async function fillNames(r: any, oauth: string) {
+  let hit = false;
+  for (const m of r.mats) {
+    const id = m.k === "file" && !m.t ? driveId(m.url) : "";
+    if (!id || !oauth) continue;
+    const j: any = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=name&supportsAllDrives=true`, { headers: { Authorization: "Bearer " + oauth } }).then((x) => x.ok ? x.json() : null).catch(() => null);
+    if (j?.name) { m.t = String(j.name).slice(0, 120); hit = true; }
+  }
+  const f = r.mats.find((m: Mat) => m.k === "file" && m.t);
+  if (f && UNTITLED.test(r.title)) r.title = f.t.replace(/\.\w{2,5}$/, "");
+  return hit;
 }
 async function publishChannel(oauth: string, names: Map<string, string>, until: number) {
   const ch = await channelId(); if (!ch) return;
@@ -130,6 +144,7 @@ async function publishChannel(oauth: string, names: Map<string, string>, until: 
     const save = (x: any) => db.from("classroom_feed").update(x).eq("external_id", r.external_id);
     const fail = async (e: string) => { console.error("csync channel", r.external_id, e); await save({ err: cut(e, 300), tries: r.tries + 1, ...(r.tries + 1 >= 5 && r.tg_msg ? { done_at: new Date().toISOString() } : {}) }); };
     if (!r.tg_msg) {
+      if (await fillNames(r, oauth)) await save({ title: r.title, mats: r.mats });
       const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id) || ""), parse_mode: "HTML", disable_notification: isOld(r), reply_markup: KB, link_preview_options: { is_disabled: true } });
       if (!m?.ok) { await fail("message: " + (m?.description || "no response")); if (m?.error_code === 400 && !/chat not found|rights|member/i.test(m.description || "")) continue; return; }
       r.tg_msg = m.result.message_id; r.tries = 0; await save({ tg_msg: r.tg_msg, err: null, tries: 0 }); // محاولات ما قبل صلاحية القناة ما تنحسب على الملفات
@@ -190,7 +205,7 @@ Deno.serve(async (req) => {
   const fresh: any[] = [];
   const feedRow = (it: any, title: string, body_: string | null) => {
     const mats = matsOf(it), f = mats.find((x) => x.k === "file");
-    if (!title || /^(ال)?إعلان بلا عنوان$/.test(title)) title = f?.t.replace(/\.\w{2,5}$/, "") || "إعلان من الدكتور";
+    if (!title || UNTITLED.test(title)) title = f?.t.replace(/\.\w{2,5}$/, "") || "إعلان من الدكتور";
     if (!mats.length && it.url && !/^https:\/\/classroom\.google\.com\//.test(it.url)) mats.push({ k: /drive\.google\.com\/file/.test(it.url) ? "file" : "link", url: String(it.url).slice(0, 600), t: "" });
     const cu = [it.fallback, it.link, it.url].find((u) => /^https:\/\/classroom\.google\.com\//.test(String(u || "")));
     return { external_id: String(it.external_id), course_id: it.course_id, subject_id: m[it.course_id] ?? null, title: cut(title, 200), body: body_, published_at: it.created_at || new Date().toISOString(), due_at: null as any, course_url: cu || null, mats };
