@@ -126,8 +126,9 @@ async function notifyStudents(rows: any[], names: Map<string, Sub>) {
 
 // ===== قناة التلي =====
 const driveId = (u: string) => { try { const x = new URL(u); if (x.hostname !== "drive.google.com") return ""; return (x.pathname.match(/\/d\/([\w-]{20,})/) || [])[1] || x.searchParams.get("id") || ""; } catch { return ""; } };
-// منشور أقدم من يوم (أو عليه عبارة label مثل «تجربة رفع»): تاريخه فوق قبل النص، وينزل بدون صوت
-const isOld = (r: any) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
+// منشور قديم (أكثر من ساعة، أو عليه عبارة label): تاريخه فوق قبل النص. وأقدم من يوم ينزل بدون صوت
+const older = (r: any, h: number) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > h * 3600e3;
+const isOld = (r: any) => older(r, 1);
 function channelText(r: any, s?: Sub) {
   const old = isOld(r), body = cut(String(r.body || "").replace(new RegExp("[ \\t:：]*\\n?" + FORM_RE.source, "g"), " 👇").trim(), 2800); // روابط النماذج تصير أزرار
   const parts = [
@@ -177,7 +178,7 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
     const save = (x: any) => db.from("classroom_feed").update(x).eq("external_id", r.external_id);
     if (await fillNames(r, oauth)) await save({ title: r.title, mats: r.mats });
     // صف مفتوح وعنده tg_msg = منشور نازل نعدّل شكله بمكانه
-    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: isOld(r) }), text: channelText(r, names.get(r.subject_id)), parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
+    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 24) }), text: channelText(r, names.get(r.subject_id)), parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
     let m = await send(buttons(r));
     if (!m?.ok && /BUTTON/i.test(m?.description || "")) m = await send(KB); // رابط ما يقبله التلي كزر
     if (m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "")) await save({ tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null });
