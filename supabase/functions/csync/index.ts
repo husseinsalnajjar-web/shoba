@@ -66,9 +66,9 @@ async function tgApi(method: string, payload: any) {
   return await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: "POST", ...(form ? { body: payload } : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }) })
     .then((r) => r.json()).catch(() => null) as any;
 }
-// القناة الأساسية = رابط القناة بإعدادات التطبيق (settings.channel)
+// قناة النشر = settings.feed_channel (قناة كروب A و B). مو settings.channel: هاي القناة الرسمية للقسم وما ننشر بيها
 async function channelId() {
-  const m = (await setting("channel")).match(/(?:t\.me\/|^@)([A-Za-z]\w{3,})\/?$/);
+  const m = (await setting("feed_channel")).match(/(?:t\.me\/|^@)([A-Za-z]\w{3,})\/?$/);
   return m ? "@" + m[1] : "";
 }
 
