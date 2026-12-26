@@ -1,5 +1,5 @@
 // Supabase Edge Function: csync — مزامنة Google Classroom (سكربت Google يناديها كل 15 دقيقة)
-// كل شي ينزل بالكلاس روم: ملفات الدكتور (posts) + إعلان للمادة (announcements) + إشعار الطلاب + منشور بقناة التلي ويا الروابط والملفات.
+// كل شي ينزل بالكلاس روم: ملفات الدكتور (posts) + إعلان للمادة (announcements) + إشعار الطلاب + تبليغ بقناة التلي (نص وروابط، بدون رفع ملفات).
 // الملف (PDF/بوربوينت/وورد) هو اللي ينفتح، والروابط الثانية (يوتيوب، روابط، نماذج) تطلع كخيارات تحته.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -22,7 +22,6 @@ async function syncAuthorized(body: any) {
     const r = await fetch("https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=" + encodeURIComponent(body.oauth));
     if (!r.ok) return false;
     const t = await r.json(), mail = await setting("classroom_email");
-    console.log("csync drive scope:", /auth\/drive(\.readonly)?(\s|$)/.test(String(t.scope || ""))); // بدونها الملفات ما تنسحب للقناة
     return !!mail && !!t.email && t.email.toLowerCase() === mail.toLowerCase() && String(t.email_verified) === "true";
   }
   return await secretOk(body);
@@ -56,14 +55,30 @@ function when(d: string) { // توقيت بغداد
   return `${DAY_AR[x.getUTCDay()]} ${x.getUTCDate()}/${x.getUTCMonth() + 1}/${x.getUTCFullYear()} - ${(h + 11) % 12 + 1}:${String(x.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
 }
 const dates = (r: any) => [r.published_at ? `🗓️ تاريخ النشر: ${when(r.published_at)}` : "", r.due_at ? `⏰ آخر موعد: ${when(r.due_at)}` : ""].filter(Boolean).join("\n");
-const icon = (r: any) => /امتحان|اختبار|كوز|كويز|\bquiz\b|\bexam\b/i.test(r.title + " " + (r.body || "")) ? "📝" : r.mats.some((m: Mat) => m.k === "file") ? "📚" : "📢";
-// درجات أو حضور بأسماء الطلاب: القناة عامة، فينذكر الإعلان ورابطه بس والملف ما ينرفع بيها
-const PRIVATE_RE = /نتائج|نتيجة|درجات|الدرجة|(?:^|\s)(?:ال)?سعي(?:\s|$)|الحضور|الغياب|غيابات|اعتراض|\bgrades?\b|\bresults?\b|\bmarks?\b|attendance/i;
-const isPrivate = (r: any) => PRIVATE_RE.test([r.title, ...r.mats.map((m: Mat) => m.t)].join(" "));
+const EXAM_RE = /امتحان|اختبار|كوز|كويز|\bquiz\b|\bexam\b/i, PRIVATE_RE = /نتائج|نتيجة|درجات|الدرجة|(?:^|\s)(?:ال)?سعي(?:\s|$)|الحضور|الغياب|غيابات|اعتراض|\bgrades?\b|\bresults?\b|\bmarks?\b|attendance/i;
+const hasFile = (r: any) => r.mats.some((m: Mat) => m.k === "file");
+// عنوان التبليغ حسب نوع المنشور
+function kind(r: any) {
+  if (PRIVATE_RE.test(r.title)) return "📊 نتائج وحضور";
+  if (EXAM_RE.test(r.title) || !hasFile(r) && EXAM_RE.test(r.body || "")) return "📝 إعلان امتحان";
+  if (r.due_at) return "📌 نزل واجب";
+  if (hasFile(r)) return /محاضر|\blec(ture)?\b/i.test(r.title) ? "📚 نزلت محاضرة" : "📂 نزل ملف";
+  return "📢 إعلان";
+}
+const UNTITLED = /^(ال)?إعلان بلا عنوان$/;
+// السكربت يدز أول سطر من الإعلان بس: نجيب النص الكامل من Classroom. يرجع null إذا ما كدر
+async function fullText(ext: string, oauth: string): Promise<{ title: string; rest: string } | null> {
+  const p = String(ext).match(/^ann:(\d+):(\d+)$/);
+  if (!p || !oauth) return null;
+  const r = await fetch(`https://classroom.googleapis.com/v1/courses/${p[1]}/announcements/${p[2]}?fields=text`, { headers: { Authorization: "Bearer " + oauth } }).catch(() => null);
+  if (!r?.ok) { console.error("csync text", ext, r?.status); return null; }
+  const t = String((await r.json())?.text || "").trim();
+  const i = t.indexOf("\n"), first = (i < 0 ? t : t.slice(0, i)).trim();
+  return first.length > 150 ? { title: cut(first, 120), rest: t } : { title: first, rest: i < 0 ? "" : t.slice(i).trim() };
+}
 
 async function tgApi(method: string, payload: any) {
-  const form = payload instanceof FormData;
-  return await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: "POST", ...(form ? { body: payload } : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }) })
+  return await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
     .then((r) => r.json()).catch(() => null) as any;
 }
 // قناة النشر = settings.feed_channel (قناة كروب A و B). مو settings.channel: هاي القناة الرسمية للقسم وما ننشر بيها
@@ -86,9 +101,10 @@ async function notifyStudents(rows: any[], names: Map<string, Sub>) {
     if (p?.muted) continue;
     const mine = p && Array.isArray(p.subjects) && p.subjects.length ? rows.filter((r) => p.subjects.includes(r.subject_id)) : rows;
     if (!mine.length) continue;
+    const one = mine[0], sb = names.get(one.subject_id);
     const text = mine.length === 1
-      ? `${icon(mine[0])} ${names.get(mine[0].subject_id)?.name || "إعلان"}${names.get(mine[0].subject_id)?.teacher ? "\n🧑‍🏫 " + names.get(mine[0].subject_id)!.teacher : ""}\n${mine[0].title}${mine[0].body ? "\n" + cut(mine[0].body, 300) : ""}\n${dates(mine[0])}`
-      : `📢 جديد الكلاس روم (${mine.length})\n` + mine.slice(0, 8).map((r) => `• ${names.get(r.subject_id)?.name || ""}${names.get(r.subject_id)?.teacher ? ` (${names.get(r.subject_id)!.teacher})` : ""}: ${cut(r.title, 90)}`).join("\n") + (mine.length > 8 ? "\n…" : "");
+      ? [`${kind(one)} | ${sb?.name || ""}`, sb?.teacher ? `🧑‍🏫 ${sb.teacher}` : "", "", one.title, one.body ? cut(one.body, 600) : "", "", dates(one)].filter((x, i, a) => x || (a[i - 1] && i < a.length - 1)).join("\n")
+      : `📢 جديد المواد (${mine.length})\n\n` + mine.slice(0, 8).map((r) => `${kind(r)} | ${names.get(r.subject_id)?.name || ""}\n${cut(r.title, 90)}`).join("\n\n") + (mine.length > 8 ? "\n…" : "");
     const chat = Number(id) < -1e13 ? real.get(id) : id; // حساب الموقع: نوصل للتلي المربوط بيه
     if (bot.has(id) && chat && !sent.has(String(chat))) { sent.add(String(chat)); jobs.push(() => tgApi("sendMessage", { chat_id: chat, text, reply_markup: KB, link_preview_options: { is_disabled: true } })); }
     if (VAPID_PRIVATE) for (const w of (push || []).filter((x: any) => String(x.tg_id) === id)) {
@@ -102,29 +118,33 @@ async function notifyStudents(rows: any[], names: Map<string, Sub>) {
 
 // ===== قناة التلي =====
 const driveId = (u: string) => { try { const x = new URL(u); if (x.hostname !== "drive.google.com") return ""; return (x.pathname.match(/\/d\/([\w-]{20,})/) || [])[1] || x.searchParams.get("id") || ""; } catch { return ""; } };
-const MAX = 48 * 1024 * 1024; // حد البوت 50MB
-async function driveFile(id: string, oauth: string): Promise<Blob | string> {
-  let err = "";
-  for (const u of [`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`]) {
-    const r = await fetch(u, { headers: { Authorization: "Bearer " + oauth } }).catch(() => null);
-    if (!r) { err = "network"; continue; }
-    if (!r.ok || /text\/html|application\/json/.test(r.headers.get("content-type") || "")) { err = "drive " + r.status; await r.body?.cancel(); continue; }
-    if (Number(r.headers.get("content-length") || 0) > MAX) { await r.body?.cancel(); return "big"; }
-    const b = await r.blob();
-    return b.size > MAX ? "big" : b.size ? b : "empty";
-  }
-  return err;
-}
 // منشور أقدم من يوم (أو عليه عبارة label مثل «تجربة رفع»): تاريخه فوق قبل النص، وينزل بدون صوت
 const isOld = (r: any) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
 function channelText(r: any, s?: Sub) {
-  const old = isOld(r);
-  const L = r.mats.map((m: Mat) => `${m.k === "file" ? "📎" : "🔗"} <a href="${esc(m.url)}">${esc(cut(m.t || (m.k === "file" ? "ملف" : m.url), 80))}</a>`);
-  if (r.course_url) L.push(`🏫 <a href="${esc(r.course_url)}">فتح بالكلاس روم</a>`);
-  return [old ? dates(r) + (r.label ? `\n🧪 <b>${esc(r.label)}</b>` : "") + "\n" : "", `${icon(r)} ${s ? "المادة: " : ""}<b>${esc(s?.name || "إعلان")}</b>`, s?.teacher ? `🧑‍🏫 الدكتور: <b>${esc(s.teacher)}</b>` : "", `\n<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", old ? "" : "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
+  const old = isOld(r), body = r.body ? cut(r.body, 2800) : "";
+  const parts = [
+    old ? dates(r) + (r.label ? `\n🧪 ${esc(r.label)}` : "") : "",
+    `<b>${kind(r)}</b>` + (s ? `\n<blockquote>المادة: <b>${esc(s.name)}</b>${s.teacher ? `\nالدكتور: <b>${esc(s.teacher)}</b>` : ""}</blockquote>` : ""),
+    `<b>${esc(r.title)}</b>`,
+    body.length > 900 ? `<blockquote expandable>${esc(body)}</blockquote>` : esc(body),
+    hasFile(r) ? "📥 الملف في التطبيق، قسم ملفات الدكاترة" : "",
+    old ? "" : dates(r),
+  ];
+  return parts.filter(Boolean).join("\n\n");
 }
-const UNTITLED = /^(ال)?إعلان بلا عنوان$/;
-// المنشورات القديمة محفوظة بدون اسم الملف: نجيبه من الدرايف حتى ينرفع باسمه وصيغته
+// الروابط أزرار تحت التبليغ (تسجيل، امتحان، اعتراض...). ملفات الدرايف ما تنحط بالقناة
+const LINK_NAMES: [RegExp, string][] = [[/اعتراض/, "✋ رابط الاعتراض"], [/حضور|غياب/, "✅ رابط الحضور"], [/تسجيل|regist/i, "🖊️ رابط التسجيل"], [EXAM_RE, "📝 رابط الامتحان"]];
+function buttons(r: any) {
+  const used = new Set<string>(), rows: any[] = [];
+  for (const m of r.mats.filter((x: Mat) => x.k !== "file").slice(0, 6)) {
+    const form = /^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(m.url), find = (t: string) => LINK_NAMES.find(([re]) => re.test(t))?.[1];
+    let name = (form && (find(m.t) || find(r.title))) || "🔗 " + cut(m.t || "فتح الرابط", 45);
+    if (used.has(name)) name = "🔗 " + cut(m.t || "رابط " + (rows.length + 1), 45);
+    used.add(name); rows.push([{ text: name, url: m.url }]);
+  }
+  return { inline_keyboard: [...rows, ...KB.inline_keyboard] };
+}
+// المنشورات القديمة محفوظة بدون اسم الملف: نجيبه من الدرايف حتى نعرف العنوان
 async function fillNames(r: any, oauth: string) {
   let hit = false;
   for (const m of r.mats) {
@@ -139,37 +159,31 @@ async function fillNames(r: any, oauth: string) {
 }
 async function publishChannel(oauth: string, names: Map<string, Sub>, until: number) {
   const ch = await channelId(); if (!ch) return;
-  const { data: open } = await db.from("classroom_feed").select("*").is("done_at", null).order("published_at").limit(15);
+  const { data: open } = await db.from("classroom_feed").select("*").is("done_at", null).order("published_at").limit(20);
   for (const r of open || []) {
     if (Date.now() > until) return; // الباقي بالمزامنة الجاية
     const save = (x: any) => db.from("classroom_feed").update(x).eq("external_id", r.external_id);
-    const fail = async (e: string) => { console.error("csync channel", r.external_id, e); await save({ err: cut(e, 300), tries: r.tries + 1, ...(r.tries + 1 >= 5 && r.tg_msg ? { done_at: new Date().toISOString() } : {}) }); };
-    if (!r.tg_msg) {
-      if (await fillNames(r, oauth)) await save({ title: r.title, mats: r.mats });
-      const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id)), parse_mode: "HTML", disable_notification: isOld(r), reply_markup: KB, link_preview_options: { is_disabled: true } });
-      if (!m?.ok) { await fail("message: " + (m?.description || "no response")); if (m?.error_code === 400 && !/chat not found|rights|member/i.test(m.description || "")) continue; return; }
-      r.tg_msg = m.result.message_id; r.tries = 0; await save({ tg_msg: r.tg_msg, err: null, tries: 0 }); // محاولات ما قبل صلاحية القناة ما تنحسب على الملفات
+    if (await fillNames(r, oauth)) await save({ title: r.title, mats: r.mats });
+    // صف مفتوح وعنده tg_msg = منشور نازل نعدّل شكله بمكانه
+    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: isOld(r) }), text: channelText(r, names.get(r.subject_id)), parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
+    let m = await send(buttons(r));
+    if (!m?.ok && /BUTTON/i.test(m?.description || "")) m = await send(KB); // رابط ما يقبله التلي كزر
+    if (m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "")) await save({ tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null });
+    else {
+      const e = m?.description || "no response"; console.error("csync channel", r.external_id, e);
+      await save({ err: cut(e, 300), tries: r.tries + 1 });
+      if (m?.error_code !== 400 || /chat not found|rights|member/i.test(e)) return; // ضغط أو صلاحية: نعيد بالمزامنة الجاية
     }
-    const files = isPrivate(r) ? [] : r.mats.filter((m: Mat) => m.k === "file" && driveId(m.url));
-    if (files.length && !oauth) { await save({ err: "no oauth: links only", done_at: new Date().toISOString() }); continue; }
-    let stop = false; const skipped: string[] = [];
-    for (let i = r.files_sent; i < files.length; i++) {
-      if (Date.now() > until) return;
-      const b = await driveFile(driveId(files[i].url), oauth);
-      if (typeof b === "string") {
-        if (b !== "big" && b !== "empty" && r.tries < 3) { await fail(`${b}: ${files[i].t}`); stop = true; break; }
-        skipped.push(`${b}: ${files[i].t}`); // الرابط موجود بالرسالة، فنكمّل بدون الملف
-      } else {
-        const fd = new FormData();
-        fd.append("chat_id", ch); fd.append("document", b, files[i].t || "file"); const sb = names.get(r.subject_id); fd.append("caption", [r.label ? "🧪 " + r.label : "", sb ? "📚 " + sb.name : "", sb?.teacher ? "🧑‍🏫 " + sb.teacher : ""].filter(Boolean).join("\n")); fd.append("disable_notification", "true");
-        fd.append("reply_parameters", JSON.stringify({ message_id: r.tg_msg, allow_sending_without_reply: true }));
-        const d = await tgApi("sendDocument", fd);
-        if (!d?.ok) { await fail("document: " + (d?.description || "no response")); stop = true; break; }
-      }
-      await save({ files_sent: i + 1 });
-    }
-    if (!stop) await save({ done_at: new Date().toISOString(), err: skipped.length ? cut(skipped.join(" | "), 300) : null });
-    await sleep(1200);
+    await sleep(3100); // حد التلي 20 رسالة بالدقيقة للقناة
+  }
+}
+// إعلانات قديمة محفوظة بأول سطر بس: نكمّل نصها بملفات الدكاترة وبالطابور (مرة وحدة لكل إعلان)
+async function backfillText(oauth: string) {
+  const { data } = await db.from("posts").select("id, external_id").eq("source", "classroom").like("external_id", "ann:%").is("note", null).limit(20);
+  for (const p of data || []) {
+    const t = await fullText(p.external_id, oauth); if (!t) continue;
+    await db.from("posts").update({ note: t.rest }).eq("id", p.id);
+    if (t.rest) await db.from("classroom_feed").update({ body: t.rest }).eq("external_id", p.external_id).is("body", null);
   }
 }
 
@@ -212,18 +226,21 @@ Deno.serve(async (req) => {
     return { external_id: String(it.external_id), course_id: it.course_id, subject_id: m[it.course_id] ?? null, title: cut(title, 200), body: body_, published_at: it.created_at || new Date().toISOString(), due_at: null as any, course_url: cu || null, mats };
   };
   for (const it of items) {
-    const sel = pick(it), title = String(it.title || "").trim();
-    const note = String(it.note || "").replace(EXTRA_RE, "").trim() || null;
+    const sel = pick(it); let title = String(it.title || "").trim();
+    let note = String(it.note || "").replace(EXTRA_RE, "").trim() || null;
     const cur: any = old.get(it.external_id);
     if (!cur) {
       if (known.has(String(it.external_id))) continue; // انشاف قبل (أو المالك حذفه): ما يرجع
+      const full = await fullText(it.external_id, String(body.oauth || ""));
+      if (full) { title = full.title || title; note = full.rest; }
+      const row = feedRow(it, title, note || null);
       const { error } = await db.from("posts").insert({
         external_id: it.external_id, course_id: it.course_id, subject_id: m[it.course_id] ?? null,
-        section: "doctor", title: it.title, note, url: sel.url, type: sel.type || "link", links: sel.links,
+        section: "doctor", title: row.title, note, url: sel.url, type: sel.type || "link", links: sel.links,
         source: "classroom", created_at: it.created_at,
       });
       if (error) { console.error("csync post", it.external_id, error.message); continue; }
-      added++; fresh.push(feedRow(it, title, note));
+      added++; fresh.push(row);
       continue;
     }
     // منشور قديم انضاف قبل هالتحديث: نصلّحه مرة وحدة، بشرط محد غيّر رابطه يدوياً
@@ -271,7 +288,8 @@ Deno.serve(async (req) => {
   }
 
   bg((async () => {
-    if (show.length) await notifyStudents(show, names).catch((e) => console.error("csync notify", e)); // قبل الملفات: رفع ملف كبير ما يأخر الإشعار
+    if (show.length) await notifyStudents(show, names).catch((e) => console.error("csync notify", e));
+    await backfillText(String(body.oauth || ""));
     await publishChannel(String(body.oauth || ""), names, started + 90e3);
   })());
   return json({ ok: true, added, fixed, announcements: show.length, deadlines: dls.length });
