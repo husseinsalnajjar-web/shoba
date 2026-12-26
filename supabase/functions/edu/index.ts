@@ -336,11 +336,11 @@ async function onGroupCmd(m: any, t: string) {
   if (m.sender_chat) return say("⚠️ حسابك مخفي كمشرف، فلا أعرف من أنت. أوقف «البقاء مجهولاً» من صلاحياتك ثم أعد الأمر.");
   const { data: a } = await db.from("admins").select("role").eq("tg_id", m.from?.id).maybeSingle();
   if (a?.role !== "owner") return; // للمالك فقط
-  if (c[1].toLowerCase() === "unlink") { await db.from("settings").delete().eq("key", "private_group").eq("value", String(m.chat.id)); return say("✅ أُلغي الربط، ولن تنزل قوائم النتائج هنا."); }
+  if (c[1].toLowerCase() === "unlink") { await db.from("settings").delete().eq("key", "private_group").eq("value", String(m.chat.id)); return say("✅ أُلغي الربط، ولن ينشر البوت هنا."); }
   const g: any = (await tgApi("getChat", { chat_id: m.chat.id }))?.result;
   if (!g || g.username || g.active_usernames?.length) return say("⚠️ هذه المجموعة عامة ولها رابط ظاهر للجميع. اجعلها خاصة أولاً، ثم أعد الأمر.");
   const { error } = await db.from("settings").upsert({ key: "private_group", value: String(m.chat.id) }, { onConflict: "key" });
-  return say(error ? "حدث خطأ، أعد المحاولة بعد قليل." : "✅ تم الربط. ستنزل هنا قوائم النتائج والحضور الكاملة عند نشرها في Classroom.");
+  return say(error ? "حدث خطأ، أعد المحاولة بعد قليل." : "✅ تم الربط. سينزل هنا كل منشور ينشره البوت في القناة، وقوائم النتائج والحضور الكاملة.");
 }
 async function onMsg(m: any) {
   const t = String(m?.text || "").trim();

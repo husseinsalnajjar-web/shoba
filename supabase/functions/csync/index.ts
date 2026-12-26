@@ -296,8 +296,24 @@ async function fillNames(r: any, oauth: string) {
   if (f && UNTITLED.test(r.title)) r.title = f.t.replace(/\.\w{2,5}$/, "");
   return hit;
 }
+// نسخة من منشور القناة بكروب الطلاب: جديد ينرسل، والمعدّل يتعدل بمكانه ومعه رد بالجديد. ما بيها أسماء (النتائج تنزل كاملة من publishPrivate)
+async function mirrorGroup(to: string, r: any, s?: Sub) {
+  const go = async (method: string, x: any) => {
+    let m = await tgApi(method, { chat_id: to, ...x }); const w = m?.parameters?.retry_after;
+    if (w && w <= 15) { await sleep(w * 1000 + 500); m = await tgApi(method, { chat_id: to, ...x }); }
+    if (!m?.ok && !/not modified|not found/i.test(m?.description || "")) console.error("csync mirror", r.external_id, m?.description || "no response");
+    if (m?.parameters?.migrate_to_chat_id) await db.from("settings").update({ value: String(m.parameters.migrate_to_chat_id) }).eq("key", "private_group");
+    return m?.result?.message_id ?? null;
+  };
+  const full = card({ ...r, edit: null }, s);
+  if (r.grp_tg) await go("editMessageText", { message_id: r.grp_tg, ...full });
+  else if (!r.tg_msg) return await go("sendMessage", { disable_notification: older(r, 24), ...full });
+  if (r.edit) await go("sendMessage", { ...(r.grp_tg ? { reply_parameters: { message_id: r.grp_tg, allow_sending_without_reply: true } } : {}), ...card(r, s) });
+  return r.grp_tg ?? null;
+}
 async function publishChannel(oauth: string, names: Map<string, Sub>, until: number) {
   const ch = await channelId(); if (!ch) return;
+  const group = (await setting("private_group")).match(/^-\d+$/)?.[0] || "";
   const { data: open } = await db.from("classroom_feed").select("*").is("done_at", null).order("published_at").limit(20);
   for (const r of open || []) {
     if (Date.now() > until) return; // الباقي بالمزامنة الجاية
@@ -314,7 +330,9 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
       const d = await tgApi("sendMessage", { chat_id: ch, reply_parameters: { message_id: r.tg_msg, allow_sending_without_reply: true }, ...card(r, names.get(r.subject_id)) });
       if (!d?.ok) m = d || { description: "no response" };
     }
-    if (m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "")) await save({ tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null, edit: null });
+    const ok = m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "");
+    if (ok && group && r.grp !== "open" && !r.grp_msgs && !r.ai?.private && !PRIVATE_RE.test(r.title)) r.grp_tg = await mirrorGroup(group, r, names.get(r.subject_id)).catch((e) => { console.error("csync mirror", e); return r.grp_tg ?? null; });
+    if (ok) await save({ grp_tg: r.grp_tg ?? null, tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null, edit: null });
     else {
       const e = m?.description || "no response"; console.error("csync channel", r.external_id, e);
       await save({ err: cut(e, 300), tries: r.tries + 1 });
@@ -390,7 +408,9 @@ Deno.serve(async (req) => {
   if (body.action === "channel_delete") { // مسح رسائل محددة نزلها البوت بقناة النشر (بالمفتاح السري بس)
     if (!(await secretOk(body))) return json({ error: "unauthorized" }, 401);
     const ids = (Array.isArray(body.ids) ? body.ids : []).filter((n: any) => Number.isInteger(n) && n > 0).slice(0, 20), ch = await channelId(), out: any = {};
-    for (const id of ids) { const d = await tgApi("deleteMessage", { chat_id: ch, message_id: id }); out[id] = d?.ok ? "deleted" : d?.description || "failed"; }
+    for (const id of ids) { const d = await tgApi("deleteMessage", { chat_id: ch, message_id: id }); out[id] = d?.ok ? "deleted" : d?.description || "failed";
+      const { data: r } = await db.from("classroom_feed").select("external_id, grp_tg").eq("tg_msg", id).maybeSingle(), g = await setting("private_group"); // ونسختها بالكروب
+      if (d?.ok && r?.grp_tg && g && (await tgApi("deleteMessage", { chat_id: g, message_id: r.grp_tg }))?.ok) await db.from("classroom_feed").update({ grp_tg: null }).eq("external_id", r.external_id); }
     return json({ channel: ch, result: out });
   }
   if (body.action !== "classroom_sync") return json({ error: "unknown action" }, 400);
