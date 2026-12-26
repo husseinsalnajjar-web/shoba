@@ -1,5 +1,6 @@
 // Supabase Edge Function: acct — حسابين بنفس الاسم (الطالب يختار ويحذف واحد)
-// نفس الكروب + نفس أول 3 كلمات من الاسم. الاسم الثلاثي ما يتشابه، فيحذف مباشرة اللي يختاره الطالب.
+// منو يعتبر حساب ثاني: دالة acct_dups بالقاعدة (نفس الاسم الثلاثي، حتى لو الكروب مختلف). المالك مستثنى.
+// إذا اختار حساب الموقع: التلي يفتحله حسابه المختار (dup_open) أو يرجع لحساب التلي (dup_back).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -29,34 +30,36 @@ async function verifyWebToken(t: string) {
 }
 const tgApi = (m: string, b: any) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${m}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => null);
 
-const normName = (s: string) => String(s || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().split(/\s+/).slice(0, 3).join(" ");
+const makeWebToken = async (u: any) => { const p = b64u(enc.encode(JSON.stringify({ id: u.tg_id, u: u.username || null, f: u.first_name || null, l: null, exp: Math.floor(Date.now() / 1000) + 180 * 86400 })));
+  return p + "." + b64u(new Uint8Array(await hmac(enc.encode("web:" + BOT_TOKEN), p))); };
 async function dupFind(uid: number) {
   const { data: me } = await db.from("students").select("tg_id, full_name, username, grp").eq("tg_id", uid).maybeSingle();
-  if (!me?.full_name || !me.grp) return { me: null as any, list: [] as any[] };
-  // المالك معفي: يگدر يبقى عنده أكثر من حساب
-  { const { data: ad } = await db.from("admins").select("role").eq("tg_id", uid).maybeSingle(); if (ad?.role === "owner") return { me: null as any, list: [] as any[] }; }
-  const k = normName(me.full_name); if (k.split(" ").length < 2) return { me, list: [] };
-  const { data: same } = await db.from("students").select("tg_id, full_name, username, grp, updated_at").eq("grp", me.grp).neq("tg_id", uid);
-  const C = (same || []).filter((x: any) => normName(x.full_name) === k);
-  if (!C.length) return { me, list: [] };
-  const { data: lk } = await db.from("tg_links").select("web_id, tg_id").or(`web_id.eq.${uid},tg_id.eq.${uid}`);
-  const linked = new Set((lk || []).flatMap((x: any) => [Number(x.web_id), Number(x.tg_id)]));
+  if (!me?.full_name) return { me: null as any, list: [] as any[] };
+  const { data: C, error } = await db.rpc("acct_dups", { p_uid: uid }); if (error) throw new Error(error.message);
+  if (!C?.length) return { me, list: [] as any[] };
   const { data: hs } = await db.rpc("dm_hashes", { ids: C.map((x: any) => Number(x.tg_id)) });
-  const un = (x: any) => String(x || "").toLowerCase();
-  return { me, list: C.map((x: any) => ({ id: Number(x.tg_id), h: (hs as any)?.[String(x.tg_id)] as string, name: x.full_name, username: x.username, kind: Number(x.tg_id) > 0 ? "tg" : "web", at: x.updated_at,
-    // الحذف المباشر فقط للحساب المربوط أو بنفس اليوزر. غيره يحتاج موافقة المالك (حتى ما أحد يحذف حساب غيره باسمه)
-    sure: linked.has(Number(x.tg_id)) || (!!me.username && un(me.username) === un(x.username)) })) };
+  // الحذف المباشر فقط للحساب المربوط أو بنفس اليوزر. غيره يحتاج موافقة المالك (حتى ما أحد يحذف حساب غيره باسمه)
+  return { me, list: C.map((x: any) => ({ id: Number(x.tg_id), h: (hs as any)?.[String(x.tg_id)] as string, name: x.full_name, username: x.username, grp: x.grp, kind: Number(x.tg_id) > 0 ? "tg" : "web", at: x.updated_at, sure: !!x.sure })) };
 }
+const keptOf = async (uid: number) => { const { data } = await db.rpc("dup_kept", { p_uid: uid }); return Array.isArray(data) ? data[0] || null : null; };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let body: any = {}; try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
-  const user = (await verifyTelegram(body.initData)) || (await verifyWebToken(body.webToken));
+  const tgu = await verifyTelegram(body.initData), user = tgu || (await verifyWebToken(body.webToken));
   if (!user) return json({ error: "سجّل دخولك أول" }, 401);
   const uid = Number(user.id), A = String(body.action || ""), P = body.payload || {};
   if (A === "dup_check") {
     const { me, list } = await dupFind(uid);
-    return json({ ok: true, me: me ? { name: me.full_name, username: me.username, kind: uid > 0 ? "tg" : "web" } : null, list: list.map(({ id, ...x }) => x) });
+    const k = !me && tgu ? await keptOf(uid) : null;
+    return json({ ok: true, kept: k ? { name: k.full_name, username: k.username, grp: k.grp } : undefined, me: me ? { name: me.full_name, username: me.username, grp: me.grp, kind: uid > 0 ? "tg" : "web" } : null, list: list.map(({ id, ...x }) => x) });
+  }
+  // اختار حساب الموقع وفتح من التلي: نفتحله حسابه المختار بالمتصفح، أو يرجع لحساب التلي
+  if (A === "dup_open" || A === "dup_back") {
+    const k = tgu ? await keptOf(uid) : null; if (!k) return json({ error: "ما لگينا حساب ثاني" }, 404);
+    if (A === "dup_open") return json({ ok: true, token: await makeWebToken(k) });
+    const { data, error } = await db.rpc("dup_back", { p_uid: uid, p_user: tgu.username || null }); if (error || !data) return json({ error: "ما گدرنا نرجعه، جرّب مرة ثانية" }, 500);
+    return json({ ok: true });
   }
   if (A === "dup_delete") {
     const { me, list } = await dupFind(uid); if (!me || !list.length) return json({ error: "ماكو حساب ثاني بنفس اسمك" }, 400);

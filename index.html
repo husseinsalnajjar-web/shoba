@@ -15683,9 +15683,10 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
     const j = await r.json().catch(() => ({ error: "خطأ بالاتصال" })); if (!r.ok || j.error) throw new Error(j.error || "خطأ"); return j; };
   const dupRun = async () => { if (!authed() || dupRun.done) return; if (document.querySelector("#tourLayer,#ngate,.sheet-bg,#qtour")) { setTimeout(dupRun, 3000); return; } dupRun.done = 1;
     let r; try { r = await acctApi("dup_check", {}); } catch(e){ return; }
+    if (r.kept) return keptSheet(r.kept);
     if (!r.me || !(r.list || []).length) return;
     const how = k => k === "tg" ? "تفتحه من التلي (بوت البوصلة)" : "تفتحه من المتصفح (رابط الموقع)";
-    const card = (x, me) => `<div class="dupc${me ? " me" : ""}"><div class="badge">${TI(x.kind === "tg" ? "brand-telegram" : "world")}</div><div><b>${me ? "هذا الحساب (فاتح بيه هسه)" : "الحساب الثاني"}</b><small>${how(x.kind)}${x.username ? ` • @${esc(x.username)}` : ""}${x.at && !me ? ` • آخر مرة انفتح ${agoAr(x.at)}` : ""}</small></div></div>`;
+    const card = (x, me) => `<div class="dupc${me ? " me" : ""}"><div class="badge">${TI(x.kind === "tg" ? "brand-telegram" : "world")}</div><div><b>${me ? "هذا الحساب (فاتح بيه هسه)" : "الحساب الثاني"}</b><small>${how(x.kind)}${x.username ? ` • @${esc(x.username)}` : ""}${x.grp ? ` • كروب ${esc(x.grp)}` : ""}${x.at && !me ? ` • آخر مرة انفتح ${agoAr(x.at)}` : ""}</small></div></div>`;
     sheet(`${TI("users")} عندك حسابين بنفس اسمك`, `<p class="hint2" style="margin:0 16px 10px;line-height:1.8">سجّلت مرتين باسم <b>${esc(r.me.name)}</b>. لازم تختار حساب واحد يبقى، والثاني ينحذف. ما تگدر تكمّل بالتطبيق قبل ما تختار.</p>
       ${card(r.me, true)}${r.list.map(x => card(x, false)).join("")}
       <p class="hint2" style="margin:10px 16px 0;line-height:1.7">💡 إذا ما تعرف، خلّي الحساب اللي فاتح بيه هسه. هو اللي تستخدمه.</p>
@@ -15702,6 +15703,18 @@ new MutationObserver(() => syncBack()).observe(document.body, { childList: true 
         catch(e){ toast(e.message); } };
       el.querySelector("#dupkeep").onclick = () => run(false);
       const ot = el.querySelector("#dupother"); if (ot) ot.onclick = () => run(true); }); };
+  // اختار حساب الموقع قبل: بالتلي نفتحله حسابه المختار، أو يرجع لحساب التلي
+  const keptSheet = k => sheet(`${TI("user")} حسابك المختار هو حساب الموقع`, `<p class="hint2" style="margin:0 16px 10px;line-height:1.8">اخترت سابقاً الإبقاء على حساب واحد، وهو هذا الحساب:</p>
+      <div class="dupc me"><div class="badge">${TI("world")}</div><div><b>${esc(k.name)}</b><small>${k.username ? `<span dir="ltr">@${esc(k.username)}</span>` : ""}${k.grp ? ` • ${esc(k.grp)}` : ""}</small></div></div>
+      <button class="btn" id="kpo">${TI("world")} فتح حسابي في المتصفح</button>
+      <button class="btn sec" id="kpb" style="margin-top:8px">استخدام حساب تيليجرام بدلاً منه</button>`, el => {
+      el.querySelector("[data-x]")?.remove(); el.parentElement.addEventListener("click", e => { if (e.target === el.parentElement) e.stopImmediatePropagation(); }, true);
+      el.querySelector("#kpo").onclick = async () => { try { const q = await acctApi("dup_open", {}); tg.openLink(SITE + "?t=" + encodeURIComponent(q.token)); } catch(e){ toast(e.message); } };
+      el.querySelector("#kpb").onclick = async () => { if (!confirm(T("سيبقى حساب تيليجرام فقط، ويُحذف حساب الموقع. هل أنت متأكد؟"))) return;
+        try { await acctApi("dup_back", {}); toast("تم ✅"); setTimeout(() => location.reload(), 800); } catch(e){ toast(e.message); } }; });
+  // بالتلي نفحصه أول شي، قبل شاشة الاسم والكروب. وبعد التسجيل نفحص إذا صار عنده حسابين
+  if (inTG) setTimeout(async () => { try { const r = await acctApi("dup_check", {}); if (r.kept) { dupRun.done = 1; keptSheet(r.kept); } } catch(e){} }, 600);
+  { const _apiD = api; api = async function(a){ const r = await _apiD.apply(this, arguments); if (a === "set_group" && r && r.ok && !r.need_request && !document.querySelector("#kpo")) { dupRun.done = 0; setTimeout(dupRun, 1500); } return r; }; }
   setTimeout(dupRun, 2500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(dupRun, 1500); });
   { const st = document.createElement("style"); st.textContent = `.dupc{display:flex;gap:12px;align-items:center;margin:0 16px 8px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}.dupc.me{border-color:#22c55e;box-shadow:inset 0 0 0 1px #22c55e}.dupc b{display:block;font-size:14.5px}.dupc small{color:var(--hint);font-size:12.5px;line-height:1.6}`; document.head.appendChild(st); }
 
