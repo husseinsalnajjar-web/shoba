@@ -265,7 +265,7 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
     await arrange(r, oauth);
     const { data: post } = await db.from("posts").select("id").eq("external_id", r.external_id).maybeSingle(); r.post_id = post?.id;
     // صف مفتوح وعنده tg_msg = منشور نازل نعدّل شكله بمكانه
-    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 3) }), ...card(r, names.get(r.subject_id), kb) });
+    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 24) }), ...card(r, names.get(r.subject_id), kb) });
     let m = await send(buttons(r));
     if (!m?.ok && /BUTTON/i.test(m?.description || "")) m = await send(KB); // رابط ما يقبله التلي كزر
     if (m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "")) await save({ tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null });
@@ -376,6 +376,8 @@ Deno.serve(async (req) => {
 
   // إعلان للمادة بالتطبيق + طابور القناة. الصف غير المربوط بمادة ما ينشر، ومنشور أقدم من يومين (صف انربط جديد) ينحفظ بالملفات بس
   const show: any[] = [];
+  const textIds = new Set(items.filter((i: any) => i.text).map((i: any) => String(i.external_id))); // النصي وقته وقت النشر الفعلي. المرفق وقته وقت الكتابة (ممكن مجدول) فما نحكم عليه
+  const stale = (r: any) => textIds.has(r.external_id) && older(r, 3);
   const { data: subs } = await db.from("subjects").select("id, name, teacher");
   const names = new Map<string, Sub>((subs || []).map((s: any) => [s.id, { name: String(s.name || ""), teacher: String(s.teacher || "").trim() }]));
   for (const f of fresh) {
@@ -390,13 +392,13 @@ Deno.serve(async (req) => {
       files: files.length ? files : null, created_by: "classroom", status: "approved", created_at: f.published_at,
     }).select("id").single();
     if (ae) console.error("csync ann", f.external_id, ae.message);
-    else { await db.from("ann_meta").upsert({ ann_id: a.id, notify: !older(f, 3), notified_at: new Date().toISOString() }); await db.from("classroom_feed").update({ ann_id: a.id }).eq("external_id", f.external_id); }
+    else { await db.from("ann_meta").upsert({ ann_id: a.id, notify: !stale(f), notified_at: new Date().toISOString() }); await db.from("classroom_feed").update({ ann_id: a.id }).eq("external_id", f.external_id); }
     show.push({ ...f, post_id: postId.get(f.external_id), ann_id: a?.id });
   }
 
   bg((async () => {
     await Promise.all(show.map((r) => arrange(r, String(body.oauth || ""))));
-    const now_ = show.filter((r) => !older(r, 3)); // شي نازل من ساعات (مثل امتحان خلص): ينزل بالقناة والتطبيق بدون إشعار
+    const now_ = show.filter((r) => !stale(r)); // نازل من ساعات (مثل امتحان خلص): ينزل بالقناة والتطبيق بدون إشعار
     if (now_.length) await notifyStudents(now_, names).catch((e) => console.error("csync notify", e));
     await backfillText(String(body.oauth || ""));
     await publishChannel(String(body.oauth || ""), names, started + 90e3);
