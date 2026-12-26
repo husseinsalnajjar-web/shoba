@@ -160,8 +160,10 @@ function checkAi(j: any, r: any, links: Mat[]) {
   let image = String(j?.image || "").replace(/\s+/g, " ").trim(); if (/\d|[٠-٩]|https?:|@/.test(image) || image.length > 90 || j?.private) image = "";
   return { image, private: !!j?.private, kind: kd === "lecture" && !/محاضر|فصل|\blec|chapter/i.test([r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" ")) ? "" : kd, headline, points: points.length > 1 ? points : [], links: lk };
 }
+// ai.retry = Gemini كان مزدحم: المنشور ينزل بنص الدكتور، وكل مزامنة نعيد المحاولة (لحد ساعة) ونعدّله بمكانه
+const canAsk = (r: any) => !r.ai || (r.ai.retry && r.ai.retry < 12 && Date.now() - r.ai.at > 4 * 60e3);
 async function arrange(r: any, oauth: string) {
-  if (r.ai || !oauth || PRIVATE_RE.test(r.title)) return false; // النتائج والحضور ما تروح للذكاء
+  if (!canAsk(r) || !oauth || PRIVATE_RE.test(r.title)) return false; // النتائج والحضور ما تروح للذكاء
   const links = linkMats(r), body = String(r.body || ""), pic = r.mats.find((m: Mat) => m.k === "file" && fileType(m.t) === "image" && driveId(m.url));
   if (body.length < 40 && !links.length && !pic) return false; // «lab 3» ما يحتاج ترتيب
   const text = `تاريخ النشر: ${r.published_at ? when(r.published_at) : ""}\nالعنوان: ${r.title}\nالمرفقات: ${r.mats.filter((m: Mat) => m.k === "file").map((m: Mat) => m.t).join("، ") || "لا يوجد"}\nالروابط:\n${links.map((m, i) => `${i + 1}. ${m.t || "بدون اسم"} (${m.url.slice(0, 80)})`).join("\n") || "لا يوجد"}\n\nالنص:\n${body.slice(0, 6000)}`;
@@ -171,11 +173,11 @@ async function arrange(r: any, oauth: string) {
     if (b && b.length < 5e6) { let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); parts.push({ inlineData: { mimeType: (q!.headers.get("content-type") || "image/jpeg").split(";")[0], data: btoa(bin) } }); }
   }
   // مفتاح الاشتراك (إذا المالك ضافه بأسرار Supabase) يجرب أول، وبعده المجاني
-  for (const [model, key] of [...(GEMINI_KEY ? [["gemini-3.8-flash", GEMINI_KEY]] : []), ["gemini-3.8-flash", ""], ["gemini-3.7-flash", ""], ["gemini-flash-lite-latest", ""]]) { // الأدق أول، وLite إذا خلص حده المجاني
+  for (const [model, key] of [...(GEMINI_KEY ? [["gemini-3.8-flash", GEMINI_KEY]] : []), ["gemini-3.8-flash", ""], ["gemini-flash-lite-latest", ""], ["gemini-3.1-flash-lite", ""]]) { // الأدق أول، وLite إذا خلص حده المجاني
     try {
-      const q = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", signal: AbortSignal.timeout(20000),
+      const q = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", signal: AbortSignal.timeout(model.includes("lite") ? 10000 : 25000),
         headers: { "Content-Type": "application/json", ...(key ? { "x-goog-api-key": key } : { Authorization: "Bearer " + oauth, "x-goog-user-project": "504214511087" }) },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: AI_SYS }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: AI_SCHEMA } }) });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: AI_SYS }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: AI_SCHEMA, ...(model.includes("lite") ? {} : { thinkingConfig: { thinkingLevel: "low" } }) } }) });
       const j: any = await q.json().catch(() => null);
       if (!q.ok) { console.error("csync ai", model, q.status, cut(String(j?.error?.message || ""), 200)); continue; }
       const wasPriv = r.grp;
@@ -184,6 +186,8 @@ async function arrange(r: any, oauth: string) {
       return true;
     } catch (e) { console.error("csync ai", model, String(e)); }
   }
+  r.ai = { retry: (r.ai?.retry || 0) + 1, at: Date.now() };
+  await db.from("classroom_feed").update({ ai: r.ai }).eq("external_id", r.external_id);
   return false;
 }
 
@@ -322,6 +326,8 @@ async function mirrorGroup(to: string, r: any, s?: Sub) {
 async function publishChannel(oauth: string, names: Map<string, Sub>, until: number) {
   const ch = await channelId(); if (!ch) return;
   const group = (await setting("private_group")).match(/^-\d+$/)?.[0] || "";
+  const { data: last } = await db.from("classroom_feed").select("*").order("published_at", { ascending: false }).limit(20);
+  await Promise.all((last || []).filter((r: any) => r.tg_msg && r.done_at && r.ai?.retry && canAsk(r)).slice(0, 3).map(async (r: any) => { if (await arrange(r, oauth)) await db.from("classroom_feed").update({ done_at: null, tries: 0 }).eq("external_id", r.external_id); }));
   const { data: open } = await db.from("classroom_feed").select("*").is("done_at", null).order("published_at").limit(20);
   for (const r of open || []) {
     if (Date.now() > until) return; // الباقي بالمزامنة الجاية
