@@ -122,9 +122,10 @@ function checkAi(j: any, r: any, links: Mat[]) {
   const facts = (Array.isArray(j?.facts) ? j.facts : []).map((x: any) => [String(x?.k), String(x?.v || "").replace(/\s+/g, " ").replace(/^[\s•*:،.\-]+|[\s،.:]+$/g, "")])
     .filter(([k, v]: string[]) => FACTS[k] && v.length > 1 && v.length <= 160 && !/https?:|@/.test(v) && toks(v).length && all.includes(" " + toks(v).join(" ") + " ") && !seen.has(k) && !!seen.add(k)).slice(0, 5);
   const h = String(j?.headline || "").replace(/\s+/g, " ").trim(), ht = toks(h), known = ht.filter((w) => has.has(w) || has.has(w.replace(/^(?:ال|و|ب|ل)/, "")) || has.has("ال" + w));
-  const headline = ht.length > 1 && h.length <= 90 && !/https?:|@/.test(h) && ht.every((w) => !/\d/.test(w) || has.has(w)) && known.length >= ht.length * .7 ? h : "";
+  const headline = ht.length > 1 && h.length <= 90 && !/https?:|@/.test(h) && ht.every((w) => !/\d/.test(w) || has.has(w)) && known.length >= ht.length * .7 && ht.join(" ") !== toks(r.title).join(" ") ? h : "";
   const lk = Object.fromEntries((Array.isArray(j?.links) ? j.links : []).filter((x: any) => links[x?.n - 1] && AI_LINKS[x.k]).map((x: any) => [linkKey(links[x.n - 1].url), x.k]));
-  return { kind: String(j?.kind || ""), headline, facts, links: lk };
+  const kd = String(j?.kind || "");
+  return { kind: kd === "lecture" && !/محاضر|فصل|\blec|chapter/i.test([r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" ")) ? "" : kd, headline, facts, links: lk };
 }
 async function arrange(r: any, oauth: string) {
   if (r.ai || !oauth || PRIVATE_RE.test(r.title)) return false; // النتائج والحضور ما تروح للذكاء
@@ -202,7 +203,7 @@ function channelText(r: any, s?: Sub) {
   let body = cut(String(r.body || "").replace(new RegExp("[ \\t:：]*\\n?" + FORM_RE.source, "g"), " 👇").trim(), 2800); // روابط النماذج تصير أزرار
   if (words(body).every((w) => seen.has(w))) body = ""; // وصف يعيد العنوان نفسه
   if (r.ai?.headline && body) body = `${r.title}\n${body}`; // عنوان الدكتور الأصلي يبقى ويه كلامه
-  const facts = (r.ai?.facts || []).filter(([k]: string[]) => !(k === "deadline" && r.due_at)).map(([k, v]: string[]) => `${FACTS[k]}: <b>${esc(v)}</b>`);
+  const facts = (r.ai?.facts || []).filter(([k]: string[]) => !(k === "deadline" && r.due_at)).map(([k, v]: string[]) => `${FACTS[k]}: <b>${esc(v.replace(/(^|\s)(?:اليوم|غد[اً]*|يوم غد)\s+(?=(?:يوم\s+)?(?:الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت))/g, "$1"))}</b>`);
   const fold = body.length > (facts.length ? 250 : 1200);
   return [
     `${kind(r)[1]}${s ? ` في مادة ${esc(s.name)}` : ""}`,
@@ -264,7 +265,7 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
     await arrange(r, oauth);
     const { data: post } = await db.from("posts").select("id").eq("external_id", r.external_id).maybeSingle(); r.post_id = post?.id;
     // صف مفتوح وعنده tg_msg = منشور نازل نعدّل شكله بمكانه
-    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 24) }), ...card(r, names.get(r.subject_id), kb) });
+    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 3) }), ...card(r, names.get(r.subject_id), kb) });
     let m = await send(buttons(r));
     if (!m?.ok && /BUTTON/i.test(m?.description || "")) m = await send(KB); // رابط ما يقبله التلي كزر
     if (m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "")) await save({ tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null });
@@ -389,13 +390,14 @@ Deno.serve(async (req) => {
       files: files.length ? files : null, created_by: "classroom", status: "approved", created_at: f.published_at,
     }).select("id").single();
     if (ae) console.error("csync ann", f.external_id, ae.message);
-    else { await db.from("ann_meta").upsert({ ann_id: a.id, notify: true, notified_at: new Date().toISOString() }); await db.from("classroom_feed").update({ ann_id: a.id }).eq("external_id", f.external_id); }
+    else { await db.from("ann_meta").upsert({ ann_id: a.id, notify: !older(f, 3), notified_at: new Date().toISOString() }); await db.from("classroom_feed").update({ ann_id: a.id }).eq("external_id", f.external_id); }
     show.push({ ...f, post_id: postId.get(f.external_id), ann_id: a?.id });
   }
 
   bg((async () => {
     await Promise.all(show.map((r) => arrange(r, String(body.oauth || ""))));
-    if (show.length) await notifyStudents(show, names).catch((e) => console.error("csync notify", e));
+    const now_ = show.filter((r) => !older(r, 3)); // شي نازل من ساعات (مثل امتحان خلص): ينزل بالقناة والتطبيق بدون إشعار
+    if (now_.length) await notifyStudents(now_, names).catch((e) => console.error("csync notify", e));
     await backfillText(String(body.oauth || ""));
     await publishChannel(String(body.oauth || ""), names, started + 90e3);
   })());
