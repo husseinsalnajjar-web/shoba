@@ -57,14 +57,15 @@ function when(d: string) { // توقيت بغداد
 const dates = (r: any) => [r.published_at ? `🗓️ تاريخ النشر: ${when(r.published_at)}` : "", r.due_at ? `⏰ آخر موعد: ${when(r.due_at)}` : ""].filter(Boolean).join("\n");
 const EXAM_RE = /امتحان|اختبار|كوز|كويز|\bquiz\b|\bexam\b/i, PRIVATE_RE = /نتائج|نتيجة|درجات|الدرجة|(?:^|\s)(?:ال)?سعي(?:\s|$)|الحضور|الغياب|غيابات|اعتراض|\bgrades?\b|\bresults?\b|\bmarks?\b|attendance/i;
 const hasFile = (r: any) => r.mats.some((m: Mat) => m.k === "file");
-// عنوان التبليغ حسب نوع المنشور
-function kind(r: any) {
-  if (PRIVATE_RE.test(r.title)) return "📊 نتائج وحضور";
-  if (EXAM_RE.test(r.title) || !hasFile(r) && EXAM_RE.test(r.body || "")) return "📝 إعلان امتحان";
-  if (r.due_at) return "📌 نزل واجب";
-  if (hasFile(r)) return /محاضر|\blec(ture)?\b/i.test(r.title) ? "📚 نزلت محاضرة" : "📂 نزل ملف";
-  return "📢 إعلان";
+// نوع المنشور: [اسم الصورة، السطر الأول]. الصور بمجلد feed/ بالموقع: <المادة>-<النوع>.jpg
+function kind(r: any): [string, string] {
+  if (PRIVATE_RE.test(r.title)) return ["res", "📊 نتائج"];
+  if (EXAM_RE.test(r.title) || !hasFile(r) && EXAM_RE.test(r.body || "")) return ["exam", "📝 إعلان امتحان"];
+  if (r.due_at) return ["hw", "📌 واجب جديد"];
+  if (hasFile(r)) return /محاضر|\blec(ture)?\b/i.test(r.title) ? ["lecture", "📚 محاضرة جديدة"] : ["file", "📂 ملف جديد"];
+  return ["ann", "📢 إعلان"];
 }
+const SLUG: Record<string, string> = { "علوم الحاسوب والذكاء": "cs", "مقدمة في الذكاء": "ai", "حقوق الإنسان والديمقراطية": "rights", "عربي": "arabic", "معمارية الحاسوب": "arch", "برمجة": "prog", "رياضيات": "math" }; // مادة جديدة أو تغيّر اسمها: صورة عامة gen
 const UNTITLED = /^(ال)?إعلان بلا عنوان$/;
 const FORM_RE = /https:\/\/(?:docs\.google\.com\/forms|forms\.gle)\/[^\s<>"']+/g;
 // نتائج/حضور بيها قائمة أسماء أو درجات طلاب: ما ننشر النص، نخلي التبليغ ورابط الاستمارة بس
@@ -109,12 +110,11 @@ async function notifyStudents(rows: any[], names: Map<string, Sub>) {
     if (p?.muted) continue;
     const mine = p && Array.isArray(p.subjects) && p.subjects.length ? rows.filter((r) => p.subjects.includes(r.subject_id)) : rows;
     if (!mine.length) continue;
-    const one = mine[0], sb = names.get(one.subject_id);
     const text = mine.length === 1
-      ? [`${kind(one)} | ${sb?.name || ""}`, sb?.teacher ? `🧑‍🏫 ${sb.teacher}` : "", "", one.title, one.body ? cut(one.body, 600) : "", "", dates(one)].filter((x, i, a) => x || (a[i - 1] && i < a.length - 1)).join("\n")
-      : `📢 جديد المواد (${mine.length})\n\n` + mine.slice(0, 8).map((r) => `${kind(r)} | ${names.get(r.subject_id)?.name || ""}\n${cut(r.title, 90)}`).join("\n\n") + (mine.length > 8 ? "\n…" : "");
+      ? `${kind(mine[0])[1]}: ${names.get(mine[0].subject_id)?.name || ""}\n${cleanTitle(mine[0], names.get(mine[0].subject_id))}${mine[0].body ? "\n" + cut(mine[0].body, 250) : ""}`
+      : `📢 جديد المواد (${mine.length})\n\n` + mine.slice(0, 8).map((r) => `${kind(r)[1]}: ${names.get(r.subject_id)?.name || ""}\n${cut(cleanTitle(r, names.get(r.subject_id)), 90)}`).join("\n\n") + (mine.length > 8 ? "\n…" : "");
     const chat = Number(id) < -1e13 ? real.get(id) : id; // حساب الموقع: نوصل للتلي المربوط بيه
-    if (bot.has(id) && chat && !sent.has(String(chat))) { sent.add(String(chat)); jobs.push(() => tgApi("sendMessage", { chat_id: chat, text, reply_markup: KB, link_preview_options: { is_disabled: true } })); }
+    if (bot.has(id) && chat && !sent.has(String(chat))) { sent.add(String(chat)); jobs.push(() => tgApi("sendMessage", { chat_id: chat, ...(mine.length === 1 ? card(mine[0], names.get(mine[0].subject_id)) : { text, reply_markup: KB, link_preview_options: { is_disabled: true } }) })); }
     if (VAPID_PRIVATE) for (const w of (push || []).filter((x: any) => String(x.tg_id) === id)) {
       const [t, ...rest] = text.split("\n");
       jobs.push(() => webpush.sendNotification({ endpoint: w.endpoint, keys: { p256dh: w.p256dh, auth: w.auth } }, JSON.stringify({ title: t.slice(0, 90), body: rest.join("\n").slice(0, 400), url: SITE }), { TTL: 6 * 3600 })
@@ -126,21 +126,30 @@ async function notifyStudents(rows: any[], names: Map<string, Sub>) {
 
 // ===== قناة التلي =====
 const driveId = (u: string) => { try { const x = new URL(u); if (x.hostname !== "drive.google.com") return ""; return (x.pathname.match(/\/d\/([\w-]{20,})/) || [])[1] || x.searchParams.get("id") || ""; } catch { return ""; } };
-// منشور قديم (أكثر من ساعة، أو عليه عبارة label): تاريخه فوق قبل النص. وأقدم من يوم ينزل بدون صوت
-const older = (r: any, h: number) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > h * 3600e3;
-const isOld = (r: any) => older(r, 1);
-function channelText(r: any, s?: Sub) {
-  const old = isOld(r), body = cut(String(r.body || "").replace(new RegExp("[ \\t:：]*\\n?" + FORM_RE.source, "g"), " 👇").trim(), 2800); // روابط النماذج تصير أزرار
-  const parts = [
-    old ? dates(r) + (r.label ? `\n🧪 ${esc(r.label)}` : "") : "",
-    `<b>${kind(r)}</b>` + (s ? `\n<blockquote>المادة: <b>${esc(s.name)}</b>${s.teacher ? `\nالدكتور: <b>${esc(s.teacher)}</b>` : ""}</blockquote>` : ""),
-    `<b>${esc(r.title)}</b>`,
-    body.length > 900 ? `<blockquote expandable>${esc(body)}</blockquote>` : esc(body),
-    hasFile(r) && !PRIVATE_RE.test(r.title) ? "📥 الملف في التطبيق، قسم ملفات الدكاترة" : "",
-    old ? "" : dates(r),
-  ];
-  return parts.filter(Boolean).join("\n\n");
+const older = (r: any, h: number) => !!r.published_at && Date.now() - new Date(r.published_at).getTime() > h * 3600e3;
+// عنوان نظيف: بدون إيموجي بالبداية، ولا رمز المقرر، ولا اسم المادة مكرر
+function cleanTitle(r: any, s?: Sub) {
+  let t = String(r.title).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s*[|—–-]\s*[^|—–-]*\(AITEC\d+\)\s*$/, "")
+    .replace(/([\u0600-\u06FF])\s*[-_–—]\s*(?=[\u0600-\u06FF])/g, "$1 - ").replace(/\s{2,}/g, " ").trim();
+  if (s && t.endsWith(" - " + s.name)) t = t.slice(0, -(s.name.length + 3)).trim();
+  return t || String(r.title);
 }
+const words = (t: string) => t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
+// النص: المهم أول شي، والدكتور والتاريخ جوه. الصورة فوق حسب المادة والنوع
+function channelText(r: any, s?: Sub) {
+  const title = cleanTitle(r, s), seen = new Set(words(r.title + " " + title + " " + (s?.name || "")));
+  let body = cut(String(r.body || "").replace(new RegExp("[ \\t:：]*\\n?" + FORM_RE.source, "g"), " 👇").trim(), 2800); // روابط النماذج تصير أزرار
+  if (words(body).every((w) => seen.has(w))) body = ""; // وصف يعيد العنوان نفسه
+  return [
+    `${kind(r)[1]}${s ? ` في مادة ${esc(s.name)}` : ""}`,
+    `\u200F<b>${esc(title)}</b>`,
+    r.due_at ? `⏰ آخر موعد: <b>${when(r.due_at)}</b>` : "",
+    body.length > 1200 ? `<blockquote expandable>${esc(body)}</blockquote>` : esc(body),
+    `<blockquote>${s?.teacher ? `🧑‍🏫 ${esc(s.teacher)}\n` : ""}🗓️ نُشر ${when(r.published_at)}</blockquote>`,
+  ].filter(Boolean).join("\n\n");
+}
+const card = (r: any, s?: Sub, kb: any = buttons(r)) => ({ text: channelText(r, s), parse_mode: "HTML", reply_markup: kb,
+  link_preview_options: { url: `${SITE}feed/${SLUG[s?.name || ""] || "gen"}-${kind(r)[0]}.jpg`, prefer_large_media: true, show_above_text: true } });
 // الروابط أزرار تحت التبليغ (تسجيل، امتحان، اعتراض...). ملفات الدرايف ما تنحط بالقناة
 const LINK_NAMES: [RegExp, string][] = [[/اعتراض/, "✋ رابط الاعتراض"], [/حضور|غياب/, "✅ رابط الحضور"], [/تسجيل|regist/i, "🖊️ رابط التسجيل"], [EXAM_RE, "📝 رابط الامتحان"]];
 function buttons(r: any) {
@@ -155,7 +164,10 @@ function buttons(r: any) {
     used.add(name); rows.push([{ text: name, url: m.url }]);
   }
   if (PRIVATE_RE.test(r.title) && r.course_url) rows.push([{ text: "🏫 فتح الإعلان في Classroom", url: r.course_url }]);
-  return { inline_keyboard: [...rows, ...KB.inline_keyboard] };
+  // زر التطبيق يفتح الملف أو الإعلان نفسه
+  const file = hasFile(r) && r.post_id && !PRIVATE_RE.test(r.title);
+  rows.push([file ? { text: "📥 افتح الملف في التطبيق", url: `${SITE}?f=${r.post_id}` } : { text: "📱 فتح التطبيق", url: r.ann_id ? `${SITE}?a=${r.ann_id}` : SITE }]);
+  return { inline_keyboard: rows };
 }
 // المنشورات القديمة محفوظة بدون اسم الملف: نجيبه من الدرايف حتى نعرف العنوان
 async function fillNames(r: any, oauth: string) {
@@ -177,8 +189,9 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
     if (Date.now() > until) return; // الباقي بالمزامنة الجاية
     const save = (x: any) => db.from("classroom_feed").update(x).eq("external_id", r.external_id);
     if (await fillNames(r, oauth)) await save({ title: r.title, mats: r.mats });
+    const { data: post } = await db.from("posts").select("id").eq("external_id", r.external_id).maybeSingle(); r.post_id = post?.id;
     // صف مفتوح وعنده tg_msg = منشور نازل نعدّل شكله بمكانه
-    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 24) }), text: channelText(r, names.get(r.subject_id)), parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
+    const send = (kb: any) => tgApi(r.tg_msg ? "editMessageText" : "sendMessage", { chat_id: ch, ...(r.tg_msg ? { message_id: r.tg_msg } : { disable_notification: older(r, 24) }), ...card(r, names.get(r.subject_id), kb) });
     let m = await send(buttons(r));
     if (!m?.ok && /BUTTON/i.test(m?.description || "")) m = await send(KB); // رابط ما يقبله التلي كزر
     if (m?.ok || r.tg_msg && /not modified|not found/i.test(m?.description || "")) await save({ tg_msg: r.tg_msg || m.result.message_id, done_at: new Date().toISOString(), err: null });
@@ -235,7 +248,7 @@ Deno.serve(async (req) => {
   }
 
   let added = 0, fixed = 0;
-  const fresh: any[] = [];
+  const fresh: any[] = [], postId = new Map<string, string>();
   const feedRow = (it: any, title: string, body_: string | null) => {
     const mats = matsOf(it), f = mats.find((x) => x.k === "file");
     if (!title || UNTITLED.test(title)) title = f?.t.replace(/\.\w{2,5}$/, "") || "إعلان من الدكتور";
@@ -252,13 +265,13 @@ Deno.serve(async (req) => {
       const full = await fullText(it.external_id, String(body.oauth || ""));
       if (full) { title = full.title || title; note = full.rest; }
       const row = feedRow(it, title, note || null);
-      const { error } = await db.from("posts").insert({
+      const { data: ins, error } = await db.from("posts").insert({
         external_id: it.external_id, course_id: it.course_id, subject_id: m[it.course_id] ?? null,
         section: "doctor", title: row.title, note, url: sel.url, type: sel.type || "link", links: sel.links,
         source: "classroom", created_at: it.created_at,
-      });
+      }).select("id").single();
       if (error) { console.error("csync post", it.external_id, error.message); continue; }
-      added++; fresh.push(row);
+      added++; fresh.push(row); postId.set(row.external_id, ins?.id);
       continue;
     }
     // منشور قديم انضاف قبل هالتحديث: نصلّحه مرة وحدة، بشرط محد غيّر رابطه يدوياً
@@ -302,7 +315,7 @@ Deno.serve(async (req) => {
     }).select("id").single();
     if (ae) console.error("csync ann", f.external_id, ae.message);
     else { await db.from("ann_meta").upsert({ ann_id: a.id, notify: true, notified_at: new Date().toISOString() }); await db.from("classroom_feed").update({ ann_id: a.id }).eq("external_id", f.external_id); }
-    show.push(f);
+    show.push({ ...f, post_id: postId.get(f.external_id), ann_id: a?.id });
   }
 
   bg((async () => {
