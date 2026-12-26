@@ -413,6 +413,19 @@ Deno.serve(async (req) => {
       if (d?.ok && r?.grp_tg && g && (await tgApi("deleteMessage", { chat_id: g, message_id: r.grp_tg }))?.ok) await db.from("classroom_feed").update({ grp_tg: null }).eq("external_id", r.external_id); }
     return json({ channel: ch, result: out });
   }
+  if (body.action === "group_copy") { // نسخ منشورات نازلة بالقناة (قبل الربط) لكروب الطلاب، بالمفتاح السري بس
+    if (!(await secretOk(body))) return json({ error: "unauthorized" }, 401);
+    const g = (await setting("private_group")).match(/^-\d+$/)?.[0], out: any = {}; if (!g) return json({ error: "no group" }, 400);
+    for (const id of (Array.isArray(body.ids) ? body.ids : []).filter((n: any) => Number.isInteger(n) && n > 0).slice(0, 10)) {
+      const { data: r } = await db.from("classroom_feed").select("*").eq("tg_msg", id).maybeSingle();
+      if (!r || r.grp_tg || r.ai?.private || PRIVATE_RE.test(r.title)) { out[id] = r?.grp_tg ? "already" : "skipped"; continue; }
+      const [{ data: p }, { data: sb }] = await Promise.all([db.from("posts").select("id").eq("external_id", r.external_id).maybeSingle(), db.from("subjects").select("name, teacher").eq("id", r.subject_id).maybeSingle()]);
+      const n = await mirrorGroup(g, { ...r, post_id: p?.id, tg_msg: null, edit: null }, sb ? { name: String(sb.name || ""), teacher: String(sb.teacher || "").trim() } : undefined);
+      if (n) await db.from("classroom_feed").update({ grp_tg: n }).eq("external_id", r.external_id);
+      out[id] = n ? "sent" : "failed";
+    }
+    return json({ result: out });
+  }
   if (body.action !== "classroom_sync") return json({ error: "unknown action" }, 400);
   if (!(await syncAuthorized(body))) return json({ error: "unauthorized" }, 401);
   const started = Date.now();
