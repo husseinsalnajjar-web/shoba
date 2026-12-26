@@ -140,10 +140,11 @@ points: رتّب الإعلان للطالب بنقاط قصيرة وواضحة 
 - إذا كان الإعلان جملة قصيرة واضحة فاترك points فارغة.
 - إذا كان هناك رابط ينزل لاحقاً (مثل رابط الامتحان) فاذكر متى وأين ينزل.
 - خاطب الطلاب باحترام، ولا تصفهم بأي وصف غير موجود في النص (مثل متخلف أو راسب أو ضعيف).
+at: موعد بدء الامتحان، أو آخر وقت لتسليم الواجب، بصيغة YYYY-MM-DDTHH:MM (24 ساعة). احسب التاريخ من تاريخ النشر إذا كُتب اليوم أو غداً أو اسم يوم فقط. ليس موعد التسجيل ولا موعد نزول الرابط. إذا ذُكر اليوم بدون ساعة فاكتب YYYY-MM-DD فقط. اتركه فارغاً إذا لم يُذكر موعد، أو كان الموعد مختلفاً بين الكروبات.
 links: نوع كل رابط حسب رقمه، أي ماذا يفتح الرابط المرفق نفسه الآن وليس موضوع الإعلان. مثال: إعلان امتحان مرفق معه فورم التسجيل ورابط الامتحان ينزل لاحقاً، فالرابط المرفق register وليس exam. وإذا لم تكن متأكداً فاختر other.
 image: إذا أُرفقت صورة فاكتب موضوعها بالفصحى بحد 8 كلمات، بدون أسماء أشخاص وبدون أرقام. وإلا اتركه فارغاً.
 private: true إذا كانت الصورة تحتوي أسماء طلاب أو درجات أو حضور.`;
-const AI_SCHEMA = { type: "OBJECT", required: ["kind", "headline", "points", "links", "image", "private"], properties: { image: { type: "STRING" }, private: { type: "BOOLEAN" },
+const AI_SCHEMA = { type: "OBJECT", required: ["kind", "headline", "points", "at", "links", "image", "private"], properties: { at: { type: "STRING" }, image: { type: "STRING" }, private: { type: "BOOLEAN" },
   kind: { type: "STRING", enum: ["exam", "hw", "lecture", "file", "ann"] }, headline: { type: "STRING" },
   points: { type: "ARRAY", items: { type: "OBJECT", required: ["k", "t", "b"], properties: { k: { type: "STRING", enum: Object.keys(ICONS) }, t: { type: "STRING" }, b: { type: "STRING" } } } },
   links: { type: "ARRAY", items: { type: "OBJECT", required: ["n", "k"], properties: { n: { type: "INTEGER" }, k: { type: "STRING", enum: [...Object.keys(AI_LINKS), "other"] } } } } } };
@@ -172,7 +173,41 @@ function checkAi(j: any, r: any, links: Mat[]) {
   const lk = Object.fromEntries((Array.isArray(j?.links) ? j.links : []).filter((x: any) => links[x?.n - 1] && AI_LINKS[x.k]).map((x: any) => [linkKey(links[x.n - 1].url), x.k]));
   const kd = String(j?.kind || "");
   let image = String(j?.image || "").replace(/\s+/g, " ").trim(); if (/\d|[٠-٩]|https?:|@/.test(image) || image.length > 90 || j?.private) image = "";
-  return { image, private: !!j?.private, kind: kd === "lecture" && !/محاضر|فصل|\blec|chapter/i.test([r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" ")) ? "" : kd, headline, points: points.length > 1 ? [...points, ...missed(String(r.body || ""), points, r.title)] : [], links: lk };
+  return { image, private: !!j?.private, kind: kd === "lecture" && !/محاضر|فصل|\blec|chapter/i.test([r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" ")) ? "" : kd, headline, points: points.length > 1 ? [...points, ...missed(String(r.body || ""), points, r.title)] : [], links: lk, at: checkAt(j?.at, raw, r.published_at) };
+}
+// الموعد من Gemini ما ينقبل إلا إذا يومه وساعته مكتوبين بكلام الدكتور. يوم بدون ساعة يرجع تاريخ بس
+function checkAt(v: unknown, raw: string, pub: string) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(String(v || "")); if (!m || !pub) return "";
+  const t = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))), w = toks(t), day = Date.parse(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`); if (!day) return "";
+  const diff = Math.round((day - Math.floor((Date.parse(pub) + 3 * 36e5) / 864e5) * 864e5) / 864e5), name = toks(DAY_AR[new Date(day).getUTCDay()])[0];
+  const full = [...t.matchAll(/(?<!\d)(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(?:20)?\d\d(?!\d)/g)], inText = (a: number, b: number) => new RegExp(`(?<!\\d)0?${a}\\s*[/\\-.]\\s*0?${b}(?!\\d)`).test(t);
+  const has = (re: RegExp) => w.some((x) => re.test(x)), near = diff >= 0 && diff <= 7 && w.some((x) => x.replace(/^[ولب]/, "") === name || x === name) || diff === 0 && has(/^(?:اليوم|الليله|الليلة)$/) || diff === 1 && has(/^(?:غدا?|باجر|باچر|بكره|بكرة)$/);
+  if (diff < 0 || diff > 120 || !(inText(+m[3], +m[2]) || !full.length && near)) return "";
+  const date = `${m[1]}-${m[2]}-${m[3]}`; if (!m[4]) return date;
+  const h = +m[4], h12 = (h + 11) % 12 + 1, mm = m[5], clock = [...t.matchAll(/(?<![\d\/.])(\d{1,2})(?::(\d{2}))?(?![\d\/])/g)].filter((c) => +c[1] === h || +c[1] === h12);
+  const okTime = clock.some((c) => c[2] ? c[2] === mm : mm === "00" || mm === "30" && has(/نص/) || mm === "15" && has(/ربع/)), pm = has(/^(?:مساء|المساء|عصرا|العصر|ليلا)$/), am = has(/^(?:صباحا|الصباح|الصبح)$/);
+  return okTime && !(pm && !am && h < 12) && !(am && !pm && h >= 12) ? `${date}T${m[4]}:${mm}` : ""; // ساعة مو من كلام الدكتور: ما نضيف موعد غلط
+}
+// الامتحان أو الواجب المكتوب بالإعلان ينضاف للمواعيد (التذكيرات تمشي عليه وحدها). الإشعار صار ويه الإعلان فما ينتكرر
+async function addExam(r: any) {
+  const k = kind(r)[0], at = String(r.ai?.at || ""); if (!at || !r.subject_id || (k !== "exam" && k !== "hw") || (k === "hw" && r.due_at)) return;
+  const time = at.includes("T"), iso = new Date(`${time ? at : at + "T08:30"}:00+03:00`).toISOString(), title = cleanTitle(r) + (time ? "" : " (الساعة لم تُحدد)");
+  const log = (x: any) => ({ at: new Date().toISOString(), by: "Google Classroom", notified: true, ...x });
+  const { data: e } = await db.from("exams").select("id, exam_at, history").eq("external_id", r.external_id).maybeSingle();
+  if (e) { // الدكتور عدّل الموعد بإعلانه
+    if (!r.edited_at || Date.parse(e.exam_at) === Date.parse(iso)) return;
+    const { error } = await db.from("exams").update({ exam_at: iso, title, note: r.body ? cut(r.body, 3000) : null, history: [...(Array.isArray(e.history) ? e.history : []), log({ type: "time", from: e.exam_at, to: iso, reason: "الدكتور عدّل الإعلان" })] }).eq("id", e.id);
+    if (error) console.error("csync exam edit", r.external_id, error.message); else await db.from("ev_sent").delete().eq("ref", e.id); // التذكير ينعاد على الوقت الجديد
+    return;
+  }
+  if (Date.parse(iso) <= Date.now()) return;
+  const start = Date.parse(at.slice(0, 10) + "T00:00:00+03:00"), task = (x: string) => /homework|project|presentation/.test(x);
+  const { data: day } = await db.from("exams").select("id, kind").eq("subject_id", r.subject_id).gte("exam_at", new Date(start).toISOString()).lt("exam_at", new Date(start + 864e5).toISOString());
+  if (day?.some((x: any) => task(x.kind) === (k === "hw"))) return; // الممثل ضايفه بيده
+  const files = [...buttons(r).inline_keyboard.flat().filter((b: any) => !b.url.startsWith(SITE)).map((b: any) => ({ k: "link", url: b.url, t: b.text })), ...r.mats.filter((m: Mat) => m.k === "file").map((m: Mat) => ({ k: "file", url: m.url, t: m.t || null }))];
+  const { error } = await db.from("exams").upsert({ external_id: r.external_id, course_id: r.external_id.split(":")[1], subject_id: r.subject_id, title, exam_at: iso, kind: k === "hw" ? "homework" : /كوز|كويز|quiz|يومي/i.test(r.title) ? "quiz" : "exam",
+    source: "classroom", status: "approved", url: r.course_url || null, note: r.body ? cut(r.body, 3000) : null, files: files.length ? files : null, history: [log({ type: "new" })] }, { onConflict: "external_id", ignoreDuplicates: true });
+  if (error) console.error("csync exam add", r.external_id, error.message);
 }
 // ai.retry = Gemini كان مزدحم: المنشور ينزل بنص الدكتور، وكل مزامنة نعيد المحاولة (لحد ساعة) ونعدّله بمكانه
 const canAsk = (r: any) => !r.ai || (r.ai.retry && r.ai.retry < 12 && Date.now() - r.ai.at > 4 * 60e3);
@@ -197,6 +232,7 @@ async function arrange(r: any, oauth: string) {
       const wasPriv = r.grp;
       r.ai = checkAi(JSON.parse((j?.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("")), r, links);
       await db.from("classroom_feed").update({ ai: r.ai, ...(r.ai.private && !wasPriv ? { grp: "open" } : {}) }).eq("external_id", r.external_id);
+      await addExam(r).catch((e) => console.error("csync exam", r.external_id, String(e)));
       return true;
     } catch (e) { console.error("csync ai", model, String(e)); }
   }
