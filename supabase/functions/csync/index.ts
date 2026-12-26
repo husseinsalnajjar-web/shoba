@@ -66,6 +66,13 @@ function kind(r: any) {
   return "📢 إعلان";
 }
 const UNTITLED = /^(ال)?إعلان بلا عنوان$/;
+const FORM_RE = /https:\/\/(?:docs\.google\.com\/forms|forms\.gle)\/[^\s<>"']+/g;
+// نتائج/حضور بيها قائمة أسماء أو درجات طلاب: ما ننشر النص، نخلي التبليغ ورابط الاستمارة بس
+function safeText(title: string, text: string) {
+  if (!PRIVATE_RE.test(title) || text.length < 400 && !/^\s*\d+\s*[.)\-]/m.test(text)) return text;
+  const links = [...new Set(text.match(FORM_RE) || [])].map((u) => (/اعتراض/.test(text) ? "استمارة الاعتراض: " : "الاستمارة: ") + u);
+  return ["التفاصيل وأسماء الطلاب في Google Classroom.", ...links].join("\n");
+}
 // السكربت يدز أول سطر من الإعلان بس: نجيب النص الكامل من Classroom. يرجع null إذا ما كدر
 async function fullText(ext: string, oauth: string): Promise<{ title: string; rest: string } | null> {
   const p = String(ext).match(/^ann:(\d+):(\d+)$/);
@@ -74,7 +81,8 @@ async function fullText(ext: string, oauth: string): Promise<{ title: string; re
   if (!r?.ok) { console.error("csync text", ext, r?.status); return null; }
   const t = String((await r.json())?.text || "").trim();
   const i = t.indexOf("\n"), first = (i < 0 ? t : t.slice(0, i)).trim();
-  return first.length > 150 ? { title: cut(first, 120), rest: t } : { title: first, rest: i < 0 ? "" : t.slice(i).trim() };
+  const title = first.length > 150 ? cut(first, 120) : first;
+  return { title, rest: safeText(title, first.length > 150 ? t : i < 0 ? "" : t.slice(i).trim()) };
 }
 
 async function tgApi(method: string, payload: any) {
@@ -121,13 +129,13 @@ const driveId = (u: string) => { try { const x = new URL(u); if (x.hostname !== 
 // منشور أقدم من يوم (أو عليه عبارة label مثل «تجربة رفع»): تاريخه فوق قبل النص، وينزل بدون صوت
 const isOld = (r: any) => !!r.label || !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
 function channelText(r: any, s?: Sub) {
-  const old = isOld(r), body = r.body ? cut(r.body, 2800) : "";
+  const old = isOld(r), body = cut(String(r.body || "").replace(new RegExp("[ \\t:：]*\\n?" + FORM_RE.source, "g"), " 👇").trim(), 2800); // روابط النماذج تصير أزرار
   const parts = [
     old ? dates(r) + (r.label ? `\n🧪 ${esc(r.label)}` : "") : "",
     `<b>${kind(r)}</b>` + (s ? `\n<blockquote>المادة: <b>${esc(s.name)}</b>${s.teacher ? `\nالدكتور: <b>${esc(s.teacher)}</b>` : ""}</blockquote>` : ""),
     `<b>${esc(r.title)}</b>`,
     body.length > 900 ? `<blockquote expandable>${esc(body)}</blockquote>` : esc(body),
-    hasFile(r) ? "📥 الملف في التطبيق، قسم ملفات الدكاترة" : "",
+    hasFile(r) && !PRIVATE_RE.test(r.title) ? "📥 الملف في التطبيق، قسم ملفات الدكاترة" : "",
     old ? "" : dates(r),
   ];
   return parts.filter(Boolean).join("\n\n");
@@ -136,12 +144,16 @@ function channelText(r: any, s?: Sub) {
 const LINK_NAMES: [RegExp, string][] = [[/اعتراض/, "✋ رابط الاعتراض"], [/حضور|غياب/, "✅ رابط الحضور"], [/تسجيل|regist/i, "🖊️ رابط التسجيل"], [EXAM_RE, "📝 رابط الامتحان"]];
 function buttons(r: any) {
   const used = new Set<string>(), rows: any[] = [];
-  for (const m of r.mats.filter((x: Mat) => x.k !== "file").slice(0, 6)) {
-    const form = /^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(m.url), find = (t: string) => LINK_NAMES.find(([re]) => re.test(t))?.[1];
-    let name = (form && (find(m.t) || find(r.title))) || "🔗 " + cut(m.t || "فتح الرابط", 45);
+  const body = String(r.body || ""), mats: Mat[] = r.mats.filter((x: Mat) => x.k !== "file"), key = (u: string) => u.split("?")[0].replace(/\/$/, "");
+  for (const u of body.match(FORM_RE) || []) if (!mats.some((x) => key(x.url) === key(u))) mats.push({ k: "link", url: u, t: "" });
+  const hint = (body.match(/(?:فورم|استمارة|نموذج|رابط)\s+(?:ال)?(?:تسجيل|اعتراض|حضور|امتحان|اختبار)/) || [])[0] || ""; // «فورم التسجيل المرفق»
+  for (const m of mats.slice(0, 6)) {
+    const form = m.url.search(FORM_RE) === 0, find = (t: string) => LINK_NAMES.find(([re]) => re.test(t))?.[1];
+    let name = (form && (find(m.t) || find(hint) || find(r.title))) || "🔗 " + cut(m.t || "فتح الرابط", 45);
     if (used.has(name)) name = "🔗 " + cut(m.t || "رابط " + (rows.length + 1), 45);
     used.add(name); rows.push([{ text: name, url: m.url }]);
   }
+  if (PRIVATE_RE.test(r.title) && r.course_url) rows.push([{ text: "🏫 فتح الإعلان في Classroom", url: r.course_url }]);
   return { inline_keyboard: [...rows, ...KB.inline_keyboard] };
 }
 // المنشورات القديمة محفوظة بدون اسم الملف: نجيبه من الدرايف حتى نعرف العنوان
