@@ -134,7 +134,7 @@ kind: نوع الإعلان (exam امتحان، hw واجب، lecture محاض�
 headline: اتركه فارغاً إذا كان عنوان الأستاذ يوضح الموضوع. إذا كان مجرد تحية أو نداء (مثل: طلبتنا الأعزاء) فاكتب عنواناً قصيراً بالفصحى من كلمات النص، بحد 8 كلمات.
 points: رتّب الإعلان للطالب بنقاط قصيرة وواضحة بفصحى سهلة وبصياغتك، من 2 إلى 8 نقاط، كل نقطة فكرة واحدة بحد 18 كلمة.
 - ابدأ بالمطلوب من الطالب (مثل: يجب تسجيل الاسم في الفورم وماذا يكتب فيه)، ثم الموعد، ثم المدة، ثم آخر وقت، ثم المادة المطلوبة، ثم الشروط وطريقة الحل.
-- لا تترك أي شرط أو مطلوب يخسر الطالب شيئاً إذا لم يعرفه، ولا تضف معلومة غير موجودة في النص، ولا تكرر العنوان، ولا تذكر التحيات والتمنيات.
+- راجع النص جملة جملة: كل معلومة فيه يجب أن تظهر في النقاط، حتى القصيرة منها (مثل: الأسئلة جديدة) وما بين القوسين (مثل: داخل)، ولا تضف معلومة غير موجودة في النص، ولا تكرر العنوان، ولا تذكر التحيات والتمنيات.
 - اكتب اسم اليوم أو التاريخ بدل كلمات مثل اليوم وغداً، واكتب الأوقات والتواريخ كما وردت بالأرقام نفسها.
 - t نص النقطة بدون رموز تعبيرية وبدون روابط، و b أهم جزء فيها منسوخاً منها حرفياً (مثل الوقت أو الفعل المطلوب).
 - إذا كان الإعلان جملة قصيرة واضحة فاترك points فارغة.
@@ -147,6 +147,17 @@ const AI_SCHEMA = { type: "OBJECT", required: ["kind", "headline", "points", "li
   kind: { type: "STRING", enum: ["exam", "hw", "lecture", "file", "ann"] }, headline: { type: "STRING" },
   points: { type: "ARRAY", items: { type: "OBJECT", required: ["k", "t", "b"], properties: { k: { type: "STRING", enum: Object.keys(ICONS) }, t: { type: "STRING" }, b: { type: "STRING" } } } },
   links: { type: "ARRAY", items: { type: "OBJECT", required: ["n", "k"], properties: { n: { type: "INTEGER" }, k: { type: "STRING", enum: [...Object.keys(AI_LINKS), "other"] } } } } } };
+// جملة من نص الدكتور ما طلع منها شي بنقاط Gemini (مثل «والأسئلة جديدة»): تنضاف بكلام الدكتور نفسه
+const FLUFF = /تمني|توفيق|نجاح|تحي|السلام|عليكم|شكر|اعزاء|عزيز|طلبتنا|طلابنا|احترام|تقدير|نود|نحيط|علما|استاذ|دكتور/;
+function missed(body: string, points: any[], skip: string) {
+  const root = (w: string) => w.replace(/^(?:وال|بال|لل|ال|و|ب|ل)(?=.{3})/, "").slice(0, 4), got = new Set(toks(points.map((p) => p.t).join(" ") + " " + skip).map(root));
+  // التوقيع مو معلومة: سطر يبدأ بلقب (أ.د.، م.م.)، أو اسم وحده بآخر سطر
+  const lines = body.replace(/https?:\S+/g, " ").split("\n").filter((l) => l.trim() && !/^\s*(?:أ|ا|د|م)\s*\./.test(l)), end = toks(lines.at(-1) || "");
+  if (lines.length > 1 && end.length <= 4 && !end.some((w) => /^و?ال|\d/.test(w))) lines.pop();
+  return lines.join("\n").split(/[\n،؛]|\.(?=\s|$)/).map((c) => c.replace(/^[\s•*\-–:👇]+|[\s👇]+$/gu, "").trim())
+    .filter((c) => { const w = toks(c); return w.length >= 2 && w.length <= 14 && !FLUFF.test(w.join(" ")) && !w.some((x) => got.has(root(x))); })
+    .slice(0, 2).map((c) => ({ k: "note", t: c.replace(/^و(?=ال)/, ""), b: "" }));
+}
 const toks = (t: string) => t.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 function checkAi(j: any, r: any, links: Mat[]) {
   const raw = [r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" \n "), src = toks(raw), has = new Set(src), day = r.published_at ? when(r.published_at).split(" - ")[0] : "";
@@ -161,7 +172,7 @@ function checkAi(j: any, r: any, links: Mat[]) {
   const lk = Object.fromEntries((Array.isArray(j?.links) ? j.links : []).filter((x: any) => links[x?.n - 1] && AI_LINKS[x.k]).map((x: any) => [linkKey(links[x.n - 1].url), x.k]));
   const kd = String(j?.kind || "");
   let image = String(j?.image || "").replace(/\s+/g, " ").trim(); if (/\d|[٠-٩]|https?:|@/.test(image) || image.length > 90 || j?.private) image = "";
-  return { image, private: !!j?.private, kind: kd === "lecture" && !/محاضر|فصل|\blec|chapter/i.test([r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" ")) ? "" : kd, headline, points: points.length > 1 ? points : [], links: lk };
+  return { image, private: !!j?.private, kind: kd === "lecture" && !/محاضر|فصل|\blec|chapter/i.test([r.title, r.body, ...r.mats.map((m: Mat) => m.t)].join(" ")) ? "" : kd, headline, points: points.length > 1 ? [...points, ...missed(String(r.body || ""), points, r.title)] : [], links: lk };
 }
 // ai.retry = Gemini كان مزدحم: المنشور ينزل بنص الدكتور، وكل مزامنة نعيد المحاولة (لحد ساعة) ونعدّله بمكانه
 const canAsk = (r: any) => !r.ai || (r.ai.retry && r.ai.retry < 12 && Date.now() - r.ai.at > 4 * 60e3);
@@ -240,6 +251,9 @@ function cleanTitle(r: any, s?: Sub) {
   let t = String(r.title).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s*[|—–-]\s*[^|—–-]*\(AITEC\d+\)\s*$/, "")
     .replace(/([\u0600-\u06FF])\s*[-_–—]\s*(?=[\u0600-\u06FF])/g, "$1 - ").replace(/\s{2,}/g, " ").trim();
   if (s && t.endsWith(" - " + s.name)) t = t.slice(0, -(s.name.length + 3)).trim();
+  // «امتحان اليوم» تنقرا بيوم ثاني غلط: نكتب اسم يوم النشر («اليوم الجمعة» تبقى مثل ما هي)
+  const day = (d: number) => "يوم " + when(new Date(Date.parse(r.published_at) + d * 864e5).toISOString()).split(" ")[0];
+  if (r.published_at) t = t.replace(/(^|\s)(اليوم|غد[اًا]*)(?=\s*$|[\s،.:|)]+(?!ال))/g, (_: string, a: string, w: string) => a + day(w === "اليوم" ? 0 : 1));
   return t || String(r.title);
 }
 const NONAME = /^(?:img|image|screenshot|photo|pic|wa|dsc|scan|صورة|whatsapp)?[\s_\d.()-]*(?:\.?(?:png|jpe?g|webp|heic))?$|^whatsapp image|^إعلان من الدكتور$/i;
