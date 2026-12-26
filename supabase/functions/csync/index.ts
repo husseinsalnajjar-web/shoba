@@ -161,7 +161,7 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
         skipped.push(`${b}: ${files[i].t}`); // الرابط موجود بالرسالة، فنكمّل بدون الملف
       } else {
         const fd = new FormData();
-        fd.append("chat_id", ch); fd.append("document", b, files[i].t || "file"); fd.append("disable_notification", "true");
+        fd.append("chat_id", ch); fd.append("document", b, files[i].t || "file"); const sb = names.get(r.subject_id); fd.append("caption", [r.label ? "🧪 " + r.label : "", sb ? "📚 " + sb.name : "", sb?.teacher ? "🧑‍🏫 " + sb.teacher : ""].filter(Boolean).join("\n")); fd.append("disable_notification", "true");
         fd.append("reply_parameters", JSON.stringify({ message_id: r.tg_msg, allow_sending_without_reply: true }));
         const d = await tgApi("sendDocument", fd);
         if (!d?.ok) { await fail("document: " + (d?.description || "no response")); stop = true; break; }
