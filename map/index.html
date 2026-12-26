@@ -434,7 +434,7 @@ if (EMBED) {
     return L.find(r => norm(r.title) === n) || L.find(r => n.includes(norm(r.title))) || L.find(r => norm(r.title).includes(n)) || null; };
   addEventListener("message", e => {
     if (e.origin !== location.origin) return; const m = e.data || {};
-    if (m.type === "go") { const to = findRoom(m.to); if (!to) return toast("ما لگينا «" + (m.to || "") + "» بالخريطة");
+    if (m.type === "go") { const to = R[m.id] || findRoom(m.to); if (!to) return toast("ما لگينا «" + (m.to || "") + "» بالخريطة");
       const fr = findRoom(m.from); FROM = fr ? fr.node : "ground:start"; select(to.id); const p = guide(to); if (m.walk && p) walk(p); }
   });
   parent.postMessage({ type: "map-ready" }, location.origin);

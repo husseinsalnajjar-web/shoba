@@ -348,11 +348,11 @@
   @keyframes spring{from{transform:scale(1);opacity:.9}to{transform:scale(7);opacity:0}}
   @keyframes spzoom{
     0%{transform:none;animation-timing-function:cubic-bezier(.62,0,.3,1)}
-    11.67%,18.33%{transform:translate(-38.77px,27.42px) scale(6)}
-    18.33%{animation-timing-function:cubic-bezier(.55,0,.85,.55)}
-    26.67%{transform:translate(-19.94px,-27.43px) scale(16);animation-timing-function:cubic-bezier(.15,.45,.3,1)}
-    33.33%{transform:translate(-19.94px,-27.43px) scale(45);animation-timing-function:cubic-bezier(.45,0,.3,1)}
-    55.56%{transform:translate(-19.94px,-112px) scale(260);animation-timing-function:cubic-bezier(.5,0,.25,1)}
+    14.23%,22.35%{transform:translate(-38.77px,27.42px) scale(6)}
+    22.35%{animation-timing-function:cubic-bezier(.55,0,.85,.55)}
+    32.52%{transform:translate(-19.94px,-27.43px) scale(16);animation-timing-function:cubic-bezier(.15,.45,.3,1)}
+    40.65%{transform:translate(-19.94px,-27.43px) scale(45);animation-timing-function:cubic-bezier(.45,0,.3,1)}
+    67.76%{transform:translate(-19.94px,-112px) scale(260);animation-timing-function:cubic-bezier(.5,0,.25,1)}
     to{transform:translate(-116.1px,-368.5px) scale(750)}}
   @keyframes spdraw{to{stroke-dashoffset:0}} @keyframes spfill{to{fill-opacity:.13}} @keyframes pvIn{to{stroke-opacity:.42}} @keyframes rvIn{to{stroke-opacity:.85}}
   @keyframes babIn{to{fill-opacity:.36;stroke-opacity:1}} @keyframes babDim{from{fill-opacity:.36;stroke-opacity:1}to{fill-opacity:.16;stroke-opacity:1}} @keyframes spblip{20%{opacity:1}75%{opacity:1}to{opacity:0}} @keyframes spblip2{25%{opacity:.9}70%{opacity:.9}to{opacity:0}}
@@ -386,7 +386,7 @@
   #splash.full .spsteps .s2{animation:stOn .3s 2.9s forwards}#splash.full .spsteps .s2 i{animation:stDot .3s 2.9s forwards}
   #splash.full .spsteps .l2::after{animation:stLine 1.6s 3.05s cubic-bezier(.5,0,.5,1) forwards}
   #splash.full .spsteps .s3{animation:stOn .3s 4.7s forwards}#splash.full .spsteps .s3 i{animation:stDot .3s 4.7s forwards}
-  #splash.full #mz{animation:spzoom 9s 2s forwards}
+  #splash.full #mz{animation:spzoom 7.38s 2s forwards}
   #splash.full .sp-pv{animation:pvIn .8s 1.6s forwards}
   #splash.full .sp-bab{animation:babIn .7s 2.55s forwards,babDim 1s 3.9s forwards}
   #splash.full .sp-rv{animation:rvIn .8s 1.7s forwards}
@@ -402,9 +402,12 @@
   #splash.full .sp-epin{animation:fade .5s 9.2s forwards}
   #splash.full .splg{display:block;animation:fade .8s 6.4s forwards}
   #splash.full .spent{display:block;animation:fade .6s 9.2s forwards,spOut .4s 10.0s forwards}
-  #splash.full .spfac{display:block;animation:facIn .9s 10.4s ease-out forwards}
-  #splash.full #spmap{animation:fade .9s 1s forwards,droneTilt 2.2s 9.1s cubic-bezier(.5,0,.7,1) forwards,spOut .7s 10.7s forwards;transform-origin:50% 55%}
-  @keyframes spOut{to{opacity:0}}
+  #splash.full .spfac{display:block;animation:facIn .16s 10.62s linear forwards}
+  #splash.full .spfac .f3{animation:facTilt 1.15s 10.62s cubic-bezier(.12,.72,.2,1) both}#splash.full .spfac .fs{animation:facSoft .75s 10.72s ease-out both}
+  #splash.go .spfac .f4{animation:facDoor .6s cubic-bezier(.62,0,.88,.42) forwards}#splash.go .spfac .fs{animation:facSoftGo .3s ease-in forwards}
+  #splash.go::after,#splash.go .sptop,#splash.go .splg,#splash.go .spsteps,#splash.go .spskip,#splash.go .spsnd,#splash.go .spneed,#splash.go .spwait{opacity:0!important}
+  #splash.full #spmap{animation:fade .9s 1s forwards,spDive .76s 10.06s cubic-bezier(.7,0,.9,.5) forwards,spGone .02s 10.8s forwards;will-change:transform;transform-origin:calc(50% + -11.98 * min(100vw / 360,100vh / 640)) calc(50% + 71.73 * min(100vw / 360,100vh / 640))}
+  @keyframes spOut{to{opacity:0}} @keyframes spDive{to{transform:scale(4.27)}} @keyframes spGone{to{opacity:0;visibility:hidden}}
 
   /* الكلية مجسّمة داخل خريطة المقدمة */
   #spmap .sp-camp{opacity:0}
@@ -416,11 +419,17 @@
   /* واجهة الكلية بعد المدخل */
   #splash .spfac{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;display:none}
   #splash .spfac{overflow:hidden;background:#000}
-  #splash .spfac .fb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(20px) brightness(.65);transform:scale(1.15)}
-  #splash .spfac .ff{position:absolute;top:50%;left:0;height:620px;width:auto;max-width:none;transform:translate(-150px,-50%);transform-origin:344px 378px;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);}
-  @keyframes facGo{from{transform:translate(-150px,-50%) scale(1)}to{transform:translate(-150px,-50%) scale(2.5)}}
+  #splash .spfac .fb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #splash .spfac .f3,#splash .spfac .f4{position:absolute;inset:0;will-change:transform}#splash .spfac{perspective:900px}
+  #splash .spfac .f4{transform-origin:50% calc(50% + 67px)}#splash .spfac .f4>*{position:absolute;left:calc(50% - 343px);max-width:none;width:929px}
+  #splash .spfac .fg{top:calc(50% + 235px);height:1290px}#splash .spfac .fs{top:calc(50% - 310px);height:1835px;opacity:0;will-change:opacity}
+  #splash .spfac .ff{top:calc(50% - 310px);height:620px}
+  #splash .spfac .f4>.dr{left:calc(50% - 28.8px);width:57px;top:calc(50% + 36.2px);height:61.8px;background:#0c0d0e}
+  /* الكاميرا نازلة على الكاع وترفع راسها للواجهة، وبالنهاية تدخل من الباب */
+  @keyframes facTilt{from{transform:translateZ(900px) rotateX(-31deg) translateZ(-900px)}to{transform:none}}
+  @keyframes facSoft{from{opacity:1}to{opacity:0}} @keyframes facSoftGo{to{opacity:.8}} @keyframes facDoor{to{transform:scale(var(--dz,18))}}
+  @media (min-width:900px){#splash{--dz:38}}
   @keyframes facIn{from{opacity:0}to{opacity:1}}
-  @keyframes droneTilt{from{transform:perspective(520px) rotateX(0) translateY(0) scale(1)}to{transform:perspective(520px) rotateX(68deg) translateY(10%) scale(1.5)}}
   /* ===== القصيرة (وتقليل الحركة): الشعار والكلية بس، وكلشي ظاهر حتى بدون حركة ===== */
   #splash.short .logo{margin-top:-90px}
   #splash.short .spcard{display:flex;opacity:1;transform:translateX(-50%);top:calc(50% + 70px);animation:cardIn .55s .8s cubic-bezier(.2,.8,.2,1) both}
@@ -3006,7 +3015,7 @@
 <div class="spsteps" aria-hidden="true"><span class="s1"><i></i>العراق</span><em class="l1"></em><span class="s2"><i></i>محافظة بابل</span><em class="l2"></em><span class="s3"><i></i>الكلية</span></div>
 <div class="spcard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 9L12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4"/></svg></span><span class="t"><b>كلية تكنولوجيا المعلومات</b><small>جامعة بابل • قسم الذكاء الاصطناعي</small></span></div>
 <img class="splg l1" src="./intro/it.webp" alt=""><img class="splg l2" src="./intro/uob.webp" alt=""><div class="spent">المدخل عند السقائف</div>
-<div class="spfac"><img class="fb" src="./intro/facade.jpg" alt=""><img class="ff" src="./intro/facade.jpg" alt=""></div>
+<div class="spfac"><img class="fb" src="./intro/entry-bg.jpg" alt=""><div class="f3"><div class="f4"><img class="fg" src="./intro/entry-ground.webp" alt=""><img class="ff" src="./intro/entry.webp" alt=""><img class="fs" src="./intro/entry-soft.webp" alt=""><i class="dr"></i></div></div></div>
 
 <div class="spwait"><i></i>نجهّز التطبيق…</div>
 <div class="spneed">🔊 المس الشاشة حتى يشتغل الصوت</div>
@@ -3132,7 +3141,7 @@ const INTRO = (() => {
   try { if (m === "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) m = "short"; } catch(e){}
   return m;
 })();
-const INTRO_MS = { full: 13800, short: 950, off: 0 }[INTRO] ?? 0;
+const INTRO_MS = { full: 13200, short: 950, off: 0 }[INTRO] ?? 0;
 let SPLASH_READY = false;
 // الأصوات: شغالة افتراضياً، والطالب يطفيها من «شكل التطبيق». تحترم وضع الصامت بالموبايل (ما تطلع إذا الموبايل صامت).
 const SND_ON = (() => { try { return localStorage.getItem("snd") !== "off"; } catch(e){ return true; } })();
@@ -3146,7 +3155,8 @@ function playChime(){
 }
 function splashOut(){ const sp = document.getElementById("splash"); if (!sp || sp.dataset.gone) return; sp.dataset.gone = 1;
   try { CHIME && !CHIME.paused && setTimeout(() => { try { CHIME.pause(); } catch(e){} }, 900); } catch(e){}
-  sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }
+  const door = INTRO === "full" && !SKIP ? 560 : 0; if (door) sp.classList.add("go");
+  setTimeout(() => { sp.classList.add("hide"); setTimeout(() => sp.remove(), 700); }, door); }
 (function initSplash(){
   const sp = document.getElementById("splash"); if (!sp) return;
   sp.classList.add(INTRO);
@@ -13648,12 +13658,14 @@ function openGlobalSearch(){
     MAP_ST.floor = rid.startsWith("f_") ? "first" : "ground";
     MAP_ST.query = "";
     haptic();
+    // الخريطة الظاهرة هي الجديدة (map/)، فلازم يوصلها الطلب حتى ترسم الطريق
+    const rm = all.find(r => r.id === rid), mapGo = () => { try { mapEmbedSend({ type: "go", id: { f_room1: "f_room", g_sw_coord: "g_swlounge" }[rid] || rid.replace("_lab", "").replace(/_(\d)$/, "$1"), to: rm.title || rm.name }); } catch(e){} };
     if (S.tab === "map" && !S.subject && window.MAP_API) {
-      window.MAP_API.navigateToRoom(rid);
+      window.MAP_API.navigateToRoom(rid); mapGo();
     } else {
       S.subject = null;
       switchTab("map");
-      setTimeout(() => { window.MAP_API && window.MAP_API.navigateToRoom(rid); }, 80);
+      setTimeout(() => { window.MAP_API && window.MAP_API.navigateToRoom(rid); mapGo(); }, 80);
     }
     return true;
   }
