@@ -114,10 +114,13 @@ async function driveFile(id: string, oauth: string): Promise<Blob | string> {
   }
   return err;
 }
+// منشور أقدم من يوم: تاريخه فوق قبل النص، وينزل بدون صوت
+const isOld = (r: any) => !!r.published_at && Date.now() - new Date(r.published_at).getTime() > 24 * 3600e3;
 function channelText(r: any, name: string) {
+  const old = isOld(r);
   const L = r.mats.map((m: Mat) => `${m.k === "file" ? "📎" : "🔗"} <a href="${esc(m.url)}">${esc(cut(m.t || (m.k === "file" ? "ملف" : m.url), 80))}</a>`);
   if (r.course_url) L.push(`🏫 <a href="${esc(r.course_url)}">فتح بالكلاس روم</a>`);
-  return [`${icon(r)} <b>${esc(name || "إعلان")}</b>`, `<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
+  return [old ? dates(r) + "\n" : "", `${icon(r)} <b>${esc(name || "إعلان")}</b>`, `<b>${esc(r.title)}</b>`, r.body ? "\n" + esc(cut(r.body, 2200)) : "", old ? "" : "\n" + dates(r), L.length ? "\n" + L.join("\n") : ""].filter((x) => x.trim()).join("\n");
 }
 async function publishChannel(oauth: string, names: Map<string, string>, until: number) {
   const ch = await channelId(); if (!ch) return;
@@ -127,7 +130,7 @@ async function publishChannel(oauth: string, names: Map<string, string>, until: 
     const save = (x: any) => db.from("classroom_feed").update(x).eq("external_id", r.external_id);
     const fail = async (e: string) => { console.error("csync channel", r.external_id, e); await save({ err: cut(e, 300), tries: r.tries + 1, ...(r.tries + 1 >= 5 && r.tg_msg ? { done_at: new Date().toISOString() } : {}) }); };
     if (!r.tg_msg) {
-      const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id) || ""), parse_mode: "HTML", reply_markup: KB, link_preview_options: { is_disabled: true } });
+      const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id) || ""), parse_mode: "HTML", disable_notification: isOld(r), reply_markup: KB, link_preview_options: { is_disabled: true } });
       if (!m?.ok) { await fail("message: " + (m?.description || "no response")); if (m?.error_code === 400 && !/chat not found|rights|member/i.test(m.description || "")) continue; return; }
       r.tg_msg = m.result.message_id; r.tries = 0; await save({ tg_msg: r.tg_msg, err: null, tries: 0 }); // محاولات ما قبل صلاحية القناة ما تنحسب على الملفات
     }
@@ -160,7 +163,7 @@ Deno.serve(async (req) => {
   if (body.action === "channel_check") { // فحص بس: البوت مشرف بالقناة؟ (ما ينشر شي)
     if (!(await secretOk(body))) return json({ error: "unauthorized" }, 401);
     const ch = await channelId(), me = await tgApi("getMe", {}), c = await tgApi("getChat", { chat_id: ch }), m = await tgApi("getChatMember", { chat_id: ch, user_id: me?.result?.id });
-    return json({ channel: ch, title: c?.result?.title, type: c?.result?.type, chat_error: c?.description, status: m?.result?.status, can_post: m?.result?.can_post_messages, member_error: m?.description });
+    return json({ bot: me?.result?.username, channel: ch, title: c?.result?.title, type: c?.result?.type, chat_error: c?.description, status: m?.result?.status, can_post: m?.result?.can_post_messages, member_error: m?.description });
   }
   if (body.action !== "classroom_sync") return json({ error: "unknown action" }, 400);
   if (!(await syncAuthorized(body))) return json({ error: "unauthorized" }, 401);
