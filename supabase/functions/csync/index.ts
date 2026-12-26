@@ -22,6 +22,7 @@ async function syncAuthorized(body: any) {
     const r = await fetch("https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=" + encodeURIComponent(body.oauth));
     if (!r.ok) return false;
     const t = await r.json(), mail = await setting("classroom_email");
+    console.log("csync drive scope:", /auth\/drive(\.readonly)?(\s|$)/.test(String(t.scope || ""))); // بدونها الملفات ما تنسحب للقناة
     return !!mail && !!t.email && t.email.toLowerCase() === mail.toLowerCase() && String(t.email_verified) === "true";
   }
   return await secretOk(body);
@@ -128,7 +129,7 @@ async function publishChannel(oauth: string, names: Map<string, string>, until: 
     if (!r.tg_msg) {
       const m = await tgApi("sendMessage", { chat_id: ch, text: channelText(r, names.get(r.subject_id) || ""), parse_mode: "HTML", reply_markup: KB, link_preview_options: { is_disabled: true } });
       if (!m?.ok) { await fail("message: " + (m?.description || "no response")); if (m?.error_code === 400 && !/chat not found|rights|member/i.test(m.description || "")) continue; return; }
-      r.tg_msg = m.result.message_id; await save({ tg_msg: r.tg_msg, err: null });
+      r.tg_msg = m.result.message_id; r.tries = 0; await save({ tg_msg: r.tg_msg, err: null, tries: 0 }); // محاولات ما قبل صلاحية القناة ما تنحسب على الملفات
     }
     const files = isPrivate(r) ? [] : r.mats.filter((m: Mat) => m.k === "file" && driveId(m.url));
     if (files.length && !oauth) { await save({ err: "no oauth: links only", done_at: new Date().toISOString() }); continue; }
@@ -250,8 +251,8 @@ Deno.serve(async (req) => {
 
   bg((async () => {
     const { data: subs } = await db.from("subjects").select("id, name"), names = new Map<string, string>((subs || []).map((s: any) => [s.id, s.name]));
+    if (show.length) await notifyStudents(show, names).catch((e) => console.error("csync notify", e)); // قبل الملفات: رفع ملف كبير ما يأخر الإشعار
     await publishChannel(String(body.oauth || ""), names, started + 90e3);
-    if (show.length) await notifyStudents(show, names);
   })());
   return json({ ok: true, added, fixed, announcements: show.length, deadlines: dls.length });
 });
