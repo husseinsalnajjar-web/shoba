@@ -329,8 +329,22 @@ async function onMsg0(m: any) {
   if (me) return say("👋 أهلاً بيك بالبوصلة!\nافتح الموقع من الزر جوه 👇");
   return say(`👋 أهلاً بيك بالبوصلة!\nإذا سجّلت بالموقع وما انربط حسابك (يمكن يوزرك تغيّر${un ? ` أو مو نفس @${un}` : ""})، ${RETRY}`);
 }
+// كروب الطلاب الخاص: المالك يكتب /link_ab داخل الكروب، فتنزل بيه قوائم النتائج الكاملة (csync). /unlink_ab يوقفها
+async function onGroupCmd(m: any, t: string) {
+  const c = /^\/(link|unlink)_ab(?:@\w+)?$/i.exec(t); if (!c || !["group", "supergroup"].includes(m.chat.type)) return;
+  const say = (text: string) => tgApi("sendMessage", { chat_id: m.chat.id, text });
+  if (m.sender_chat) return say("⚠️ حسابك مخفي كمشرف، فلا أعرف من أنت. أوقف «البقاء مجهولاً» من صلاحياتك ثم أعد الأمر.");
+  const { data: a } = await db.from("admins").select("role").eq("tg_id", m.from?.id).maybeSingle();
+  if (a?.role !== "owner") return; // للمالك فقط
+  if (c[1].toLowerCase() === "unlink") { await db.from("settings").delete().eq("key", "private_group").eq("value", String(m.chat.id)); return say("✅ أُلغي الربط، ولن تنزل قوائم النتائج هنا."); }
+  const g: any = (await tgApi("getChat", { chat_id: m.chat.id }))?.result;
+  if (!g || g.username || g.active_usernames?.length) return say("⚠️ هذه المجموعة عامة ولها رابط ظاهر للجميع. اجعلها خاصة أولاً، ثم أعد الأمر.");
+  const { error } = await db.from("settings").upsert({ key: "private_group", value: String(m.chat.id) }, { onConflict: "key" });
+  return say(error ? "حدث خطأ، أعد المحاولة بعد قليل." : "✅ تم الربط. ستنزل هنا قوائم النتائج والحضور الكاملة عند نشرها في Classroom.");
+}
 async function onMsg(m: any) {
   const t = String(m?.text || "").trim();
+  if (m?.chat?.type !== "private") return onGroupCmd(m, t);
   if (m?.chat?.type !== "private" || !m.from?.id) return;
   const isStart = /^\/start\b/.test(t), arg = t.split(/\s+/)[1] || "";
   if (isStart) await onMsg0(m);

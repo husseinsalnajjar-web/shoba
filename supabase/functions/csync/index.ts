@@ -78,10 +78,11 @@ function safeText(title: string, text: string) {
 function splitText(raw: unknown) { // أول سطر عنوان والباقي نص
   const t = String(raw || "").trim(), i = t.indexOf("\n"), first = (i < 0 ? t : t.slice(0, i)).trim();
   const title = first.length > 150 ? cut(first, 120) : first;
-  return { title, rest: safeText(title, first.length > 150 ? t : i < 0 ? "" : t.slice(i).trim()) };
+  const full = first.length > 150 ? t : i < 0 ? "" : t.slice(i).trim(), rest = safeText(title, full);
+  return { title, rest, hidden: rest !== full };
 }
 // السكربت يدز أول سطر من الإعلان بس: نجيب النص الكامل من Classroom. يرجع null إذا ما كدر
-async function fullText(ext: string, oauth: string): Promise<{ title: string; rest: string } | null> {
+async function fullText(ext: string, oauth: string): Promise<{ title: string; rest: string; hidden: boolean } | null> {
   const p = String(ext).match(/^ann:(\d+):(\d+)$/);
   if (!p || !oauth) return null;
   const r = await fetch(`https://classroom.googleapis.com/v1/courses/${p[1]}/announcements/${p[2]}?fields=text`, { headers: { Authorization: "Bearer " + oauth } }).catch(() => null);
@@ -92,26 +93,28 @@ async function fullText(ext: string, oauth: string): Promise<{ title: string; re
 // آخر إعلانات كل صف مباشرة من Classroom: السكربت يدز اللي بيها مرفق بس، وما يعرف إذا الدكتور عدّل إعلانه
 const TEXT_FROM = Date.parse("2026-12-25T12:00:00Z"); // قبل هالتاريخ ما ننشر إعلانات نصية قديمة
 const auth = (oauth: string) => ({ headers: { Authorization: "Bearer " + oauth }, signal: AbortSignal.timeout(8000) });
+const roomMats = (L: any[]): Mat[] => (L || []).map((m: any) => { const d = m.driveFile?.driveFile, y = m.youtubeVideo, l = m.link || m.form;
+  return { k: d ? "file" : y ? "video" : "link", url: String(d?.alternateLink || y?.alternateLink || l?.url || l?.formUrl || "").slice(0, 600), t: String(d?.title || y?.title || l?.title || "").slice(0, 120) }; }).filter((m: Mat) => /^https?:/.test(m.url)).slice(0, 12);
 async function listAnns(courses: string[], oauth: string) {
   const out = new Map<string, any>();
   await Promise.all(courses.map(async (c) => {
     const r = await fetch(`https://classroom.googleapis.com/v1/courses/${c}/announcements?pageSize=10&fields=announcements(id,text,updateTime,alternateLink,materials,assigneeMode)`, auth(oauth)).catch(() => null);
     if (!r?.ok) { console.error("csync list", c, r?.status); return; }
     for (const x of (await r.json().catch(() => null))?.announcements || []) {
-      const mats: Mat[] = (x.materials || []).map((m: any) => { const d = m.driveFile?.driveFile, y = m.youtubeVideo, l = m.link || m.form;
-        return { k: d ? "file" : y ? "video" : "link", url: String(d?.alternateLink || y?.alternateLink || l?.url || l?.formUrl || "").slice(0, 600), t: String(d?.title || y?.title || l?.title || "").slice(0, 120) }; }).filter((m: Mat) => /^https?:/.test(m.url)).slice(0, 12);
+      const mats = roomMats(x.materials);
       const raw = String(x.text || "").trim() + "\n" + mats.map((m) => m.url).sort().join("\n"), h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
       out.set(`ann:${c}:${x.id}`, { external_id: `ann:${c}:${x.id}`, course_id: c, text: String(x.text || "").trim(), fallback: x.alternateLink, created_at: x.updateTime, mats, personal: x.assigneeMode === "INDIVIDUAL_STUDENTS", hash: [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("") });
     }
   }));
   return out;
 }
-// منشور موجه لطالب محدد مو للصف: ما ينزل بالتطبيق ولا بالقناة
-async function isPersonal(ext: string, oauth: string) {
-  const p = ext.match(/^(ann|mat|work|due):(\d+):(\d+)$/); if (!p || !oauth) return false;
-  const r = await fetch(`https://classroom.googleapis.com/v1/courses/${p[2]}/${p[1] === "ann" ? "announcements" : p[1] === "mat" ? "courseWorkMaterials" : "courseWork"}/${p[3]}?fields=assigneeMode`, auth(oauth)).catch(() => null);
-  return !!r?.ok && (await r.json().catch(() => null))?.assigneeMode === "INDIVIDUAL_STUDENTS";
+async function roomItem(ext: string, oauth: string, fields: string) {
+  const p = ext.match(/^(ann|mat|work|due):(\d+):(\d+)$/); if (!p || !oauth) return null;
+  const r = await fetch(`https://classroom.googleapis.com/v1/courses/${p[2]}/${p[1] === "ann" ? "announcements" : p[1] === "mat" ? "courseWorkMaterials" : "courseWork"}/${p[3]}?fields=${fields}`, auth(oauth)).catch(() => null);
+  return r?.ok ? await r.json().catch(() => null) : null;
 }
+// منشور موجه لطالب محدد مو للصف: ما ينزل بالتطبيق ولا بالقناة، يوصل للمالك (صاحب حساب الكلاسروم) بالبوت
+const isPersonal = async (ext: string, oauth: string) => (await roomItem(ext, oauth, "assigneeMode"))?.assigneeMode === "INDIVIDUAL_STUDENTS";
 // الدكتور عدّل إعلان نازل: شنو الجديد؟ رابط أو ملف أو موعد أو كلام جديد = تعديل مهم. تصليح إملائي = نعدّل المنشور بمكانه بس
 const matKey = (u: string) => driveId(u) || linkKey(u);
 function diffAnn(o: any, n: any) {
@@ -167,8 +170,9 @@ async function arrange(r: any, oauth: string) {
         body: JSON.stringify({ systemInstruction: { parts: [{ text: AI_SYS }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: AI_SCHEMA } }) });
       const j: any = await q.json().catch(() => null);
       if (!q.ok) { console.error("csync ai", model, q.status, cut(String(j?.error?.message || ""), 200)); continue; }
+      const wasPriv = r.grp;
       r.ai = checkAi(JSON.parse((j?.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("")), r, links);
-      await db.from("classroom_feed").update({ ai: r.ai }).eq("external_id", r.external_id);
+      await db.from("classroom_feed").update({ ai: r.ai, ...(r.ai.private && !wasPriv ? { grp: "open" } : {}) }).eq("external_id", r.external_id);
       return true;
     } catch (e) { console.error("csync ai", model, String(e)); }
   }
@@ -319,6 +323,52 @@ async function publishChannel(oauth: string, names: Map<string, Sub>, until: num
     await sleep(3100); // حد التلي 20 رسالة بالدقيقة للقناة
   }
 }
+// ===== الخاص: قوائم النتائج الكاملة للكروب الخاص (grp=open)، والمنشور الموجه للمالك برسالة البوت (grp=me) =====
+// النص ينجاب من Classroom وقت الإرسال وما ينحفظ بالقاعدة. الكروب ينفحص كل مرة: إذا صار عام ما ننشر بيه أسماء
+async function privateGroup() {
+  const id = await setting("private_group"); if (!/^-\d+$/.test(id)) return "";
+  const c = (await tgApi("getChat", { chat_id: id }))?.result;
+  if (c && ["group", "supergroup"].includes(c.type) && !c.username && !c.active_usernames?.length) return id;
+  console.error("csync group not private", c?.type); return "";
+}
+function chunks(t: string, n: number) { // تقسيم على الأسطر
+  const out: string[] = []; let cur = "";
+  for (const l of t.split("\n").flatMap((l) => l.length > n ? l.match(new RegExp(`.{1,${n}}`, "gu"))! : [l])) { if (cur && cur.length + l.length + 1 > n) { out.push(cur); cur = ""; } cur += (cur ? "\n" : "") + l; }
+  if (cur.trim()) out.push(cur);
+  return out.slice(0, 8);
+}
+async function publishPrivate(oauth: string, names: Map<string, Sub>, until: number) {
+  const { data: rows } = await db.from("classroom_feed").select("*").in("grp", ["open", "me"]).order("published_at").limit(10);
+  if (!rows?.length) return;
+  const group = rows.some((r: any) => r.grp === "open") ? await privateGroup() : "", { data: own } = await db.from("admins").select("tg_id").eq("role", "owner").limit(1);
+  for (const r of rows) {
+    if (Date.now() > until) return;
+    const save = (x: any) => db.from("classroom_feed").update(x).eq("external_id", r.external_id), me = r.grp === "me", to = me ? own?.[0]?.tg_id : group;
+    if (older({ published_at: r.edited_at || r.published_at }, 48)) { await save({ grp: null }); continue; }
+    if (!to) continue;
+    const x = await roomItem(r.external_id, oauth, "materials,alternateLink," + (r.external_id.startsWith("ann:") ? "text" : "title,description")); if (!x) continue;
+    const t = String(x.text || [x.title, x.description].filter(Boolean).join("\n") || "").trim(), s = names.get(r.subject_id), mats = roomMats(x.materials), nl = t.indexOf("\n");
+    const title = cut((nl < 0 ? t : t.slice(0, nl)).trim(), 200) || "منشور من الدكتور", parts = chunks(nl < 0 ? "" : t.slice(nl).trim(), 3300);
+    const kb = { inline_keyboard: [...buttons({ title, body: t, mats, course_url: null }).inline_keyboard.slice(0, -1), ...mats.filter((m) => m.k === "file").slice(0, 3).map((m) => [{ text: "📎 " + cut(m.t || "فتح الملف", 45), url: m.url }]), ...(x.alternateLink ? [[{ text: "🏫 فتح الإعلان في Classroom", url: x.alternateLink }]] : [])] };
+    const top = `${me ? "🔒 منشور خاص لك" : r.edited_at ? "📊 نتائج (نسخة معدّلة)" : "📊 نتائج"}${s ? ` في مادة ${esc(s.name)}` : ""}\n\n\u200F<b>${esc(title)}</b>`;
+    const foot = `<blockquote>${s?.teacher ? `🧑‍🏫 ${esc(s.teacher)}\n` : ""}🗓️ ${r.edited_at ? "عُدّل" : "نُشر"} ${when(r.edited_at || r.published_at)}</blockquote>`;
+    const n = Math.max(1, parts.length), sent: number[] = []; let bad: any = null;
+    for (let i = 0; i < n && !bad; i++) {
+      const text = [i ? `(${i + 1}/${n})` : top, parts[i] ? `<blockquote expandable>${esc(parts[i])}</blockquote>` : "", i === n - 1 ? foot : ""].filter(Boolean).join("\n\n");
+      const m = await tgApi("sendMessage", { chat_id: to, text, parse_mode: "HTML", protect_content: !me, link_preview_options: { is_disabled: true }, ...(i === n - 1 ? { reply_markup: kb } : {}) });
+      if (m?.ok) sent.push(m.result.message_id); else bad = m || { description: "no response" };
+      await sleep(3100);
+    }
+    if (bad) { // نشيل النص الناقص ونعيد بالمزامنة الجاية
+      console.error("csync private", r.external_id, bad.description);
+      for (const id of sent) await tgApi("deleteMessage", { chat_id: to, message_id: id });
+      if (!me && bad.parameters?.migrate_to_chat_id) await db.from("settings").update({ value: String(bad.parameters.migrate_to_chat_id) }).eq("key", "private_group"); // الكروب تحوّل لسوبر كروب
+      return;
+    }
+    for (const id of me ? [] : r.grp_msgs || []) await tgApi("deleteMessage", { chat_id: to, message_id: id }); // النسخة القديمة قبل التعديل
+    await save({ grp: null, grp_msgs: sent });
+  }
+}
 // إعلانات قديمة محفوظة بأول سطر بس: نكمّل نصها بملفات الدكاترة وبالطابور (مرة وحدة لكل إعلان)
 async function backfillText(oauth: string) {
   const { data } = await db.from("posts").select("id, external_id").eq("source", "classroom").like("external_id", "ann:%").is("note", null).limit(20);
@@ -353,7 +403,7 @@ Deno.serve(async (req) => {
   const m = Object.fromEntries((map || []).map((r: any) => [r.id, r.subject_id]));
   const items = (body.items || []).filter((i: any) => i && i.external_id), sentIds = new Set(items.map((i: any) => String(i.external_id)));
   const oauth = String(body.oauth || ""), live_ = oauth ? await listAnns(Object.keys(m).filter((c) => m[c]), oauth) : new Map<string, any>();
-  for (const a of live_.values()) if (!a.mats.length && a.text && !a.personal && !sentIds.has(a.external_id) && Date.parse(a.created_at) > Math.max(TEXT_FROM, Date.now() - 47 * 3600e3)) items.push({ ...a, textOnly: true });
+  for (const a of live_.values()) if (!a.mats.length && a.text && !sentIds.has(a.external_id) && Date.parse(a.created_at) > Math.max(TEXT_FROM, Date.now() - 47 * 3600e3)) items.push({ ...a, textOnly: true });
   const dls = (body.deadlines || []).filter((i: any) => i && i.external_id);
   const ids = [...new Set([...items, ...dls].map((i: any) => String(i.external_id)))];
   const old = new Map<string, any>(), known = new Set<string>();
@@ -383,12 +433,13 @@ Deno.serve(async (req) => {
       if (known.has(String(it.external_id))) continue; // انشاف قبل (أو المالك حذفه): ما يرجع
       const seen = live_.get(String(it.external_id));
       if (seen ? seen.personal : await isPersonal(String(it.external_id), oauth)) { // لطالب محدد: نحفظ رقمه بس حتى ما نرجع نفحصه
-        await db.from("classroom_feed").upsert({ external_id: String(it.external_id), title: "منشور خاص", published_at: new Date().toISOString(), mats: [], done_at: new Date().toISOString() }, { onConflict: "external_id", ignoreDuplicates: true });
+        await db.from("classroom_feed").upsert({ external_id: String(it.external_id), subject_id: m[it.course_id] ?? null, title: "منشور خاص", published_at: new Date().toISOString(), grp: older({ published_at: it.created_at }, 48) ? null : "me", mats: [], done_at: new Date().toISOString() }, { onConflict: "external_id", ignoreDuplicates: true });
         continue;
       }
       const full = seen?.text ? splitText(seen.text) : await fullText(it.external_id, oauth);
       if (full) { title = full.title || title; note = full.rest; }
-      const row = feedRow(it, title, note || null);
+      const safe = note ? safeText(title, note) : note, hidden = full?.hidden || safe !== note; note = safe; // وصف المحاضرات والواجبات هم
+      const row: any = feedRow(it, title, note || null); row.grp = hidden || PRIVATE_RE.test(row.title) ? "open" : null;
       const { data: ins, error } = await db.from("posts").insert({
         external_id: it.external_id, course_id: it.course_id, subject_id: m[it.course_id] ?? null,
         section: "doctor", title: row.title, note, url: sel.url, type: sel.type || "link", links: sel.links,
@@ -440,10 +491,11 @@ Deno.serve(async (req) => {
       if (a.personal || r.src_hash === a.hash) continue;
       if (!r.src_hash) { await save({}); continue; } // أول مرة نشوفه: نحفظ بصمته بس
       const t = splitText(a.text), was = new Set(r.mats.map((x: Mat) => matKey(x.url))), same = a.mats.length === was.size && a.mats.every((x: Mat) => was.has(matKey(x.url)));
+      const grp = (t.hidden || PRIVATE_RE.test(t.title)) && (r.tg_msg || r.ann_id) ? { grp: "open", edited_at: a.created_at } : {};
       const n = { ...r, title: !t.title || UNTITLED.test(t.title) ? r.title : cut(t.title, 200), body: t.rest || null, mats: same ? r.mats : a.mats, edited_at: a.created_at, ai: null, edit: null as any };
-      if (same && n.title === r.title && (n.body || "") === (r.body || "")) { await save({}); continue; } // تغيّر شي ما ننشره (مثل قائمة أسماء)
+      if (same && n.title === r.title && (n.body || "") === (r.body || "")) { await save(grp); continue; } // تغيّر شي ما ننشره (مثل قائمة أسماء)
       const d = diffAnn(r, n); if (d.big) n.edit = { lines: d.lines, links: d.links };
-      const { error } = await save({ title: n.title, body: n.body, mats: n.mats, edited_at: n.edited_at, ai: null, edit: n.edit, ...(r.tg_msg ? { done_at: null, tries: 0 } : {}) });
+      const { error } = await save({ title: n.title, body: n.body, mats: n.mats, edited_at: n.edited_at, ai: null, edit: n.edit, ...grp, ...(r.tg_msg ? { done_at: null, tries: 0 } : {}) });
       if (error) { console.error("csync edit", r.external_id, error.message); continue; }
       const sel = pick({ mats: n.mats.map((x: Mat) => ({ k: x.k, url: x.url, title: x.t })), fallback: r.course_url });
       const { data: p } = await db.from("posts").update({ note: n.body, ...(same ? {} : { url: sel.url, type: sel.type || "link", links: sel.links }) }).eq("external_id", r.external_id).select("id");
@@ -454,7 +506,7 @@ Deno.serve(async (req) => {
   for (const f of fresh) {
     const live = !!f.subject_id && Date.now() - new Date(f.published_at).getTime() < 48 * 3600e3;
     const { course_id: _c, ...row } = f;
-    const { data: claimed, error } = await db.from("classroom_feed").upsert({ ...row, src_hash: live_.get(f.external_id)?.hash ?? null, done_at: live ? null : new Date().toISOString() }, { onConflict: "external_id", ignoreDuplicates: true }).select("external_id");
+    const { data: claimed, error } = await db.from("classroom_feed").upsert({ ...row, src_hash: live_.get(f.external_id)?.hash ?? null, grp: live ? row.grp ?? null : null, done_at: live ? null : new Date().toISOString() }, { onConflict: "external_id", ignoreDuplicates: true }).select("external_id");
     if (error) { console.error("csync feed", f.external_id, error.message); continue; }
     if (!live || !claimed?.length) continue;
     const files = annFiles(f);
@@ -472,7 +524,8 @@ Deno.serve(async (req) => {
     const now_ = [...show.filter((r) => !stale(r)), ...edited]; // نازل من ساعات (مثل امتحان خلص): ينزل بالقناة والتطبيق بدون إشعار
     if (now_.length) await notifyStudents(now_, names).catch((e) => console.error("csync notify", e));
     await backfillText(String(body.oauth || ""));
-    await publishChannel(String(body.oauth || ""), names, started + 90e3);
+    await publishChannel(oauth, names, started + 80e3);
+    await publishPrivate(oauth, names, started + 100e3);
   })());
   return json({ ok: true, added, fixed, edited: edited.length, announcements: show.length, deadlines: dls.length });
 });
