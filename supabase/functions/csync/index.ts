@@ -140,7 +140,7 @@ points: رتّب الإعلان للطالب بنقاط قصيرة وواضحة 
 - إذا كان الإعلان جملة قصيرة واضحة فاترك points فارغة.
 - إذا كان هناك رابط ينزل لاحقاً (مثل رابط الامتحان) فاذكر متى وأين ينزل.
 - خاطب الطلاب باحترام، ولا تصفهم بأي وصف غير موجود في النص (مثل متخلف أو راسب أو ضعيف).
-at: موعد بدء الامتحان، أو آخر وقت لتسليم الواجب، بصيغة YYYY-MM-DDTHH:MM (24 ساعة). احسب التاريخ من تاريخ النشر إذا كُتب اليوم أو غداً أو اسم يوم فقط. ليس موعد التسجيل ولا موعد نزول الرابط. إذا ذُكر اليوم بدون ساعة فاكتب YYYY-MM-DD فقط. اتركه فارغاً إذا لم يُذكر موعد، أو كان الموعد مختلفاً بين الكروبات.
+at: موعد بدء الامتحان، أو آخر وقت لتسليم الواجب، بصيغة YYYY-MM-DDTHH:MM (24 ساعة). احسب التاريخ من تاريخ النشر إذا كُتب اليوم أو غداً أو اسم يوم فقط. ليس موعد التسجيل ولا موعد نزول الرابط. إذا ذُكر اليوم بدون ساعة فاكتب YYYY-MM-DD فقط. اتركه فارغاً إذا لم يُذكر موعد، أو كان الموعد مختلفاً بين الكروبات. إذا تأجل الموعد أو تغيّر فاكتب الموعد الجديد.
 links: نوع كل رابط حسب رقمه، أي ماذا يفتح الرابط المرفق نفسه الآن وليس موضوع الإعلان. مثال: إعلان امتحان مرفق معه فورم التسجيل ورابط الامتحان ينزل لاحقاً، فالرابط المرفق register وليس exam. وإذا لم تكن متأكداً فاختر other.
 image: إذا أُرفقت صورة فاكتب موضوعها بالفصحى بحد 8 كلمات، بدون أسماء أشخاص وبدون أرقام. وإلا اتركه فارغاً.
 private: true إذا كانت الصورة تحتوي أسماء طلاب أو درجات أو حضور.`;
@@ -188,33 +188,89 @@ function checkAt(v: unknown, raw: string, pub: string) {
   const okTime = clock.some((c) => c[2] ? c[2] === mm : mm === "00" || mm === "30" && has(/نص/) || mm === "15" && has(/ربع/)), pm = has(/^(?:مساء|المساء|عصرا|العصر|ليلا)$/), am = has(/^(?:صباحا|الصباح|الصبح)$/);
   return okTime && !(pm && !am && h < 12) && !(am && !pm && h >= 12) ? `${date}T${m[4]}:${mm}` : ""; // ساعة مو من كلام الدكتور: ما نضيف موعد غلط
 }
-// الامتحان أو الواجب المكتوب بالإعلان ينضاف للمواعيد (التذكيرات تمشي عليه وحدها). الإشعار صار ويه الإعلان فما ينتكرر
+// ===== المواعيد: الامتحان أو الواجب المكتوب بالإعلان ينضاف وحده، ونفس المادة بنفس اليوم موعد واحد =====
+const NOTIME = " (الساعة لم تُحدد)", SUP = "📝 ملاحظة المشرف:\n", isTask = (k: string) => /homework|project|presentation/.test(k);
+// عملي لو نظري: من العنوان، وبعده الملاحظة. موعد المشرف لكروب واحد بدون توضيح = عملي (النظري للشعبة كلها)
+function part(e: any) {
+  const LAB = /عملي(?![\u0600-\u06FF])|\blab\b|practical|eclipse|[bp]ycharm/i, TH = /ن[ظض]ري|theor/i, t = String(e.title || ""), n = String(e.note || "");
+  const lab = LAB.test(t) || /مختبر|(?:^|\s)ست(?:\s|$)/.test(t), th = TH.test(t);
+  if (lab || th) return lab && !th ? "lab" : "th";
+  return LAB.test(n) && !TH.test(n) || e.source === "manual" && e.groups?.length === 1 ? "lab" : "th";
+}
+function sections(t: string) { // «شعبة 1 و 2»، «كروب A»
+  const out = new Set<string>();
+  for (const m of t.matchAll(/شعب(?:ة|ه)?\s*([123])(?:\s*(?:و|,|،|-)\s*([123]))?/g)) for (const x of [m[1], m[2]]) if (x) for (const g of ["AB", "CD", "EF"][+x - 1]) out.add(g);
+  for (const m of t.matchAll(/(?:كروب|گروب|group)\s*\(?([A-F])(?![a-z])(?:\s*(?:و|,|،|-|&)\s*([A-F])(?![a-z]))?/gi)) for (const x of [m[1], m[2]]) if (x) out.add(x.toUpperCase());
+  return out;
+}
+const sameExam = (a: any, b: any) => { // نفس النوع ونفس القسم (عملي/نظري) ومو لكروبات مختلفة
+  if (isTask(a.kind) !== isTask(b.kind) || part(a) !== part(b)) return false;
+  const G = (e: any) => new Set<string>(e.groups?.length ? e.groups : sections(e.title + " " + (e.note || ""))), x = G(a), y = G(b);
+  return !x.size || !y.size || [...x].some((g) => y.has(g));
+};
+const covers = (a: string, b: string) => { const w = toks(a), h = new Set(toks(b)); return !w.length || w.filter((x) => h.has(x)).length >= w.length * .7; };
+const examLog = (x: any) => ({ at: new Date().toISOString(), by: "Google Classroom", notified: true, ...x }); // الإشعار صار ويه الإعلان فما ينتكرر
+// موعد موجود (X) + كلام الدكتور (D): الوقت من الدكتور إذا كاتبه، والعنوان والكروبات والمكان تبقى، والملاحظتين تنجمع
+function mergeExam(X: any, D: any, reason: string) {
+  const a = String(X.note || "").trim(), b = String(D.note || "").trim(), cut3 = (t: string) => cut(t, 6000);
+  const note = !b || covers(b, a) ? a : !a || covers(a, b) ? b : X.external_id ? a + "\n\n" + b : b + "\n\n" + SUP + a;
+  const old = Array.isArray(X.files) ? X.files : [], files = [...old, ...(D.files || []).filter((n: any) => !old.some((o: any) => linkKey(String(o.url)) === linkKey(String(n.url))))];
+  const move = !D.title.endsWith(NOTIME) && Date.parse(D.exam_at) !== Date.parse(X.exam_at);
+  return { note: note ? cut3(note) : null, files: files.length ? files : null, url: X.url || D.url || null, external_id: X.external_id || D.external_id, course_id: X.course_id || D.course_id,
+    ...(move ? { exam_at: D.exam_at, title: String(X.title).replace(NOTIME, ""), history: [...(Array.isArray(X.history) ? X.history : []), examLog({ type: "time", from: X.exam_at, to: D.exam_at, reason })] } : {}) };
+}
+async function saveMerge(X: any, D: any, reason: string) {
+  const u: any = mergeExam(X, D, reason), { error } = await db.from("exams").update(u).eq("id", X.id);
+  if (error) console.error("csync exam merge", X.id, error.message); else if (u.exam_at) await db.from("ev_sent").delete().eq("ref", X.id); // التذكير ينعاد على الوقت الجديد
+  return !error;
+}
+async function dayExams(subject: string, at: string) {
+  const start = Date.parse(new Date(Date.parse(at) + 3 * 36e5).toISOString().slice(0, 10) + "T00:00:00+03:00");
+  const { data } = await db.from("exams").select("*").eq("subject_id", subject).eq("status", "approved").is("cancelled_at", null).gte("exam_at", new Date(start).toISOString()).lt("exam_at", new Date(start + 864e5).toISOString());
+  return data || [];
+}
 async function addExam(r: any) {
   const k = kind(r)[0], at = String(r.ai?.at || ""); if (!at || !r.subject_id || (k !== "exam" && k !== "hw") || (k === "hw" && r.due_at)) return;
-  const time = at.includes("T"), iso = new Date(`${time ? at : at + "T08:30"}:00+03:00`).toISOString(), title = cleanTitle(r) + (time ? "" : " (الساعة لم تُحدد)");
-  const log = (x: any) => ({ at: new Date().toISOString(), by: "Google Classroom", notified: true, ...x });
-  const { data: e } = await db.from("exams").select("id, exam_at, history").eq("external_id", r.external_id).maybeSingle();
-  if (e) { // الدكتور عدّل الموعد بإعلانه
-    if (!r.edited_at || Date.parse(e.exam_at) === Date.parse(iso)) return;
-    const { error } = await db.from("exams").update({ exam_at: iso, title, note: r.body ? cut(r.body, 3000) : null, history: [...(Array.isArray(e.history) ? e.history : []), log({ type: "time", from: e.exam_at, to: iso, reason: "الدكتور عدّل الإعلان" })] }).eq("id", e.id);
-    if (error) console.error("csync exam edit", r.external_id, error.message); else await db.from("ev_sent").delete().eq("ref", e.id); // التذكير ينعاد على الوقت الجديد
+  const time = at.includes("T"), iso = new Date(`${time ? at : at + "T08:30"}:00+03:00`).toISOString(), text = r.title + " " + (r.body || "");
+  const files = [...buttons(r).inline_keyboard.flat().filter((b: any) => !b.url.startsWith(SITE)).map((b: any) => ({ k: "link", url: b.url, t: b.text })), ...r.mats.filter((m: Mat) => m.k === "file").map((m: Mat) => ({ k: "file", url: m.url, t: m.t || null }))];
+  const D: any = { external_id: r.external_id, course_id: r.external_id.split(":")[1], subject_id: r.subject_id, title: cleanTitle(r) + (time ? "" : NOTIME), exam_at: iso, kind: k === "hw" ? "homework" : /كوز|كويز|quiz|يومي/i.test(r.title) ? "quiz" : "exam",
+    source: "classroom", status: "approved", url: r.course_url || null, note: r.body ? cut(r.body, 3000) : null, files: files.length ? files : null };
+  const { data: e } = await db.from("exams").select("*").eq("external_id", r.external_id).maybeSingle();
+  if (e) { // الدكتور عدّل إعلانه: كلامه الجديد بدل القديم، وملاحظة المشرف تبقى
+    if (!r.edited_at) return;
+    const sup = String(e.note || "").split(SUP)[1];
+    await saveMerge({ ...e, note: null }, { ...D, note: [D.note, sup ? SUP + sup : ""].filter(Boolean).join("\n\n") }, "الدكتور عدّل الإعلان");
     return;
   }
   if (Date.parse(iso) <= Date.now()) return;
-  const start = Date.parse(at.slice(0, 10) + "T00:00:00+03:00"), task = (x: string) => /homework|project|presentation/.test(x);
-  const { data: day } = await db.from("exams").select("id, kind").eq("subject_id", r.subject_id).gte("exam_at", new Date(start).toISOString()).lt("exam_at", new Date(start + 864e5).toISOString());
-  if (day?.some((x: any) => task(x.kind) === (k === "hw"))) return; // الممثل ضايفه بيده
-  const files = [...buttons(r).inline_keyboard.flat().filter((b: any) => !b.url.startsWith(SITE)).map((b: any) => ({ k: "link", url: b.url, t: b.text })), ...r.mats.filter((m: Mat) => m.k === "file").map((m: Mat) => ({ k: "file", url: m.url, t: m.t || null }))];
-  const { error } = await db.from("exams").upsert({ external_id: r.external_id, course_id: r.external_id.split(":")[1], subject_id: r.subject_id, title, exam_at: iso, kind: k === "hw" ? "homework" : /كوز|كويز|quiz|يومي/i.test(r.title) ? "quiz" : "exam",
-    source: "classroom", status: "approved", url: r.course_url || null, note: r.body ? cut(r.body, 3000) : null, files: files.length ? files : null, history: [log({ type: "new" })] }, { onConflict: "external_id", ignoreDuplicates: true });
+  const same = (await dayExams(r.subject_id, iso)).filter((x: any) => sameExam(x, D)), moved = /تأجيل|تاجيل|تأجل|تاجل|أجل|تغيير|تغير|تقديم موعد/.test(text);
+  if (same.length > 1) return; // كل كروب مضاف وحده
+  if (same.length && (!same[0].external_id || moved || !time || Date.parse(same[0].exam_at) === Date.parse(iso))) { await saveMerge(same[0], D, "حسب إعلان الدكتور"); return; }
+  if (moved && !same.length) { // «تأجل الامتحان إلى الأحد»: ننقل الموعد القديم بدل ما يبقون اثنين
+    const { data: next } = await db.from("exams").select("*").eq("subject_id", r.subject_id).eq("status", "approved").is("cancelled_at", null).gte("exam_at", new Date().toISOString());
+    const c = (next || []).filter((x: any) => sameExam(x, D)); if (c.length === 1) { await saveMerge(c[0], D, "الدكتور غيّر الموعد"); return; }
+  }
+  const { error } = await db.from("exams").upsert({ ...D, history: [examLog({ type: "new" })] }, { onConflict: "external_id", ignoreDuplicates: true });
   if (error) console.error("csync exam add", r.external_id, error.message);
 }
-// ai.retry = Gemini كان مزدحم: المنشور ينزل بنص الدكتور، وكل مزامنة نعيد المحاولة (لحد ساعة) ونعدّله بمكانه
-const canAsk = (r: any) => !r.ai || (r.ai.retry && r.ai.retry < 12 && Date.now() - r.ai.at > 4 * 60e3);
+// المشرف ضاف نفس الامتحان بعد الدكتور: ندمجهم بموعد المشرف، والتعليقات والتذكيرات تنتقل وياه. النسخة الثانية تنخفي (status=merged) وما تنحذف
+async function mergeExams() {
+  const { data: rows } = await db.from("exams").select("*").eq("status", "approved").is("cancelled_at", null).gte("exam_at", new Date().toISOString());
+  for (const D of (rows || []).filter((x: any) => x.source === "classroom" && x.subject_id && String(x.external_id).match(/^(ann|mat|work):/))) {
+    const same = (await dayExams(D.subject_id, D.exam_at)).filter((x: any) => x.id !== D.id && x.source === "manual" && !x.external_id && sameExam(x, D)); if (same.length !== 1) continue;
+    const { error } = await db.from("exams").update({ status: "merged", external_id: null }).eq("id", D.id); if (error) { console.error("csync exam merge", D.id, error.message); continue; }
+    if (!(await saveMerge(same[0], D, "حسب إعلان الدكتور"))) { await db.from("exams").update({ status: "approved", external_id: D.external_id }).eq("id", D.id); continue; }
+    for (const t of ["comments", "ev_sent", "ev_once"]) await db.from(t).update({ ref: same[0].id }).eq("ref", D.id);
+    await db.from("ev_progress").update({ exam_id: same[0].id }).eq("exam_id", D.id);
+  }
+}
+// ai.retry = Gemini كان مزدحم: المنشور ينزل بنص الدكتور، وكل مزامنة نعيد المحاولة (ساعة، وبعدها كل نص ساعة لحد يوم) ونعدّله بمكانه
+const canAsk = (r: any) => !r.ai || (r.ai.retry && r.ai.retry < 60 && Date.now() - r.ai.at > (r.ai.retry < 12 ? 4 : 29) * 60e3);
 async function arrange(r: any, oauth: string) {
   if (!canAsk(r) || !oauth || PRIVATE_RE.test(r.title)) return false; // النتائج والحضور ما تروح للذكاء
   const links = linkMats(r), body = String(r.body || ""), pic = r.mats.find((m: Mat) => m.k === "file" && fileType(m.t) === "image" && driveId(m.url));
-  if (body.length < 40 && !links.length && !pic) return false; // «lab 3» ما يحتاج ترتيب
+  const dated = /امتحان|اختبار|كوز|كويز|quiz|exam|واجب|تسليم|homework/i.test(r.title + " " + body) && /\d\s*[\/:]\s*\d|الساعة|(?:^|\s)(?:ال|ل|ب)?(?:يوم|غد[اًا]*|باجر|باچر|احد|أحد|اثنين|إثنين|ثلاثاء|اربعاء|أربعاء|خميس|جمعة|سبت)(?=\s|$)/.test(r.title + " " + body);
+  if (body.length < 40 && !links.length && !pic && !dated) return false; // «lab 3» ما يحتاج ترتيب
   const text = `تاريخ النشر: ${r.published_at ? when(r.published_at) : ""}\nالعنوان: ${r.title}\nالمرفقات: ${r.mats.filter((m: Mat) => m.k === "file").map((m: Mat) => m.t).join("، ") || "لا يوجد"}\nالروابط:\n${links.map((m, i) => `${i + 1}. ${m.t || "بدون اسم"} (${m.url.slice(0, 80)})`).join("\n") || "لا يوجد"}\n\nالنص:\n${body.slice(0, 6000)}`;
   const parts: any[] = [{ text }];
   if (pic) { // صورة الدكتور: الذكاء يعرف موضوعها
@@ -624,6 +680,7 @@ Deno.serve(async (req) => {
 
   bg((async () => {
     await Promise.all([...show, ...edited].map((r) => arrange(r, oauth)));
+    await mergeExams().catch((e) => console.error("csync exam merge", String(e)));
     const now_ = [...show.filter((r) => !stale(r)), ...edited]; // نازل من ساعات (مثل امتحان خلص): ينزل بالقناة والتطبيق بدون إشعار
     if (now_.length) await notifyStudents(now_, names).catch((e) => console.error("csync notify", e));
     await backfillText(String(body.oauth || ""));
